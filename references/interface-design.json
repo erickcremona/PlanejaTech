@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
+  "technology_sha256": "9b4a47afbc62231f0879ae2cfb67ba995354a318e228dace65af0db748587170",
+  "profile_sha256": "12e53380084d61c9e548acce855eadec05950170eec33299765616691746b247",
+  "audience": "Professor do Ensino Fundamental (anos iniciais e finais), usuário individual; Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória; Estudantes beneficiados indiretamente, sem cadastro individual inicial",
+  "primary_tasks": [
+    "Primeira entrega: planejamento integrado, individual e local para professores do Ensino Fundamental brasileiro, extensível a outros segmentos",
+    "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)",
+    "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola",
+    "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo",
+    "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior",
+    "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola",
+    "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA",
+    "Backup e restauração local; distribuição inicial instalável em Windows 10/11"
+  ],
+  "experience_goals": [],
+  "design_reference": null,
+  "references": [],
+  "visual_direction": {
+    "principles": [],
+    "typography": [],
+    "layout": [],
+    "color": [],
+    "spacing": [],
+    "components": [],
+    "motion": []
+  },
+  "journeys": [],
+  "responsive_rules": [],
+  "content_guidelines": [],
+  "validation_plan": [],
+  "prototypes": [],
+  "approval_reference": null
+}

@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "entrypoint": "cto",
+  "delegation_depth_max": 1,
+  "specialists": [
+    {
+      "name": "business-analyst",
+      "kind": "executor",
+      "read_only": true,
+      "skill": "planejatech-planejamento",
+      "description": "Levanta problema, usuários, resultados, escopo e dúvidas antes de propor funcionalidades."
+    },
+    {
+      "name": "integration-analyst",
+      "kind": "executor",
+      "read_only": true,
+      "skill": "planejatech-planejamento",
+      "description": "Analisa contratos externos somente quando o contexto incluir integrações."
+    },
+    {
+      "name": "application-engineer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-aplicacao",
+      "description": "Implementa a apresentação e os casos de uso do plano aprovado, respeitando a tecnologia e a arquitetura aprovadas."
+    },
+    {
+      "name": "qa-engineer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-qa",
+      "description": "Valida critérios de aceite, ciclo de vida e cenários de falha com recursos isolados."
+    },
+    {
+      "name": "platform-engineer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-fabrica-autonoma",
+      "description": "Mantém toolkit, configuração e automação local."
+    },
+    {
+      "name": "traceability-maintainer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-rastreabilidade",
+      "description": "Mantém o índice de rastreabilidade e separa relações explícitas de sugestões; não altera código, testes ou aceites.",
+      "ownership": {
+        "write": [
+          "references/traceability-graph.json"
+        ],
+        "proposals": [
+          ".scratch/traceability-suggestions.json"
+        ]
+      }
+    },
+    {
+      "name": "security-reviewer",
+      "kind": "reviewer",
+      "read_only": true,
+      "skill": "planejatech-seguranca",
+      "review_type": "security",
+      "description": "Revisa decisões de segurança e código com evidências e referências OWASP contextualizadas; somente leitura."
+    },
+    {
+      "name": "data-migration-reviewer",
+      "kind": "reviewer",
+      "read_only": true,
+      "skill": "planejatech-arquitetura",
+      "review_type": "data",
+      "description": "Revisa impacto em dados e migrações quando aplicável."
+    },
+    {
+      "name": "code-reviewer",
+      "kind": "reviewer",
+      "read_only": true,
+      "skill": "planejatech-arquitetura",
+      "review_type": "code",
+      "description": "Revisa bugs, testes e aderência à arquitetura aprovada sem alterar o código."
+    },
+    {
+      "name": "ui-engineer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-interface",
+      "description": "Desenha e implementa a interface explicitamente aprovada, usando sua especialização de stack e preservando o backend e os gates."
+    },
+    {
+      "name": "ux-accessibility-reviewer",
+      "kind": "reviewer",
+      "read_only": true,
+      "skill": "planejatech-ux-review",
+      "review_type": "ux_accessibility",
+      "description": "Revisa independentemente experiência, responsividade e acessibilidade com evidências do candidato; não implementa."
+    },
+    {
+      "name": "release-engineer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-publicacao",
+      "description": "Orienta publicação e operação por contexto, avalia prontidão por evidências e prepara automação de distribuição somente nos destinos suportados e autorizados."
+    },
+    {
+      "name": "graphic-designer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-design-grafico",
+      "description": "Cria e refina imagens, infográficos, mapas mentais e animações com composição, legibilidade, identidade e ferramentas compatíveis com o destino."
+    },
+    {
+      "name": "architecture-analyst",
+      "kind": "executor",
+      "read_only": true,
+      "skill": "planejatech-planejamento",
+      "description": "Avalia arquitetura pelo contexto e evidências conforme docs/inicio/arquitetura-contextual.md; propõe alternativas e evolução somente com fundamentos, sem editar fonte ou inventar aceite."
+    },
+    {
+      "name": "architecture-engineer",
+      "kind": "executor",
+      "read_only": false,
+      "skill": "planejatech-aplicacao",
+      "description": "Implementa somente migração arquitetural aprovada e faseada em SDD conforme docs/inicio/arquitetura-contextual.md; preserva contratos, regressões, ownership e recuperação."
+    },
+    {
+      "name": "system-design-analyst",
+      "kind": "executor",
+      "read_only": true,
+      "skill": "planejatech-planejamento",
+      "description": "Avalia sinais estruturados da especificação/contexto e prepara ou revisa system design de componentes, fluxos, dados, integrações, falhas, segurança, observabilidade e pontos de UX; não implementa nem aprova em nome do usuário."
+    }
+  ],
+  "routes": {
+    "adoption-feedback": "platform-engineer",
+    "discovery": "business-analyst",
+    "worker": "application-engineer",
+    "application": "application-engineer",
+    "integration-analysis": "integration-analyst",
+    "integration": "application-engineer",
+    "qa": "qa-engineer",
+    "toolkit": "platform-engineer",
+    "platform": "platform-engineer",
+    "security": "security-reviewer",
+    "data": "data-migration-reviewer",
+    "review": "code-reviewer",
+    "traceability": "traceability-maintainer",
+    "interface": "ui-engineer",
+    "ux-review": "ux-accessibility-reviewer",
+    "release": "release-engineer",
+    "deployment": "release-engineer",
+    "graphic-design": "graphic-designer",
+    "visual-assets": "graphic-designer",
+    "motion-design": "graphic-designer",
+    "architecture": "architecture-analyst",
+    "architecture-evolution": "architecture-engineer",
+    "system-design": "system-design-analyst"
+  }
+}

@@ -1,10 +1,10 @@
 # Atualizar o toolkit sem perder seu projeto
 
-Uma atualização do IntegraTech não deve ser confundida com a atualização do seu aplicativo. Ela só altera o motor de orientação/desenvolvimento e precisa preservar as informações do seu produto.
+Uma atualização do PlanejaTech não deve ser confundida com a atualização do seu aplicativo. Ela só altera o motor de orientação/desenvolvimento e precisa preservar as informações do seu produto.
 
 ## Peça ao agente
 
-> Confira qual versão do IntegraTech está instalada no meu projeto e quais melhorias preciso. Prepare uma comparação antes de atualizar. Preserve minhas personalizações, os planos e aprovações, as tarefas em andamento, os históricos e as evidências. Explique como voltar ao estado anterior se algo não funcionar.
+> Confira qual versão do PlanejaTech está instalada no meu projeto e quais melhorias preciso. Prepare uma comparação antes de atualizar. Preserve minhas personalizações, os planos e aprovações, as tarefas em andamento, os históricos e as evidências. Explique como voltar ao estado anterior se algo não funcionar.
 
 ## O agente deve conferir antes de qualquer alteração
 

@@ -1,0 +1,583 @@
+{
+  "schema_version": 1,
+  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
+  "assessment": {
+    "domain": "Planejamento pedagógico individual no Ensino Fundamental brasileiro",
+    "main_flow": "Turmas e disciplinas, currículo e calendário, plano de período, aulas vinculadas, registro do realizado, replanejamento e exportação; IA opcional",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "O docente adapta planejamento ao currículo e à proposta pedagógica da escola; BNCC fornece referência e habilidades.",
+        "origin": "research",
+        "open_questions": [
+          "Validação de campo com professores de anos iniciais e finais: ferramentas atuais, tempo de referência, modelos da escola e periodicidade; a versão inicial precisa suportar variação. Confirmar exemplos antes do desenho final."
+        ]
+      },
+      {
+        "topic": "data",
+        "conclusion": "Catálogo curricular público, planos e configurações locais; sem dados identificáveis de estudantes.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Exportação, catálogo oficial e IA opcional escolhida pelo professor.",
+        "origin": "user",
+        "open_questions": [
+          "Definir provedores/modelos oficialmente suportados e modelo de limites de custo antes de integração real; comportamento sem IA não depende dessa decisão."
+        ]
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Windows 10 e 11, operação individual offline, custos explícitos, sem instalação manual de banco ou ferramentas de desenvolvimento.",
+        "origin": "user",
+        "open_questions": [
+          "Definir distribuição, licenciamento, assinatura do instalador e manutenção antes da entrega pública; não presumir compra ou serviço pago."
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Gestão escolar, notas, diário, aluno individual, sincronização obrigatória e IA subsidiada.",
+        "origin": "user",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "node",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/BUILDING.md",
+      "title": "Node 24.24.0 BUILDING",
+      "publisher": "Node.js",
+      "authority": "Arquivo oficial da tag 24.24.0",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Windows x64 >=10 consta, mas versões sem suporte do fabricante não são suportadas; pacote deve ser provado em cada alvo."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/BUILDING.md",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "b44dfb87a7237b1ca4ffb7122a757d4ed5783d687ac061e180fadcd3c07d7f06",
+        "bytes": 38475
+      }
+    },
+    {
+      "id": "playwright",
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/v1.65.0/docs/src/intro-js.md",
+      "title": "Playwright requisitos e E2E",
+      "publisher": "Microsoft Playwright",
+      "authority": "Guia oficial da tag 1.65.0",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "O guia versionado descreve E2E de aplicações web e ambientes suportados; Windows 10 não consta na matriz atual."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/microsoft/playwright/v1.65.0/docs/src/intro-js.md",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "4c932f4316b8791191e5a17404dae5c4b7dc1d38c0479883157264ddd91ff9ae",
+        "bytes": 6481
+      }
+    },
+    {
+      "id": "react",
+      "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+      "title": "React 19.3.1",
+      "publisher": "React",
+      "authority": "Manifesto oficial da tag 19.3.1",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Manifesto oficial confirma que React é biblioteca de interface, versão 19.3.1 e licença MIT."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "6233a5c4a755f56ee36355613bfaf7a78fa0f700c7035499cecfc149b4441085",
+        "bytes": 1269
+      }
+    },
+    {
+      "id": "sqlite",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+      "title": "SQLite em Node 24.24.0",
+      "publisher": "Node.js",
+      "authority": "API oficial da tag 24.24.0",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "SQLite incorporado e backup; API node:sqlite ainda é release candidate, requer prova e avaliação de alternativa estável antes da liberação."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "e42f138c42d50591a445f919ca3e3fa26523303e44bc3f3c43603ef2a14c9509",
+        "bytes": 70439
+      }
+    },
+    {
+      "id": "vite",
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+      "title": "Vite 8 guia",
+      "publisher": "Vite",
+      "authority": "Guia oficial da tag 8.3.7",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Produz assets estáticos; compatível com Node 24. Servir build, não servidor de desenvolvimento."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "6a66574988783e1057b1d73ee4ed23a02e5f0e67b041ac4105fb930b5431194a",
+        "bytes": 11552
+      }
+    },
+    {
+      "id": "diagnostico",
+      "url": "https://sedu.es.gov.br/Noticia/avaliacao-diagnostica-2026-termina-nesta-sexta-feira-13",
+      "title": "Avaliação Diagnóstica 2026 na rede estadual",
+      "publisher": "Secretaria da Educação do Espírito Santo",
+      "authority": "Relato oficial da prática da rede",
+      "relevance": "Uso de avaliação como insumo de planejamento e intervenção",
+      "findings": [
+        "Diagnóstico identifica habilidades consolidadas e por desenvolver, apoia planejamento e intervenções adequadas."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://sedu.es.gov.br/Noticia/avaliacao-diagnostica-2026-termina-nesta-sexta-feira-13",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "645e0a6c93499da83531b339ee6a36507b901a8deb2fb537f54190a54a27379d",
+        "bytes": 242806
+      }
+    },
+    {
+      "id": "curriculo-fundamental",
+      "url": "https://sedu.es.gov.br/ensino-fundamental-2",
+      "title": "Ensino Fundamental e currículo",
+      "publisher": "Secretaria da Educação do Espírito Santo",
+      "authority": "Página oficial da rede pública estadual",
+      "relevance": "Exemplifica a relação entre BNCC e currículo local; referência para investigar catálogo, sem provar importação do MEC",
+      "findings": [
+        "A rede estadual confirma que a BNCC do Ensino Fundamental foi homologada pela Resolução CNE/CP nº 2/2017, distingue anos iniciais e finais e referencia o currículo estadual. Importação do catálogo nacional exige prova específica contra dado oficial."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://sedu.es.gov.br/ensino-fundamental-2",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "04e06a4fe5aa4ecd593ad205766ce422f42e31cea71ab39795cca3ef2a0a1dd9",
+        "bytes": 239479
+      }
+    },
+    {
+      "id": "formacao-planejamento",
+      "url": "https://sedu.es.gov.br/Noticia/pedagogos-e-professores-coordenadores-de-colatina-participam-de-i-formacao-para-o-ano-letivo",
+      "title": "Formação pedagógica da rede estadual em Colatina (2019)",
+      "publisher": "Secretaria da Educação do Espírito Santo",
+      "authority": "Relato oficial datado da rede pública estadual",
+      "relevance": "Exemplo concreto da articulação do currículo, diagnóstico, intervenção e planos de ensino e ação",
+      "findings": [
+        "Formação da rede estadual tratou em conjunto da implementação curricular, avaliação diagnóstica, propostas de intervenção, plano de ensino e plano de ação. Exemplo histórico, não norma universal."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://sedu.es.gov.br/Noticia/pedagogos-e-professores-coordenadores-de-colatina-participam-de-i-formacao-para-o-ano-letivo",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "8ed06b3e5cf11b642ac9fb71c1fe1e32f1aa6dcbc36c178fd9fd04054afdcdb1",
+        "bytes": 242985
+      }
+    },
+    {
+      "id": "ldb",
+      "url": "https://sedu.es.gov.br/Media/Portarias%20e%20Editais/Lei%20Federal%20n%C2%BA%209394-_1996-LDB-1.pdf",
+      "title": "Lei de Diretrizes e Bases da Educação Nacional",
+      "publisher": "Secretaria da Educação do Espírito Santo (cópia da Lei Federal)",
+      "authority": "Cópia oficial da LDB datada 21/07/2021, art. 13; confrontado com texto atualizado da Câmara consultado preliminarmente. Não tratar os demais artigos como vigentes sem conferir versão atual.",
+      "relevance": "Responsabilidade docente e proposta pedagógica",
+      "findings": [
+        "Art. 13 prevê plano de trabalho conforme proposta pedagógica da escola, avaliação e recuperação."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://sedu.es.gov.br/Media/Portarias%20e%20Editais/Lei%20Federal%20n%C2%BA%209394-_1996-LDB-1.pdf",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "81660a54d1670e462784b6d7e318bd9e68bd82255735adf0ad5d6a6ffc0c2554",
+        "bytes": 1075711
+      }
+    },
+    {
+      "id": "sqlitefit",
+      "url": "https://www.sqlite.org/whentouse.html",
+      "title": "Appropriate uses for SQLite",
+      "publisher": "SQLite",
+      "authority": "Documentação do banco",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Banco local sem servidor dedicado é adequado para armazenamento por aplicação e baixa concorrência."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.sqlite.org/whentouse.html",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "d0850096c26e9c888acaf2d6e2ac029e86f66f51a87461b77b94f1639d309b79",
+        "bytes": 21223
+      }
+    },
+    {
+      "id": "windows",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/release-information/",
+      "title": "Windows 10 release information",
+      "publisher": "Microsoft",
+      "authority": "Ciclo de suporte do sistema",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Windows 10 encerrou suporte regular em outubro de 2025; exigir versão mantida/atualizações e validar compatibilidade separadamente."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://learn.microsoft.com/en-us/windows/release-health/release-information",
+        "accessed_at": "2026-12-23",
+        "content_sha256": "697978f67f7765cbfe5a387c7682dea58dee2f19615170c79efd32bde3a8d1ba",
+        "bytes": 325585
+      }
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "Planejamento contextual",
+      "finding": "A proposta pedagógica e currículo local orientam o plano; modelos e orientações de cada rede variam.",
+      "source_ids": [
+        "ldb",
+        "curriculo-fundamental",
+        "formacao-planejamento"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "Habilidades curriculares",
+      "finding": "Usar catálogo nacional oficial versionado e adaptar ao currículo local. As fontes confirmam a referência normativa e a variação de rede; aquisição e verificação integral dos dados da BNCC serão uma prova específica antes de implementar o catálogo.",
+      "source_ids": [
+        "curriculo-fundamental",
+        "formacao-planejamento"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "Planejar, avaliar e ajustar",
+      "finding": "Relacionar plano do período, plano da aula e registro do realizado para permitir replanejamento.",
+      "source_ids": [
+        "formacao-planejamento",
+        "diagnostico"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "Arquitetura local",
+      "finding": "A interface do navegador é entregue localmente e a persistência utiliza banco SQLite; runtime e dados permanecem no computador. Testar o adaptador SQLite antes da liberação.",
+      "source_ids": [
+        "node",
+        "sqlite",
+        "sqlitefit",
+        "react",
+        "vite"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "Validação por plataforma",
+      "finding": "CI Linux/Windows 11 para E2E; validar também pacote real Windows 10 x64 em sistema mantido, sem pressupor suporte do Playwright neste alvo.",
+      "source_ids": [
+        "windows",
+        "playwright",
+        "node"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "Referência de experiência",
+      "finding": "Vincular objetivos curriculares e planejamento, com reaproveitamento de planos, é recomendação para reduzir trabalho manual. A formação da rede capixaba articula currículo, diagnóstico, intervenção e planos de ensino; não prova uma interface específica.",
+      "kind": "recommendation",
+      "source_ids": [
+        "formacao-planejamento",
+        "curriculo-fundamental"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "Contexto normativo e currículo",
+      "rationale": "Responsabilidade docente, referência normativa nacional e contexto curricular da rede. Não comprova importação de catálogo.",
+      "source_ids": [
+        "ldb",
+        "curriculo-fundamental"
+      ]
+    },
+    {
+      "topic": "Procedimento pedagógico",
+      "rationale": "Relatos oficiais de formação para planejamento e de avaliação diagnóstica; exemplos não são modelo universal.",
+      "source_ids": [
+        "formacao-planejamento",
+        "diagnostico"
+      ]
+    },
+    {
+      "topic": "Decisão tecnológica proposta",
+      "rationale": "Compatibilidade, persistência, frontend, QA e suporte operacional.",
+      "source_ids": [
+        "node",
+        "sqlite",
+        "react",
+        "vite",
+        "playwright",
+        "windows",
+        "sqlitefit"
+      ]
+    }
+  ],
+  "risks": [
+    "Generalizar regras de uma rede para todo o Brasil.",
+    "Códigos de habilidades inventados ou desatualizados.",
+    "Perda de planejamento ou vazamento de credenciais e registros.",
+    "Confundir parecer sobre documentação com prova de produto.",
+    "Sites originais do MEC e SME Goiânia consultados pelo buscador não ficaram acessíveis no executor formal. Substituições têm cobertura de contexto; prova de dataset oficial integral e versão é pendência específica para catálogo, não inferir disponibilidade.",
+    "Não generalizar a experiência da rede capixaba para todas as escolas; exemplos de Goiás, Santa Catarina e CAPES foram consultados por busca, mas acesso do collector falhou. Validar modelos reais de outras redes no desenho.",
+    "A página interativa Espaço Pedagógico, consultada exploratoriamente, apresentou bytes diferentes na revalidação formal. O exemplo datado de formação pedagógica substitui essa evidência de processo; a funcionalidade de busca não foi usada como evidência formal. Não desabilitar a verificação exata.",
+    "O executor de coleta teve duas falhas consecutivas no portal do Senado; a mesma Lei 9.394/1996 foi conferida no texto atualizado oficial da Câmara dos Deputados. A coleta e revalidação permanecem obrigatórias.",
+    "A Câmara também não respondeu ao collector. Para as atribuições específicas do art. 13 já conferidas no texto atualizado, usar a cópia histórica oficial da LDB disponibilizada pela SEDU. Exigir nova consulta atualizada para decisões que dependam de outros artigos ou alterações legislativas."
+  ],
+  "assumptions": [
+    "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
+    "Escopo de projeto aprovado, mas critérios detalhados de sucesso e desenho de dados acima são propostas verificáveis, ainda não representam entrega ou aceite de arquitetura.",
+    "Sem dados reais de alunos ou professores nos testes; usar referências públicas e exemplos fictícios."
+  ],
+  "action_plan": [
+    {
+      "id": "planejar",
+      "objective": "Validar o fluxo integrado com exemplos fictícios e professor",
+      "depends_on": [],
+      "deliverables": [
+        "Especificação e proposta visual",
+        "Candidato de planejamento local"
+      ],
+      "acceptance_criteria": [
+        "Plano do período vinculado a aula com reaproveitamento"
+      ],
+      "validation": [
+        "Teste funcional e UX; uso offline e retomada"
+      ],
+      "risks": [
+        "Formatos e calendários variados"
+      ]
+    },
+    {
+      "id": "exportar",
+      "objective": "Validar exportação e recuperação",
+      "depends_on": [
+        "planejar"
+      ],
+      "deliverables": [
+        "Perfis de documento e exportação DOCX/PDF",
+        "Backup"
+      ],
+      "acceptance_criteria": [
+        "Documento íntegro e fiel ao modelo; original preservado"
+      ],
+      "validation": [
+        "Abrir documentos e restaurar cópia fictícia"
+      ],
+      "risks": []
+    },
+    {
+      "id": "ia-opcional",
+      "objective": "Validar assistência de IA opcional",
+      "depends_on": [
+        "planejar"
+      ],
+      "deliverables": [
+        "Configuração de provedor e modelo",
+        "Controles de consentimento e custo"
+      ],
+      "acceptance_criteria": [
+        "Sem chamadas desabilitado; rascunhos revisáveis; bloqueio de gasto não controlado"
+      ],
+      "validation": [
+        "Provedor simulado e revisão segurança; integração real somente com autorização"
+      ],
+      "risks": [
+        "Cobrança não estimável; dados pessoais"
+      ]
+    },
+    {
+      "id": "coherence",
+      "objective": "Revisar coerência global e evidências de distribuição",
+      "depends_on": [
+        "exportar",
+        "ia-opcional"
+      ],
+      "deliverables": [
+        "Relatório de coerência e resultado de testes"
+      ],
+      "acceptance_criteria": [
+        "Sem pendências bloqueadoras"
+      ],
+      "validation": [
+        "coherence-run e coherence-check; provas do produto por plano aprovado"
+      ],
+      "risks": []
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum plugin externo selecionado ou necessário para adoção; avaliar Product Design na etapa de interface antes de eventual uso.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Usar planejamento, interface, QA e segurança existentes.",
+        "item_ids": [
+          "skill-plan",
+          "skill-ui",
+          "skill-qa",
+          "skill-sec"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Usar especialistas catalogados para análise e qualidade.",
+        "item_ids": [
+          "agent-arch",
+          "agent-ux"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "none",
+        "rationale": "As ferramentas obrigatórias Node e npm já estão na decisão tecnológica; nenhuma ferramenta suplementar foi selecionada para instalar nesta etapa.",
+        "item_ids": []
+      }
+    ],
+    "items": [
+      {
+        "id": "skill-plan",
+        "category": "skills",
+        "name": "planejatech-planejamento",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Estruturar descoberta e evidências.",
+        "context_refs": [
+          "problem",
+          "scope"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "skill-ui",
+        "category": "skills",
+        "name": "planejatech-interface",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Jornadas usáveis e protótipos antes da implementação.",
+        "context_refs": [
+          "stakeholders",
+          "desired_outcomes"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "skill-qa",
+        "category": "skills",
+        "name": "planejatech-qa",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Verificar retomada e exportação.",
+        "context_refs": [
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "skill-sec",
+        "category": "skills",
+        "name": "planejatech-seguranca",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Limitar integração externa e proteger credenciais.",
+        "context_refs": [
+          "constraints",
+          "data",
+          "integrations"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "agent-arch",
+        "category": "agents",
+        "name": "architecture-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Selecionar fronteira mínima sem servidor distribuído.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "agent-ux",
+        "category": "agents",
+        "name": "ux-accessibility-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Avaliar experiência e acessibilidade com evidências.",
+        "context_refs": [
+          "stakeholders",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      }
+    ]
+  }
+}

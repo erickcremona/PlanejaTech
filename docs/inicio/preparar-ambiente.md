@@ -11,13 +11,13 @@ No Windows, o agente usa PowerShell nativo; em Linux/macOS, shell POSIX. Os laun
 Exemplo Windows na raiz da cópia:
 
 ```powershell
-& .\tools\IntegraTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Check
+& .\tools\PlanejaTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Check
 ```
 
 Exemplo Linux/macOS:
 
 ```sh
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --check
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --check
 ```
 
 O básico é Node.js (mínimo 24.14.0), curl para a pesquisa HTTPS e Git quando a cópia é um checkout Git; npm é conveniente, mas opcional. Em uma pasta ZIP, Git não é pré-requisito da adoção. O diagnóstico não instala, não cadastra contas, não consulta modelos e não demonstra acesso HTTPS. Saída de versão não comprova permissões ou isolamento. Se houver bloqueio de execução, diagnostique; não reinstale por tentativa, reduza proteções ou eleve privilégios automaticamente.
@@ -29,15 +29,15 @@ Explique em linguagem simples por que cada ferramenta falta, fonte, versão e ef
 O agente executa uma ferramenta por vez:
 
 ```powershell
-& .\tools\IntegraTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Install -Dependency node -Approve
-& .\tools\IntegraTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Install -Dependency curl -Approve
-& .\tools\IntegraTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Install -Dependency git -Approve
+& .\tools\PlanejaTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Install -Dependency node -Approve
+& .\tools\PlanejaTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Install -Dependency curl -Approve
+& .\tools\PlanejaTech.IA.Toolkit\scripts\bootstrap.ps1 -Mode Install -Dependency git -Approve
 ```
 
 ```sh
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --install node --approve
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --install curl --approve
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --install git --approve
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --install node --approve
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --install curl --approve
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --install git --approve
 ```
 
 Execute apenas as linhas correspondentes às ferramentas efetivamente faltantes ou autorizadas. Se já existir a versão compatível, reutilize. O launcher oferece Node portátil v24.24.0 para Windows x64/ARM64, Linux x64/ARM64 (binário oficial glibc) e macOS Intel/Apple Silicon, com hash fixado da [publicação oficial](https://nodejs.org/en/blog/release/v24.24.0). A manutenção deve atualizar os pins em releases de segurança. Um cache divergente nunca é executado; durante uma reinstalação autorizada, o arquivo antigo é preservado em quarentena depois de conferir o novo download. O executável/cache fica fora do checkout, na área do usuário; não modifica PATH global nem instala npm à força. A opção portátil Linux exige cliente HTTPS (curl ou wget), tar e um verificador SHA-256. Windows usa PowerShell e HTTPS, sem precisar de curl para baixar Node. Valide o hash antes de executar.
@@ -55,8 +55,8 @@ Se faltar um arquivo canônico, não regenere baseline nem copie a versão mais 
 Prévia (não altera a cópia) e aplicação (somente após autorização):
 
 ```sh
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --repair --repo . --source /copia-confiavel
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --repair --repo . --source /copia-confiavel --apply
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --repair --repo . --source /copia-confiavel
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --repair --repo . --source /copia-confiavel --apply
 # alternativa: --ref SHA_COMPLETO ou --journal CAMINHO
 ```
 
@@ -67,12 +67,12 @@ No Windows use `-Mode Repair -Arguments @('--repo','.','--source','C:\copia-conf
 Execute a CLI usando o runtime disponível ou os launchers:
 
 ```sh
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --run doctor --quick --provider codex
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --run dependencies --provider codex
-sh tools/IntegraTech.IA.Toolkit/scripts/bootstrap.sh --verify
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --run doctor --quick --provider codex
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --run dependencies --provider codex
+sh tools/PlanejaTech.IA.Toolkit/scripts/bootstrap.sh --verify
 ```
 
-PowerShell: `-Mode Run -Arguments @('doctor','--quick','--provider','codex')`, `-Mode Run -Arguments @('dependencies','--provider','codex')` e `-Mode Verify`. Se usar Claude, informe `claude`, e para Cursor, `cursor`. Com Node do sistema e npm disponíveis, os comandos tradicionais continuam válidos. Use o launcher novamente para reutilizar o Node portátil. A evidência de verify deve ser da cópia e do ambiente atuais. Não confunda a checagem inicial com o aceite da adoção.
+PowerShell: `-Mode Run -Arguments @('doctor','--quick','--provider','codex')`, `-Mode Run -Arguments @('dependencies','--provider','codex')` e `-Mode Verify`. Se usar Claude, informe `claude`, e para Cursor, `cursor`. Com Node do sistema e npm disponíveis, os comandos tradicionais continuam válidos. Use o launcher novamente para reutilizar o Node portátil. A evidência de verify deve ser da cópia e do ambiente atuais. Não confunda a checagem inicial com o aceite da adoção. Observe também `research_route` no diagnóstico de dependências: um proxy sem política verificável bloqueia a coleta oficial, não a conversa de descoberta. Providencie cedo um executor autorizado com DNS e HTTPS direto ou uma rota verificável; não desligue o proxy ou TLS para forçar a coleta. A ausência de proxy não prova conectividade.
 
 ## 5. Preparar a tecnologia do produto, depois da descoberta
 
