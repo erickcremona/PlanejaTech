@@ -98,3 +98,15 @@ test('duas instâncias na mesma sessão do navegador permanecem autenticadas',as
   await expect(otherPage.getByRole('button',{name:'Começar planejamento'})).toBeEnabled();
  }finally{await otherPage?.close();await other?.close();await rm(otherDir,{recursive:true,force:true});}
 });
+
+test('enquadramento de outra origem loopback é recusado por CSP',async({page})=>{
+ const {createServer}=await import('node:http');
+ const outer=createServer((_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Fixture de enquadramento</title><iframe title="Tentativa de enquadramento" src="'+app.address+'/"></iframe>')});
+ await new Promise((resolve,reject)=>{outer.once('error',reject);outer.listen(0,'127.0.0.1',resolve)});
+ const warnings=[];page.on('console',m=>warnings.push(m.text()));
+ try{
+  await page.goto('http://127.0.0.1:'+outer.address().port,{waitUntil:'load'});
+  await expect.poll(()=>warnings.some(m=>/frame-ancestors|X-Frame-Options|refused to frame/i.test(m))).toBe(true);
+  await expect(page.frameLocator('iframe').getByRole('heading',{name:'Seu planejamento, passo a passo'})).toHaveCount(0);
+ }finally{await page.goto('about:blank');await new Promise(resolve=>{outer.close(resolve);outer.closeAllConnections()});}
+});

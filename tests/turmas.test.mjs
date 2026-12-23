@@ -63,7 +63,7 @@ test('SQLite bloqueado por outra conexão não confirma gravação, permanece í
 test('symlink pendente do arquivo SQLite nunca cria alvo externo',async t=>{
  const {symlink,access}=await import('node:fs/promises');
  const root=await mkdtemp(join(tmpdir(),'planeja-dangling-'));t.after(()=>rm(root,{recursive:true,force:true}));
- const data=join(root,'dados');await (await import('node:fs/promises')).mkdir(data);
+ const data=join(root,'dados');await (await import('node:fs/promises')).mkdir(data,{mode:0o700});
  const target=join(root,'nao-criar.sqlite3');
  await symlink(target,join(data,'planejatech.sqlite3'),'file');
  assert.throws(()=>openCurriculumStore(data),{code:'storage_error'});
