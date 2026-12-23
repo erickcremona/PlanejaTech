@@ -40,7 +40,7 @@ foreach ($path in $paths) {
   foreach ($ace in $raw.DiscretionaryAcl) {
     if ($ace -isnot [System.Security.AccessControl.CommonAce] -or $ace.IsCallback) { throw 'Unsupported ACL' }
     if ($ace.AceType -ne [System.Security.AccessControl.AceType]::AccessAllowed -and $ace.AceType -ne [System.Security.AccessControl.AceType]::AccessDenied) { throw 'Unsupported ACE' }
-    $rules += @{sid=$ace.SecurityIdentifier.Value;allow=($ace.AceType -eq [System.Security.AccessControl.AceType]::AccessAllowed);inheritOnly=(($ace.AceFlags -band [System.Security.AccessControl.AceFlags]::InheritOnly) -ne 0);rights=[int]$ace.AccessMask}
+    $rules += @{sid=$ace.SecurityIdentifier.Value;allow=($ace.AceType -eq [System.Security.AccessControl.AceType]::AccessAllowed);inheritOnly=((([int]$ace.AceFlags) -band ([int][System.Security.AccessControl.AceFlags]::InheritOnly)) -ne 0);rights=[int]$ace.AccessMask}
   }
   $entries += @{ownerSid=$raw.Owner.Value;acl=@($rules)}
 }
@@ -54,9 +54,15 @@ export function verifyWindowsStoragePermissions(paths){
   if(!root||!isAbsolute(root))fail();
   const exe=join(root,'System32','WindowsPowerShell','v1.0','powershell.exe'),info=lstatSync(exe);
   if(!info.isFile()||info.isSymbolicLink())fail();
-  const result=spawnSync(exe,['-NoProfile','-NonInteractive','-Command',query],{
-   windowsHide:true,encoding:'utf8',timeout:8000,maxBuffer:256*1024,
-   env:{SystemRoot:root,WINDIR:root,PATH:join(root,'System32'),PLANEJA_ACL_TARGETS:JSON.stringify(paths)}
+  // Pin Windows PowerShell's own system module directory. Do not inherit
+  // PSModulePath from another host (e.g. PowerShell 7) or user modules.
+  const system=join(root,'System32'),modules=join(system,'WindowsPowerShell','v1.0','Modules');
+  const env={SystemRoot:root,WINDIR:root,PATH:system,PSModulePath:modules,PLANEJA_ACL_TARGETS:JSON.stringify(paths)};
+  for(const key of ['TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','HOMEDRIVE','HOMEPATH','SystemDrive','ProgramData','ProgramFiles','CommonProgramFiles','COMSPEC']){
+   if(typeof process.env[key]==='string'&&process.env[key])env[key]=process.env[key];
+  }
+  const result=spawnSync(exe,['-NoLogo','-NoProfile','-NonInteractive','-Command',query],{
+   windowsHide:true,encoding:'utf8',timeout:30000,maxBuffer:256*1024,env
   });
   if(result.error||result.status!==0||!evaluateWindowsStorageAcl(JSON.parse(result.stdout),paths.length))fail();
   return true;
