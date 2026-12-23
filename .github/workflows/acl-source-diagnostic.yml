@@ -1,0 +1,71 @@
+name: PlanejaTech ACL fixed module startup proof
+on:
+  push:
+    branches: ['dot/planeja-acl-fonte']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 'edf273ce6a791dda052a13dae2aa610f8d6e8e6d'
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Test explicit trusted Get-Acl module without JSON module auto-load
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fixture=Join-Path $env:RUNNER_TEMP 'PlanejaTech-private-fixtures'
+          New-Item -ItemType Directory $fixture | Out-Null
+          $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          & icacls.exe $fixture /inheritance:r /grant:r "*${sid}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+          if($LASTEXITCODE){throw 'Fixture ACL setup failed'}
+          $env:TEMP=$fixture
+          $env:TMP=$fixture
+          @'
+          import {writeFileSync,mkdtempSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          import {spawnSync} from 'node:child_process';
+          import {evaluateWindowsStorageAcl} from './src/runtime/windows-storage-permissions.mjs';
+          const dir=mkdtempSync(join(tmpdir(),'acl-probe-')),file=join(dir,'planejatech.sqlite3'),root=process.env.SystemRoot,system=join(root,'System32'),modules=join(system,'WindowsPowerShell','v1.0','Modules'),exe=join(system,'WindowsPowerShell','v1.0','powershell.exe');
+          writeFileSync(file,'fixture',{flag:'wx'});
+          const query=String.raw`
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $PSModuleAutoLoadingPreference = 'None'
+          Import-Module -Name ([System.IO.Path]::Combine($PSHOME,'Modules','Microsoft.PowerShell.Security','Microsoft.PowerShell.Security.psd1')) -ErrorAction Stop
+          $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $entries = @()
+          foreach ($encoded in ($env:PLANEJA_ACL_TARGETS -split ';')) {
+            $path = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($encoded))
+            if ([string]::IsNullOrEmpty($path)) { throw 'Invalid path' }
+            $acl = Microsoft.PowerShell.Security\Get-Acl -LiteralPath $path
+            $raw = [System.Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(),0)
+            if ($null -eq $raw.Owner -or $null -eq $raw.DiscretionaryAcl) { throw 'ACL unavailable' }
+            $rules=@()
+            foreach ($ace in $raw.DiscretionaryAcl) {
+              if ($ace -isnot [System.Security.AccessControl.CommonAce] -or $ace.IsCallback) { throw 'Unsupported ACL' }
+              if ($ace.AceType -ne [System.Security.AccessControl.AceType]::AccessAllowed -and $ace.AceType -ne [System.Security.AccessControl.AceType]::AccessDenied) { throw 'Unsupported ACE' }
+              $allow=($ace.AceType -eq [System.Security.AccessControl.AceType]::AccessAllowed).ToString().ToLowerInvariant()
+              $inherit=((([int]$ace.AceFlags) -band ([int][System.Security.AccessControl.AceFlags]::InheritOnly)) -ne 0).ToString().ToLowerInvariant()
+              $rights=([int]$ace.AccessMask).ToString([System.Globalization.CultureInfo]::InvariantCulture)
+              $rules += ('{"sid":"'+$ace.SecurityIdentifier.Value+'","allow":'+$allow+',"inheritOnly":'+$inherit+',"rights":'+$rights+'}')
+            }
+            $entries += ('{"ownerSid":"'+$raw.Owner.Value+'","acl":['+[string]::Join(',', [string[]]$rules)+']}')
+          }
+          [Console]::WriteLine('{"userSid":"'+$identity+'","entries":['+[string]::Join(',', [string[]]$entries)+']}')
+          `;
+          const env={SystemRoot:root,WINDIR:root,PATH:system,PSModulePath:modules,PLANEJA_ACL_TARGETS:[dir,file].map(x=>Buffer.from(x,'utf8').toString('base64')).join(';')};
+          for(const key of ['TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','HOMEDRIVE','HOMEPATH','SystemDrive','ProgramData','ProgramFiles','CommonProgramFiles','COMSPEC'])if(process.env[key])env[key]=process.env[key];
+          const started=Date.now(),r=spawnSync(exe,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(query,'utf16le').toString('base64')],{windowsHide:true,encoding:'utf8',timeout:45000,maxBuffer:256*1024,env});
+          let parsed=null;try{parsed=JSON.parse(r.stdout)}catch{}
+          console.log(JSON.stringify({elapsed_ms:Date.now()-started,status:r.status,error:r.error?.code??null,count:parsed?.entries?.length??0,accepted:evaluateWindowsStorageAcl(parsed,2),stderr:String(r.stderr??'').replace(/S-1-\d+(?:-\d+)+/g,'[SID]').replaceAll(dir,'[FIXTURE]').slice(0,1500)}));
+          '@ | Set-Content -Encoding utf8 acl-fast-probe.mjs
+          node acl-fast-probe.mjs
+          if($LASTEXITCODE){throw 'Diagnostic failed'}
