@@ -1,0 +1,52 @@
+name: PlanejaTech ACL batch and startup probe
+on:
+  push:
+    branches: ['dot/planeja-acl-batch']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 'edf273ce6a791dda052a13dae2aa610f8d6e8e6d'
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Confirm array enumeration and compare system module startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fixture=Join-Path $env:RUNNER_TEMP 'PlanejaTech-private-fixtures'
+          New-Item -ItemType Directory $fixture | Out-Null
+          $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          & icacls.exe $fixture /inheritance:r /grant:r "*${sid}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+          if($LASTEXITCODE){throw 'Fixture ACL setup failed'}
+          $env:TEMP=$fixture
+          $env:TMP=$fixture
+          @'
+          import {readFileSync,writeFileSync,mkdtempSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          import {spawnSync} from 'node:child_process';
+          import {evaluateWindowsStorageAcl} from './src/runtime/windows-storage-permissions.mjs';
+          const dir=mkdtempSync(join(tmpdir(),'acl-probe-')),file=join(dir,'planejatech.sqlite3'),root=process.env.SystemRoot,system=join(root,'System32'),modules=join(system,'WindowsPowerShell','v1.0','Modules'),exe=join(system,'WindowsPowerShell','v1.0','powershell.exe');
+          writeFileSync(file,'fixture',{flag:'wx'});
+          const original=readFileSync('./src/runtime/windows-storage-permissions.mjs','utf8').match(/const query=String\.raw`([\s\S]*?)`;/)?.[1];
+          const query=original.replace('$paths = @(ConvertFrom-Json -InputObject $env:PLANEJA_ACL_TARGETS)','$paths = ConvertFrom-Json -InputObject $env:PLANEJA_ACL_TARGETS').replace('foreach ($path in $paths) {','foreach ($path in $paths) {\n  if ($path -isnot [string]) { throw "Invalid path type" }');
+          const explicit=query.replace("$ErrorActionPreference = 'Stop'","$ErrorActionPreference = 'Stop'\n$ProgressPreference = 'SilentlyContinue'\nImport-Module -Name (Join-Path $env:PSModulePath 'Microsoft.PowerShell.Security') -ErrorAction Stop\nImport-Module -Name (Join-Path $env:PSModulePath 'Microsoft.PowerShell.Utility') -ErrorAction Stop");
+          const direct=query.replace('$acl = Get-Acl -LiteralPath $path','$acl = if ([System.IO.Directory]::Exists($path)) { [System.IO.Directory]::GetAccessControl($path) } else { [System.IO.File]::GetAccessControl($path) }');
+          const env={SystemRoot:root,WINDIR:root,PATH:system,PSModulePath:modules,PLANEJA_ACL_TARGETS:JSON.stringify([dir,file])};
+          for(const key of ['TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','HOMEDRIVE','HOMEPATH','SystemDrive','ProgramData','ProgramFiles','CommonProgramFiles','COMSPEC','PUBLIC','ProgramFiles(x86)','CommonProgramFiles(x86)','ALLUSERSPROFILE','PATHEXT','OS','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE','USERNAME','USERDOMAIN'])if(process.env[key])env[key]=process.env[key];
+          function run(label,command){
+            const started=Date.now(),r=spawnSync(exe,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(command,'utf16le').toString('base64')],{windowsHide:true,encoding:'utf8',timeout:60000,maxBuffer:256*1024,env});
+            let parsed=null;try{parsed=JSON.parse(r.stdout)}catch{}
+            console.log(JSON.stringify({label,elapsed_ms:Date.now()-started,status:r.status,error:r.error?.code??null,count:parsed?.entries?.length??0,accepted:evaluateWindowsStorageAcl(parsed,2),stderr:String(r.stderr??'').replace(/S-1-\d+(?:-\d+)+/g,'[SID]').replaceAll(dir,'[FIXTURE]').slice(0,1000)}));
+          }
+          run('fixed-array',query);run('explicit-system-modules',explicit);run('direct-dotnet-comparison',direct);run('trivial','[Console]::WriteLine("ready")');
+          '@ | Set-Content -Encoding utf8 acl-batch-probe.mjs
+          node acl-batch-probe.mjs
+          if($LASTEXITCODE){throw 'Diagnostic failed'}
