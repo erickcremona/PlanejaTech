@@ -188,6 +188,7 @@
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/interface-profile.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/interface-selection.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/isolated-validation.mjs",
+    "tools/PlanejaTech.IA.Toolkit/scripts/lib/native-review.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/oracle-append.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/paths.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/policy.mjs",

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
-  "technology_sha256": "9b4a47afbc62231f0879ae2cfb67ba995354a318e228dace65af0db748587170",
+  "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
+  "technology_sha256": "9f00c4063da765933124278723c6308a95bad05be81576428568cd193f832432",
   "selection": {
     "platform": "web",
     "framework": "react-vite",

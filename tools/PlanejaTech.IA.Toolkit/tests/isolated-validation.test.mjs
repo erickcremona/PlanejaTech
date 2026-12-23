@@ -468,6 +468,21 @@ test('Playwright evidence requires actual, nonzero, unskipped per-file results a
  assert.equal(parseUiReport({...make(),stats:{expected:0,unexpected:0,flaky:0,skipped:0}},'turma.a11y.spec.mjs',true),0);
 });
 
+test('diagnostic separates missing axe attachment from Playwright and accessibility failures without approving either',async()=>{
+ const {inspectUiReport,parseUiReport}=await import('../scripts/lib/ui-report.mjs');
+ const file='turma.a11y.spec.mjs';
+ const axe={testEngine:{name:'axe-core',version:'4.14.0'},url:'http://127.0.0.1:1234/',violations:[],passes:[{id:'document-title',nodes:[{}]}]};
+ const attach=data=>[{name:'axe-results',contentType:'application/json',body:Buffer.from(JSON.stringify(data)).toString('base64')}];
+ const make=(attachments,status='passed')=>({stats:{expected:1,unexpected:0,flaky:0,skipped:0},errors:[],suites:[{file,specs:[{file,tests:[{status:'expected',results:[{status,attachments}]}]}]}]});
+ assert.deepEqual(inspectUiReport(make([]),file,true),{count:0,reason_code:'ui_accessibility_evidence_missing'});
+ assert.equal(parseUiReport(make([]),file,true),0);
+ assert.deepEqual(inspectUiReport(make([],'failed'),file,true),{count:0,reason_code:'ui_accessibility_failed'});
+ assert.deepEqual(inspectUiReport(make(attach({...axe,violations:[{id:'color-contrast'}]})),file,true),{count:0,reason_code:'ui_accessibility_failed'});
+ assert.deepEqual(inspectUiReport(make(attach(axe)),file,true),{count:1,reason_code:null});
+ assert.deepEqual(inspectUiReport(make([]),file,false),{count:1,reason_code:null});
+ assert.deepEqual(inspectUiReport(make([]),'other.a11y.spec.mjs',true),{count:0,reason_code:'ui_accessibility_failed'});
+});
+
 test('isolated UI package contract pins reviewed public runner packages and rejects foreign sources or script changes', async()=>{
  const {verifyUiPackage}=await import('../scripts/lib/ui-isolated-linux.mjs');
  const pkg=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../fabrica/ui/react-vite/package.json',import.meta.url),'utf8'));

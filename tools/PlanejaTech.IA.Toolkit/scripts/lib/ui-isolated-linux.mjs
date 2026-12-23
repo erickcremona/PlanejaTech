@@ -8,7 +8,7 @@ import {dirname,join,relative,isAbsolute,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assertNoLinks,contained,assertSanitized} from './paths.mjs';
 import {owns} from './candidate.mjs';
-import {parseUiReport} from './ui-report.mjs';
+import {inspectUiReport} from './ui-report.mjs';
 import {atomicFileWrite} from './adoption-recovery.mjs';
 export const DOCKER_BACKEND='linux-docker-network-none-v1';
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -458,9 +458,9 @@ export async function executeUi({source,staging,candidate,supplement,plan,deadli
   for(const f of files){
    const path=f.path.slice('frontend/tests/'.length),regex=path.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$';
    r=runner(testMounts,['/candidate/frontend/node_modules/@playwright/test/cli.js','test','--config','/runner/playwright.config.mjs','--reporter=json','--workers=1','--retries=0','--forbid-only',regex]);
-   let count=0;
-   if(r.status==='passed'){try{count=parseUiReport(JSON.parse(r.stdout),path,f.kind==='accessibility');}catch{}}
-   if(!count)return status(f.kind==='accessibility'?'ui_accessibility_failed':'ui_browser_failed',r.status==='failed');
+   let count=0,reason=f.kind==='accessibility'?'ui_accessibility_failed':'ui_browser_failed';
+   if(r.status==='passed'){try{const report=inspectUiReport(JSON.parse(r.stdout),path,f.kind==='accessibility');count=report.count;reason=report.reason_code??reason;}catch{}}
+   if(!count)return status(reason,r.status==='failed');
    browserResults.push({...f,test_count:count});
   }
   if(treeDigest(deps,deadline,{links:true})!==depsHash||treeDigest(dist,deadline)!==distHash)return status('ui_generated_inventory_changed');

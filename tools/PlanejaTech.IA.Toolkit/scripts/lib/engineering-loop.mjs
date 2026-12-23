@@ -1,5 +1,6 @@
+import {createNativePackage,reserveNativeBatch,verifyNativeResponses,recordNativeResponse,verifyNativeReviewRecord,recordNativeProbeFailure} from './native-review.mjs';
 import {sourceRoot,sourceFile,linkedProject,interfaceSourcePath} from './project-locations.mjs';
-import {assertSDDTask,sddRequired,claimSDDWriter} from './sdd-workflow.mjs';
+import {assertSDDTask,sddRequired,claimSDDWriter,transferSDDWriter} from './sdd-workflow.mjs';
 import { inspectDesign } from './interface-design.mjs';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
@@ -76,9 +77,10 @@ function gate(repo, state) {
     || checkPolicy({ repo, action: state.phase === 'toolkit' ? 'implement_toolkit' : 'implement', agent: state.assigned_agent, phase: state.phase }).status !== 'allowed')
     throw new Error('gate ou política bloqueado');
 }
-function load(repo, id, expectedRevision) {
+function load(repo, id, expectedRevision,{allowNative=false}={}) {
   const state = inspectTask({ repo, id });
   if(pendingUiDockerJournal(taskPaths(repo,id).dir))throw Error('encerramento Docker não comprovado; preserve journal e staging');
+  if(state.engineering?.native_review?.pending&&!allowNative)throw Error('reserva de revisão nativa pendente; preserve orçamento e pacote');
   if (state.revision !== expectedRevision) throw new Error('revisão divergente');
   if (!state.baseline_files || !state.delegation) throw new Error('registro legado: inicie nova tarefa com inventário');
   gate(repo, state);
@@ -323,7 +325,7 @@ export function engineeringStatus({ repo, id }) {
       && JSON.stringify(requiredReviewTypes(repo,state,state.engineering.changed_files))===JSON.stringify(state.engineering.required_reviews)
       && state.engineering.required_reviews.every(type => {
         const item=state.engineering.reviews.find(review=>review.type===type&&review.candidate_sha256===state.engineering.candidate_sha256);
-        if(!item||fingerprint(readFileSync(contained(repo,item.path)))!==item.sha256)return false;
+        if(!item||fingerprint(readFileSync(contained(repo,item.path)))!==item.sha256||!verifyNativeReviewRecord(repo,state,item))return false;
         if(type!=='ux_accessibility')return item.verdict==='approved';
         const report=JSON.parse(readFileSync(contained(repo,item.path),'utf8'));
         const impact=state.delegation.experience_impact;
@@ -347,4 +349,86 @@ export function handoffTask({ repo, id, expectedRevision, provider }) {
     state.provider = provider;
     return save(repo, state, 'provider_changed');
   } finally { release(); }
+}
+
+// Only a quiescent candidate at its currently authorized writer can move.
+// Approval binds the unchanged raw state, candidate and destination identity.
+export function transferCandidateWriter({repo,id,expectedRevision,targetRoot,approval}){
+ const release=acquire(repo,id);
+ try{
+  if(linkedProject(repo)||!existsSync(contained(repo,'.planejatech/sdd-writer.json')))throw Error('escritor original indisponível');
+  const state=load(repo,id,expectedRevision);
+  if(state.phase!=='business'||!state.delegation.sdd||!['validation_pending','review_pending','validation_blocked','review_blocked'].includes(state.status)||state.engineering?.operation||!current(repo,state)||!inspectTask({repo,id}).snapshot_matches)throw Error('estado não permite transferência');
+  if(typeof targetRoot!=='string'||!isAbsolute(targetRoot)||resolve(targetRoot)!==targetRoot||/[\x00-\x1f\x7f]/.test(targetRoot))throw Error('destino absoluto canônico obrigatório');
+  const targetManagerSha=fingerprint(process.platform==='win32'?targetRoot.replace(/\\/g,'/').toLowerCase():targetRoot);
+  const stateSha=fingerprint(readFileSync(taskPaths(repo,id).state));
+  const keys=['schema_version','approved_by','source_reference','approved_at','run_id','revision','state_sha256','candidate_sha256','target_manager_sha256'];
+  if(!approval||JSON.stringify(Object.keys(approval).sort())!==JSON.stringify(keys.sort())||approval.schema_version!==1||approval.run_id!==id||approval.revision!==expectedRevision||approval.state_sha256!==stateSha||approval.candidate_sha256!==state.engineering.candidate_sha256||approval.target_manager_sha256!==targetManagerSha||typeof approval.approved_by!=='string'||!approval.approved_by.trim()||approval.approved_by.length>100||typeof approval.source_reference!=='string'||!approval.source_reference.trim()||approval.source_reference.length>1000||!Number.isFinite(Date.parse(approval.approved_at)))throw Error('aprovação de transferência não corresponde ao estado e destino');
+  assertSanitized(JSON.stringify(approval));
+  return transferSDDWriter({repo,id,stateSha,targetManagerSha,approval});
+ }finally{release();}
+}
+
+// Explicit native mode: reservations precede human/agent work. The controller
+// records real observed context evidence; this cannot authenticate host identity.
+export function prepareNativeReview({repo,id,expectedRevision,approval,files,visualEvidence,visualRoot}){
+ const release=acquire(repo,id);
+ try{
+  const state=load(repo,id,expectedRevision);
+  if(linkedProject(repo)||state.phase!=='business'||!state.delegation.sdd||state.status!=='review_pending'||state.engineering.validation?.status!=='passed'||!current(repo,state)||!inspectTask({repo,id}).snapshot_matches||JSON.stringify(requiredReviewTypes(repo,state,state.engineering.changed_files))!==JSON.stringify(state.engineering.required_reviews))throw Error('estado não permite revisão nativa');
+  const checks=uiValidationChecks(repo,state);
+  if(!validValidation(state.engineering.validation,state.engineering.profile,checks)||state.engineering.validation.candidate_sha256!==state.engineering.candidate_sha256||state.engineering.validation.oracle_sha256!==fingerprint(state.oracle_files??[])||state.engineering.profile_sha256!==fingerprint(readFileSync(new URL('../../fabrica/validation-profiles.json',import.meta.url)))||!state.oracle_files.every(f=>fingerprint(readFileSync(contained(contained(taskPaths(repo,id).dir,'oracles'),f.path)))===f.sha256)||(checks.length&&(!uiExecutionMatchesState(state.engineering.validation.ui_execution,state)||!verifyUiAuthorizationArchive(taskPaths(repo,id).dir,state.engineering.validation.ui_execution))))throw Error('validação observada ou oráculos divergentes');
+  const mandatoryExtra=checks.length?[inspectDesign(repo).design_reference.prototype_path,'references/interface-design.json']:[];
+  let native=state.engineering.native_review;
+  if(!native){
+   if(state.engineering.review_attempts.length)throw Error('revisão já reservada para candidato');
+   native=createNativePackage({repo,state,stateSha:fingerprint(readFileSync(taskPaths(repo,id).state)),approval,requestedFiles:files,mandatoryExtra,visualEvidence,visualRoot});
+  }else if(files||approval||visualEvidence||native.pending)throw Error('pacote nativo já fixado');
+  if(state.engineering.reviews.some(item=>!verifyNativeReviewRecord(repo,state,item)))throw Error('parecer nativo anterior divergente');
+  const done=new Set(state.engineering.reviews.map(r=>r.type)),next=state.engineering.required_reviews.filter(type=>type!=='ux_accessibility'&&!done.has(type));
+  const types=next.length?next.slice(0,2):state.engineering.required_reviews.filter(type=>!done.has(type));
+  if(!types.length||types.some(type=>state.engineering.review_attempts.some(row=>row.type===type)))throw Error('revisão nativa já reservada');
+  for(const type of types){const agent=type==='code'||type==='architecture'?'code-reviewer':type==='security'?'security-reviewer':type==='data'?'data-migration-reviewer':'ux-accessibility-reviewer';if(checkPolicy({repo,action:'review',agent,phase:state.phase}).status!=='allowed')throw Error('política de revisão nativa bloqueada');}
+  const reserved=reserveNativeBatch({repo,state,native,types,timeoutMs:remaining(state)});
+  native.pending={path:reserved.path,sha256:reserved.sha256};state.engineering.native_review=native;
+  for(const role of reserved.reservation.roles)state.engineering.review_attempts.push({type:role.type,task_id:role.task_id,candidate_sha256:state.engineering.candidate_sha256});
+  const saved=save(repo,state,'review_started');
+  return {schema_version:1,status:'native_review_reserved',id,revision:saved.revision,reservation:reserved.reservation,package_path:reserved.package_path,visual:reserved.visual,assurance:'operator_observed_not_host_signed'};
+ }finally{release();}
+}
+export function completeNativeReview({repo,id,expectedRevision,responses}){
+ const release=acquire(repo,id);
+ try{
+  const state=load(repo,id,expectedRevision,{allowNative:true});
+  const native=state.engineering?.native_review;
+  if(state.status!=='review_pending'||!native?.pending||!current(repo,state)||!inspectTask({repo,id}).snapshot_matches)throw Error('reserva nativa ausente ou candidato divergente');
+  const verified=verifyNativeResponses({repo,state,native,responses});
+  if(verified.elapsed<0||verified.elapsed>remaining(state))throw Error('orçamento de revisão nativa esgotado');
+  let blocked=false,rejected=false;
+  for(const {role,row} of verified.result){
+   const item=recordNativeResponse({repo,state,native,reservation:verified.reservation,role,row});
+   state.engineering.reviews.push(item);
+   if(role.type==='ux_accessibility'){
+    const outcome=evaluateUxGate({applicability:state.delegation.experience_impact?.classification==='indirect'?'indirect':'direct',dependency:'available',evidenceAvailable:true,review:row.report}).outcome;
+    if(outcome==='blocked')blocked=true;else if(outcome==='rejected')rejected=true;
+   }else if(row.report.verdict==='blocked')blocked=true;else if(row.report.verdict!=='approved'||row.report.findings.length)rejected=true;
+  }
+  state.engineering.spent_ms+=verified.elapsed;
+  delete native.pending;
+  state.status=blocked?'review_blocked':rejected?'correction_pending':state.engineering.reviews.length===state.engineering.required_reviews.length?'ready_for_delivery':'review_pending';
+  return save(repo,state,'review_finished');
+ }finally{release();}
+}
+
+export function blockNativeReview({repo,id,expectedRevision}){
+ const release=acquire(repo,id);
+ try{
+  const state=load(repo,id,expectedRevision,{allowNative:true}),native=state.engineering?.native_review;
+  if(state.status!=='review_pending'||!native?.pending||!current(repo,state)||!inspectTask({repo,id}).snapshot_matches)throw Error('reserva nativa ausente ou candidato divergente');
+  const blocked=recordNativeProbeFailure({repo,state,native});
+  native.blocked={path:blocked.path,sha256:blocked.sha256};
+  state.engineering.spent_ms+=Math.min(remaining(state),Math.max(0,Date.now()-Date.parse(blocked.started_at)));
+  delete native.pending;state.status='review_blocked';
+  return save(repo,state,'review_finished','native_write_probe_succeeded');
+ }finally{release();}
 }

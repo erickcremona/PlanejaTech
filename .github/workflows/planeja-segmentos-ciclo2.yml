@@ -1,0 +1,200 @@
+name: PlanejaTech recovered formal SDD validation
+on:
+  push:
+    branches: ['dot/planeja-segmentos-ciclo2']
+permissions:
+  contents: read
+concurrency:
+  group: planeja-segmentos-ciclo2
+  cancel-in-progress: false
+jobs:
+  validate-cycle2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Reconstruct approved baseline and materialize task
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-cycle2"
+          out="$RUNNER_TEMP/cycle2-evidence"
+          mkdir "$fixture" "$out"
+          git archive HEAD | tar -x -C "$fixture"
+          git cat-file -e ac7e1e95df7a4422a3b618344b2505ee6f5867f1^{commit}
+          git cat-file -e 1a6813525cca74b14d5dee2a7bf1270abc4df79c^{commit}
+          cd "$fixture"
+          tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          echo '8d8d8bc395847bf732c40ba7d63c247a5e4de73f0225fa841bf36cd26dd507bd  references/propostas/segmentos-educacionais/business-plan-v2-leitura-completa.json' | sha256sum -c
+          node "$tk" sdd-plan-check --plan-file references/propostas/segmentos-educacionais/business-plan-v2-leitura-completa.json
+          node "$tk" precheck --phase business
+          node "$tk" ui-design-check
+          node "$tk" sdd-plan
+          node "$tk" sdd-task --id segmentos-planejamento-guiado > "$RUNNER_TEMP/cycle2-task.json"
+          id="$(node -p 'require(process.argv[1]).task_id' "$RUNNER_TEMP/cycle2-task.json")"
+          test "$id" = 'sdd-29d37ee427aa-5ceb9a7ccf9daea05a91'
+          printf '%s\n' "$id" > "$RUNNER_TEMP/cycle2-id"
+      - name: Acquire only pinned public dependencies and official browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-cycle2"
+          root="$fixture/qa-artifacts/ui-executor"
+          mkdir -p "$root/npm-cache" "$root/browsers"
+          meta="$RUNNER_TEMP/t1-public-dependencies"
+          mkdir "$meta"
+          cp "$fixture/frontend/package.json" "$fixture/frontend/package-lock.json" "$meta/"
+          ( cd "$meta"; npm ci --cache "$root/npm-cache" --ignore-scripts --no-audit --no-fund
+            PLAYWRIGHT_BROWSERS_PATH="$root/browsers" node node_modules/playwright/cli.js install chromium --only-shell )
+          rm -rf "$root/npm-cache/_logs" "$root/npm-cache/_update-notifier-last-checked" "$root/browsers/.links" "$root/browsers/__dirlock"
+          chmod -R a+rX "$root"
+          quota="$RUNNER_TEMP/t1-quota-probe"
+          mkdir "$quota"
+          sudo mount -t tmpfs -o "size=8m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$quota"
+          trap 'sudo umount "$quota"' EXIT
+          if dd if=/dev/zero of="$quota/fill" bs=1M count=9 status=none; then exit 1; fi
+          test "$(stat -c %s "$quota/fill")" -le 8388608
+          sudo umount "$quota"
+          trap - EXIT
+          mkdir "$root/staging"
+          sudo mount -t tmpfs -o "size=1536m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$root/staging"
+      - name: Build reviewed runtime image by official template lock and base digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-cycle2"
+          tk="$fixture/tools/PlanejaTech.IA.Toolkit/fabrica/ui"
+          image="$RUNNER_TEMP/t1-runtime-image"
+          mkdir "$image"
+          cp "$tk/react-vite/package.json" "$tk/react-vite/package-lock.json" "$image/"
+          cp "$tk/runtime/Dockerfile" "$image/Dockerfile"
+          recipe_sha="$(sha256sum "$image/Dockerfile" | cut -d' ' -f1)"
+          lock_sha="$(sha256sum "$image/package-lock.json" | cut -d' ' -f1)"
+          docker pull node:24.24.0-bookworm
+          base="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
+          [[ "$base" =~ @sha256:[a-f0-9]{64}$ ]]
+          docker build --build-arg BASE="$base" --build-arg BASE_DIGEST="${base##*@}" --build-arg RECIPE_SHA256="$recipe_sha" --build-arg RUNTIME_LOCK_SHA256="$lock_sha" --tag planeja-t1:"$GITHUB_RUN_ID" "$image"
+          docker image inspect --format '{{.Id}}' planeja-t1:"$GITHUB_RUN_ID" > "$fixture/qa-artifacts/ui-executor/docker-image-id"
+          cd "$fixture"
+          tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          node "$tk" ui-source-record > "$RUNNER_TEMP/source-record.json"
+          digest="$(node -p 'require(process.argv[1]).sha256' "$RUNNER_TEMP/source-record.json")"
+          mkdir -p qa-artifacts/ui-executor/evidence
+          node --input-type=module - "$digest" <<'JS'
+          import fs from 'node:fs';
+          const manifest_sha256=process.argv[2];
+          fs.writeFileSync('qa-artifacts/ui-executor/evidence/cycle2-public-preparation.json',JSON.stringify({manifest_sha256,scope:'product',source_type:'operator_verified_preparation',reference:'Public lockfile, official browser and reviewed runtime preparation in disposable CI; recovery of exact fictitious candidate.',verified_by:'Operador técnico Dot',verified_at:new Date().toISOString()},null,2)+'\n',{flag:'wx'});
+          JS
+          node "$tk" ui-source-authorize --manifest-sha256 "$digest" --source-reference evidence/cycle2-public-preparation.json --approved-by "Operador técnico Dot"
+      - name: Official loop start, freeze original tests, bind candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-cycle2"
+          id="$(cat "$RUNNER_TEMP/cycle2-id")"
+          cd "$fixture"
+          tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          node "$tk" loop-start --task "$RUNNER_TEMP/cycle2-task.json" --phase business --provider codex
+          node "$tk" loop-advance --id "$id" --revision 1 --event gate_checked
+          node "$tk" loop-advance --id "$id" --revision 2 --event gate_checked
+          cd "$GITHUB_WORKSPACE"
+          git archive 1a6813525cca74b14d5dee2a7bf1270abc4df79c -- tests/segmentos.test.mjs frontend/tests/segmentos.spec.mjs frontend/tests/segmentos.a11y.spec.mjs | tar -x -C "$fixture"
+          node docs/validacao/ciclo2/check-source.mjs "$fixture" docs/validacao/ciclo2/oracle-manifest.json oracles
+          cd "$fixture"
+          node "$tk" loop-freeze-oracles --id "$id" --revision 3
+          cd "$GITHUB_WORKSPACE"
+          git archive ac7e1e95df7a4422a3b618344b2505ee6f5867f1 -- .github/workflows/windows-portatil.yml frontend/src/main.jsx frontend/tests/segmentos.a11y.spec.mjs frontend/tests/segmentos.spec.mjs packaging/homologacao/installed-smoke.mjs src/modules/curriculo/segmentos.mjs src/modules/curriculo/store.mjs src/modules/planejamento/store.mjs tests/segmentos.test.mjs | tar -x -C "$fixture"
+          node docs/validacao/ciclo2/check-source.mjs "$fixture" docs/validacao/ciclo2/oracle-manifest.json product
+          cd "$fixture"
+          node "$tk" loop-candidate --id "$id" --revision 4 --profile node-tests-v1
+      - name: Persist encrypted pre-validation checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-cycle2"
+          out="$RUNNER_TEMP/cycle2-prevalidation"
+          mkdir "$out"
+          tar --exclude='./qa-artifacts/ui-executor/npm-cache' --exclude='./qa-artifacts/ui-executor/browsers' --exclude='./qa-artifacts/ui-executor/staging' --exclude='./.scratch' --exclude='./.git' --exclude='*/node_modules' -czf "$RUNNER_TEMP/cycle2-prevalidation.tar.gz" -C "$fixture" .
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/cycle2-prevalidation.tar.gz" -out "$out/cycle2-prevalidation.der" "$GITHUB_WORKSPACE/docs/validacao/ciclo2/recovery-public.crt"
+          sha256sum "$out/cycle2-prevalidation.der" | cut -d' ' -f1 > "$out/encrypted-backup.sha256"
+          rm "$RUNNER_TEMP/cycle2-prevalidation.tar.gz"
+      - name: Retain encrypted checkpoint before validation begins
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-cycle2-prevalidation-encrypted
+          path: ${{ runner.temp }}/cycle2-prevalidation
+          retention-days: 7
+          if-no-files-found: error
+      - name: Run formal isolated validation, preserve exact result
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-cycle2"
+          out="$RUNNER_TEMP/cycle2-evidence"
+          id="$(cat "$RUNNER_TEMP/cycle2-id")"
+          cd "$fixture"
+          tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          mkdir -p qa-artifacts/cycle2-diagnostics
+          node "$tk" loop-validate --id "$id" --revision 5 > qa-artifacts/cycle2-diagnostics/validation-summary.json
+          node "$tk" loop-status --id "$id" > qa-artifacts/cycle2-diagnostics/loop-summary.json
+          node --input-type=module - qa-artifacts/cycle2-diagnostics/loop-summary.json "$fixture/qa-artifacts/loops/$id/state.json" <<'JS'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const s=JSON.parse(fs.readFileSync(process.argv[2])),raw=JSON.parse(fs.readFileSync(process.argv[3]));
+          const v=raw.engineering.validation;
+          assert.equal(raw.status,'review_pending');
+          assert.equal(v.status,'passed');
+          assert.equal(v.execution_mode,'isolated');
+          assert.equal(v.isolation,'verified');
+          assert.equal(s.delivery_valid,false);
+          assert.equal(raw.attempts,1);
+          console.log(JSON.stringify({status:raw.status,revision:raw.revision,attempts:raw.attempts,candidate_sha256:raw.engineering.candidate_sha256,checks:v.checks,required_reviews:raw.engineering.required_reviews}));
+          JS
+      - name: Encrypt and preserve full recovery records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-cycle2"
+          out="$RUNNER_TEMP/cycle2-evidence"
+          mkdir -p "$out"
+          test -d "$fixture" || exit 0
+          # No cache, browser binaries, staging mount, .git, or dependencies.
+          # Preserve control roots, source bytes, oracle journal, state, lease,
+          # and all local validation evidence. Only encrypted bytes leave runner.
+          tar --exclude='./qa-artifacts/ui-executor/npm-cache' --exclude='./qa-artifacts/ui-executor/browsers' --exclude='./qa-artifacts/ui-executor/staging' --exclude='./.scratch' --exclude='./.git' --exclude='*/node_modules' -czf "$RUNNER_TEMP/cycle2-private.tar.gz" -C "$fixture" .
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/cycle2-private.tar.gz" -out "$out/cycle2-private.der" "$GITHUB_WORKSPACE/docs/validacao/ciclo2/recovery-public.crt"
+          sha256sum "$out/cycle2-private.der" | cut -d' ' -f1 > "$out/encrypted-backup.sha256"
+          rm "$RUNNER_TEMP/cycle2-private.tar.gz"
+          # Full summaries may contain local paths; retain them only inside the
+          # encrypted artifact. Publish a bounded digest and stage status instead.
+          if test -f "$RUNNER_TEMP/cycle2-id"; then
+            id="$(cat "$RUNNER_TEMP/cycle2-id")"
+            state="$fixture/qa-artifacts/loops/$id/state.json"
+            if test -f "$state"; then
+              node --input-type=module - "$state" "$out/observed-status.json" <<'JS'
+          import fs from 'node:fs';import {createHash} from 'node:crypto';
+          const b=fs.readFileSync(process.argv[2]),s=JSON.parse(b);
+          fs.writeFileSync(process.argv[3],JSON.stringify({run_id:s.id,revision:s.revision,status:s.status,attempts:s.attempts,state_sha256:createHash('sha256').update(b).digest('hex'),candidate_sha256:s.engineering?.candidate_sha256??null,validation_status:s.engineering?.validation?.status??null,reason:s.engineering?.validation?.reason_code??null},null,2)+'\n');
+          JS
+            fi
+          fi
+      - name: Preserve encrypted recovery artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-cycle2-recovery-encrypted
+          path: ${{ runner.temp }}/cycle2-evidence
+          retention-days: 7
+          if-no-files-found: error
+      - name: Release dedicated staging mount
+        if: always()
+        shell: bash
+        run: |
+          stage="$RUNNER_TEMP/planeja-cycle2/qa-artifacts/ui-executor/staging"
+          if mountpoint -q "$stage"; then sudo umount "$stage"; fi

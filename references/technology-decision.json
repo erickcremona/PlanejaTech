@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
+  "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
   "drivers": [
     "Uso individual local offline sem servidor",
     "Instalação simples em Windows 10/11",
     "Formulários e planejamento integrado; facilidade de QA autônomo",
     "Persistência e backup de dados",
-    "Integração externa de IA facultativa e isolada"
+    "Integração externa de IA facultativa e isolada",
+    "Extensão de nomenclatura e regras de planejamento para Educação Infantil e Ensino Médio; preservar dados e funcionamento local das três etapas"
   ],
   "options": [
     {
@@ -208,6 +209,6 @@
   ],
   "approval": {
     "status": "approved",
-    "source_reference": "references/technology-approval.md"
+    "source_reference": "docs/planos/segmentos-educacionais/aceite-recuperacao-ciclo2.md"
   }
 }

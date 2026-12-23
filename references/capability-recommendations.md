@@ -1,10 +1,10 @@
 # Recomendações para PlanejaTech
 
-Contexto analisado: Planejamento pedagógico individual no Ensino Fundamental brasileiro. Fluxo principal: Turmas e disciplinas, currículo e calendário, plano de período, aulas vinculadas, registro do realizado, replanejamento e exportação; IA opcional.
+Contexto analisado: Planejamento pedagógico individual das três etapas da educação básica brasileira. Fluxo principal: Selecionar etapa, turma e referência curricular apropriada; planejar período, aula ou vivência; retomar, registrar realização e replanejar; exportação e IA opcionais\..
 
 Problema informado: Ajudar professores a efetuar o planejamento de aulas e outros planejamentos pedagógicos, reduzindo o trabalho manual sem substituir a decisão pedagógica\.
 
-Este relatório está vinculado ao contexto SHA-256 `90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705`. As sugestões são candidatas contextualizadas, não instalações, conexões ou aprovações. Cada instalação ou serviço externo depende de revisão e autorização aplicável. Recomendações externas incluem fontes consultadas; skills e agents internos são conferidos contra o catálogo do toolkit. A análise não substitui decisão do responsável pelo produto.
+Este relatório está vinculado ao contexto SHA-256 `127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32`. As sugestões são candidatas contextualizadas, não instalações, conexões ou aprovações. Cada instalação ou serviço externo depende de revisão e autorização aplicável. Recomendações externas incluem fontes consultadas; skills e agents internos são conferidos contra o catálogo do toolkit. A análise não substitui decisão do responsável pelo produto.
 
 ## Plugins
 

@@ -353,3 +353,27 @@ test('uncertain UI container teardown preserves the transition and blocks retry 
   assert.equal(existsSync(transition),true);
  }finally{rmSync(repo,{recursive:true,force:true});}
 });
+
+test('SDD preflight returns the actual missing React/Vite inputs before asking a product owner',async()=>{
+ const {main}=await import('../scripts/toolkit.mjs');const {architectureDigest}=await import('../scripts/lib/architecture-decision.mjs');const repo=await fixture();
+ try{
+  approveBusiness(repo);
+  const hash=v=>createHash('sha256').update(v).digest('hex'),save=(path,data)=>{const bytes=JSON.stringify(data);writeFileSync(join(repo,path),bytes);return hash(bytes)};
+  const state=JSON.parse(readFileSync(join(repo,'references/project-state.json')));
+  const contextHash=hash(readFileSync(join(repo,state.context_path)));
+  const context=JSON.parse(readFileSync(join(repo,state.context_path)));
+  const spec={schema_version:1,context_sha256:contextHash,requirements:[{id:'request',description:'Formulário acessível',context_refs:[{pointer:'/scope/0',quote:context.scope[0]}],scenarios:[{id:'request-form',given:'Um formulário',when:'Pessoa preenche',then:'A interface confirma'}]}]};
+  const specHash=save('references/draft-spec.json',spec);
+  const design={schema_version:1,context_sha256:contextHash,specification_sha256:specHash,architecture:['Usar apresentação selecionada'],decisions:['Preservar arquitetura aprovada'],validation_strategy:['Executar navegador e acessibilidade'],system_design:{applicability:'not_required',decision:'not_applicable',rationale:'Sem novo desenho de sistema',signals:[],components:[],flows:[],data_boundaries:[],integrations:[],failure_modes:[],quality_attributes:[],security:[],observability:[],ux_touchpoints:[],validation_strategy:[]}};
+  const designHash=save('references/draft-design.json',design);
+  const a=JSON.parse(readFileSync(join(repo,state.architecture_path)));
+  const task={id:'form',requirement_ids:['request'],scenario_ids:['request-form'],owner:'application-engineer',read_files:['frontend/tests'],write_files:['frontend/src'],deliverables:['Formulário aprovado'],validation_commands:['Executar E2E'],test_paths:['frontend/tests/form.spec.mjs'],experience_impact:{classification:'direct',rationale:'Formulário visível',affected_journeys:['Registrar solicitação']},architecture_impact:{classification:'N1',rationale:'Interface localizada',signals:['local_change','single_module'],affected_modules:['frontend'],evidence_requirement_ids:['request'],decision_refs:[]}};
+  const draft={schema_version:2,context_sha256:contextHash,specification_path:'references/draft-spec.json',specification_sha256:specHash,design_path:'references/draft-design.json',design_sha256:designHash,architecture_sha256:architectureDigest(a),objective:'Entregar formulário',scope:['Formulário'],out_of_scope:[],risks:[],consultation_paths:['references/consultation.json'],phases:[{id:'ui-phase',depends_on:[],deliverables:['Formulário'],acceptance_criteria:['Formulário acessível'],validation_commands:['Executar E2E'],tasks:[task]}]};
+  const file='references/draft-plan.json';save(file,draft);
+  const result=await main(['sdd-plan-check','--repo',repo,'--plan-file',file]);
+  assert.equal(result.reason_code,'ui_plan_read_inputs_missing',JSON.stringify(result));
+  assert.deepEqual(result.tasks,[{task_id:'form',missing_read_inputs:['frontend/index.html','frontend/package.json','frontend/package-lock.json']}]);
+  task.read_files.push(...result.tasks[0].missing_read_inputs);save(file,draft);
+  assert.equal((await main(['sdd-plan-check','--repo',repo,'--plan-file',file])).status,'valid');
+ }finally{rmSync(repo,{recursive:true,force:true})}
+});

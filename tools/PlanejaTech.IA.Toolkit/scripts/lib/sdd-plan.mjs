@@ -46,6 +46,25 @@ function checkIds(values, label) {
 }
 const owns = (roots, path) => roots.some(root => path === root || path.startsWith(root + '/'));
 
+/**
+ * Pre-approval guidance for the currently supported isolated React/Vite
+ * profile. Fixed paths only; no command execution or automatic broadening of
+ * ownership. Historical approved plans are not rewritten or invalidated here.
+ */
+export function inspectUiPlanInputs({repo,plan,selection}) {
+  if(selection?.platform!=='web'||selection.framework!=='react-vite')return [];
+  const required=['frontend/index.html','frontend/package.json','frontend/package-lock.json'];
+  const optional=['frontend/playwright.config.mjs','frontend/playwright.config.js','frontend/playwright.config.cjs','frontend/playwright.config.ts','frontend/vite.config.mjs','frontend/vite.config.js','frontend/vite.config.cjs','frontend/vite.config.ts','frontend/public'];
+  required.push(...optional.filter(path=>existsSync(sourceFile(repo,path))));
+  return plan.phases.flatMap(phase=>phase.tasks).filter(task=>
+    ['direct','indirect'].includes(task.experience_impact?.classification)||
+    task.test_paths.some(path=>/^frontend\/tests\/.+\.spec\.(?:mjs|js|cjs)$/.test(path))
+  ).flatMap(task=>{
+    const missing=required.filter(path=>!owns([...task.read_files,...task.write_files],path));
+    return missing.length?[{task_id:task.id,missing_read_inputs:missing}]:[];
+  });
+}
+
 /** Inspect approved-plan inputs only. Validation commands and intended test paths are data, never execution evidence. */
 export function inspectSDDPlan({ repo, plan, contextHash }) {
   assertNoLinks(repo);

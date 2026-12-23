@@ -1,6 +1,7 @@
+import {verifyNativeReviewRecord} from './native-review.mjs';
 import {architectureCurrent,architectureSourceSnapshot,architectureEstablished} from './architecture-inspection.mjs';
 import {isDeepStrictEqual} from 'node:util';
-import {readFileSync,lstatSync,existsSync,mkdirSync,unlinkSync,realpathSync} from 'node:fs';
+import {readFileSync,lstatSync,existsSync,mkdirSync,unlinkSync,realpathSync,readdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {sourceRoot,sourceBinding} from './project-locations.mjs';
 import {inspectSDDPlan} from './sdd-plan.mjs';
@@ -58,6 +59,7 @@ export function verifyReceipt(repo,action,id,seen=new Set()){
   catch{throw new Error('oráculo histórico ausente ou alterado');}
  }
  if(!task.test_paths.every(path=>validation.test_files?.some(item=>item.path===path&&item.sha256===engineering.files.find(file=>file.path===path)?.sha256&&(!engineering.required_reviews?.includes('ux_accessibility')||Number.isSafeInteger(item.test_count)&&item.test_count>0))))throw new Error('checkpoint sem atestação de testes previstos');
+ for(const item of engineering.reviews)if(!verifyNativeReviewRecord(repo,run.value,item))throw Error('parecer nativo histórico divergente');
  for(const item of receipt.evidence??[])if(fingerprint(readFileSync(contained(repo,item.path)))!==item.sha256)throw new Error('evidência de checkpoint alterada');
  return receipt;
 }
@@ -79,7 +81,7 @@ export function sddStatus({repo}){
  verifySDDFrontier(repo,action);
  const phases=plan.phases.map(phase=>({id:phase.id,completed:action.tasks.filter(task=>task.phase_id===phase.id).every(task=>completed.includes(task.id))}));
  const writer=readWriter(repo);
- const ready=action.tasks.filter(task=>!completed.includes(task.id)&&task.depends_on.every(id=>completed.includes(id))&&(!writer||isDeepStrictEqual(writer,writerIdentity(repo,sddDelegation({repo,id:task.id}).task_id)))).map(task=>task.id);
+ const ready=action.tasks.filter(task=>{if(completed.includes(task.id)||!task.depends_on.every(id=>completed.includes(id)))return false;const id=sddDelegation({repo,id:task.id}).task_id;try{if(existsSync(contained(repo,'qa-artifacts/loops/'+id+'/writer-transfer-pending.json')))return false;if(writer&&!writerMatches(repo,id,writer))return false;verifyTransferredWriter(repo,id,writer,{recordArrival:false});return true;}catch{return false;}}).map(task=>task.id);
  const projectState=sddRead(repo,'references/project-state.json').value;
  const status=completed.length===action.tasks.length?'completed':'in_progress';
  const activePhase=phases.find(phase=>!phase.completed)?.id??'completed';
@@ -187,6 +189,47 @@ function readWriter(repo){
  if(writer.schema_version!==2||!(/^[a-f0-9]{64}$/.test(writer.manager_sha256??''))||typeof writer.run_id!=='string'||!/^sdd-[a-f0-9]{12}-[a-f0-9]{20}$/.test(writer.run_id))throw new Error('registro de escritor inválido');
  return writer;
 }
+function writerMatches(repo,id,active){
+ if(!active)return false;
+ const {transfer_receipt,transfer_receipt_sha256,...identity}=active;
+ return isDeepStrictEqual(identity,writerIdentity(repo,id));
+}
+function transferHistory(repo,id){
+ const dir=contained(repo,'qa-artifacts/loops/'+id);
+ return existsSync(dir)?readdirSync(dir).filter(name=>/^writer-transfer-[a-f0-9]{64}-[a-f0-9]{64}\.json$/.test(name)):[];
+}
+function verifyArchivedTransfer(repo,id,active,{seen=new Set(),historical=false}={}){
+ const history=transferHistory(repo,id);
+ if(!active?.transfer_receipt){if(!historical&&history.length)throw Error('transferência de escritor sem lease vinculado');return null;}
+ if(seen.size>=32||seen.has(active.transfer_receipt))throw Error('cadeia de transferência inválida');seen.add(active.transfer_receipt);
+ if(!history.includes(active.transfer_receipt)||!(/^[a-f0-9]{64}$/.test(active.transfer_receipt_sha256)))throw Error('recibo de transferência ausente');
+ const dir=contained(repo,'qa-artifacts/loops/'+id);
+ const record=sddRead(repo,'qa-artifacts/loops/'+id+'/'+active.transfer_receipt);
+ const receipt=record.value, {transfer_receipt,transfer_receipt_sha256,...identity}=active;
+ if(fingerprint(record.text)!==transfer_receipt_sha256||receipt.run_id!==id||receipt.schema_version!==1||receipt.status!=='transferred'||!isDeepStrictEqual(receipt.to,identity)||receipt.platform!==process.platform||receipt.approval?.target_manager_sha256!==identity.manager_sha256||receipt.approval?.state_sha256!==receipt.state_sha256||receipt.approval?.run_id!==id)throw Error('recibo de transferência divergente');
+ const archivedState=contained(dir,active.transfer_receipt.replace(/\.json$/,'.state.json'));
+ const prior=readFileSync(archivedState);if(fingerprint(prior)!==receipt.state_sha256)throw Error('estado de transferência histórico divergente');
+ const original=JSON.parse(prior);
+ if(original.revision!==receipt.approval.revision||original.engineering?.candidate_sha256!==receipt.approval.candidate_sha256||original.id!==id)throw Error('estado de transferência não vinculado');
+ const arrival=contained(dir,active.transfer_receipt.replace(/\.json$/,'.arrived.json'));
+ const expected={schema_version:1,run_id:id,receipt_sha256:transfer_receipt_sha256,state_sha256:receipt.state_sha256,manager_sha256:identity.manager_sha256};
+ if(receipt.from?.run_id!==id||receipt.from.source_binding_sha256!==identity.source_binding_sha256||receipt.from.manager_sha256===identity.manager_sha256)throw Error('origem de transferência divergente');
+ if(receipt.from.transfer_receipt)verifyArchivedTransfer(repo,id,receipt.from,{seen,historical:true});
+ if(historical&&(!existsSync(arrival)||!isDeepStrictEqual(JSON.parse(readFileSync(arrival,'utf8')),expected)))throw Error('chegada histórica de transferência ausente ou divergente');
+ return {dir,receipt,arrival,original,expected};
+}
+function verifyTransferredWriter(repo,id,active,{recordArrival=true}={}){
+ const archive=verifyArchivedTransfer(repo,id,active);if(!archive)return;
+ const {dir,receipt,arrival,original,expected}=archive;
+ const current=readFileSync(contained(dir,'state.json')),revision=JSON.parse(current).revision;
+ if(existsSync(arrival)){
+  if(!isDeepStrictEqual(JSON.parse(readFileSync(arrival,'utf8')),expected)||revision<original.revision||revision===original.revision&&fingerprint(current)!==receipt.state_sha256)throw Error('chegada de transferência divergente');
+ }else {
+  if(fingerprint(current)!==receipt.state_sha256||fingerprint(inventory(repo))!==original.engineering?.candidate_sha256)throw Error('estado/candidato de transferência divergente');
+  for(const row of original.oracle_files??[])if(fingerprint(readFileSync(contained(contained(dir,'oracles'),row.path)))!==row.sha256)throw Error('oráculo de transferência divergente');
+  if(recordArrival)atomicFileWrite(arrival,JSON.stringify(expected)+'\n',{exclusive:true});
+ }
+}
 export function claimSDDWriter({repo,delegation,phase}){
  if(phase!=='business'||!sddRequired(repo))return;
  const {action}=actionPlan(repo);
@@ -196,10 +239,12 @@ export function claimSDDWriter({repo,delegation,phase}){
  // A completed task may be inspected idempotently, but must never start another write.
  if(existsSync(contained(repo,receiptPath(action,task.id))))throw new Error('tarefa SDD já concluída; escritor não pode ser reaberto');
  const active=readWriter(repo),expected=writerIdentity(repo,id);
+ if(existsSync(contained(repo,'qa-artifacts/loops/'+id+'/writer-transfer-pending.json')))throw new Error('transferência de escritor pendente; preserve a reserva e reconcilie');
  if(active){
-  if(!isDeepStrictEqual(active,expected))throw new Error('outro escritor SDD ativo; conclua ou reconcilie a execução antes de iniciar');
-  return;
+  if(!writerMatches(repo,id,active))throw new Error('outro escritor SDD ativo; conclua ou reconcilie a execução antes de iniciar');
+  verifyTransferredWriter(repo,id,active);return;
  }
+ verifyTransferredWriter(repo,id,null);
  // Pre-lease historical runs cannot silently be abandoned in the same plan.
  for(const other of action.tasks){
   if(other.id===task.id||existsSync(contained(repo,receiptPath(action,other.id))))continue;
@@ -212,5 +257,30 @@ export function claimSDDWriter({repo,delegation,phase}){
 }
 export function releaseSDDWriter(repo,id){
  const active=readWriter(repo);
- if(isDeepStrictEqual(active,writerIdentity(repo,id)))unlinkSync(writerPath(repo));
+ if(writerMatches(repo,id,active)){verifyTransferredWriter(repo,id,active);unlinkSync(writerPath(repo));}
+}
+
+// A controlled move of an unlinked management workspace; the sender is fenced
+// before the destination can act. This is not a distributed lock or a proof
+// that another machine is inaccessible. The operator must transfer one copy.
+export function transferSDDWriter({repo,id,stateSha,targetManagerSha,approval}){
+ const active=readWriter(repo),expected=writerIdentity(repo,id);
+ if(sourceBinding(repo)||!active||!writerMatches(repo,id,active)||targetManagerSha===expected.manager_sha256||!(/^[a-f0-9]{64}$/.test(targetManagerSha)))throw Error('escritor ou destino de transferência inválido');
+ const runDir=contained(repo,'qa-artifacts/loops/'+id),statePath=contained(runDir,'state.json');
+ if(fingerprint(readFileSync(statePath))!==stateSha)throw Error('estado alterado antes da transferência');
+ const pending=contained(runDir,'writer-transfer-pending.json');
+ const history=contained(runDir,'writer-transfer-'+stateSha+'-'+targetManagerSha+'.json');
+ if(existsSync(pending)||existsSync(history))throw Error('transferência de escritor já registrada; reconcilie');
+ verifyTransferredWriter(repo,id,active);
+ const target={...expected,manager_sha256:targetManagerSha};
+ const receipt={schema_version:1,status:'transferred',run_id:id,state_sha256:stateSha,platform:process.platform,from:active,to:target,approval,recorded_at:new Date().toISOString()};
+ const text=JSON.stringify(receipt,null,2)+'\n';
+ atomicFileWrite(pending,text,{exclusive:true});
+ const filename=history.split(/[\\/]/).at(-1);
+ atomicFileWrite(contained(runDir,filename.replace(/\.json$/,'.state.json')),readFileSync(statePath),{exclusive:true});
+ // The old manager is no longer authorized before any transport archive is made.
+ atomicFileWrite(writerPath(repo),JSON.stringify({...target,transfer_receipt:filename,transfer_receipt_sha256:fingerprint(text)})+'\n');
+ atomicFileWrite(history,text,{exclusive:true});
+ unlinkSync(pending);
+ return receipt;
 }

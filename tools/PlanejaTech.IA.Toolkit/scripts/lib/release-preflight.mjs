@@ -33,6 +33,8 @@ const rows = [
  ['strategy','Destino e formato','Escolher se a entrega será um arquivo local, uma loja ou serviço hospedado.','CTO e responsável pelo produto'],
  ['artifact_build','Gerar a versão','Definir como construir, identificar e testar o arquivo ou serviço a partir do código.','Especialista de entrega'],
  ['distribution','Distribuir o produto','Definir como o usuário receberá e atualizará a versão; autorização antes de distribuir.','Especialista de entrega'],
+ ['installation_trust','Confiança do instalador ou pacote','Conferir assinatura, integridade, origem e aceitação pelo sistema operacional ou loja; pesquisar alternativas e custos antes de distribuir, sem desativar proteções.','Especialista de entrega'],
+ ['target_device','Instalação no dispositivo do usuário','Planejar teste com a versão exata em máquina ou dispositivo representativo, conta comum, sem ferramentas de desenvolvimento; registrar bloqueios, atualização e preservação dos dados. CI em servidor não substitui essa prova.','Especialista de qualidade'],
  ['staging','Ambiente de homologação','Definir onde testar a versão candidata sem afetar os usuários reais.','Especialista de entrega'],
  ['permissions','Acessos e permissões','Identificar permissões de desenvolvimento, build, assinatura ou publicação; não registrar credenciais.','Responsável pelo ambiente'],
  ['store_account','Conta de loja','Confirmar os requisitos e o acesso à conta da loja escolhida, se aplicável.','Responsável pela publicação'],
@@ -76,6 +78,7 @@ function contradiction(s) {
 }
 function applicability(s,id) {
  const local=s.distribution==='local-file';
+ if(['installation_trust','target_device'].includes(id)&&['web','api'].includes(s.product_type)&&['hosted','self-hosted'].includes(s.distribution))return 'O plano declara acesso por serviço hospedado, não instalação no dispositivo. Testes do acesso e do serviço continuam aplicáveis.';
  const offline=(local||s.distribution==='app-store')&&s.network_required===false&&['desktop','cli','mobile','other'].includes(s.product_type);
  if(id==='store_account'&&local&&s.product_type!=='undecided')return 'O plano declara distribuição local, não uma loja.';
  if(id==='store_account'&&['web','api'].includes(s.product_type)&&['hosted','self-hosted'].includes(s.distribution))return 'O plano declara entrega de web/API por hospedagem, não uma loja.';

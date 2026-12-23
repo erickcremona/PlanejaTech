@@ -162,3 +162,53 @@ test('referência estruturada preserva localização da ação específica sem e
  assert.match(report.next_step,/ação registrada/i);
  assert.doesNotMatch(JSON.stringify(report),/Aguardar validação da loja/);
 });
+
+test('installable products distinguish delivery trust and target-device validation from successful CI', t=>{
+ const f=fixture(t);
+ const ids=['installation_trust','target_device'];
+ for(const product of ['desktop','cli','mobile'])for(const distribution of ['local-file','app-store']){
+  Object.assign(f.plan,{product_type:product,distribution,network_required:false});
+  f.strategy();
+  for(const id of ids)assert.equal(f.check(id)?.status,'pending');
+  assert.match(f.check('installation_trust').action,/assinatura/i);
+  assert.match(f.check('target_device').action,/conta comum/i);
+ }
+ // A build receipt cannot stand in for an installation on an end-user machine.
+ f.plan.checks.artifact_build={status:'planned',action:'Conferir build no CI',responsible:'Desenvolvedor'};
+ f.strategy();
+ const binding=f.result().strategy_binding_sha256,path='qa-artifacts/release-preflight/build.json';
+ const sha=f.save(path,{schema_version:1,check_id:'artifact_build',strategy_binding_sha256:binding,observed_by:'Operador fictício',observed_at:'2024-01-01T00:00:00Z',statement:'Ensaio de build em servidor.'});
+ f.save('qa-artifacts/release-preflight/observations.json',{schema_version:1,strategy_binding_sha256:binding,checks:{artifact_build:{status:'observed',evidence_path:path,evidence_sha256:sha}}});
+ assert.equal(f.check('artifact_build').status,'observed');
+ for(const id of ids)assert.equal(f.check(id)?.status,'pending');
+});
+
+test('only explicitly hosted web and API waive installation-specific planning',t=>{
+ const f=fixture(t);
+ for(const product of ['web','api'])for(const distribution of ['hosted','self-hosted']){
+  Object.assign(f.plan,{product_type:product,distribution,network_required:true});f.strategy();
+  for(const id of ['installation_trust','target_device'])assert.equal(f.check(id)?.status,'not_applicable');
+ }
+ Object.assign(f.plan,{product_type:'undecided',distribution:'undecided',network_required:null});f.strategy();
+ assert.equal(f.check('installation_trust')?.status,'pending');
+ Object.assign(f.plan,{product_type:'other',distribution:'local-file'});f.strategy();
+ assert.equal(f.check('target_device')?.status,'pending');
+ // Contextual applicability never erases a recorded impediment.
+ Object.assign(f.plan,{product_type:'web',distribution:'hosted',network_required:true});
+ f.plan.checks.installation_trust={status:'blocked',action:'Revisar artefato adicional distribuído',responsible:'Operador'};
+ f.strategy();assert.equal(f.check('installation_trust')?.status,'blocked');
+});
+
+test('a SmartScreen impediment is supported without requesting disabling protections or treating release as approved',t=>{
+ const f=fixture(t);
+ f.plan.checks.installation_trust={status:'blocked',action:'Avaliar assinatura e canal confiável sem mudar a proteção do computador',responsible:'Especialista de entrega'};
+ f.strategy();
+ const r=f.result(),item=f.check('installation_trust');
+ assert.equal(r.status,'blocked');
+ assert.equal(r.blocking_stage,'delivery_only');
+ assert.equal(r.scope,'planning_only');
+ assert.equal(item?.status,'blocked');
+ assert.equal(item.plan_reference.action_pointer,'/checks/installation_trust/action');
+ assert.match(item.action,/sem desativar/i);
+ assert.equal(f.check('target_device').status,'pending');
+});

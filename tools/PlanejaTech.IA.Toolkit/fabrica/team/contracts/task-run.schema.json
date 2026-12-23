@@ -161,8 +161,14 @@
           "reason": {
             "type": "string"
           },
-          "oracle_append_sha256": {"type":"string","minLength":64},
-          "oracle_append_count": {"type":"integer","minimum":1},
+          "oracle_append_sha256": {
+            "type": "string",
+            "minLength": 64
+          },
+          "oracle_append_count": {
+            "type": "integer",
+            "minimum": 1
+          },
           "at": {
             "type": "string",
             "minLength": 1
@@ -379,7 +385,10 @@
               "type": "string",
               "minLength": 1
             },
-            "dotnet_package_source_sha256": { "type": "string", "minLength": 64 },
+            "dotnet_package_source_sha256": {
+              "type": "string",
+              "minLength": 64
+            },
             "architecture_impact": {
               "type": "object",
               "additionalProperties": false,
@@ -568,6 +577,14 @@
                   "changes_required",
                   "blocked"
                 ]
+              },
+              "native_record_path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "native_record_sha256": {
+                "type": "string",
+                "minLength": 64
               }
             },
             "required": [
@@ -616,7 +633,9 @@
           "properties": {
             "validation_kind": {
               "type": "string",
-              "enum": ["documentation_snapshot"]
+              "enum": [
+                "documentation_snapshot"
+              ]
             },
             "status": {
               "type": "string",
@@ -630,22 +649,58 @@
               "type": "string",
               "minLength": 1
             },
-            "execution_started": { "type": "boolean" },
+            "execution_started": {
+              "type": "boolean"
+            },
             "inventory_limits": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "file_bytes": { "type": "integer", "minimum": 1 },
-                "total_bytes": { "type": "integer", "minimum": 1 },
-                "file_count": { "type": "integer", "minimum": 1 }
+                "file_bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "total_bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "file_count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
               },
-              "required": ["file_bytes", "total_bytes", "file_count"]
+              "required": [
+                "file_bytes",
+                "total_bytes",
+                "file_count"
+              ]
             },
             "restore_dependencies": {
-              "type": "array", "maxItems": 5,
-              "items": { "type": "object", "additionalProperties": false, "required": ["code"],
-                "properties": { "code": {"type": "string", "enum": ["NU1101", "NU1102"]},
-                  "package_id":{"type":"string","minLength":1}, "requested_version":{"type":"string","minLength":1} }
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "NU1101",
+                      "NU1102"
+                    ]
+                  },
+                  "package_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "requested_version": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
               }
             },
             "isolation": {
@@ -719,25 +774,150 @@
               "minLength": 64
             },
             "ui_execution": {
-              "type": "object", "additionalProperties": false,
-              "required": ["backend","isolation","image_id","cache_sha256","browser_sha256","source_manifest_sha256","source_approval_sha256","source_evidence_sha256","inputs_sha256","oracles_sha256","frozen_dependencies_sha256","candidate_dependencies_sha256","frozen_dist_sha256","candidate_dist_sha256","frozen_test_files","candidate_test_files"],
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "backend",
+                "isolation",
+                "image_id",
+                "cache_sha256",
+                "browser_sha256",
+                "source_manifest_sha256",
+                "source_approval_sha256",
+                "source_evidence_sha256",
+                "inputs_sha256",
+                "oracles_sha256",
+                "frozen_dependencies_sha256",
+                "candidate_dependencies_sha256",
+                "frozen_dist_sha256",
+                "candidate_dist_sha256",
+                "frozen_test_files",
+                "candidate_test_files"
+              ],
               "properties": {
-                "backend": {"type":"string","const":"linux-docker-network-none-v1"},
-                "image_id":{"type":"string","minLength":71},
-                "isolation": {"type":"string","const":"verified"},
-                "cache_sha256":{"type":"string","minLength":64},
-                "browser_sha256":{"type":"string","minLength":64},
-                "source_manifest_sha256":{"type":"string","minLength":64},
-                "source_approval_sha256":{"type":"string","minLength":64},
-                "source_evidence_sha256":{"type":"string","minLength":64},
-                "frozen_dependencies_sha256":{"type":"string","minLength":64},
-                "candidate_dependencies_sha256":{"type":"string","minLength":64},
-                "frozen_dist_sha256":{"type":"string","minLength":64},
-                "candidate_dist_sha256":{"type":"string","minLength":64},
-                "inputs_sha256":{"type":"string","minLength":64},
-                "oracles_sha256":{"type":"string","minLength":64},
-                "frozen_test_files":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","kind","sha256","test_count"],"properties":{"path":{"type":"string"},"kind":{"type":"string","enum":["browser","accessibility"]},"sha256":{"type":"string","minLength":64},"test_count":{"type":"integer","minimum":1}}}},
-                "candidate_test_files":{"type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["path","kind","sha256","test_count"],"properties":{"path":{"type":"string"},"kind":{"type":"string","enum":["browser","accessibility"]},"sha256":{"type":"string","minLength":64},"test_count":{"type":"integer","minimum":1}}}}
+                "backend": {
+                  "type": "string",
+                  "const": "linux-docker-network-none-v1"
+                },
+                "image_id": {
+                  "type": "string",
+                  "minLength": 71
+                },
+                "isolation": {
+                  "type": "string",
+                  "const": "verified"
+                },
+                "cache_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "browser_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "source_manifest_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "source_approval_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "source_evidence_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "frozen_dependencies_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "candidate_dependencies_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "frozen_dist_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "candidate_dist_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "inputs_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "oracles_sha256": {
+                  "type": "string",
+                  "minLength": 64
+                },
+                "frozen_test_files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "path",
+                      "kind",
+                      "sha256",
+                      "test_count"
+                    ],
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "browser",
+                          "accessibility"
+                        ]
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "minLength": 64
+                      },
+                      "test_count": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                },
+                "candidate_test_files": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "path",
+                      "kind",
+                      "sha256",
+                      "test_count"
+                    ],
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "browser",
+                          "accessibility"
+                        ]
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "minLength": 64
+                      },
+                      "test_count": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
               }
             },
             "test_files": {
@@ -757,7 +937,10 @@
                     "type": "string",
                     "minLength": 64
                   },
-                  "test_count": { "type": "integer", "minimum": 1 }
+                  "test_count": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
                 }
               }
             },
@@ -767,14 +950,74 @@
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["kind", "case_id", "file", "file_id", "error_name", "error_code"],
+                "required": [
+                  "kind",
+                  "case_id",
+                  "file",
+                  "file_id",
+                  "error_name",
+                  "error_code"
+                ],
                 "properties": {
-                  "kind": {"type": "string", "enum": ["test_failure", "file_or_hook_failure", "incomplete_oracles", "timeout", "output_limit", "host_execution_unavailable"]},
-                  "case_id": {"type": "string", "minLength": 1},
-                  "file": {"type": ["string", "null"]},
-                  "file_id": {"type": ["string", "null"]},
-                  "error_name": {"type": "string", "enum": ["AssertionError", "TypeError", "ReferenceError", "SyntaxError", "RangeError", "URIError", "AggregateError", "Error", "unknown"]},
-                  "error_code": {"type": ["string", "null"], "enum": ["ERR_TEST_FAILURE", "ERR_ASSERTION", "ERR_MODULE_NOT_FOUND", "ERR_REQUIRE_ESM", "ERR_INVALID_ARG_TYPE", "ENOENT", "EACCES", "EPERM", "ETIMEDOUT", null]}
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "test_failure",
+                      "file_or_hook_failure",
+                      "incomplete_oracles",
+                      "timeout",
+                      "output_limit",
+                      "host_execution_unavailable"
+                    ]
+                  },
+                  "case_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "file": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "file_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "error_name": {
+                    "type": "string",
+                    "enum": [
+                      "AssertionError",
+                      "TypeError",
+                      "ReferenceError",
+                      "SyntaxError",
+                      "RangeError",
+                      "URIError",
+                      "AggregateError",
+                      "Error",
+                      "unknown"
+                    ]
+                  },
+                  "error_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "ERR_TEST_FAILURE",
+                      "ERR_ASSERTION",
+                      "ERR_MODULE_NOT_FOUND",
+                      "ERR_REQUIRE_ESM",
+                      "ERR_INVALID_ARG_TYPE",
+                      "ENOENT",
+                      "EACCES",
+                      "EPERM",
+                      "ETIMEDOUT",
+                      null
+                    ]
+                  }
                 }
               }
             }
@@ -829,6 +1072,64 @@
             "started_at",
             "pid"
           ]
+        },
+        "native_review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "manifest_path",
+            "manifest_sha256"
+          ],
+          "properties": {
+            "mode": {
+              "const": "native_operator_observed_v1"
+            },
+            "manifest_path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "manifest_sha256": {
+              "type": "string",
+              "minLength": 64
+            },
+            "pending": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64
+                }
+              }
+            },
+            "blocked": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64
+                }
+              }
+            }
+          }
         }
       },
       "required": [

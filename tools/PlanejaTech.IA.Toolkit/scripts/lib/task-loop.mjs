@@ -204,6 +204,7 @@ export function freezeTaskOracles({repo,id,expectedRevision}){
 
 export function recoverTask({ repo, id }) {
   const paths = taskPaths(repo, id);
+  if(existsSync(contained(paths.dir,'writer-transfer-pending.json')))throw Error('transferência de escritor pendente; preserve a reserva');
   const transitionLock = contained(paths.root, `${id}.transition.lock`);
   const creationLock = paths.lock;
   const recoverDeadLock = (lockPath, stage) => {

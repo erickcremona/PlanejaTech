@@ -1,0 +1,151 @@
+{
+  "schema_version": 2,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "objective": "Entregar segundo incremento técnico do PlanejaTech com planejamento guiado nas três etapas, com o pacote portátil fictício, preservando a base anterior e os gates.",
+  "scope": [
+    "Educação Infantil, Fundamental e Médio; cadastro adaptado da turma/referência; período e aula/vivência; rascunho, salvamento e retomada; prova de atualização da versão anterior."
+  ],
+  "out_of_scope": [
+    "Catálogo BNCC integral e códigos verificados, currículo específico de cada rede, EJA, formação técnica profissional, dados identificáveis, notas, exportação, IA, publicação e Store."
+  ],
+  "risks": [
+    "Perder ou reinterpretar dados da versão anterior, aplicar linguagem de disciplina/nota à Educação Infantil, atribuir itinerário ou código curricular indevido, confundir CI e pareceres preliminares com delivery_valid, falta de evidência Windows cliente."
+  ],
+  "consultation_paths": [
+    "references/propostas/segmentos-educacionais/domain-consultation.json"
+  ],
+  "specification_path": "references/propostas/segmentos-educacionais/functional-spec.json",
+  "specification_sha256": "544fd50e9944f6ccc94f886efe31148ff56d178e6b64f9a63be1c7a745e944a5",
+  "design_path": "references/propostas/segmentos-educacionais/technical-design.json",
+  "design_sha256": "0b65a1bccdee0ba16bdb93bc4443c53cab7e8952a2bef0d1b410c5f9b4689c9c",
+  "architecture_sha256": "1257d4cf5d41a48f81bb22e0431cbf3fe251cf6cb8c6f8fcb0489ffcbdc76985",
+  "phases": [
+    {
+      "id": "planejamento-tres-etapas",
+      "depends_on": [],
+      "deliverables": [
+        "Candidato portátil de homologação com planejamento nas três etapas, sem alteração de dados anteriores e com provas aplicáveis."
+      ],
+      "acceptance_criteria": [
+        "Todos os cenários SEG-01 a SEG-04 comprovados; três jornadas reais e legado Fundamental preservado; regras e erros de etapa consistentes na API e UI. Pareceres independentes e oráculos formais aprovados; pacote técnico testado no Windows Server, prova cliente separada."
+      ],
+      "validation_commands": [
+        "npm run verify",
+        "node --test tests/*.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser"
+      ],
+      "tasks": [
+        {
+          "id": "segmentos-planejamento-guiado",
+          "requirement_ids": [
+            "SEG-01",
+            "SEG-02",
+            "SEG-03",
+            "SEG-04"
+          ],
+          "scenario_ids": [
+            "SEG-01-S1",
+            "SEG-01-S2",
+            "SEG-02-S1",
+            "SEG-02-S2",
+            "SEG-03-S1",
+            "SEG-03-S2",
+            "SEG-04-S1",
+            "SEG-04-S2",
+            "SEG-04-S3"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "references/business-context.json",
+            "references/technology-decision.json",
+            "references/architecture-decision.json",
+            "references/interface-design.json",
+            "references/propostas/segmentos-educacionais",
+            "docs/planos/segmentos-educacionais",
+            "src/runtime",
+            "src/modules",
+            "frontend/src",
+            "frontend/tests",
+            "tests",
+            "packaging/homologacao",
+            "frontend/index.html",
+            "frontend/package.json",
+            "frontend/package-lock.json",
+            "frontend/playwright.config.mjs",
+            "frontend/vite.config.mjs",
+            "frontend/public"
+          ],
+          "write_files": [
+            "src/modules/curriculo",
+            "src/modules/planejamento",
+            "frontend/src",
+            "tests/segmentos.test.mjs",
+            "frontend/tests/segmentos.spec.mjs",
+            "frontend/tests/segmentos.a11y.spec.mjs",
+            "packaging/homologacao/installed-smoke.mjs",
+            ".github/workflows/windows-portatil.yml",
+            "docs/planos/segmentos-educacionais"
+          ],
+          "deliverables": [
+            "Contrato de etapa com validação no backend, UI guiada adaptável, persistência e retomada nas três etapas conservando dados anteriores, novos oráculos congelados e evidência do candidato portátil."
+          ],
+          "validation_commands": [
+            "node --test tests/*.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser"
+          ],
+          "test_paths": [
+            "tests/segmentos.test.mjs",
+            "frontend/tests/segmentos.spec.mjs",
+            "frontend/tests/segmentos.a11y.spec.mjs",
+            "tests/turmas.test.mjs",
+            "tests/periodo.test.mjs",
+            "tests/aulas.test.mjs",
+            "tests/runtime-local.test.mjs",
+            "tests/retomada.test.mjs",
+            "tests/catalogo.test.mjs",
+            "frontend/tests/turma.spec.mjs",
+            "frontend/tests/turma.a11y.spec.mjs",
+            "frontend/tests/periodo.spec.mjs",
+            "frontend/tests/periodo.a11y.spec.mjs",
+            "frontend/tests/jornada-guiada.spec.mjs",
+            "frontend/tests/jornada-guiada.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Seleção de etapa, rótulos e jornada de vivência/médio alteram experiência visível e a retomada de planos.",
+            "affected_journeys": [
+              "Planejamento guiado por etapa",
+              "Meus planos",
+              "Atualização de pacote portátil"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N3",
+            "rationale": "Regras de domínio compartilhadas por currículo e planejamento, comportamento de persistência e interface; sem mudança de stack, topologia ou migração de schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "quality_attribute"
+            ],
+            "affected_modules": [
+              "curriculo",
+              "planejamento"
+            ],
+            "evidence_requirement_ids": [
+              "SEG-01",
+              "SEG-02",
+              "SEG-03",
+              "SEG-04"
+            ],
+            "decision_refs": [
+              "references/architecture-decision.json"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

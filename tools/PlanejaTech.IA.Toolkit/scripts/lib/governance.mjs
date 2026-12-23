@@ -1,6 +1,6 @@
 import {architectureCurrent} from './architecture-inspection.mjs';
 import {linkedProject} from './project-locations.mjs';
-import {inspectSDDPlan} from './sdd-plan.mjs';
+import {inspectSDDPlan,inspectUiPlanInputs} from './sdd-plan.mjs';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -86,6 +86,10 @@ function checkPhase(repo, phase, draft = null) {
     const contextHash = sha256(contextText);
     const sdd = plan.schema_version === 2 ? inspectSDDPlan({repo,plan,contextHash}) : null;
     assertMeaningful(plan);
+    if(draft&&sdd){
+      const missing=inspectUiPlanInputs({repo,plan,selection:selectedInterface});
+      if(missing.length)return {...result(false,'Faltam insumos de leitura para testar a interface no executor isolado. O agente deve completar somente a leitura necessária e conferir o plano novamente, sem ampliar a escrita.'),reason_code:'ui_plan_read_inputs_missing',tasks:missing};
+    }
     draftStage = 'consultas de domínio';
     if (!Array.isArray(plan.consultation_paths) || !plan.consultation_paths.length) throw new Error('Consulta do especialista por funcionalidade ausente.');
     const consulted = plan.consultation_paths.map(path => { const record = readDocument(repo, path); inspectConsultation(repo, record); return record.feature_id; });

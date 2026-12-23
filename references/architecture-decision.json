@@ -7,11 +7,11 @@
     "presentation": "Aplicativo Windows instalado por usuário, aberto no navegador local, sem hospedagem online",
     "stack": "Node.js 24 LTS / React 19 / Vite 8 / SQLite"
   },
-  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
-  "technology_sha256": "5b8e19097b41bd8cdb4da21cc27776eda552abceb30d5aa5acf5bc69bf444875",
+  "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
+  "technology_sha256": "9f0383efcf47ded87401e57ea67a2ea4528a8dcb58ca1a2eb609b6b57406e7d7",
   "requirements": {
     "schema_version": 1,
-    "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
+    "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
     "domain_complexity": "moderate",
     "modules": [
       {
@@ -19,12 +19,16 @@
         "depends_on": [],
         "context_refs": [
           {
-            "pointer": "/scope/1",
+            "pointer": "/scope/2",
             "quote": "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)"
           },
           {
-            "pointer": "/scope/2",
+            "pointer": "/scope/3",
             "quote": "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola"
+          },
+          {
+            "pointer": "/scope/1",
+            "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
           }
         ]
       },
@@ -35,12 +39,16 @@
         ],
         "context_refs": [
           {
-            "pointer": "/scope/3",
+            "pointer": "/scope/4",
             "quote": "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo"
           },
           {
-            "pointer": "/scope/4",
+            "pointer": "/scope/5",
             "quote": "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior"
+          },
+          {
+            "pointer": "/scope/1",
+            "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
           }
         ]
       },
@@ -51,7 +59,7 @@
         ],
         "context_refs": [
           {
-            "pointer": "/scope/5",
+            "pointer": "/scope/6",
             "quote": "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola"
           }
         ]
@@ -63,7 +71,7 @@
         ],
         "context_refs": [
           {
-            "pointer": "/scope/6",
+            "pointer": "/scope/7",
             "quote": "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA"
           }
         ]
@@ -74,6 +82,16 @@
         "kind": "strict_domain_rules",
         "pointer": "/known_rules/1",
         "quote": "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada"
+      },
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/5",
+        "quote": "Na Educação Infantil, planejar com intencionalidade, considerando interações, brincadeira, cuidado e educação; registrar observação pedagógica sem finalidade de seleção, promoção ou classificação. Faixas etárias orientam, não são diagnóstico individual."
+      },
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/6",
+        "quote": "No Ensino Médio, respeitar formação geral básica e itinerários formativos de aprofundamento; a rede/escola define arranjos e oferta. Não presumir distribuição curricular oficial por série sem fonte."
       }
     ],
     "unknowns": []
@@ -81,7 +99,8 @@
   "rationale": [
     "Um único usuário e uma única unidade de publicação local; não há necessidade de servidores, filas ou múltiplos processos distribuídos.",
     "Limites internos justificáveis: currículo e versionamento independente das regras do plano; exportação e IA consomem planejamento por contratos estreitos, sem gravar diretamente.",
-    "Módulos executam no mesmo processo local e persistência transacional; dados e credenciais não acessíveis diretamente no renderer."
+    "Módulos executam no mesmo processo local e persistência transacional; dados e credenciais não acessíveis diretamente no renderer.",
+    "A extensão acrescenta regras de etapas aos mesmos módulos currículo e planejamento; não altera topologia, runtime, fronteira de sessão ou tecnologia, nem exige servidor distribuído. Prova de compatibilidade do modelo existente antes de qualquer alteração de banco."
   ],
   "alternatives": [
     {
@@ -149,10 +168,10 @@
   "migration": null,
   "approval": {
     "status": "approved",
-    "decision_sha256": "854e2e6fbaf32e09fc6f5a273f0c1e2a2a12a6db5d168c172bd7616bd016425d",
+    "decision_sha256": "1257d4cf5d41a48f81bb22e0431cbf3fe251cf6cb8c6f8fcb0489ffcbdc76985",
     "approved_by": "Responsável pelo produto",
-    "approved_at": "2026-12-23T00:32:07Z",
-    "source_reference": "references/architecture-approval.md",
-    "source_reference_sha256": "44c54f2c3ff990d3cab0fda6262c496c367711160dbf3b39b6fa530556750b1a"
+    "approved_at": "2026-12-23T18:15:51Z",
+    "source_reference": "docs/planos/segmentos-educacionais/aceite-recuperacao-ciclo2.md",
+    "source_reference_sha256": "9f851b00d0db42bb4e36cb969ebd4ceb578f4477f577f3a3f67ff572842bc60a"
   }
 }

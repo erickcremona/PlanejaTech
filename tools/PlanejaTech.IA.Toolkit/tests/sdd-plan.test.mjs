@@ -212,3 +212,24 @@ test('SDD checkpoint frontier rejects disconnected histories, forks and cycles',
  assert.equal(checkpointFrontier([['a','b'],['a','c'],['b','d'],['c','d']]),'d');
  for(const edges of [[['a','b'],['a','c']],[['a','b'],['c','d']],[['a','b'],['b','a']],[['a','b'],['b','a'],['x','y']]])assert.throws(()=>checkpointFrontier(edges),/checkpoints SDD/);
 });
+
+test('preflight de React/Vite identifica insumos faltantes apenas na leitura, sem exigir stack de outros projetos', async t => {
+ const f=fixture(t), task=f.plan.phases[0].tasks[0];
+ const selection={platform:'web',framework:'react-vite'};
+ const {inspectUiPlanInputs}=await import('../scripts/lib/sdd-plan.mjs');
+ task.experience_impact={classification:'direct',rationale:'Mudança de formulário'};
+ task.read_files.push('frontend/src','frontend/tests');
+ task.test_paths.push('frontend/tests/form.spec.mjs');
+ for(const path of ['frontend/index.html','frontend/package.json','frontend/package-lock.json','frontend/playwright.config.mjs','frontend/vite.config.mjs','frontend/public/logo.svg'])f.save(path,'fixture');
+ const before=JSON.stringify(f.plan);
+ const missing=['frontend/index.html','frontend/package.json','frontend/package-lock.json','frontend/playwright.config.mjs','frontend/vite.config.mjs','frontend/public'];
+ assert.deepEqual(inspectUiPlanInputs({repo:f.repo,plan:f.plan,selection}),[{task_id:'register-task',missing_read_inputs:missing}]);
+ assert.equal(JSON.stringify(f.plan),before);
+ task.read_files.push(...missing);
+ assert.deepEqual(inspectUiPlanInputs({repo:f.repo,plan:f.plan,selection}),[]);
+ task.read_files=task.read_files.filter(p=>!missing.includes(p));task.write_files.push('frontend');
+ assert.deepEqual(inspectUiPlanInputs({repo:f.repo,plan:f.plan,selection}),[]);
+ task.write_files.pop();
+ assert.deepEqual(inspectUiPlanInputs({repo:f.repo,plan:f.plan,selection:{platform:'desktop',framework:'wpf'}}),[]);
+ assert.deepEqual(inspectUiPlanInputs({repo:f.repo,plan:f.plan,selection:undefined}),[]);
+});

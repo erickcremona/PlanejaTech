@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
   "status": "approved",
-  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
-  "technology_sha256": "9b4a47afbc62231f0879ae2cfb67ba995354a318e228dace65af0db748587170",
+  "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
+  "technology_sha256": "9f00c4063da765933124278723c6308a95bad05be81576428568cd193f832432",
   "profile_sha256": "12e53380084d61c9e548acce855eadec05950170eec33299765616691746b247",
-  "audience": "Professor do Ensino Fundamental (anos iniciais e finais), usuário individual; Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória; Estudantes beneficiados indiretamente, sem cadastro individual inicial",
+  "audience": "Professor individual da Educação Infantil (creche e pré-escola), Ensino Fundamental (anos iniciais e finais) ou Ensino Médio brasileiro; Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória; Estudantes beneficiados indiretamente, sem cadastro individual inicial",
   "primary_tasks": [
-    "Primeira entrega: planejamento integrado, individual e local para professores do Ensino Fundamental brasileiro, extensível a outros segmentos",
+    "Planejamento integrado, individual e local para professores da Educação Infantil, Ensino Fundamental e Ensino Médio brasileiros",
+    "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede.",
     "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)",
     "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola",
     "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo",
@@ -19,18 +20,20 @@
     "Guiar o professor iniciante sem comandos nem escolha técnica, indicando o próximo passo.",
     "Permitir reaproveitar turma, disciplina, objetivo e conteúdo sem redigitar ou alterar o plano de origem.",
     "Oferecer segurança de salvamento e retomada local, incluindo rascunhos e falhas.",
-    "Usar campos, textos e nomenclatura familiar ao professor, sem cadastro individual de estudantes."
+    "Usar campos, textos e nomenclatura familiar ao professor, sem cadastro individual de estudantes.",
+    "Adaptar a jornada e os termos à Educação Infantil, Fundamental e Médio, preservando o percurso guiado e os dados anteriores."
   ],
   "design_reference": {
-    "proposal_id": "planejamento-guiado-b",
+    "proposal_id": "planejamento-guiado-tres-etapas",
     "origin": "toolkit",
-    "revision": "1.0",
-    "prototype_path": "docs/planos/planejamento-guiado/visual/00-inicio-guiado.png",
+    "revision": "2.0",
+    "prototype_path": "docs/planos/segmentos-educacionais/visual/01-infantil-turma.html",
     "usage_rules": [
       "Preservar identidade visual escolhida, palavra PlanejaTech e ícone de livro, fundo creme, títulos ameixa, CTA azul cobalto.",
       "Usar navegação consistente, fluxo em passos e uma ação principal evidente.",
       "Ocultar ilustração decorativa em tela estreita; preservar ação e foco.",
-      "As telas desta revisão são propostas estáticas; validar responsividade, estados e acessibilidade em protótipo renderizado antes do aceite final."
+      "As telas desta revisão são propostas estáticas; validar responsividade, estados e acessibilidade em protótipo renderizado antes do aceite final.",
+      "Adaptar a etapa, os rótulos e os campos conforme as quatro propostas visuais existentes; preservar a experiência do Fundamental."
     ]
   },
   "references": [
@@ -140,6 +143,42 @@
         "Ao fechar e reabrir aplicativo, rascunho e plano continuam disponíveis.",
         "IA desativada não envia nenhuma chamada."
       ]
+    },
+    {
+      "task": "Planejar vivências na Educação Infantil",
+      "steps": [
+        "Escolher etapa, grupo etário e campo de experiências",
+        "Criar período e propor vivência",
+        "Registrar observação pedagógica e salvar/retomar"
+      ],
+      "states": [
+        "Seleção de etapa",
+        "Rascunho",
+        "Combinação inválida",
+        "Salvo e retomado"
+      ],
+      "acceptance": [
+        "Campos e rótulos por etapa, linguagem observacional sem classificação.",
+        "Preservar os dados da etapa anterior e não enviar informações externas."
+      ]
+    },
+    {
+      "task": "Planejar no Ensino Médio",
+      "steps": [
+        "Escolher série, componente da formação geral ou itinerário por área",
+        "Planejar período e aula",
+        "Salvar e reabrir plano"
+      ],
+      "states": [
+        "Seleção de etapa",
+        "Rascunho",
+        "Combinação inválida",
+        "Salvo e retomado"
+      ],
+      "acceptance": [
+        "Não inventar códigos, distribuição de habilidades ou currículo de rede.",
+        "Preservar a jornada guiada e as etapas anteriores."
+      ]
     }
   ],
   "responsive_rules": [
@@ -158,7 +197,8 @@
     "E2E: dados inválidos são destacados; falha/mensagem e tentativa repetida não duplicam; rascunho retomável; fluxo funciona offline e sem IA.",
     "Validação de interface: axe, teclado, foco, zoom, janela reduzida, capturas dos estados vazio/rascunho/erro/sucesso; verificar contraste WCAG 2.2 AA.",
     "Dados de teste fictícios, sem chamadas externas; tests não atestam qualidade pedagógica real.",
-    "Validação Windows 10 e 11 x64 real antes de release, conforme alvo. Da primeira etapa não inferir exportação, replanejamento Banco BNCC ou uso de IA validados."
+    "Validação Windows 10 e 11 x64 real antes de release, conforme alvo. Da primeira etapa não inferir exportação, replanejamento Banco BNCC ou uso de IA validados.",
+    "Testar as três jornadas com dados fictícios, alternância de etapa, acessibilidade, persistência, reabertura e compatibilidade de registros anteriores."
   ],
   "prototypes": [
     {
@@ -185,7 +225,27 @@
       "path": "docs/planos/planejamento-guiado/visual/04-plano-salvo.png",
       "sha256": "b24264ae321a5bf2b711cbcd8035c3da880a039b7c8e8d4d1b3c7ff51a386347",
       "description": "Mockup de proposta estática; 04-plano-salvo"
+    },
+    {
+      "path": "docs/planos/segmentos-educacionais/visual/01-infantil-turma.html",
+      "sha256": "6efb44fd90f33394b1dde879c8307041b9e9474ebe1480bc22018fc6e99c1fa6",
+      "description": "Proposta visual estática aprovada para 01-infantil-turma"
+    },
+    {
+      "path": "docs/planos/segmentos-educacionais/visual/02-infantil-vivencia.html",
+      "sha256": "92e278292785d8440fed74b722d23e22694f5dafd54781a4d2f84ff3a0a131e6",
+      "description": "Proposta visual estática aprovada para 02-infantil-vivencia"
+    },
+    {
+      "path": "docs/planos/segmentos-educacionais/visual/03-medio-turma.html",
+      "sha256": "cb35cb4616fbe8a73dfbf34622b60381e87d4c0d10e5954495df78c8bbe8dd0b",
+      "description": "Proposta visual estática aprovada para 03-medio-turma"
+    },
+    {
+      "path": "docs/planos/segmentos-educacionais/visual/04-medio-itinerario.html",
+      "sha256": "9e9e984e9ee064106c2f09db9d483e22fb1036d5cdd7c118adf61f1b1044b756",
+      "description": "Proposta visual estática aprovada para 04-medio-itinerario"
     }
   ],
-  "approval_reference": "references/approvals/ux-planejamento-guiado-inicial.json"
+  "approval_reference": "references/approvals/ux-segmentos-recuperacao-ciclo2.json"
 }
