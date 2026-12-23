@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "product_type": "desktop",
+  "distribution": "local-file",
+  "network_required": false,
+  "persistent_data": true,
+  "external_credentials": false,
+  "public_domain": false,
+  "checks": {
+    "strategy": {
+      "status": "planned",
+      "action": "Instalador local Windows por usuário, com navegador local e runtime embarcado; distribuição pública depende de aceite de versão.",
+      "responsible": "CTO"
+    },
+    "artifact_build": {
+      "status": "planned",
+      "action": "Compilar o candidato a partir do commit e dependências fixadas, registrar hash do instalador.",
+      "responsible": "release-engineer"
+    },
+    "distribution": {
+      "status": "planned",
+      "action": "Instalador de ensaio distinto sem assinatura de produção; avaliar assinatura antes de distribuir ao público.",
+      "responsible": "release-engineer"
+    },
+    "staging": {
+      "status": "planned",
+      "action": "Usar Windows runner para prova técnica; confirmar Windows 10 e 11 x64 reais com usuário padrão e somente dados fictícios.",
+      "responsible": "QA"
+    },
+    "permissions": {
+      "status": "planned",
+      "action": "Verificar instalação e desinstalação sem admin e sem alterar políticas; não contornar alertas.",
+      "responsible": "QA"
+    },
+    "costs": {
+      "status": "planned",
+      "action": "Sem VPS ou domínio e sem chamada IA nesta prova; avaliar custos de assinatura de produção antes de contratar.",
+      "responsible": "CTO"
+    },
+    "data_privacy": {
+      "status": "planned",
+      "action": "Separar dados de ensaio da instalação; nenhuma base pessoal, aluno identificável ou integração externa na homologação.",
+      "responsible": "data-reviewer"
+    },
+    "backup_migration": {
+      "status": "blocked",
+      "action": "Implementar e provar backup, restauração e rollback entre versões; não utilizar dados reais antes.",
+      "responsible": "data-reviewer"
+    },
+    "security": {
+      "status": "blocked",
+      "action": "Recuperar revisão independente formal, confirmar pacote, proteção de dados local, assinatura, runtime e ausência de chamadas externas.",
+      "responsible": "security-reviewer"
+    },
+    "smoke_tests": {
+      "status": "planned",
+      "action": "Provar instalação, jornada guiada, reabertura, desinstalação e preservação em Windows; executar provas nos dois alvos.",
+      "responsible": "QA"
+    },
+    "observability": {
+      "status": "planned",
+      "action": "Diagnóstico local sanitizado, sem conteúdo pedagógico ou credencial; documentar forma de relatar falha.",
+      "responsible": "release-engineer"
+    },
+    "rollback": {
+      "status": "blocked",
+      "action": "Confirmar atualização com versão anterior e recuperação de base; não remover dados na desinstalação.",
+      "responsible": "release-engineer"
+    },
+    "operations": {
+      "status": "planned",
+      "action": "Preparar instruções simples de instalação, encerramento, atualização, suporte e recuperação.",
+      "responsible": "CTO"
+    }
+  }
+}
