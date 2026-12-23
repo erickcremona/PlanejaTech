@@ -272,21 +272,21 @@
       }
     },
     {
-      "id": "auto-approval-fbfeca7a6ae384d881ea623e",
+      "id": "auto-approval-080f781b5b91b41dffe1304e",
       "kind": "approval",
       "source": {
-        "path": "references/approvals/plano-planejamento-guiado-v3.json",
+        "path": "references/approvals/plano-planejamento-guiado-v3-recuperacao-t1.json",
         "pointer": "",
-        "sha256": "585131e84c9c78c9efa3d5e7fe0f36a3739c71ef6d2e2cfcd1ec2f14f3a8d9a1"
+        "sha256": "e9f400d8f9d4dc8cf6b6d55fe584068e51e80005f9f280ca01ecd1999647368e"
       }
     },
     {
-      "id": "auto-evidence-8a9e192ff1a8d974558ddfd5",
+      "id": "auto-evidence-5b84d0d90a8f54bc5614964d",
       "kind": "evidence",
       "source": {
-        "path": "docs/planos/planejamento-guiado/aceite-plano-revisado.md",
+        "path": "docs/planos/planejamento-guiado/aceite-recuperacao-t1.md",
         "pointer": "",
-        "sha256": "1952d14293f0346361bfac048fa2f58a45cf9eff8a4885c3f7b95ea03814c102"
+        "sha256": "1d59f5ce4104f2bb4cab0dbb9688463baec67e8fe5b902c5fcd6f7fae560b259"
       }
     }
   ],
@@ -493,12 +493,12 @@
     },
     {
       "from": "auto-decision-114e5313c598a23b09b548e9",
-      "to": "auto-approval-fbfeca7a6ae384d881ea623e",
+      "to": "auto-approval-080f781b5b91b41dffe1304e",
       "relation": "approved_by"
     },
     {
-      "from": "auto-approval-fbfeca7a6ae384d881ea623e",
-      "to": "auto-evidence-8a9e192ff1a8d974558ddfd5",
+      "from": "auto-approval-080f781b5b91b41dffe1304e",
+      "to": "auto-evidence-5b84d0d90a8f54bc5614964d",
       "relation": "evidenced_by"
     }
   ],
@@ -626,12 +626,12 @@
         "sha256": "d489681f4c081d7913444cb37b2de428c88293b759ed6978956e441b0e2b1b06"
       },
       {
-        "id": "auto-approval-fbfeca7a6ae384d881ea623e",
-        "sha256": "dfa9512a46503747c32c0d645e9c9854a2ccc0413da37e2f0bfc6eafc3d85f34"
+        "id": "auto-approval-080f781b5b91b41dffe1304e",
+        "sha256": "94bf68970606e5856740e33e41e5ca56cabed03079ea43cab2332378f3428865"
       },
       {
-        "id": "auto-evidence-8a9e192ff1a8d974558ddfd5",
-        "sha256": "d55e25fc3402e4f327405e7fd1aceb22062fd219e096ab52983a34678dbc3957"
+        "id": "auto-evidence-5b84d0d90a8f54bc5614964d",
+        "sha256": "248fa2fab2c6eaee94430ee59efcfddacd3e1806f88251be01fd16a9e1e312a7"
       }
     ],
     "edges": [
@@ -675,8 +675,8 @@
       "22bcb6a4f18c366a3aa02df1ba5508114c0bd6bcebe4f2c31136032ae4da3c64",
       "0a37e7d65309856a33b8e7fa8656bb2f95bae2d4a95e5ff8d91b522093ec2468",
       "7034ce1f4a521bb58aadf8ca05cf8563b97764dad513f921d04c6331e9e748f7",
-      "063a2b0a89ae2460208bda6071738b71889a15d341c30e069af355e6dc625115",
-      "494686c38dd63b14ae1fab82fb47ef9f2a0e9bcdbf21a53570aa842249de37ef"
+      "a61976e5538fb9430ba97619d56e650e2866386dc108d6b8c538164098e998ff",
+      "effb5b0b94443158a3ef0cb8ba9b09c1c35c2a670674e5d1c8e582ec77b7dc02"
     ]
   }
 }
