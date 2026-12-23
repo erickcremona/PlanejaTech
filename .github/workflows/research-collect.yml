@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: erickcremona/IntegraTech
-          ref: 3bb4d0f3c5ed7405cbc1571022437dd744fce745
+          ref: e9d0553124b82c56061d738ace50a7048b38eebe
           path: toolkit-source
           persist-credentials: false
       - name: Overlay and verify the corrected model tree without changing the project remote
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           git -C toolkit-source archive HEAD | tar -x -C adoption-candidate
           git -C adoption-candidate add -A
-          test "$(git -C adoption-candidate write-tree)" = b54c829a5fcae61ac81249cb283b793113cb49bf
+          test "$(git -C adoption-candidate write-tree)" = 6cce6fd0d57060c497409b397a7879d0f0722c12
       - name: Prepare and verify the actual candidate
         shell: bash
         run: |
@@ -80,6 +80,10 @@ jobs:
           set -euo pipefail
           cd adoption-candidate
           git add -A
+          test "$(find tools/PlanejaTech.IA.Toolkit/tests -maxdepth 1 -name '*.test.mjs' | wc -l)" -eq "$(find ../toolkit-source/tools/IntegraTech.IA.Toolkit/tests -maxdepth 1 -name '*.test.mjs' | wc -l)"
+          if git ls-files | grep -q '^tools/IntegraTech\.IA\.Toolkit/'; then echo 'Unmigrated toolkit files'; exit 1; fi
+          test -f tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/verify.mjs
+          grep -q 'tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/verify.mjs' .github/workflows/dotnet-offline-fixture.yml
           npm run check 2>&1 | tee ../research-output/adopted-check.log
           npm run verify 2>&1 | tee ../research-output/adopted-verification.log
           npm run toolkit -- specialist-status > ../research-output/specialist-status.log
