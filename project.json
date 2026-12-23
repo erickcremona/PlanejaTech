@@ -1,7 +1,11 @@
 {
   "schema_version": 1,
-  "name": "IntegraTech",
-  "slug": "integratech",
-  "provider": "both",
-  "is_model": true
+  "name": "PlanejaTech",
+  "slug": "planejatech",
+  "provider": "codex",
+  "is_model": false,
+  "adoption": {
+    "status": "adopted",
+    "context_path": "references/business-context.json"
+  }
 }

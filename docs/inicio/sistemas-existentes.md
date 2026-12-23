@@ -8,7 +8,7 @@ O caminho deve existir no ambiente da sessão. Um caminho Windows informado a um
 
 ## O que o vínculo faz
 
-`attach-project` cadastra um ID local e cria uma área de gestão em `.integratech/projects/ID`, na instalação do toolkit. Essa pasta é ignorada pelo Git: contém caminhos locais, contexto, pesquisa, especialista, planos, grafo, tarefas e evidências daquele sistema. Não copie a pasta para outro produto nem publique seu conteúdo inadvertidamente. Ela é o histórico local: preserve-a em backup apropriado; excluir o vínculo perde a retomada local e não desfaz alterações de código já feitas.
+`attach-project` cadastra um ID local e cria uma área de gestão em `.planejatech/projects/ID`, na instalação do toolkit. Essa pasta é ignorada pelo Git: contém caminhos locais, contexto, pesquisa, especialista, planos, grafo, tarefas e evidências daquele sistema. Não copie a pasta para outro produto nem publique seu conteúdo inadvertidamente. Ela é o histórico local: preserve-a em backup apropriado; excluir o vínculo perde a retomada local e não desfaz alterações de código já feitas.
 
 O fonte permanece onde estava. Anexar não escreve no sistema, não importa seu Git, não altera remotos, não renomeia namespaces, não muda dependências e não instala AGENTS.md, CLAUDE.md ou arquivos Cursor nele. A identidade do toolkit também é preservada. Não use adopt-project nem create-project sobre um legado.
 

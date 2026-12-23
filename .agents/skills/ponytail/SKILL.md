@@ -7,7 +7,7 @@ source: https://github.com/DietrichGebert/ponytail
 
 # Ponytail — engenharia enxuta
 
-Skill adaptada do Ponytail para o fluxo e os gates do IntegraTech. Use durante tarefas de código; não substitui contexto de negócio, arquitetura aprovada, SDD, autorização, validação ou revisão independente.
+Skill adaptada do Ponytail para o fluxo e os gates do PlanejaTech. Use durante tarefas de código; não substitui contexto de negócio, arquitetura aprovada, SDD, autorização, validação ou revisão independente.
 
 ## Entenda o escopo antes de alterar
 
@@ -41,10 +41,10 @@ Os modos são preferências locais da tarefa/sessão. Não instale hooks, não p
 
 ## Integração com a fábrica
 
-O CTO carrega esta skill ao encaminhar implementação/refatoração ao `application-engineer` ou `architecture-engineer`, e em pedidos explícitos de solução simples ou redução de complexidade. O especialista aplica os princípios junto à skill da sua responsabilidade. O `code-reviewer` continua fazendo revisão independente; carregue `integratech-arquitetura` e esta skill como critérios auxiliares sem delegar escrita ao revisor. Em pedido de auditoria global, mantenha a auditoria proporcional ao risco e à evidência disponível.
+O CTO carrega esta skill ao encaminhar implementação/refatoração ao `application-engineer` ou `architecture-engineer`, e em pedidos explícitos de solução simples ou redução de complexidade. O especialista aplica os princípios junto à skill da sua responsabilidade. O `code-reviewer` continua fazendo revisão independente; carregue `planejatech-arquitetura` e esta skill como critérios auxiliares sem delegar escrita ao revisor. Em pedido de auditoria global, mantenha a auditoria proporcional ao risco e à evidência disponível.
 
-Leia governança, contexto, arquitetura aprovada, plano/tarefa e arquivos autorizados. Os gates e limites de segurança do IntegraTech prevalecem sobre esta preferência por concisão. Não alegue economia de código, custo ou tempo sem baseline e medição do próprio projeto.
+Leia governança, contexto, arquitetura aprovada, plano/tarefa e arquivos autorizados. Os gates e limites de segurança do PlanejaTech prevalecem sobre esta preferência por concisão. Não alegue economia de código, custo ou tempo sem baseline e medição do próprio projeto.
 
 ## Proveniência
 
-Adaptada de [Ponytail](https://github.com/DietrichGebert/ponytail), de Dietrich Gebert, sob MIT. O IntegraTech ajustou os gatilhos, linguagem e integração aos seus contratos, agentes e gates. A skill não inclui os hooks, telemetria, comandos, benchmarks ou plugins externos do Ponytail.
+Adaptada de [Ponytail](https://github.com/DietrichGebert/ponytail), de Dietrich Gebert, sob MIT. O PlanejaTech ajustou os gatilhos, linguagem e integração aos seus contratos, agentes e gates. A skill não inclui os hooks, telemetria, comandos, benchmarks ou plugins externos do Ponytail.

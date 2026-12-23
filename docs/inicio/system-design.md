@@ -1,6 +1,6 @@
 # System design quando o produto precisa
 
-System design detalha como componentes, dados e integrações cooperam para cumprir requisitos e lidar com falhas. No IntegraTech ele é condicional e faz parte de `references/technical-design.json`, dentro do SDD. O plano já vincula esse arquivo por `design_sha256`; a aprovação do plano cobre o desenho. Não é uma aprovação paralela nem um diagrama obrigatório para toda feature.
+System design detalha como componentes, dados e integrações cooperam para cumprir requisitos e lidar com falhas. No PlanejaTech ele é condicional e faz parte de `references/technical-design.json`, dentro do SDD. O plano já vincula esse arquivo por `design_sha256`; a aprovação do plano cobre o desenho. Não é uma aprovação paralela nem um diagrama obrigatório para toda feature.
 
 A system-design-analyst avalia o contexto e a especificação funcional. Evidências estruturadas em cada requisito usam `context_refs:[{pointer,quote}]` com ponteiro JSON Pointer e trecho exato do contexto, e `system_design_signals:[{kind,evidence}]`. Sinais aceitos:
 
@@ -20,7 +20,7 @@ Os fluxos financeiros, dados regulados, consistência externa, disponibilidade e
 Para verificar os sinais antes do desenho, use:
 
 ```sh
-node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs system-design-assess \
+node tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs system-design-assess \
   --context-file references/business-context.json \
   --specification-file references/functional-spec.json
 ```

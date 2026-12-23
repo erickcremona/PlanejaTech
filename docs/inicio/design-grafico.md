@@ -1,6 +1,6 @@
 # Design gráfico e animações
 
-Peça à fábrica uma imagem, ilustração, infográfico, mapa mental ou animação e informe finalidade e referências que já tiver. O CTO encaminha a graphic-designer pelas rotas graphic-design, visual-assets ou motion-design. O núcleo e a skill integratech-design-grafico acompanham Codex, Claude Code e Cursor; as ferramentas de geração/renderização disponíveis em cada sessão continuam distintas.
+Peça à fábrica uma imagem, ilustração, infográfico, mapa mental ou animação e informe finalidade e referências que já tiver. O CTO encaminha a graphic-designer pelas rotas graphic-design, visual-assets ou motion-design. O núcleo e a skill planejatech-design-grafico acompanham Codex, Claude Code e Cursor; as ferramentas de geração/renderização disponíveis em cada sessão continuam distintas.
 
 O agente deve organizar um brief com objetivo, público, mensagem, conteúdo conferido, direção visual, formato, dimensões/tamanho real de uso, referências, capacidades disponíveis e critérios de inspeção. Ele aproveita o contexto e pergunta somente o que muda materialmente a entrega. Para peças de UI, a referência UX aprovada do produto continua obrigatória; aprovar uma imagem isolada não aprova toda a interface.
 

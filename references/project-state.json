@@ -3,9 +3,18 @@
   "scope_status": "pending",
   "plan_gate": "pending",
   "active_phase": "discovery",
+  "execution_workflow": "sdd-v2",
+  "architecture_mode": "managed-v1",
+  "architecture_path": "references/architecture-decision.json",
+  "system_design_mode": "contextual-v1",
   "context_path": "references/business-context.json",
+  "technology_decision_path": "references/technology-decision.json",
   "plan_path": null,
   "approval_path": null,
   "business_implementation": "blocked_until_scope_and_plan",
-  "external_actions_authorized": false
+  "capability_recommendations_sha256": "ced881ffef4ea8e65c76fe67ef2fbe3f31166c9897ef96374fdb8e3f2698f96b",
+  "external_actions_authorized": false,
+  "interface_profile_path": "references/interface-profile.json",
+  "specialist_path": "references/domain-specialist.json",
+  "workflow_status": "materialized"
 }

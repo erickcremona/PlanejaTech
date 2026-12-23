@@ -12,7 +12,7 @@ Registre em cada fonte URL HTTPS, data UTC real (`YYYY-MM-DD`), `status: consult
 
 ## Decisão rastreável
 
-Prepare os arquivos de trabalho em `.scratch/`, fora do Git. A cópia do modelo em `tools/IntegraTech.IA.Toolkit/fabrica/templates/technology-decision.json` é um esqueleto inválido até ser preenchido. Use o contrato `technology-decision`:
+Prepare os arquivos de trabalho em `.scratch/`, fora do Git. A cópia do modelo em `tools/PlanejaTech.IA.Toolkit/fabrica/templates/technology-decision.json` é um esqueleto inválido até ser preenchido. Use o contrato `technology-decision`:
 
 - `context_sha256`: hash do contexto normalizado, obtido com o comando abaixo. Não use `hash --file`: este calcula bytes, enquanto o vínculo tecnológico normaliza os campos do contexto.
 - `drivers`: requisitos e restrições que orientam a escolha.
@@ -32,7 +32,7 @@ O segundo comando verifica estrutura, hash, URLs/datas e referência de aceite. 
 
 ## Recomendação e geração têm capacidades diferentes
 
-Recomendações podem abranger qualquer tecnologia justificada. O toolkit não gera código de produto nem exige runtime de produto para criar/adotar; ele preserva a tecnologia aprovada nos registros. O campo `technologies` explica a recomendação e não instala pacotes. Após a aprovação do plano, confirme no ambiente as ferramentas necessárias para implementar e validar a opção selecionada.
+Recomendações podem abranger qualquer tecnologia justificada. O toolkit não gera código de produto. Ele preserva a tecnologia aprovada nos registros e verifica, antes de criar/adotar, as ferramentas indispensáveis declaradas em `required_tools` para a opção escolhida. O campo `technologies` explica a recomendação e não instala pacotes. Após a aprovação do plano, confirme as demais ferramentas necessárias para implementar e validar a opção selecionada.
 
 Apresentação é texto contextual opcional, não um catálogo de hosts. Ausência de apresentação não impede a decisão. Não substitua a stack aprovada por outra para satisfazer um gerador; a ausência de ferramenta específica deve ficar explícita no plano de implementação e validação. A recomendação é responsabilidade dos especialistas competentes na adoção, com pesquisa e análise do contexto. O usuário recebe uma recomendação justificada e aprova a decisão; não precisa escolher linguagem ou framework por conta própria.
 
