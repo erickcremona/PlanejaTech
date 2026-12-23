@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "purpose": "Technical validation of published product source and frozen oracles; not an active SDD transition or formal approval",
+  "source_commit": "ac7e1e95df7a4422a3b618344b2505ee6f5867f1",
+  "candidate_sha256": "48b63379459425b9e3424f56f0911d03d17406c34035fa9a07c26f9c08c0b431",
+  "run_id": "planeja-segmentos-technical-proof-20261223-v2",
+  "revision": null,
+  "profile": "node-tests-v1",
+  "profile_sha256": "50084b57a557085e90ca1801d18d076674e235e23b50cd205decf079c23e5a90",
+  "oracles": [
+    {
+      "path": "frontend/tests/jornada-guiada.a11y.spec.mjs",
+      "sha256": "1f95a8f743f9a316e91ccb3bb281d460a3f4d2072969e86494142e3dff9759e4"
+    },
+    {
+      "path": "frontend/tests/jornada-guiada.spec.mjs",
+      "sha256": "9db97c1433b46081f79c6900fa25b428c1782d938dc543f227e2e1e9c03502ed"
+    },
+    {
+      "path": "frontend/tests/periodo.a11y.spec.mjs",
+      "sha256": "e746c1cd2d1ed3cdeca98429ac93c2ad85ccf8d298c47213cfad9b66e104a45b"
+    },
+    {
+      "path": "frontend/tests/periodo.spec.mjs",
+      "sha256": "e5c1630425ef025bca28ae858a0e1e27a33ff879c2de0164f9625eebf3fefe28"
+    },
+    {
+      "path": "frontend/tests/segmentos.a11y.spec.mjs",
+      "sha256": "77408a8d90a5f13e4cce90747ccf12a51fb15ef04d677a35eefbff59736d025a"
+    },
+    {
+      "path": "frontend/tests/segmentos.spec.mjs",
+      "sha256": "64e0b022031ea2f61c71d2afcade22a324ac603d429c64e40befbed7e5571dd0"
+    },
+    {
+      "path": "frontend/tests/turma.a11y.spec.mjs",
+      "sha256": "b7cb7dcc6d2b3134574dfcbb9a103e4c6c31b2aa8f3b8980a2845e08f3423c5c"
+    },
+    {
+      "path": "frontend/tests/turma.spec.mjs",
+      "sha256": "f9927ae4a0e6b5f4d5478a085e11ad33cc0937bc463cc2cd2ad1d70d5853c1a4"
+    },
+    {
+      "path": "packaging/homologacao/launcher.test.mjs",
+      "sha256": "8c0bd11fc48549e0503de3c370ffcbaa1e83dfadb964700852db015ff8929cff"
+    },
+    {
+      "path": "tests/aulas.test.mjs",
+      "sha256": "7411ab06eb349fcea3bdce7d7b73dc11840ae2eec2bb23c5045ad83fb70f6a80"
+    },
+    {
+      "path": "tests/catalogo.test.mjs",
+      "sha256": "5fca6826d586396481527d70cf694273c915010ac08e51c80503fe1a739912c2"
+    },
+    {
+      "path": "tests/periodo.test.mjs",
+      "sha256": "823b252ddc013a417a49025cc9102e6477ecdb47f953675d0a1d91a7d45c65fe"
+    },
+    {
+      "path": "tests/retomada.test.mjs",
+      "sha256": "a74bfd9cdaac5b971ea86d437f39461e9bf2707b49021f7f0579b597d0be5f21"
+    },
+    {
+      "path": "tests/runtime-local.test.mjs",
+      "sha256": "303c3dbbec684279c9f428195d9472d5f19674373eb094c9d6d640ea870dd45f"
+    },
+    {
+      "path": "tests/segmentos.test.mjs",
+      "sha256": "65fedaad5522c4ba11e64e5b2da9d2a6b11719ae97f56b16a646147d0eda3494"
+    },
+    {
+      "path": "tests/turmas.test.mjs",
+      "sha256": "3cd0adacb0462ea69f030c451a1fa83ee4d9fbd6007b6de0115e34ee3dbc2457"
+    }
+  ],
+  "owned": [
+    "src/runtime",
+    "src/modules",
+    "frontend",
+    "tests",
+    "packaging/homologacao",
+    "data/curriculo"
+  ],
+  "requestedTests": [
+    "tests/segmentos.test.mjs",
+    "frontend/tests/segmentos.spec.mjs",
+    "frontend/tests/segmentos.a11y.spec.mjs",
+    "tests/turmas.test.mjs",
+    "tests/periodo.test.mjs",
+    "tests/aulas.test.mjs",
+    "tests/runtime-local.test.mjs",
+    "tests/retomada.test.mjs",
+    "tests/catalogo.test.mjs",
+    "frontend/tests/turma.spec.mjs",
+    "frontend/tests/turma.a11y.spec.mjs",
+    "frontend/tests/periodo.spec.mjs",
+    "frontend/tests/periodo.a11y.spec.mjs",
+    "frontend/tests/jornada-guiada.spec.mjs",
+    "frontend/tests/jornada-guiada.a11y.spec.mjs"
+  ],
+  "package_sha256": "f0a518ea112445a490363ba06879270ac92cc5619f60004f177ecae50ad0eb78",
+  "lock_sha256": "2a553c1398c46dcfcc50356e793ca9c0304b099cccc29b6a226bfb826315352e"
+}
