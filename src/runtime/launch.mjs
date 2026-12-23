@@ -9,7 +9,7 @@ async function main(){
  const platform=process.platform;
  const base=platform==='win32'?process.env.LOCALAPPDATA:platform==='linux'?(process.env.XDG_DATA_HOME||join(homedir(),'.local','share')):null;
  if(!base||!isAbsolute(base))throw Error('local_application_directory_unavailable');
- const app=await startLocalApplication({dataDirectory:join(base,'PlanejaTech','data')});
+ const app=await startLocalApplication({dataDirectory:join(base,'PlanejaTech','data'),requireAssets:true});
  let child;
  try{
   child=spawn(platform==='win32'?'explorer.exe':'xdg-open',[app.launchUrl],{shell:false,stdio:'ignore',windowsHide:true});

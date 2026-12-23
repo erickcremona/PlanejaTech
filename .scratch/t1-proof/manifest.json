@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "purpose": "Public fictitious T1 validation only; not an active SDD transition or product delivery.",
-  "source_commit": "80ed4fb7830800f96437d33e55a809419166911c",
-  "candidate_sha256": "fb6380c3235225897e90fc4c8e9a786d6f3a69f735cb2cfae21879cf54e995a6",
+  "purpose": "Public fictitious T1 diagnostic variant before final correction registration; not active state or delivery.",
+  "source_commit": "c81136600ab71d796ccdf25b6970eda5ef324ac0",
+  "candidate_sha256": "8204f3743c3578fa754639724554435b7131e588a3f40b7a186de3835347f0f8",
   "run_id": "sdd-184eaf9e90e5-84a13c19fcffb008e720",
-  "revision": 8,
+  "revision": null,
   "profile": "node-tests-v1",
   "profile_sha256": "50084b57a557085e90ca1801d18d076674e235e23b50cd205decf079c23e5a90",
   "oracles": [
@@ -53,5 +53,6 @@
     "frontend/tests/turma.a11y.spec.mjs"
   ],
   "package_sha256": "f0a518ea112445a490363ba06879270ac92cc5619f60004f177ecae50ad0eb78",
-  "lock_sha256": "2a553c1398c46dcfcc50356e793ca9c0304b099cccc29b6a226bfb826315352e"
+  "lock_sha256": "2a553c1398c46dcfcc50356e793ca9c0304b099cccc29b6a226bfb826315352e",
+  "basis_revision": 8
 }

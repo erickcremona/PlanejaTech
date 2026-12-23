@@ -56,6 +56,9 @@ function snapshotAssets(root){
  if(!existsSync(root))return assets;
  const base=lstatSync(root);
  if(!base.isDirectory()||base.isSymbolicLink()||realpathSync(root)!==root)throw Error('invalid_build');
+ // The formal executor creates an empty output mount before Node tests.
+ // An empty directory is not a built UI and serves no assets.
+ if(readdirSync(root).length===0)return assets;
  let total=0;
  const verifiedRead=(name,max=8*1024*1024)=>{
   if(typeof name!=='string'||!name.split('/').every(n=>/^[A-Za-z0-9_.-]+$/.test(n)&&n!=='.'&&n!=='..'))throw Error('invalid_build');
@@ -85,10 +88,11 @@ function snapshotAssets(root){
  return assets;
 }
 
-export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now()}={}){
- if(!Number.isInteger(port)||port<0||port>65535||typeof now!=='function')throw Error('invalid_runtime');
+export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now(),requireAssets=false}={}){
+ if(!Number.isInteger(port)||port<0||port>65535||typeof now!=='function'||typeof requireAssets!=='boolean')throw Error('invalid_runtime');
  assertDataOutsideAssets(dataDirectory);
  const assets=snapshotAssets(defaultAssets);
+ if(requireAssets&&!assets.has('/'))throw Error('invalid_build');
  const store=openCurriculumStore(dataDirectory);
  const bootstrap=token(),deadline=now()+5*60*1000,cookieName=COOKIE_PREFIX+'_'+randomBytes(12).toString('hex');
  let used=false,session=null,csrf=null,origin,closed=false;
