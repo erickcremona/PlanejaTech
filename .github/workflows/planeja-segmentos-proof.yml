@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          fetch-depth: 3
+          fetch-depth: 6
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -27,6 +27,7 @@ jobs:
           mkdir "$fixture"
           git archive ac7e1e95df7a4422a3b618344b2505ee6f5867f1 | tar -x -C "$fixture"
           mkdir -p .scratch/segmentos-proof/frozen
+          cp docs/validacao/segmentos-proof/{manifest.json,verify.mjs} .scratch/segmentos-proof/
           mapfile -t paths < <(node -p 'JSON.parse(require("fs").readFileSync(".scratch/segmentos-proof/manifest.json")).oracles.map(x=>x.path).join("\n")')
           git archive 1a6813525cca74b14d5dee2a7bf1270abc4df79c -- "${paths[@]}" | tar -x -C .scratch/segmentos-proof/frozen
           node .scratch/segmentos-proof/verify.mjs check "$fixture"
