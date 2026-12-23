@@ -1,0 +1,32 @@
+name: Pesquisa contextual Estúdio (candidato)
+on:
+  push:
+    branches: [dot/estudio-pesquisa-candidata]
+permissions:
+  contents: read
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Coletar apenas fontes publicas na copia candidata
+        shell: bash
+        run: |
+          set -euo pipefail
+          P=references/propostas/estudio-planejamento-v5
+          CLI=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          mkdir -p "$RUNNER_TEMP/estudio-receipts"
+          node "$CLI" research-diagnose --context-file "$P/context-candidate.json" --preparation-file "$P/domain-preparation-draft.json" --offline > "$RUNNER_TEMP/estudio-receipts/diagnose.json"
+          node "$CLI" research-collect --context-file "$P/context-candidate.json" --preparation-file "$P/domain-preparation-draft.json" --output "$RUNNER_TEMP/estudio-receipts/domain-preparation-with-receipts.json" 2>&1 | tee "$RUNNER_TEMP/estudio-receipts/collect.log"
+          node "$CLI" specialist-check --context-file "$P/context-candidate.json" --preparation-file "$RUNNER_TEMP/estudio-receipts/domain-preparation-with-receipts.json" 2>&1 | tee "$RUNNER_TEMP/estudio-receipts/specialist-check.log"
+          sha256sum "$P/context-candidate.json" "$RUNNER_TEMP/estudio-receipts/domain-preparation-with-receipts.json" > "$RUNNER_TEMP/estudio-receipts/SHA256SUMS.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: estudio-pesquisa-candidata
+          path: ${{ runner.temp }}/estudio-receipts/
+          retention-days: 7
