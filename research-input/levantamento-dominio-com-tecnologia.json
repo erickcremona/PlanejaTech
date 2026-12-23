@@ -130,14 +130,14 @@
       "required": true
     },
     {
-      "id": "espaco-pedagogico",
-      "url": "https://curriculo.sedu.es.gov.br/espaco-pedagogico/",
-      "title": "Espaço Pedagógico Inteligente — Currículo do Espírito Santo",
+      "id": "formacao-planejamento",
+      "url": "https://sedu.es.gov.br/Noticia/pedagogos-e-professores-coordenadores-de-colatina-participam-de-i-formacao-para-o-ano-letivo",
+      "title": "Formação pedagógica da rede estadual em Colatina (2019)",
       "publisher": "Secretaria da Educação do Espírito Santo",
-      "authority": "Ambiente oficial de apoio pedagógico",
-      "relevance": "Referência concreta de busca por habilidades e planejamento de aulas",
+      "authority": "Relato oficial datado da rede pública estadual",
+      "relevance": "Exemplo concreto da articulação do currículo, diagnóstico, intervenção e planos de ensino e ação",
       "findings": [
-        "A interface oficial oferece busca por código, tema, ano/componente e plano de aula ligado à habilidade. Inclui adaptações, materiais e avaliação; sugere que professor revise IA e não envie dados pessoais de estudantes."
+        "Formação da rede estadual tratou em conjunto da implementação curricular, avaliação diagnóstica, propostas de intervenção, plano de ensino e plano de ação. Exemplo histórico, não norma universal."
       ],
       "required": true
     },
@@ -185,7 +185,7 @@
       "source_ids": [
         "ldb",
         "curriculo-fundamental",
-        "espaco-pedagogico"
+        "formacao-planejamento"
       ],
       "kind": "external_finding"
     },
@@ -194,7 +194,7 @@
       "finding": "Usar catálogo nacional oficial versionado e adaptar ao currículo local. As fontes confirmam a referência normativa e a variação de rede; aquisição e verificação integral dos dados da BNCC serão uma prova específica antes de implementar o catálogo.",
       "source_ids": [
         "curriculo-fundamental",
-        "espaco-pedagogico"
+        "formacao-planejamento"
       ],
       "kind": "recommendation"
     },
@@ -202,7 +202,7 @@
       "topic": "Planejar, avaliar e ajustar",
       "finding": "Relacionar plano do período, plano da aula e registro do realizado para permitir replanejamento.",
       "source_ids": [
-        "espaco-pedagogico",
+        "formacao-planejamento",
         "diagnostico"
       ],
       "kind": "recommendation"
@@ -231,10 +231,10 @@
     },
     {
       "topic": "Referência de experiência",
-      "finding": "Busca por habilidade e criação de rascunho vinculado ao objetivo curricular é uma alternativa observada em ferramenta pública; o PlanejaTech diferencia-se pelo planejamento de período integrado e uso local sem IA obrigatória.",
+      "finding": "Vincular objetivos curriculares e planejamento, com reaproveitamento de planos, é recomendação para reduzir trabalho manual. A formação da rede capixaba articula currículo, diagnóstico, intervenção e planos de ensino; não prova uma interface específica.",
       "kind": "recommendation",
       "source_ids": [
-        "espaco-pedagogico",
+        "formacao-planejamento",
         "curriculo-fundamental"
       ]
     }
@@ -250,9 +250,9 @@
     },
     {
       "topic": "Procedimento pedagógico",
-      "rationale": "Ferramenta de planejamento e prática de avaliação originadas da rede pública; exemplos não são modelo universal.",
+      "rationale": "Relatos oficiais de formação para planejamento e de avaliação diagnóstica; exemplos não são modelo universal.",
       "source_ids": [
-        "espaco-pedagogico",
+        "formacao-planejamento",
         "diagnostico"
       ]
     },
@@ -276,7 +276,8 @@
     "Perda de planejamento ou vazamento de credenciais e registros.",
     "Confundir parecer sobre documentação com prova de produto.",
     "Sites originais do MEC e SME Goiânia consultados pelo buscador não ficaram acessíveis no executor formal. Substituições têm cobertura de contexto; prova de dataset oficial integral e versão é pendência específica para catálogo, não inferir disponibilidade.",
-    "Não generalizar a experiência da rede capixaba para todas as escolas; exemplos de Goiás, Santa Catarina e CAPES foram consultados por busca, mas acesso do collector falhou. Validar modelos reais de outras redes no desenho."
+    "Não generalizar a experiência da rede capixaba para todas as escolas; exemplos de Goiás, Santa Catarina e CAPES foram consultados por busca, mas acesso do collector falhou. Validar modelos reais de outras redes no desenho.",
+    "A página interativa Espaço Pedagógico, consultada exploratoriamente, apresentou bytes diferentes na revalidação formal. O exemplo datado de formação pedagógica substitui essa evidência de processo; a funcionalidade de busca não foi usada como evidência formal. Não desabilitar a verificação exata."
   ],
   "assumptions": [
     "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
