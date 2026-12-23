@@ -5,6 +5,8 @@ import {dirname,join,resolve,extname,relative,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {openCurriculumStore} from '../modules/curriculo/store.mjs';
+import {openPlanningStore} from '../modules/planejamento/store.mjs';
+import {appMigrations} from './database.mjs';
 
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const COOKIE_PREFIX='planejatech_session';
@@ -93,7 +95,8 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  assertDataOutsideAssets(dataDirectory);
  const assets=snapshotAssets(defaultAssets);
  if(requireAssets&&!assets.has('/'))throw Error('invalid_build');
- const store=openCurriculumStore(dataDirectory);
+ const store=openCurriculumStore(dataDirectory,{migrations:appMigrations});
+ let planning;try{planning=openPlanningStore(dataDirectory)}catch(error){store.close();throw error;}
  const bootstrap=token(),deadline=now()+5*60*1000,cookieName=COOKIE_PREFIX+'_'+randomBytes(12).toString('hex');
  let used=false,session=null,csrf=null,origin,closed=false;
  const server=createServer({requestTimeout:10000,headersTimeout:8000,maxHeaderSize:8192},async(req,res)=>{
@@ -125,6 +128,12 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
      const body=await input(req);const saved=store.saveClassAndSubject(body);
      send(res,201,saved);return;
     }
+    if(path==='/api/plans'&&req.method==='GET'){send(res,200,planning.listPlans());return;}
+    if(path==='/api/catalog'&&req.method==='GET'){send(res,200,planning.catalogInfo());return;}
+    if(['/api/periods','/api/lessons'].includes(path)&&req.method==='POST'){
+     if(!correctOrigin()||!same(oneHeader(req,'x-csrf-token'),csrf)){send(res,403,{error:'forbidden'});return;}
+     const body=await input(req);const saved=path==='/api/periods'?planning.savePeriod(body):planning.saveLesson(body);send(res,200,saved);return;
+    }
     send(res,404,{error:'not_found'});return;
    }
    if(req.method!=='GET'){send(res,405,{error:'method_not_allowed'});return;}
@@ -143,10 +152,10 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.removeListener('error',reject);resolve();});});
   origin='http://127.0.0.1:'+server.address().port;
- }catch(error){store.close();throw error;}
+ }catch(error){planning.close();store.close();throw error;}
  return {address:origin,launchUrl:origin+'/#'+bootstrap,async close(){
   if(closed)return;closed=true;session=null;csrf=null;
   await new Promise((resolve,reject)=>{server.close(error=>error?reject(error):resolve());server.closeAllConnections();});
-  store.close();
+  planning.close();store.close();
  }};
 }

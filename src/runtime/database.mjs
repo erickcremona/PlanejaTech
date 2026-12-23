@@ -49,6 +49,10 @@ export const curriculumMigrations=Object.freeze([Object.freeze({version:1,sql:`
  CREATE TABLE subjects(id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE);
  CREATE TABLE class_subjects(class_id TEXT NOT NULL REFERENCES classes(id), subject_id TEXT NOT NULL REFERENCES subjects(id), PRIMARY KEY(class_id,subject_id));
  CREATE TABLE operations(action TEXT NOT NULL, operation_id TEXT NOT NULL, payload_hash TEXT NOT NULL, result_json TEXT NOT NULL, PRIMARY KEY(action,operation_id));`})]);
+export const appMigrations=Object.freeze([...curriculumMigrations,Object.freeze({version:2,sql:`
+ CREATE TABLE periods(id TEXT PRIMARY KEY,class_id TEXT NOT NULL,subject_id TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>=1),status TEXT NOT NULL CHECK(status IN ('draft','saved')),payload_json TEXT NOT NULL,FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id));
+ CREATE TABLE lessons(id TEXT PRIMARY KEY,period_id TEXT NOT NULL REFERENCES periods(id),revision INTEGER NOT NULL CHECK(revision>=1),status TEXT NOT NULL CHECK(status IN ('draft','saved')),payload_json TEXT NOT NULL);
+ CREATE INDEX periods_class_subject ON periods(class_id,subject_id); CREATE INDEX lessons_period ON lessons(period_id);`})]);
 export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={}){
  if(!Array.isArray(migrations)||!migrations.length||migrations.some((m,i)=>m.version!==i+1||typeof m.sql!=='string'||!m.sql.trim()))throw storageProblem();
  const folder=safeDataDirectory(dataDirectory);
