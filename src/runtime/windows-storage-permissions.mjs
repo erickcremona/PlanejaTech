@@ -29,26 +29,34 @@ export function evaluateWindowsStorageAcl(report,count){
 }
 const query=String.raw`
 $ErrorActionPreference = 'Stop'
-$paths = @(ConvertFrom-Json -InputObject $env:PLANEJA_ACL_TARGETS)
+$ProgressPreference = 'SilentlyContinue'
+$PSModuleAutoLoadingPreference = 'None'
+Import-Module -Name ([System.IO.Path]::Combine($PSHOME,'Modules','Microsoft.PowerShell.Security','Microsoft.PowerShell.Security.psd1')) -ErrorAction Stop
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $entries = @()
-foreach ($path in $paths) {
-  $acl = Get-Acl -LiteralPath $path
-  $raw = [System.Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
-  if ($null -eq $raw.Owner -or $null -eq $raw.DiscretionaryAcl) { throw 'ACL unavailable' }
-  $rules = @()
-  foreach ($ace in $raw.DiscretionaryAcl) {
-    if ($ace -isnot [System.Security.AccessControl.CommonAce] -or $ace.IsCallback) { throw 'Unsupported ACL' }
-    if ($ace.AceType -ne [System.Security.AccessControl.AceType]::AccessAllowed -and $ace.AceType -ne [System.Security.AccessControl.AceType]::AccessDenied) { throw 'Unsupported ACE' }
-    $rules += @{sid=$ace.SecurityIdentifier.Value;allow=($ace.AceType -eq [System.Security.AccessControl.AceType]::AccessAllowed);inheritOnly=((([int]$ace.AceFlags) -band ([int][System.Security.AccessControl.AceFlags]::InheritOnly)) -ne 0);rights=[int]$ace.AccessMask}
-  }
-  $entries += @{ownerSid=$raw.Owner.Value;acl=@($rules)}
+foreach ($encoded in ($env:PLANEJA_ACL_TARGETS -split ';')) {
+ $path = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($encoded))
+ if ([string]::IsNullOrEmpty($path)) { throw 'Invalid path' }
+ $acl = Microsoft.PowerShell.Security\Get-Acl -LiteralPath $path
+ $raw = [System.Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(),0)
+ if ($null -eq $raw.Owner -or $null -eq $raw.DiscretionaryAcl) { throw 'ACL unavailable' }
+ $rules=@()
+ foreach ($ace in $raw.DiscretionaryAcl) {
+  if ($ace -isnot [System.Security.AccessControl.CommonAce] -or $ace.IsCallback) { throw 'Unsupported ACL' }
+  if ($ace.AceType -ne [System.Security.AccessControl.AceType]::AccessAllowed -and $ace.AceType -ne [System.Security.AccessControl.AceType]::AccessDenied) { throw 'Unsupported ACE' }
+  $allow=($ace.AceType -eq [System.Security.AccessControl.AceType]::AccessAllowed).ToString().ToLowerInvariant()
+  $inherit=((([int]$ace.AceFlags) -band ([int][System.Security.AccessControl.AceFlags]::InheritOnly)) -ne 0).ToString().ToLowerInvariant()
+  $rights=([int]$ace.AccessMask).ToString([System.Globalization.CultureInfo]::InvariantCulture)
+  $rules += ('{"sid":"'+$ace.SecurityIdentifier.Value+'","allow":'+$allow+',"inheritOnly":'+$inherit+',"rights":'+$rights+'}')
+ }
+ $entries += ('{"ownerSid":"'+$raw.Owner.Value+'","acl":['+[string]::Join(',', [string[]]$rules)+']}')
 }
-@{userSid=$identity;entries=@($entries)} | ConvertTo-Json -Depth 6 -Compress
+# Serialize only validated OS SID values and invariant primitive values; no path is returned.
+[Console]::WriteLine('{"userSid":"'+$identity+'","entries":['+[string]::Join(',', [string[]]$entries)+']}')
 `;
 export function verifyWindowsStoragePermissions(paths){
  if(process.platform!=='win32')return true;
- if(!Array.isArray(paths)||!paths.length||paths.length>5||paths.some(p=>typeof p!=='string'||!isAbsolute(p)||p.includes('\0')))fail();
+ if(!Array.isArray(paths)||!paths.length||paths.length>5||paths.some(p=>typeof p!=='string'||!isAbsolute(p)||p.includes('\0')||Buffer.from(p,'utf8').toString('utf8')!==p))fail();
  try{
   const root=process.env.SystemRoot;
   if(!root||!isAbsolute(root))fail();
@@ -57,11 +65,11 @@ export function verifyWindowsStoragePermissions(paths){
   // Pin Windows PowerShell's own system module directory. Do not inherit
   // PSModulePath from another host (e.g. PowerShell 7) or user modules.
   const system=join(root,'System32'),modules=join(system,'WindowsPowerShell','v1.0','Modules');
-  const env={SystemRoot:root,WINDIR:root,PATH:system,PSModulePath:modules,PLANEJA_ACL_TARGETS:JSON.stringify(paths)};
+  const env={SystemRoot:root,WINDIR:root,PATH:system,PSModulePath:modules,PLANEJA_ACL_TARGETS:paths.map(p=>Buffer.from(p,'utf8').toString('base64')).join(';')};
   for(const key of ['TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','HOMEDRIVE','HOMEPATH','SystemDrive','ProgramData','ProgramFiles','CommonProgramFiles','COMSPEC']){
    if(typeof process.env[key]==='string'&&process.env[key])env[key]=process.env[key];
   }
-  const result=spawnSync(exe,['-NoLogo','-NoProfile','-NonInteractive','-Command',query],{
+  const result=spawnSync(exe,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(query,'utf16le').toString('base64')],{
    windowsHide:true,encoding:'utf8',timeout:30000,maxBuffer:256*1024,env
   });
   if(result.error||result.status!==0||!evaluateWindowsStorageAcl(JSON.parse(result.stdout),paths.length))fail();
