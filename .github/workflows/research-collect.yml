@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: erickcremona/IntegraTech
-          ref: 1607f17f5e9939cabca76336317e92ff6475218d
+          ref: 281de08cce5f677b109f31df29695d44c72f8e71
           path: toolkit-source
           persist-credentials: false
       - name: Overlay and verify the corrected model tree without changing the project remote
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           git -C toolkit-source archive HEAD | tar -x -C adoption-candidate
           git -C adoption-candidate add -A
-          test "$(git -C adoption-candidate write-tree)" = 9a7ed122eff2e2215a13348724bc08f18009d55a
+          test "$(git -C adoption-candidate write-tree)" = a838da1429a9b68ceba0c91b2e21c371860655d5
       - name: Prepare and verify the actual candidate
         shell: bash
         run: |
