@@ -16,3 +16,9 @@ test('requires exact identity and rejects injected attributes or unsupported ver
   assert.throws(()=>manifest({...rehearsalIdentity,...v}),/invalid_identity/);
  assert.match(manifest({...rehearsalIdentity,publisher:'CN=Demo & Co',publisherDisplayName:'Demo & Co'}),/CN=Demo &amp; Co/);
 });
+
+test('the alternate QA entry is permitted exclusively in the fictitious rehearsal',()=>{
+ assert.doesNotMatch(manifest(rehearsalIdentity),/PlanejaTechQaLauncher/);
+ assert.match(manifest(rehearsalIdentity,{rehearsal:true}),/Id="Qa" Executable="PlanejaTechQaLauncher.exe"/);
+ assert.throws(()=>manifest({...rehearsalIdentity,name:'Other.Product'},{rehearsal:true}),/invalid_identity/);
+});

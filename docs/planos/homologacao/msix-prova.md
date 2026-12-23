@@ -21,3 +21,8 @@ Fontes oficiais consultadas em 23/12/2026:
 - https://learn.microsoft.com/windows/msix/package/create-app-package-with-makeappx-tool
 - https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-manual-conversion
 - https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes
+
+## Primeiro ensaio e correção do executor (51376929605)
+Windows Server compilou, empacotou, assinou, verificou assinatura e registrou instalação com identidade fictícia. A chamada direta do Node sob WindowsApps, fora da ativação de pacote, foi negada (Access is denied). Nenhuma etapa da interface ocorreu. Não alterar ACLs, propriedade ou privilégios. Usar a API oficial de ativação por AUMID (IApplicationActivationManager), conferir processo filho e endpoint loopback com API não autenticada recusada. Prova E2E separada com segunda entrada exclusiva do pacote CI, usando o mesmo runtime, código e assets instalados, DB fictício e navegador controlado. A URL de inicialização de uso único fica apenas no diretório temporário específico do runner e não integra artefatos. O gerador impede a entrada QA em identidade de produção; uma futura versão Store deve excluir executável/script QA. Não equiparar a entrada QA à abertura visual do Menu Iniciar ou validar preservação do AppData por ela.
+
+Fonte: https://learn.microsoft.com/windows/win32/api/shobjidl_core/nf-shobjidl_core-iapplicationactivationmanager-activateapplication .

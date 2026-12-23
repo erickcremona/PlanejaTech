@@ -50,7 +50,7 @@ jobs:
           Copy-Item (Join-Path $runtime 'node.exe'),(Join-Path $runtime 'LICENSE') (Join-Path $stage 'runtime')
           Copy-Item src (Join-Path $stage 'src') -Recurse
           Copy-Item frontend/dist (Join-Path $stage 'frontend/dist') -Recurse
-          Copy-Item packaging/msix/launcher.mjs (Join-Path $stage 'packaging/msix')
+          Copy-Item packaging/msix/launcher.mjs,packaging/msix/qa-entry.mjs (Join-Path $stage 'packaging/msix')
           Copy-Item THIRD-PARTY-NOTICES.md $stage
           Copy-Item frontend/node_modules/react/LICENSE (Join-Path $stage 'react-LICENSE.txt')
           Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $stage 'react-dom-LICENSE.txt')
@@ -79,6 +79,10 @@ jobs:
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
           & cl.exe /nologo /std:c++17 /EHsc /O2 /MT /W4 "/Fo:$env:RUNNER_TEMP\planeja-msix.obj" "/Fe:$stage\PlanejaTechLauncher.exe" packaging/msix/launcher.cpp
           if($LASTEXITCODE){throw 'native launcher build failed'}
+          & cl.exe /nologo /std:c++17 /EHsc /O2 /MT /W4 /DPLANEJA_CI_QA_ONLY "/Fo:$env:RUNNER_TEMP\planeja-msix-qa.obj" "/Fe:$stage\PlanejaTechQaLauncher.exe" packaging/msix/launcher.cpp
+          if($LASTEXITCODE){throw 'test-only launcher build failed'}
+          & cl.exe /nologo /std:c++17 /EHsc /O2 /MT /W4 "/Fo:$env:RUNNER_TEMP\planeja-msix-activate.obj" "/Fe:$env:RUNNER_TEMP\planeja-msix-activate.exe" packaging/msix/activate.cpp ole32.lib uuid.lib
+          if($LASTEXITCODE){throw 'activation driver build failed'}
           $fixture=Join-Path $env:RUNNER_TEMP 'Planeja Tech Native Fixture'
           New-Item -ItemType Directory $fixture,(Join-Path $fixture 'runtime'),(Join-Path $fixture 'packaging/msix') | Out-Null
           Copy-Item (Join-Path $stage 'PlanejaTechLauncher.exe') $fixture
@@ -121,17 +125,39 @@ jobs:
             $installed=Get-AppxPackage -Name $name
             if(-not $installed -or $installed.Publisher -ne 'CN=PlanejaTech MSIX CI Test'){throw 'package identity mismatch'}
             $app=$installed.InstallLocation
-            $exe=Join-Path $app 'runtime/node.exe'
-            if(-not(Test-Path (Join-Path $app 'PlanejaTechLauncher.exe'))){throw 'native launcher missing'}
-            $base=Join-Path $env:RUNNER_TEMP 'Planeja MSIX Fake Local'
-            $oldPath=$env:PATH
+            $activate=Join-Path $env:RUNNER_TEMP 'planeja-msix-activate.exe'
+            # Activate via Windows package identity; never execute an EXE directly
+            # in WindowsApps or modify package ACLs. This probes the real entry.
+            $launcherPid=[int](& $activate "$($installed.PackageFamilyName)!App")
+            if($LASTEXITCODE -or $launcherPid -le 0){throw 'normal package activation failed'}
+            $child=$null; $listener=$null
             try{
-              $env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
-              if(Get-Command node.exe -ErrorAction SilentlyContinue){throw 'global Node reachable'}
-              & $exe packaging/msix/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'installed-smoke.json')
-              if($LASTEXITCODE){throw 'installed runtime UI smoke failed'}
-            }finally{$env:PATH=$oldPath}
-            [ordered]@{signed_test='passed';install='passed';installed_runtime='passed';journey='passed';reopen='passed';signed_package_sha256=(Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant();os=(Get-CimInstance Win32_OperatingSystem).Caption;start_menu_activation='not_run';client_windows_10_11='not_run';standard_user='not_verified';store_certification='not_run';appdata_uninstall_preservation='not_verified';release='blocked'}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $dist 'result.json')
+              $deadline=(Get-Date).AddSeconds(25)
+              do {
+                $child=Get-CimInstance Win32_Process -Filter "ParentProcessId=$launcherPid AND Name='node.exe'" | Select-Object -First 1
+                if($child){$listener=Get-NetTCPConnection -OwningProcess $child.ProcessId -State Listen -ErrorAction SilentlyContinue | Where-Object LocalAddress -eq '127.0.0.1' | Select-Object -First 1}
+                if(-not $listener){Start-Sleep -Milliseconds 300}
+              }while(-not $listener -and (Get-Date) -lt $deadline)
+              if(-not $listener){throw 'normal package runtime did not listen'}
+              $uri="http://127.0.0.1:$($listener.LocalPort)"
+              $homePage=Invoke-WebRequest -Uri "$uri/" -UseBasicParsing -TimeoutSec 5
+              if($homePage.StatusCode -ne 200 -or $homePage.Content -notmatch 'id="root"'){throw 'normal app UI unavailable'}
+              $unauthed=Invoke-WebRequest -Uri "$uri/api/classes" -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 5
+              if($unauthed.StatusCode -ne 401){throw 'normal app accepted unauthenticated API request'}
+            }finally{
+              # No real data; stop only the two observed fixture processes.
+              if($child){Stop-Process -Id $child.ProcessId -ErrorAction SilentlyContinue}
+              Stop-Process -Id $launcherPid -ErrorAction SilentlyContinue
+            }
+            # Separate QA application included EXCLUSIVELY in the CI package:
+            # same installed asset/runtime, controlled browser, fictitious DB.
+            $base=Join-Path $env:USERPROFILE 'PlanejaTech-MSIX-CI-fixture'
+            if(Test-Path $base){throw 'unexpected existing QA fixture'}
+            New-Item -ItemType Directory $base | Out-Null
+            'fictitious-msix-ci-only' | Set-Content -Encoding utf8 (Join-Path $base 'runner-only.txt')
+            & node.exe packaging/msix/activated-smoke.mjs $activate "$($installed.PackageFamilyName)!Qa" | Tee-Object -FilePath (Join-Path $dist 'installed-smoke.json')
+            if($LASTEXITCODE){throw 'activated QA UI smoke failed'}
+            [ordered]@{signed_test='passed';install='passed';normal_activation_loopback='passed';journey='passed';reopen='passed';qa_entry='fictitious_only';signed_package_sha256=(Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant();os=(Get-CimInstance Win32_OperatingSystem).Caption;start_menu_visual='not_run';client_windows_10_11='not_run';standard_user='not_verified';store_certification='not_run';appdata_uninstall_preservation='not_verified';release='blocked'}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $dist 'result.json')
           }finally{
             if($installed){Remove-AppxPackage -Package $installed.PackageFullName -ErrorAction Continue}
             if($cert){

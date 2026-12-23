@@ -13,7 +13,11 @@ int wmain() {
   if (slash == std::wstring::npos) return 1;
   root.resize(slash);
   const std::wstring node = root + L"\\runtime\\node.exe";
+#ifdef PLANEJA_CI_QA_ONLY
+  const std::wstring script = root + L"\\packaging\\msix\\qa-entry.mjs";
+#else
   const std::wstring script = root + L"\\packaging\\msix\\launcher.mjs";
+#endif
   std::wstring command = L"\"" + node + L"\" \"" + script + L"\"";
   // Only this launcher and its child environment are affected.
   SetEnvironmentVariableW(L"NODE_OPTIONS", nullptr);
