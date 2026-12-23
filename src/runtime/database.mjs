@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { lstatSync,mkdirSync,realpathSync,openSync,closeSync } from 'node:fs';
 import { isAbsolute,normalize,dirname,join,parse } from 'node:path';
+import {verifyWindowsStoragePermissions} from './windows-storage-permissions.mjs';
 
 export function storageProblem(code='storage_error',field) {
  const error=new Error(code);error.code=code;if(field)error.field=field;return error;
@@ -31,10 +32,13 @@ export function safeDataDirectory(path){
  return path;
 }
 function verifyDatabaseFiles(path){
+ const files=[];
  for(const suffix of ['','-journal','-wal','-shm']){
   const stat=metadata(path+suffix);
   if(stat&&(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1||!privateOwner(stat)))throw storageProblem();
+  if(stat)files.push(path+suffix);
  }
+ return files;
 }
 export function runTransaction(db,work){
  let begun=false;
@@ -58,9 +62,13 @@ export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={})
  const folder=safeDataDirectory(dataDirectory);
  const path=join(folder,'planejatech.sqlite3');let db;
  try{
-  verifyDatabaseFiles(path);
-  if(!metadata(path)){const fd=openSync(path,'wx',0o600);closeSync(fd);}
-  verifyDatabaseFiles(path);
+  let verifiedFiles=verifyDatabaseFiles(path);
+  verifyWindowsStoragePermissions([folder,...verifiedFiles]);
+  if(!metadata(path)){
+   const fd=openSync(path,'wx',0o600);closeSync(fd);
+   verifiedFiles=verifyDatabaseFiles(path);
+   verifyWindowsStoragePermissions([folder,...verifiedFiles]);
+  }
   db=new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0;');
   if(db.prepare('PRAGMA foreign_keys').get().foreign_keys!==1)throw storageProblem();
@@ -72,7 +80,8 @@ export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={})
     db.exec('PRAGMA user_version='+migration.version);
    }
   });
-  verifyDatabaseFiles(path);
+  const after=verifyDatabaseFiles(path);
+  if(after.some(file=>!verifiedFiles.includes(file)))verifyWindowsStoragePermissions([folder,...after]);
   return db;
  }catch{try{db?.close()}catch{}throw storageProblem();}
 }
