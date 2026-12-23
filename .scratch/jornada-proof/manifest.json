@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "purpose": "Authorized development-only actual full guided journey proof, not an SDD transition or release approval",
+  "source_commit": "34e3120a74433bd19eedd3f6056789319907a86e",
+  "candidate_sha256": "ace6384fa898ea3f6d9d0de1aa6f7232775c66a5b5e209bc431f9acf0baddcd8",
+  "run_id": "planeja-jornada-dev-proof-20261223-02",
+  "revision": null,
+  "profile": "node-tests-v1",
+  "profile_sha256": "50084b57a557085e90ca1801d18d076674e235e23b50cd205decf079c23e5a90",
+  "oracles": [
+    {
+      "path": "frontend/tests/jornada-guiada.a11y.spec.mjs",
+      "sha256": "5a3639abed51d653814791c0ff9652a3eb20301e6253f8773d8d635fb1b19878"
+    },
+    {
+      "path": "frontend/tests/jornada-guiada.spec.mjs",
+      "sha256": "3e62f8f981be9a40020b74f8a0728c565b624567d67ae26f59a013daf5bcc26d"
+    },
+    {
+      "path": "frontend/tests/periodo.a11y.spec.mjs",
+      "sha256": "268a6306845ffcbfc9168e321e1f9ca4fc63b960e4e10568bff7bf024318fbef"
+    },
+    {
+      "path": "frontend/tests/periodo.spec.mjs",
+      "sha256": "f13560866e81ab1e0ab9cfbf1def802cda080e744186250d64cb0f0c7768e69f"
+    },
+    {
+      "path": "frontend/tests/turma.a11y.spec.mjs",
+      "sha256": "8b3f2aacb1404d4da49c29e20f490cb5b28fbe7517863112148daca730d3b8e3"
+    },
+    {
+      "path": "frontend/tests/turma.spec.mjs",
+      "sha256": "83c220004e5587c63741772ee82d167d33ad595d66cb264380138ffb9e5bb4ec"
+    },
+    {
+      "path": "tests/aulas.test.mjs",
+      "sha256": "0a1da3db6ab7f45705d1b0ff7f0617c098ad9fe4bd0f4cf0da028bb323c669f6"
+    },
+    {
+      "path": "tests/catalogo.test.mjs",
+      "sha256": "5fca6826d586396481527d70cf694273c915010ac08e51c80503fe1a739912c2"
+    },
+    {
+      "path": "tests/periodo.test.mjs",
+      "sha256": "2fba68ca99b169a8524f4851fe564e20643b875c85de6b3476baa39f67f4c412"
+    },
+    {
+      "path": "tests/retomada.test.mjs",
+      "sha256": "907af4df667f8dd95d4a5b242c0cb438f55a79cbea91422021b78c5631124fb6"
+    },
+    {
+      "path": "tests/runtime-local.test.mjs",
+      "sha256": "454c1d1135f0d0b7374aa14b48eba0eae84cdeb128932e33823ec9b25e4ab1f2"
+    },
+    {
+      "path": "tests/turmas.test.mjs",
+      "sha256": "590cbabbe79f39d7b38afcadfd1b09fda7751f0c111f0bdab95e8cd6a090e467"
+    }
+  ],
+  "owned": [
+    "data/curriculo",
+    "docs/planos/planejamento-guiado",
+    "frontend/index.html",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/playwright.config.mjs",
+    "frontend/public",
+    "frontend/src",
+    "frontend/tests/jornada-guiada.a11y.spec.mjs",
+    "frontend/tests/jornada-guiada.spec.mjs",
+    "frontend/tests/periodo.a11y.spec.mjs",
+    "frontend/tests/periodo.spec.mjs",
+    "frontend/tests/turma.a11y.spec.mjs",
+    "frontend/tests/turma.spec.mjs",
+    "frontend/vite.config.mjs",
+    "references/architecture-decision.json",
+    "references/business-context.json",
+    "references/interface-design.json",
+    "references/propostas/planejamento-guiado",
+    "references/technology-decision.json",
+    "src/modules/curriculo",
+    "src/modules/curriculo/catalogo.mjs",
+    "src/modules/planejamento",
+    "src/runtime",
+    "tests/aulas.test.mjs",
+    "tests/catalogo.test.mjs",
+    "tests/periodo.test.mjs",
+    "tests/retomada.test.mjs",
+    "tests/runtime-local.test.mjs",
+    "tests/turmas.test.mjs"
+  ],
+  "requestedTests": [
+    "tests/aulas.test.mjs",
+    "tests/catalogo.test.mjs",
+    "tests/periodo.test.mjs",
+    "tests/retomada.test.mjs",
+    "tests/runtime-local.test.mjs",
+    "tests/turmas.test.mjs",
+    "frontend/tests/jornada-guiada.a11y.spec.mjs",
+    "frontend/tests/jornada-guiada.spec.mjs",
+    "frontend/tests/periodo.a11y.spec.mjs",
+    "frontend/tests/periodo.spec.mjs",
+    "frontend/tests/turma.a11y.spec.mjs",
+    "frontend/tests/turma.spec.mjs"
+  ],
+  "package_sha256": "f0a518ea112445a490363ba06879270ac92cc5619f60004f177ecae50ad0eb78",
+  "lock_sha256": "2a553c1398c46dcfcc50356e793ca9c0304b099cccc29b6a226bfb826315352e"
+}
