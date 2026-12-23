@@ -30,8 +30,15 @@ jobs:
             exit 1
           fi
           cp "$p/context-candidate.json" "$out/context-candidate.json"
-          node "$tk" specialist-check --context-file "$out/context-candidate.json" --preparation-file "$out/domain-preparation-with-receipts.json" > "$out/validation.json"
-          (cd "$out"; sha256sum context-candidate.json domain-preparation-with-receipts.json validation.json > SHA256SUMS.txt)
+          # Disposable hosted checkout only; never commit or push the changed active context.
+          cp "$out/context-candidate.json" references/business-context.json
+          node "$tk" specialist-prepare --repo "$GITHUB_WORKSPACE" --preparation-file "$out/domain-preparation-with-receipts.json" > "$out/prepare-result.json"
+          node "$tk" specialist-status --repo "$GITHUB_WORKSPACE" > "$out/specialist-status.json"
+          mkdir "$out/specialist"
+          cp references/domain-specialist.json "$out/specialist/domain-specialist.json"
+          cp references/domain-preparation.json "$out/specialist/domain-preparation.json"
+          cp tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md "$out/specialist/SKILL.md"
+          (cd "$out"; sha256sum context-candidate.json domain-preparation-with-receipts.json prepare-result.json specialist-status.json specialist/* > SHA256SUMS.txt)
       - name: Preserve validated receipt package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

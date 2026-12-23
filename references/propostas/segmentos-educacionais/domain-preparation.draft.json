@@ -130,26 +130,26 @@
       "required": true
     },
     {
-      "id": "bncc-download",
-      "url": "https://downloadbncc.mec.gov.br/",
-      "title": "Download da BNCC",
-      "publisher": "Ministério da Educação",
-      "authority": "Portal oficial do MEC",
-      "relevance": "Estrutura e futuro catálogo curricular dos três segmentos",
+      "id": "referencial-pr",
+      "url": "https://www.referencialcurriculardoparana.pr.gov.br/Estrutura-do-referencial",
+      "title": "Estrutura do Referencial Curricular do Paraná",
+      "publisher": "Secretaria de Estado da Educação do Paraná",
+      "authority": "Referencial curricular oficial estadual alinhado à BNCC",
+      "relevance": "Organização por grupos etários e campos; Fundamental por etapas",
       "findings": [
-        "O portal distingue direitos e objetivos por grupos etários/campos de experiência, competências e habilidades do Fundamental, e habilidades por área do Ensino Médio; aquisição e verificação do dataset integral permanecem separadas."
+        "O referencial apresenta os cinco campos de experiências e a adaptação dos grupos etários em seis faixas pela rede paranaense, mais detalhadas que os três grupos nacionais; evidencia que a rede pode adaptar. Não comprova catálogo nacional integral."
       ],
       "required": true
     },
     {
-      "id": "dcnei",
-      "url": "https://portal.mec.gov.br/docman/dezembro-2009-pdf/2296-cne-resolucao005-2009-pdf",
-      "title": "Resolução CNE/CEB 5/2009",
-      "publisher": "Conselho Nacional de Educação",
-      "authority": "Texto normativo oficial",
-      "relevance": "Organização e avaliação da Educação Infantil",
+      "id": "curriculo-df",
+      "url": "https://www.sinj.df.gov.br/sinj/Norma/230a46c26218466fad6d7d2de080213e/cedf_res_2_2023.html",
+      "title": "Resolução CEDF 2/2023: organização curricular, Educação Infantil (arts. 43–48)",
+      "publisher": "Conselho de Educação do Distrito Federal",
+      "authority": "Norma local oficial, consultada apenas nos artigos de Educação Infantil",
+      "relevance": "Exemplo normativo de aplicação da BNCC à Educação Infantil, complementa LDB atual",
       "findings": [
-        "Art. 9 orienta interações e brincadeira; art. 10 exige acompanhamento do desenvolvimento sem seleção, promoção ou classificação, com múltiplos registros."
+        "Arts. 43–48: acompanhamento sem promoção, direitos, campos de experiências, integração de experiências e planejamento contextualizado. Não usar as cargas horárias de Ensino Médio deste ato de 2023; considerar LDB atual e IFA MEC."
       ],
       "required": true
     },
@@ -217,7 +217,7 @@
       "topic": "Etapas e referência curricular",
       "finding": "BNCC distingue objetivos da Educação Infantil, habilidades do Fundamental e áreas do Ensino Médio; preservar adaptação ao currículo da rede.",
       "source_ids": [
-        "bncc-download",
+        "referencial-pr",
         "ldb-atual"
       ],
       "kind": "external_finding"
@@ -226,9 +226,9 @@
       "topic": "Educação Infantil",
       "finding": "Priorizar rotinas, vivências, brincadeira, mediação e observação pedagógica, sem classificação, com faixa etária e campos de experiências.",
       "source_ids": [
-        "dcnei",
+        "curriculo-df",
         "infantil-planejamento",
-        "bncc-download"
+        "referencial-pr"
       ],
       "kind": "recommendation"
     },
@@ -238,7 +238,7 @@
       "source_ids": [
         "ldb-atual",
         "ifa",
-        "bncc-download"
+        "referencial-pr"
       ],
       "kind": "recommendation"
     }
@@ -261,9 +261,9 @@
       "topic": "Currículo e regras das etapas",
       "rationale": "Norma federal, organização curricular e orientação de aprofundamento; não prova catálogo integral.",
       "source_ids": [
-        "bncc-download",
+        "referencial-pr",
         "ldb-atual",
-        "dcnei",
+        "curriculo-df",
         "ifa"
       ]
     },
@@ -272,7 +272,7 @@
       "rationale": "Exemplo municipal para campos de jornada e observação, adaptável à escola.",
       "source_ids": [
         "infantil-planejamento",
-        "dcnei"
+        "curriculo-df"
       ]
     }
   ],
@@ -286,7 +286,8 @@
     "A página interativa Espaço Pedagógico, consultada exploratoriamente, apresentou bytes diferentes na revalidação formal. O exemplo datado de formação pedagógica substitui essa evidência de processo; a funcionalidade de busca não foi usada como evidência formal. Não desabilitar a verificação exata.",
     "O executor de coleta teve duas falhas consecutivas no portal do Senado; a mesma Lei 9.394/1996 foi conferida no texto atualizado oficial da Câmara dos Deputados. A coleta e revalidação permanecem obrigatórias.",
     "A Câmara também não respondeu ao collector. Para as atribuições específicas do art. 13 já conferidas no texto atualizado, usar a cópia histórica oficial da LDB disponibilizada pela SEDU. Exigir nova consulta atualizada para decisões que dependam de outros artigos ou alterações legislativas.",
-    "Aplicar modelo de notas ou de aula disciplinar à Educação Infantil; impor uma matriz de itinerários nacional sem considerar oferta local."
+    "Aplicar modelo de notas ou de aula disciplinar à Educação Infantil; impor uma matriz de itinerários nacional sem considerar oferta local.",
+    "Coleta formal 51385258349 confirmou indisponibilidade de downloadbncc.mec.gov.br e portal.mec.gov.br. A BNCC e DCNEI foram consultadas exploratoriamente; substituições oficiais estaduais/distritais sustentam o desenho e a LDB consolidada dá base federal; não alegar recibo de fonte original ou catálogo integral."
   ],
   "assumptions": [
     "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
