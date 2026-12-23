@@ -1,0 +1,15 @@
+PLANEJATECH - HOMOLOGACAO (APENAS DADOS FICTICIOS)
+
+Esta nao e a versao de producao. Nao use informacoes de alunos ou de
+professores reais. Nao ha IA externa nem catalogo oficial habilitado.
+A instalacao e individual e nao requer Node, Codex, Git ou banco separado.
+O aplicativo abre no navegador padrao, mas funciona no proprio computador.
+Nenhum servidor de internet e necessario.
+
+Abra pelo Menu Iniciar: PlanejaTech - Homologacao.
+Depois de terminar, feche a aba e pressione Ctrl+C na janela de execucao.
+Se uma politica de seguranca bloquear o instalador, pare e informe o erro;
+nao desative as protecoes. Este candidato nao tem assinatura de producao.
+
+O programa e a base de ensaio ficam separados. Desinstalar o programa
+nao apaga a base ficticia. Nao transfira esta base para producao.

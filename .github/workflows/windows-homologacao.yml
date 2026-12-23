@@ -1,0 +1,106 @@
+name: PlanejaTech Windows installer technical rehearsal
+on:
+  push:
+    branches: ['dot/planeja-homologacao-windows']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: planeja-windows-homologacao
+  cancel-in-progress: false
+jobs:
+  windows-rehearsal:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify candidate source and prepare static assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --test packaging/homologacao/launcher.test.mjs
+          if($LASTEXITCODE){throw 'launcher test failed'}
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          if($LASTEXITCODE){throw 'npm ci failed'}
+          npm --prefix frontend run build
+          if($LASTEXITCODE){throw 'build failed'}
+          npm --prefix frontend exec -- playwright install chromium --only-shell
+          if($LASTEXITCODE){throw 'browser acquisition failed'}
+          node --test tests/*.test.mjs
+          if($LASTEXITCODE){throw 'domain regressions failed'}
+      - name: Verify official runtime and compile installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'planeja-package'
+          $dist = Join-Path $env:RUNNER_TEMP 'planeja-evidence'
+          $runtimeZip = Join-Path $env:RUNNER_TEMP 'node.zip'
+          New-Item -ItemType Directory $stage,$dist | Out-Null
+          Invoke-WebRequest -Uri 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -OutFile $runtimeZip
+          $expected = '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc'
+          if((Get-FileHash $runtimeZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected){throw 'Node runtime hash mismatch'}
+          Expand-Archive $runtimeZip -DestinationPath (Join-Path $env:RUNNER_TEMP 'node-dist')
+          $runtime = Join-Path $env:RUNNER_TEMP 'node-dist/node-v24.24.0-win-x64'
+          New-Item -ItemType Directory (Join-Path $stage 'runtime'),(Join-Path $stage 'frontend'),(Join-Path $stage 'packaging/homologacao') | Out-Null
+          Copy-Item (Join-Path $runtime 'node.exe'),(Join-Path $runtime 'LICENSE') (Join-Path $stage 'runtime')
+          Copy-Item src (Join-Path $stage 'src') -Recurse
+          Copy-Item frontend/dist (Join-Path $stage 'frontend/dist') -Recurse
+          Copy-Item packaging/homologacao/launcher.mjs (Join-Path $stage 'packaging/homologacao')
+          Copy-Item packaging/homologacao/Abrir-PlanejaTech.cmd,packaging/homologacao/LEIA-ME.txt,THIRD-PARTY-NOTICES.md $stage
+          Copy-Item frontend/node_modules/react/LICENSE (Join-Path $stage 'react-LICENSE.txt')
+          Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $stage 'react-dom-LICENSE.txt')
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if(-not (Test-Path $iscc)){throw 'Inno Setup 6 unavailable'}
+          & $iscc "/DStageDir=$stage" "/DOutputDir=$dist" packaging/homologacao/installer.iss
+          if($LASTEXITCODE){throw 'installer compile failed'}
+          $setup = Join-Path $dist 'PlanejaTech-Homologacao-x64.exe'
+          if(-not (Test-Path $setup -PathType Leaf)){throw 'installer missing'}
+          $manifest = [ordered]@{ source=$env:GITHUB_SHA; runtime='24.24.0'; runtime_zip_sha256=$expected; installer_sha256=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant(); installer_bytes=(Get-Item $setup).Length; inno_version=(Get-Item $iscc).VersionInfo.ProductVersion; os=(Get-CimInstance Win32_OperatingSystem).Caption; scope='technical rehearsal only'; signed=$false }
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dist 'manifest.json')
+      - name: Install, exercise actual bundled runtime, reinstall and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dist=Join-Path $env:RUNNER_TEMP 'planeja-evidence'
+          $setup=Join-Path $dist 'PlanejaTech-Homologacao-x64.exe'
+          $app=Join-Path $env:RUNNER_TEMP 'PlanejaTech Test Install'
+          $base=Join-Path $env:RUNNER_TEMP 'PlanejaTech Fake Local'
+          $db=Join-Path $base 'PlanejaTech-Homologacao/data/planejatech.sqlite3'
+          $argsInstall=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$app`"")
+          function Install-Candidate {
+            $p=Start-Process -FilePath $setup -ArgumentList $argsInstall -Wait -PassThru
+            if($p.ExitCode -ne 0){throw "setup exit $($p.ExitCode)"}
+          }
+          Install-Candidate
+          $exe=Join-Path $app 'runtime/node.exe'
+          if(-not (Test-Path $exe)){throw 'bundled runtime missing'}
+          $shortcut=Join-Path ([Environment]::GetFolderPath('Programs')) 'PlanejaTech - Homologacao.lnk'
+          if(-not (Test-Path $shortcut)){throw 'start menu shortcut missing'}
+          $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+          if($link.TargetPath -ne (Join-Path $app 'Abrir-PlanejaTech.cmd')){throw 'shortcut target mismatch'}
+          $oldPath=$env:PATH
+          try {
+            $env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
+            if(Get-Command node.exe -ErrorAction SilentlyContinue){throw 'global runtime reachable'}
+            & $exe packaging/homologacao/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'installed-smoke.json')
+            if($LASTEXITCODE){throw 'installed journey failed'}
+          }finally{$env:PATH=$oldPath}
+          $before=(Get-FileHash $db -Algorithm SHA256).Hash
+          Install-Candidate
+          if((Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'reinstall modified data'}
+          $uninstall=Join-Path $app 'unins000.exe'
+          $p=Start-Process -FilePath $uninstall -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'uninstall or data preservation failed'}
+          [ordered]@{install='passed'; shortcut='passed'; bundled_runtime='passed'; journey='passed'; reopen='passed'; reinstall_preserves_data='passed'; uninstall_preserves_data='passed'; database_sha256=$before.ToLowerInvariant(); client_windows_10_11='not_run'; standard_user='not_verified'; external_network_isolation='not_verified'; release='blocked' } | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dist 'result.json')
+      - name: Save rehearsal artifacts only when tests passed
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-windows-homologacao
+          path: ${{ runner.temp }}/planeja-evidence
+          retention-days: 7
+          if-no-files-found: error
