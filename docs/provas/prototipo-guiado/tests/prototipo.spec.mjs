@@ -14,6 +14,8 @@ test('jornada renderizada: turma, periodo, aula e confirmacao',async({page})=>{
    await page.screenshot({path:'shots/0'+(step+1)+'-etapa.png',fullPage:true});
  }
  await expect(page.getByRole('heading',{name:'Plano de aula salvo'})).toBeVisible();
+ const successAxe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+ expect(successAxe.violations.map(v=>({id:v.id,impact:v.impact}))).toEqual([]);
  await page.getByRole('button',{name:'Ver plano de aula'}).click();
  await expect(page.getByText('Reconhecer frações em situações do cotidiano.',{exact:false})).toBeVisible();
  await page.getByRole('button',{name:'Voltar à confirmação'}).click();
@@ -30,5 +32,7 @@ test('falha explicada sem confirmar salvamento',async({page})=>{
  await page.getByRole('button',{name:'Salvar e continuar'}).click();
  await expect(page.getByRole('alert')).toContainText('não foi possível salvar');
  await expect(page.getByLabel('Nome da turma')).toHaveValue('5º ano A');
+ const errorAxe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+ expect(errorAxe.violations.map(v=>({id:v.id,impact:v.impact}))).toEqual([]);
  await page.screenshot({path:'shots/06-erro.png',fullPage:true});
 });
