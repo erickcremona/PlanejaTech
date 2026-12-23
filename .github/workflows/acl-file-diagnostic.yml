@@ -1,0 +1,54 @@
+name: PlanejaTech ACL file boundary diagnostic
+on:
+  push:
+    branches: ['dot/planeja-acl-arquivo']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 'edf273ce6a791dda052a13dae2aa610f8d6e8e6d'
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Observe each ACL call without changing product
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fixture=Join-Path $env:RUNNER_TEMP 'PlanejaTech-private-fixtures'
+          New-Item -ItemType Directory $fixture | Out-Null
+          $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          & icacls.exe $fixture /inheritance:r /grant:r "*${sid}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+          if($LASTEXITCODE){throw 'Fixture ACL setup failed'}
+          $env:TEMP=$fixture
+          $env:TMP=$fixture
+          @'
+          import {readFileSync,writeFileSync,mkdtempSync,lstatSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          import {spawnSync} from 'node:child_process';
+          import {evaluateWindowsStorageAcl,verifyWindowsStoragePermissions} from './src/runtime/windows-storage-permissions.mjs';
+          const dir=mkdtempSync(join(tmpdir(),'acl-probe-')),file=join(dir,'planejatech.sqlite3'),root=process.env.SystemRoot,system=join(root,'System32'),modules=join(system,'WindowsPowerShell','v1.0','Modules'),exe=join(system,'WindowsPowerShell','v1.0','powershell.exe');
+          const query=readFileSync('./src/runtime/windows-storage-permissions.mjs','utf8').match(/const query=String\.raw`([\s\S]*?)`;/)?.[1];
+          const makeEnv=paths=>{const env={SystemRoot:root,WINDIR:root,PATH:system,PSModulePath:modules,PLANEJA_ACL_TARGETS:JSON.stringify(paths)};for(const key of ['TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','HOMEDRIVE','HOMEPATH','SystemDrive','ProgramData','ProgramFiles','CommonProgramFiles','COMSPEC'])if(process.env[key])env[key]=process.env[key];return env};
+          function run(label,paths,command=query,extended=false){
+            const env=makeEnv(paths),started=Date.now();
+            if(extended)for(const k of ['PUBLIC','ProgramFiles(x86)','CommonProgramFiles(x86)','ALLUSERSPROFILE','PATHEXT','OS','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE','USERNAME','USERDOMAIN'])if(process.env[k])env[k]=process.env[k];
+            const r=spawnSync(exe,['-NoLogo','-NoProfile','-NonInteractive','-Command',command],{windowsHide:true,encoding:'utf8',timeout:45000,maxBuffer:256*1024,env});
+            let parsed=null;try{parsed=JSON.parse(r.stdout)}catch{}
+            const entries=parsed?.entries?.map(e=>({ownerTrusted:[parsed.userSid,'S-1-5-18','S-1-5-32-544'].includes(e.ownerSid),acl:e.acl?.map(a=>({trusted:[parsed.userSid,'S-1-5-18','S-1-5-32-544'].includes(a.sid),creator:a.sid==='S-1-3-0',allow:a.allow,inheritOnly:a.inheritOnly,rights:a.rights}))}));
+            const stderr=String(r.stderr??'').replace(/S-1-\d+(?:-\d+)+/g,'[SID]').replaceAll(dir,'[FIXTURE]').replaceAll(process.env.USERPROFILE??'NO_USERPROFILE','[PROFILE]').slice(0,1100);
+            console.log(JSON.stringify({label,elapsed_ms:Date.now()-started,status:r.status,error:r.error?.code??null,accepted:evaluateWindowsStorageAcl(parsed,paths.length),entries,stderr}));
+          }
+          run('directory',[dir]);writeFileSync(file,'fixture',{flag:'wx',mode:0o600});
+          console.log(JSON.stringify({fileRegular:lstatSync(file).isFile(),nlink:lstatSync(file).nlink}));
+          run('directory_and_file',[dir,file]);run('file_only',[file]);
+          run('directory_and_file_extended',[dir,file],query,true);
+          '@ | Set-Content -Encoding utf8 acl-file-probe.mjs
+          node acl-file-probe.mjs
+          if($LASTEXITCODE){throw 'Diagnostic failed'}
