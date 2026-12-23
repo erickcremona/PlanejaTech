@@ -1,0 +1,150 @@
+{
+  "schema_version": 2,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "objective": "Corrigir a inicialização no cliente Windows por meio da preparação privada de homologação comprovada, sem alterar dados anteriores.",
+  "scope": [
+    "Preparação, consentimento, verificação de pasta nova, reuso seguro e diagnóstico de abertura do pacote fictício."
+  ],
+  "out_of_scope": [
+    "Dados reais, alteracao de ACL de pastas preexistentes, migração automática, IA, catálogo, schema, publicação ou dispensa de pareceres."
+  ],
+  "risks": [
+    "Falha de permissões na conta comum, pasta preexistente insegura, processo interrompido e lançamento de navegador; falhar fechado e manter base anterior intacta."
+  ],
+  "consultation_paths": [
+    "references/propostas/preparacao-privada-windows/domain-consultation.json"
+  ],
+  "specification_path": "references/propostas/preparacao-privada-windows/functional-spec.json",
+  "specification_sha256": "e40d095a2b8be1f97f85d5c97a536b9517b904126bfb89a76d2a8108fa292561",
+  "design_path": "references/propostas/preparacao-privada-windows/technical-design.json",
+  "design_sha256": "af63b214fffaa299789e971f1c5d7cd7d141f2f7d70c77eae57679747fdb9f9f",
+  "architecture_sha256": "1257d4cf5d41a48f81bb22e0431cbf3fe251cf6cb8c6f8fcb0489ffcbdc76985",
+  "phases": [
+    {
+      "id": "preparacao-privada-windows",
+      "depends_on": [],
+      "deliverables": [
+        "Pacote de homologação com iniciador definitivo e provas incrementais."
+      ],
+      "acceptance_criteria": [
+        "Provar cenários PRIV-01 a PRIV-03, preservar dados anteriores; evidência nativa Windows e abertura do pacote no cliente separadas; obter pareceres obrigatórios."
+      ],
+      "validation_commands": [
+        "npm run verify",
+        "node --test tests/*.test.mjs packaging/homologacao/launcher.test.mjs packaging/homologacao/private-storage.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser",
+        "node --test packaging/homologacao/windows-preparation-proof.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "preparar-armazenamento-privado",
+          "requirement_ids": [
+            "PRIV-01",
+            "PRIV-02",
+            "PRIV-03"
+          ],
+          "scenario_ids": [
+            "PRIV-01-S1",
+            "PRIV-01-S2",
+            "PRIV-02-S1",
+            "PRIV-03-S1"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "references/business-context.json",
+            "references/technology-decision.json",
+            "references/architecture-decision.json",
+            "references/interface-design.json",
+            "references/propostas/preparacao-privada-windows",
+            "docs/planos/preparacao-privada-windows",
+            "src/runtime",
+            "src/modules",
+            "frontend/src",
+            "frontend/tests",
+            "tests",
+            "packaging/homologacao",
+            "frontend/index.html",
+            "frontend/package.json",
+            "frontend/package-lock.json",
+            "frontend/playwright.config.mjs",
+            "frontend/vite.config.mjs",
+            "frontend/public"
+          ],
+          "write_files": [
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/windows-preparation-proof.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/Abrir-PlanejaTech.cmd",
+            "packaging/homologacao/LEIA-ME.txt",
+            "docs/planos/preparacao-privada-windows",
+            "packaging/homologacao/private-storage.test.mjs"
+          ],
+          "deliverables": [
+            "Iniciador oficial de homologação com preparação segura, reuso, cancelamento e diagnóstico de falhas, prova do pacote exato e cliente."
+          ],
+          "validation_commands": [
+            "node --test tests/*.test.mjs packaging/homologacao/launcher.test.mjs packaging/homologacao/private-storage.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser",
+            "node --test packaging/homologacao/windows-preparation-proof.mjs"
+          ],
+          "test_paths": [
+            "tests/aulas.test.mjs",
+            "tests/catalogo.test.mjs",
+            "tests/periodo.test.mjs",
+            "tests/retomada.test.mjs",
+            "tests/runtime-local.test.mjs",
+            "tests/segmentos.test.mjs",
+            "tests/turmas.test.mjs",
+            "tests/windows-storage-permissions.test.mjs",
+            "frontend/tests/jornada-guiada.a11y.spec.mjs",
+            "frontend/tests/jornada-guiada.spec.mjs",
+            "frontend/tests/periodo.a11y.spec.mjs",
+            "frontend/tests/periodo.spec.mjs",
+            "frontend/tests/segmentos.a11y.spec.mjs",
+            "frontend/tests/segmentos.spec.mjs",
+            "frontend/tests/seguranca-ux.spec.mjs",
+            "frontend/tests/turma.a11y.spec.mjs",
+            "frontend/tests/turma.spec.mjs",
+            "packaging/homologacao/launcher.test.mjs",
+            "packaging/homologacao/private-storage.test.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Muda a primeira abertura e mensagens ao usuário, preservando interface web aprovada.",
+            "affected_journeys": [
+              "Abrir aplicativo e preparar pasta",
+              "Retomar planejamento local",
+              "Recuperar de erro de abertura"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N3",
+            "rationale": "Fronteira persistência e proteção local, sem stack ou schema novo.",
+            "signals": [
+              "security_boundary",
+              "data_persistence",
+              "quality_attribute",
+              "multiple_modules"
+            ],
+            "affected_modules": [
+              "runtime",
+              "curriculo",
+              "planejamento",
+              "frontend"
+            ],
+            "evidence_requirement_ids": [
+              "PRIV-01",
+              "PRIV-02",
+              "PRIV-03"
+            ],
+            "decision_refs": [
+              "references/architecture-decision.json"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

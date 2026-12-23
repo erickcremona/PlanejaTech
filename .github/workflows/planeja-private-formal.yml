@@ -1,14 +1,14 @@
-name: PlanejaTech hardening formal SDD validation
+name: PlanejaTech private-preparation formal SDD validation
 on:
   push:
-    branches: ['dot/planeja-endurecimento-formal']
+    branches: ['dot/planeja-preparacao-privada-formal']
 permissions:
   contents: read
 concurrency:
-  group: planeja-endurecimento-formal
+  group: planeja-preparacao-privada-formal
   cancel-in-progress: false
 jobs:
-  validate-hardening:
+  validate-private-preparation:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -23,28 +23,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          fixture="$RUNNER_TEMP/planeja-hardening"
-          out="$RUNNER_TEMP/hardening-evidence"
+          fixture="$RUNNER_TEMP/planeja-private-preparation"
+          out="$RUNNER_TEMP/private-preparation-evidence"
           mkdir "$fixture" "$out"
           git archive HEAD | tar -x -C "$fixture"
           git cat-file -e ac7e1e95df7a4422a3b618344b2505ee6f5867f1^{commit}
-          git cat-file -e 5723e8b9f42af2e501038a4163e553c28b986cbe^{commit}
+          git cat-file -e 1b044d58591fe664efba6f0ec1e0d659a23e7866^{commit}
           cd "$fixture"
           tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
-          echo 'c7cb62a90bded139cacf1b3bd574a5b6ec9927fee64a32209b2a7ae1fec8d1b9  references/propostas/endurecimento-local-ux/business-plan-v2.json' | sha256sum -c
-          node "$tk" sdd-plan-check --plan-file references/propostas/endurecimento-local-ux/business-plan-v2.json
+          echo 'd7c923d4ca87400d48b0350be671a06d47378b1fb002004872b10fd3c9bc2722  references/propostas/preparacao-privada-windows/business-plan-v2.json' | sha256sum -c
+          node "$tk" sdd-plan-check --plan-file references/propostas/preparacao-privada-windows/business-plan-v2.json
           node "$tk" precheck --phase business
           node "$tk" ui-design-check
           node "$tk" sdd-plan
-          node "$tk" sdd-task --id endurecimento-sessao-ux > "$RUNNER_TEMP/hardening-task.json"
-          id="$(node -p 'require(process.argv[1]).task_id' "$RUNNER_TEMP/hardening-task.json")"
-          test "$id" = 'sdd-fe5f41b5530f-4ba81860be8ffee93226'
-          printf '%s\n' "$id" > "$RUNNER_TEMP/hardening-id"
+          node "$tk" sdd-task --id preparar-armazenamento-privado > "$RUNNER_TEMP/private-preparation-task.json"
+          id="$(node -p 'require(process.argv[1]).task_id' "$RUNNER_TEMP/private-preparation-task.json")"
+          test "$id" = 'sdd-2076cd56fdbe-272620d4a0eb18d026ec'
+          printf '%s\n' "$id" > "$RUNNER_TEMP/private-preparation-id"
       - name: Acquire only pinned public dependencies and official browser
         shell: bash
         run: |
           set -euo pipefail
-          fixture="$RUNNER_TEMP/planeja-hardening"
+          fixture="$RUNNER_TEMP/planeja-private-preparation"
           root="$fixture/qa-artifacts/ui-executor"
           mkdir -p "$root/npm-cache" "$root/browsers"
           meta="$RUNNER_TEMP/t1-public-dependencies"
@@ -68,7 +68,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          fixture="$RUNNER_TEMP/planeja-hardening"
+          fixture="$RUNNER_TEMP/planeja-private-preparation"
           tk="$fixture/tools/PlanejaTech.IA.Toolkit/fabrica/ui"
           image="$RUNNER_TEMP/t1-runtime-image"
           mkdir "$image"
@@ -89,15 +89,15 @@ jobs:
           node --input-type=module - "$digest" <<'JS'
           import fs from 'node:fs';
           const manifest_sha256=process.argv[2];
-          fs.writeFileSync('qa-artifacts/ui-executor/evidence/hardening-public-preparation.json',JSON.stringify({manifest_sha256,scope:'product',source_type:'operator_verified_preparation',reference:'Public lockfile, official browser and reviewed runtime preparation in disposable CI; validated preparation for the new fictitious candidate.',verified_by:'Operador técnico Dot',verified_at:new Date().toISOString()},null,2)+'\n',{flag:'wx'});
+          fs.writeFileSync('qa-artifacts/ui-executor/evidence/private-preparation-public-preparation.json',JSON.stringify({manifest_sha256,scope:'product',source_type:'operator_verified_preparation',reference:'Public lockfile, official browser and reviewed runtime preparation in disposable CI; validated preparation for the new fictitious candidate.',verified_by:'Operador técnico Dot',verified_at:new Date().toISOString()},null,2)+'\n',{flag:'wx'});
           JS
-          node "$tk" ui-source-authorize --manifest-sha256 "$digest" --source-reference evidence/hardening-public-preparation.json --approved-by "Operador técnico Dot"
+          node "$tk" ui-source-authorize --manifest-sha256 "$digest" --source-reference evidence/private-preparation-public-preparation.json --approved-by "Operador técnico Dot"
       - name: Start new loop with approved oracles and bind new candidate
         shell: bash
         run: |
           set -euo pipefail
-          fixture="$RUNNER_TEMP/planeja-hardening"
-          id="$(cat "$RUNNER_TEMP/hardening-id")"
+          fixture="$RUNNER_TEMP/planeja-private-preparation"
+          id="$(cat "$RUNNER_TEMP/private-preparation-id")"
           cd "$fixture"
           tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
           echo '88b913206e007a17246060fb8e28b35dc693e28d867877ccd183cca62555b003  tests/runtime-local.test.mjs' | sha256sum -c
@@ -105,44 +105,46 @@ jobs:
           echo 'fefe465cd82f46a8cf93be4c300585caf1783d0b8974ab7f68ebfafcea463d7e  tests/windows-storage-permissions.test.mjs' | sha256sum -c
           echo '44c7413df70f99b810530845d4e221aa631dac56f6a2cadf34fff03dfd118a8c  frontend/tests/seguranca-ux.spec.mjs' | sha256sum -c
           echo '35dfd4da05131a618ef33461e942b59297571c6104dc35be183e8403ca585fa2  packaging/homologacao/windows-acl-proof.mjs' | sha256sum -c
-          node "$tk" loop-start --task "$RUNNER_TEMP/hardening-task.json" --phase business --provider codex
+          echo '28fd85c8f7776f2cbfe70e8d22b3239e11eb9c97fda6dec0f670c499e2705fef  packaging/homologacao/private-storage.test.mjs' | sha256sum -c
+          echo 'bcde05a8f99710aaa04c340ea513956db19aa1d98c147886d655782b6ff0bf36  packaging/homologacao/windows-preparation-proof.mjs' | sha256sum -c
+          node "$tk" loop-start --task "$RUNNER_TEMP/private-preparation-task.json" --phase business --provider codex
           node "$tk" loop-advance --id "$id" --revision 1 --event gate_checked
           node "$tk" loop-advance --id "$id" --revision 2 --event gate_checked
           cd "$GITHUB_WORKSPACE"
-          git archive 5723e8b9f42af2e501038a4163e553c28b986cbe -- src/runtime/local-app.mjs src/runtime/database.mjs src/runtime/windows-storage-permissions.mjs frontend/src/main.jsx | tar -x -C "$fixture"
+          git archive 1b044d58591fe664efba6f0ec1e0d659a23e7866 -- packaging/homologacao/private-storage.mjs packaging/homologacao/launcher.mjs packaging/homologacao/LEIA-ME.txt | tar -x -C "$fixture"
           cd "$fixture"
           node "$tk" loop-candidate --id "$id" --revision 3 --profile node-tests-v1
       - name: Persist encrypted pre-validation checkpoint
         shell: bash
         run: |
           set -euo pipefail
-          fixture="$RUNNER_TEMP/planeja-hardening"
-          out="$RUNNER_TEMP/hardening-prevalidation"
+          fixture="$RUNNER_TEMP/planeja-private-preparation"
+          out="$RUNNER_TEMP/private-preparation-prevalidation"
           mkdir "$out"
-          tar --exclude='./qa-artifacts/ui-executor/npm-cache' --exclude='./qa-artifacts/ui-executor/browsers' --exclude='./qa-artifacts/ui-executor/staging' --exclude='./.scratch' --exclude='./.git' --exclude='*/node_modules' -czf "$RUNNER_TEMP/hardening-prevalidation.tar.gz" -C "$fixture" .
-          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/hardening-prevalidation.tar.gz" -out "$out/hardening-prevalidation.der" "$GITHUB_WORKSPACE/docs/validacao/ciclo2/recovery-public.crt"
-          sha256sum "$out/hardening-prevalidation.der" | cut -d' ' -f1 > "$out/encrypted-backup.sha256"
-          rm "$RUNNER_TEMP/hardening-prevalidation.tar.gz"
+          tar --exclude='./qa-artifacts/ui-executor/npm-cache' --exclude='./qa-artifacts/ui-executor/browsers' --exclude='./qa-artifacts/ui-executor/staging' --exclude='./.scratch' --exclude='./.git' --exclude='*/node_modules' -czf "$RUNNER_TEMP/private-preparation-prevalidation.tar.gz" -C "$fixture" .
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/private-preparation-prevalidation.tar.gz" -out "$out/private-preparation-prevalidation.der" "$GITHUB_WORKSPACE/docs/validacao/ciclo2/recovery-public.crt"
+          sha256sum "$out/private-preparation-prevalidation.der" | cut -d' ' -f1 > "$out/encrypted-backup.sha256"
+          rm "$RUNNER_TEMP/private-preparation-prevalidation.tar.gz"
       - name: Retain encrypted checkpoint before validation begins
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: planeja-hardening-prevalidation-encrypted
-          path: ${{ runner.temp }}/hardening-prevalidation
+          name: planeja-private-preparation-prevalidation-encrypted
+          path: ${{ runner.temp }}/private-preparation-prevalidation
           retention-days: 7
           if-no-files-found: error
       - name: Run formal isolated validation, preserve exact result
         shell: bash
         run: |
           set -euo pipefail
-          fixture="$RUNNER_TEMP/planeja-hardening"
-          out="$RUNNER_TEMP/hardening-evidence"
-          id="$(cat "$RUNNER_TEMP/hardening-id")"
+          fixture="$RUNNER_TEMP/planeja-private-preparation"
+          out="$RUNNER_TEMP/private-preparation-evidence"
+          id="$(cat "$RUNNER_TEMP/private-preparation-id")"
           cd "$fixture"
           tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
-          mkdir -p qa-artifacts/hardening-diagnostics
-          node "$tk" loop-validate --id "$id" --revision 4 > qa-artifacts/hardening-diagnostics/validation-summary.json
-          node "$tk" loop-status --id "$id" > qa-artifacts/hardening-diagnostics/loop-summary.json
-          node --input-type=module - qa-artifacts/hardening-diagnostics/loop-summary.json "$fixture/qa-artifacts/loops/$id/state.json" <<'JS'
+          mkdir -p qa-artifacts/private-preparation-diagnostics
+          node "$tk" loop-validate --id "$id" --revision 4 > qa-artifacts/private-preparation-diagnostics/validation-summary.json
+          node "$tk" loop-status --id "$id" > qa-artifacts/private-preparation-diagnostics/loop-summary.json
+          node --input-type=module - qa-artifacts/private-preparation-diagnostics/loop-summary.json "$fixture/qa-artifacts/loops/$id/state.json" <<'JS'
           import fs from 'node:fs';import assert from 'node:assert/strict';
           const s=JSON.parse(fs.readFileSync(process.argv[2])),raw=JSON.parse(fs.readFileSync(process.argv[3]));
           const v=raw.engineering.validation;
@@ -159,21 +161,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          fixture="$RUNNER_TEMP/planeja-hardening"
-          out="$RUNNER_TEMP/hardening-evidence"
+          fixture="$RUNNER_TEMP/planeja-private-preparation"
+          out="$RUNNER_TEMP/private-preparation-evidence"
           mkdir -p "$out"
           test -d "$fixture" || exit 0
           # No cache, browser binaries, staging mount, .git, or dependencies.
           # Preserve control roots, source bytes, oracle journal, state, lease,
           # and all local validation evidence. Only encrypted bytes leave runner.
-          tar --exclude='./qa-artifacts/ui-executor/npm-cache' --exclude='./qa-artifacts/ui-executor/browsers' --exclude='./qa-artifacts/ui-executor/staging' --exclude='./.scratch' --exclude='./.git' --exclude='*/node_modules' -czf "$RUNNER_TEMP/hardening-private.tar.gz" -C "$fixture" .
-          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/hardening-private.tar.gz" -out "$out/hardening-private.der" "$GITHUB_WORKSPACE/docs/validacao/ciclo2/recovery-public.crt"
-          sha256sum "$out/hardening-private.der" | cut -d' ' -f1 > "$out/encrypted-backup.sha256"
-          rm "$RUNNER_TEMP/hardening-private.tar.gz"
+          tar --exclude='./qa-artifacts/ui-executor/npm-cache' --exclude='./qa-artifacts/ui-executor/browsers' --exclude='./qa-artifacts/ui-executor/staging' --exclude='./.scratch' --exclude='./.git' --exclude='*/node_modules' -czf "$RUNNER_TEMP/private-preparation-private.tar.gz" -C "$fixture" .
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/private-preparation-private.tar.gz" -out "$out/private-preparation-private.der" "$GITHUB_WORKSPACE/docs/validacao/ciclo2/recovery-public.crt"
+          sha256sum "$out/private-preparation-private.der" | cut -d' ' -f1 > "$out/encrypted-backup.sha256"
+          rm "$RUNNER_TEMP/private-preparation-private.tar.gz"
           # Full summaries may contain local paths; retain them only inside the
           # encrypted artifact. Publish a bounded digest and stage status instead.
-          if test -f "$RUNNER_TEMP/hardening-id"; then
-            id="$(cat "$RUNNER_TEMP/hardening-id")"
+          if test -f "$RUNNER_TEMP/private-preparation-id"; then
+            id="$(cat "$RUNNER_TEMP/private-preparation-id")"
             state="$fixture/qa-artifacts/loops/$id/state.json"
             if test -f "$state"; then
               node --input-type=module - "$state" "$out/observed-status.json" <<'JS'
@@ -187,13 +189,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: planeja-hardening-recovery-encrypted
-          path: ${{ runner.temp }}/hardening-evidence
+          name: planeja-private-preparation-recovery-encrypted
+          path: ${{ runner.temp }}/private-preparation-evidence
           retention-days: 7
           if-no-files-found: error
       - name: Release dedicated staging mount
         if: always()
         shell: bash
         run: |
-          stage="$RUNNER_TEMP/planeja-hardening/qa-artifacts/ui-executor/staging"
+          stage="$RUNNER_TEMP/planeja-private-preparation/qa-artifacts/ui-executor/staging"
           if mountpoint -q "$stage"; then sudo umount "$stage"; fi

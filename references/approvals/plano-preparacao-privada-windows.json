@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "decision": "approved",
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "plan_sha256": "d7c923d4ca87400d48b0350be671a06d47378b1fb002004872b10fd3c9bc2722",
+  "approved_by": "Responsável pelo produto (proprietário do repositório)",
+  "approved_at": "2026-12-23T20:00:57Z",
+  "source_reference": "docs/planos/preparacao-privada-windows/aceite.md"
+}

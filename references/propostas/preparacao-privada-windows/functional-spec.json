@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "requirements": [
+    {
+      "id": "PRIV-01",
+      "description": "Preparar no primeiro uso somente uma pasta privada dedicada à homologação, sem alterar permissões ou dados existentes. Reutilizar armazenamento privado já validado e manter bloqueio seguro quando a criação ou verificação falhar.",
+      "context_refs": [
+        {
+          "pointer": "/constraints/0",
+          "quote": "Operação individual e offline no próprio computador, sem servidor obrigatório"
+        },
+        {
+          "pointer": "/constraints/2",
+          "quote": "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar"
+        },
+        {
+          "pointer": "/known_rules/3",
+          "quote": "Mudanças e exportações preservam o planejamento existente"
+        },
+        {
+          "pointer": "/success_criteria/3",
+          "quote": "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PRIV-01-S1",
+          "given": "Windows cliente com conta comum, pasta de ensaio ainda inexistente",
+          "when": "Autor confirma a preparação inicial",
+          "then": "Cria pasta dedicada, restringe ACL somente da pasta nova e verifica antes de qualquer banco; abre pelo iniciador. Recusa não grava dados."
+        },
+        {
+          "id": "PRIV-01-S2",
+          "given": "Pasta anterior e base fictícia com ACL adicional, ou pasta privada existente",
+          "when": "Abrir ou reabrir o produto",
+          "then": "Pasta privada válida é reutilizada; pasta anterior e suas ACLs não são alteradas nem migradas. Uma pasta de destino existente insegura bloqueia, não é reparada nem sobrescrita."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "resilience_requirement",
+          "evidence": "preservam o planejamento existente"
+        }
+      ]
+    },
+    {
+      "id": "PRIV-02",
+      "description": "Explicar falha de abertura por estágio e oferecer orientação segura, sem pedir desativação de segurança ou comandos.",
+      "context_refs": [
+        {
+          "pointer": "/constraints/2",
+          "quote": "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar"
+        },
+        {
+          "pointer": "/success_criteria/3",
+          "quote": "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PRIV-02-S1",
+          "given": "Pacote/runtime, armazenamento, ACL ou entrega ao navegador indisponível",
+          "when": "Abrir pelo iniciador distribuído",
+          "then": "Mensagem identifica estágio e próximo passo, sem expor SID, segredo, token ou caminho pessoal; diagnóstico somente leitura."
+        }
+      ]
+    },
+    {
+      "id": "PRIV-03",
+      "description": "Distinguir prova de pacote, preparação privada, lançamento documentado no cliente e retomada; preservar histórico de validação.",
+      "context_refs": [
+        {
+          "pointer": "/constraints/1",
+          "quote": "Windows 10 e 11 inicialmente; prova obrigatória em ambientes reais e distinção entre suporte do fabricante e compatibilidade observada"
+        },
+        {
+          "pointer": "/success_criteria/3",
+          "quote": "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup"
+        },
+        {
+          "pointer": "/known_rules/3",
+          "quote": "Mudanças e exportações preservam o planejamento existente"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PRIV-03-S1",
+          "given": "Novo pacote fictício e execução anterior preservada",
+          "when": "Validar a nova versão",
+          "then": "Provas isoladas portáveis, prova nativa Windows e observação de abertura real separadas com hashes do candidato e pacote; reabertura e preservação verificadas; não contar Windows Server como cliente nem repetir execução anterior."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "specification_sha256": "e40d095a2b8be1f97f85d5c97a536b9517b904126bfb89a76d2a8108fa292561",
+  "architecture": [
+    "Preservar monólito local Node/React/SQLite, schema e fronteiras de sessão aprovadas; mudança N3 no iniciador e preparação de armazenamento exclusivamente para homologação Windows."
+  ],
+  "decisions": [
+    "Usar a pasta dedicada de ensaio que funcionou no cliente (%LOCALAPPDATA%/PlanejaTech-Ensaio-Privado-v1); inicializador cria somente se ausente, com consentimento claro do usuário, ACL restrita ao SID atual, SYSTEM e Administradores, comprovada antes de abrir banco. Se existe e segura, reutilizar sem alterar ACL. Se existe insegura, bloquear e explicar; não reaplicar ACL, não sobrescrever, não reparar a pasta antiga, não migrar dados automaticamente. Permitir cancelamento antes de criação; sem elevação.",
+    "Verificador ACL Get-Acl somente leitura e fail-closed preservado; não flexibilizar principals nem segurança de sessão. Invocação de sistema por argumentos fixos sem shell; pasta local regular sem links, dono e caminhos conferidos. Não tocar pastas, dados ou permissões anteriores; apenas diretório recém-criado pelo aplicativo e somente após confirmação.",
+    "Distinguir erro de pacote/runtime, pasta/ACL, abertura SQLite e entrega ao navegador. Orientação simples e diagnóstico sanitizado sem divulgar paths privados, SID, token ou dados. Iniciador mantém uso por duplo clique.",
+    "Abertura observada pelo responsável no Windows 10 após ensaio privado de auxílio é evidência da rota de ensaio, não aprova versão futura nem Windows 11. Todos os 66 testes e 18 oráculos do ciclo sdd-fe5f41b5530f-4ba81860be8ffee93226 permanecem registrados no backup verificado. Não repetir o ciclo anterior; validar somente a versão nova."
+  ],
+  "validation_strategy": [
+    "Congelar oráculos portáveis e nativos declarados no início de novo ciclo; não modificar hashes do ciclo anterior. Provar criação, cancelamento, reuso, recusa pasta existente insegura e preservação de dados/ACL anterior. Testes de política e mensagens portáveis, prova Windows sem skip em arquivo explícito separado; validar pacote exato, lançamento real em conta comum e retomada. Sem dados reais, IA paga ou publicação.",
+    "Revisões independentes aplicáveis em contexto de somente leitura verificado. A prova de abertura relatada pelo responsável não substitui revisão de segurança ou cliente Windows 11."
+  ],
+  "system_design": {
+    "applicability": "recommended",
+    "decision": "included",
+    "rationale": "Preservação de dados e inicialização segura exigem fronteiras explícitas entre inicializador, sistema operacional, armazenamento e navegador.",
+    "signals": [
+      {
+        "requirement_id": "PRIV-01",
+        "kind": "resilience_requirement",
+        "evidence": "preservam o planejamento existente"
+      }
+    ],
+    "components": [
+      "Iniciador local, preparação privada de homologação, verificador ACL somente leitura, servidor SQLite, navegador."
+    ],
+    "flows": [
+      "Confirmação inicial → criação exclusiva e ACL somente na pasta nova → verificação privada → abertura SQLite → navegador. Reuso válido não altera ACL; qualquer falha bloqueia sem tocar dados anteriores."
+    ],
+    "data_boundaries": [
+      "Sem dados reais, migração ou alterações de diretório/ACL preexistentes. Dados fictícios persistem exclusivamente na pasta privada escolhida."
+    ],
+    "integrations": [
+      "API local Windows para identidade e ACL; navegador padrão; sem serviço externo."
+    ],
+    "failure_modes": [
+      "Pasta local inválida, ACL insegura, permissão recusada, pacote incompleto, falha SQLite, navegador indisponível; mensagem por estágio e nenhum fallback inseguro."
+    ],
+    "quality_attributes": [
+      "Abertura simples, proteção local, retomada e rastreabilidade."
+    ],
+    "security": [
+      "Consentimento antes de criar, ACL restrita somente na nova pasta, não relaxar verificador, não expor tokens ou identidades."
+    ],
+    "observability": [
+      "Diagnóstico local sanitizado e estágio observável; comprovantes vinculados ao pacote."
+    ],
+    "ux_touchpoints": [
+      "Confirmação primeira abertura, mensagens de bloqueio e retorno ao fluxo no navegador."
+    ],
+    "validation_strategy": [
+      "Testes portáveis, Windows real, lançamento do pacote no cliente e revisão independente."
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "feature_id": "preparacao-privada-windows",
+  "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
+  "preparation_sha256": "050e4c4dca09fad4bcd1efd1d3741ca4c9087d48f7e9f82f55effd49e26f5cf6",
+  "skill_sha256": "58739b4c04b4c28f022410a067fb3d5e83986dc83e6a7a54083885d8dce6282f",
+  "findings": [
+    "A BNCC diferencia organização curricular por etapa; o referencial do Paraná mostra que agrupamentos etários podem ser adaptados localmente. A faixa etária é referência pedagógica, não classificação da criança.",
+    "Infantil: interações, brincadeiras, intencionalidade, cuidado, mediação, tempos e espaços, observação e registro sem promoção. Os campos se complementam; permitir planejamento integrado.",
+    "Médio: LDB arts. 35-B e 35-D conforme Lei 14.945/2024 e Resolução CNE/CEB 4/2025 distinguem formação geral básica e itinerários de aprofundamento articulados, com adaptação à rede/escola. Não inventar matriz por série.",
+    "O catálogo nacional completo de códigos e descrições continua indisponível no candidato; não tratar rótulos curriculares como habilidades verificadas. A consulta original do Fundamental permanece histórica; fontes de referência não são catálogo nem prova UX.",
+    "A stack local aprovada é suficiente; manter sessão local, persistência, autenticação e segurança, sem IA, cadastro de estudante ou hospedagem.",
+    "A observação de tela confirma a necessidade de explicitar faixa etária, duração flexível e orientação sem nomes; não impor ano letivo universal. Recomendações consultivas de sessão local e ACL são limites de segurança, não nova decisão pedagógica.",
+    "Consulta contextual reaproveitada sem nova pesquisa pedagógica: o fluxo de planejamento individual e offline já foi definido; a mudança é exclusivamente de preparação de armazenamento e experiência do iniciador. Evidência observada do cliente: pacote anterior bloqueou ACL adicional, novo ensaio privado abriu. Não ampliar catálogo, IA ou escopo pedagógico."
+  ],
+  "domain_impacts": [
+    "O seletor de etapa define grupo/ano, campo ou componente/itinerário e linguagem de período/aula/vivência; backend rejeita combinações inválidas e conserva dados anteriores.",
+    "No Infantil, rótulos de objetivo, propostas, brincadeiras e interações, mediação, espaços/materiais e observação, duração flexível; Médio mantém objetivos, conteúdos, metodologia/projetos e avaliação, com componente e área conforme escola.",
+    "Persistência idempotente e reabertura para as três etapas, regressão do Fundamental, QA real e acessibilidade; validar no mesmo pacote portátil e teste manual no Windows alvo.",
+    "Sem dados pessoais de crianças, notas, catálogo integral, IA paga, publicação ou matriz universal; aderência pedagógica deve ser confirmada com professores e redes.",
+    "Aviso de divergência de ano sem alterar regra de negócio automaticamente; manter armazenamento e planejamento anteriores.",
+    "Não migrar planos existentes automaticamente; comunicar que preparação de nova pasta de homologação é separada dos dados antigos."
+  ]
+}

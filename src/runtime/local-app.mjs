@@ -9,7 +9,6 @@ import {openPlanningStore} from '../modules/planejamento/store.mjs';
 import {appMigrations} from './database.mjs';
 
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
-const COOKIE_PREFIX='planejatech_session';
 const MAX_BODY=64*1024;
 const token=()=>randomBytes(32).toString('base64url');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
@@ -24,11 +23,9 @@ function oneHeader(req,name){
  const n=req.rawHeaders.filter((_v,i)=>i%2===0).filter(k=>k.toLowerCase()===name).length;
  return n===1&&typeof req.headers[name]==='string'?req.headers[name]:null;
 }
-function cookie(req,name){
- const header=oneHeader(req,'cookie');
- if(!header)return null;
- const matches=header.split(';').map(v=>v.trim()).filter(v=>v.startsWith(name+'='));
- return matches.length===1?matches[0].slice(name.length+1):null;
+function sessionHeader(req){
+ const header=oneHeader(req,'authorization');
+ return typeof header==='string'&&/^Bearer [A-Za-z0-9_-]{43}$/.test(header)?header.slice(7):null;
 }
 function send(res,status,payload,extra={}){
  const body=Buffer.from(JSON.stringify(payload));
@@ -97,7 +94,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  if(requireAssets&&!assets.has('/'))throw Error('invalid_build');
  const store=openCurriculumStore(dataDirectory,{migrations:appMigrations});
  let planning;try{planning=openPlanningStore(dataDirectory)}catch(error){store.close();throw error;}
- const bootstrap=token(),deadline=now()+5*60*1000,cookieName=COOKIE_PREFIX+'_'+randomBytes(12).toString('hex');
+ const bootstrap=token(),deadline=now()+5*60*1000;
  let used=false,session=null,csrf=null,origin,closed=false;
  const server=createServer({requestTimeout:10000,headersTimeout:8000,maxHeaderSize:8192},async(req,res)=>{
   res.setHeader('Content-Security-Policy',CSP);res.setHeader('Referrer-Policy','no-referrer');
@@ -105,7 +102,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
   if(oneHeader(req,'host')!==new URL(origin).host){send(res,403,{error:'forbidden'});return;}
   const path=req.url;
   if(typeof path!=='string'||!path.startsWith('/')||path.startsWith('//')||/[\\%?#]/.test(path)||path.includes('/../')||path.endsWith('/..')){send(res,400,{error:'invalid_path'});return;}
-  const isSession=()=>session!==null&&same(cookie(req,cookieName),session);
+  const isSession=()=>session!==null&&same(sessionHeader(req),session);
   const correctOrigin=()=>oneHeader(req,'origin')===origin;
   try{
    if(path==='/session'&&req.method==='POST'){
@@ -114,7 +111,8 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
     if(used||now()>=deadline||!same(body.token,bootstrap)){send(res,403,{error:'forbidden'});return;}
     // No async work occurs between the validation and consuming the token.
     used=true;session=token();csrf=token();
-    send(res,200,{csrfToken:csrf},{'Set-Cookie':cookieName+'='+session+'; Path=/; HttpOnly; SameSite=Strict'});return;
+    // No browser cookie: cookies do not distinguish ports on loopback.
+    send(res,200,{sessionToken:session,csrfToken:csrf});return;
    }
    if(path==='/session'&&req.method==='GET'){
     if(!isSession()){send(res,401,{error:'session_required'});return;}
