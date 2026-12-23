@@ -5,3 +5,4 @@
   .field label{margin-bottom:6px}.field textarea{min-height:72px;padding:8px 13px}.field textarea[rows="2"]{height:72px}.actions{margin-top:18px;padding-top:18px}
   .primary{min-width:300px}.success .primary{min-width:360px}.success .actions{gap:24px}
 }
+.date-help{font-size:15px;margin-top:4px;color:#51465e}

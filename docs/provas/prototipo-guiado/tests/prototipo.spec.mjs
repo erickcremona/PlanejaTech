@@ -9,7 +9,7 @@ test('jornada renderizada: turma, periodo, aula e confirmacao',async({page})=>{
    const report=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
    expect(report.violations.map(v=>({id:v.id,impact:v.impact}))).toEqual([]);
    if(step===1)await page.getByRole('button',{name:'Salvar e continuar'}).click();
-   if(step===2)await page.getByRole('button',{name:'Salvar e planejar aulas'}).click();
+   if(step===2){await expect(page.getByText('1 de março de 2027',{exact:true})).toBeVisible();await expect(page.getByText('30 de abril de 2027',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Salvar e planejar aulas'}).click();}
    if(step===3)await page.getByRole('button',{name:'Salvar plano de aula'}).click();
    await page.screenshot({path:'shots/0'+(step+1)+'-etapa.png',fullPage:true});
  }
