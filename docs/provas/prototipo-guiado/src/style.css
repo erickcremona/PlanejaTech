@@ -6,3 +6,4 @@
   .primary{min-width:300px}.success .primary{min-width:360px}.success .actions{gap:24px}
 }
 .date-help{font-size:15px;margin-top:4px;color:#51465e}
+.home p{font-size:clamp(18px,1.8vw,25px);color:var(--sub)}.home dl{display:grid;grid-template-columns:auto 1fr;gap:18px 24px;font-size:clamp(18px,1.9vw,25px)}.home dt{font-weight:750}.home dd{margin:0}.home .actions{border:0}.resume{display:flex;align-items:center;gap:20px;justify-content:space-between;font-size:clamp(18px,1.7vw,24px);flex-wrap:wrap}.discard{border:2px solid #965900;background:#fff8e5;border-radius:12px;padding:20px;margin-bottom:20px}.discard button{margin-right:12px}.discard h2{margin-top:0}@media(max-width:600px){.home dl{grid-template-columns:1fr;gap:8px}.home dd{margin-bottom:14px}}
