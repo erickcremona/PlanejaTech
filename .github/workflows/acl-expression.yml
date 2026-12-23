@@ -1,0 +1,61 @@
+name: PlanejaTech ACL expression diagnostic
+on:
+  push:
+    branches: ['dot/planeja-acl-expressao']
+permissions:
+  contents: read
+jobs:
+  acl-diagnostic:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '257e5a14134575436a9422b2e6a6899724058483'
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Probe exact expression and process startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fixture = Join-Path $env:RUNNER_TEMP 'PlanejaTech-private-fixtures'
+          New-Item -ItemType Directory $fixture | Out-Null
+          $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          & icacls.exe $fixture /inheritance:r /grant:r "*${sid}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+          if($LASTEXITCODE){throw 'Disposable fixture ACL setup failed'}
+          $env:TEMP=$fixture
+          $env:TMP=$fixture
+          @'
+          import {readFileSync,mkdtempSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          import {spawnSync} from 'node:child_process';
+          import {evaluateWindowsStorageAcl} from './src/runtime/windows-storage-permissions.mjs';
+          const dir=mkdtempSync(join(tmpdir(),'acl-probe-')),root=process.env.SystemRoot;
+          const exe=join(root,'System32','WindowsPowerShell','v1.0','powershell.exe');
+          const query=readFileSync('./src/runtime/windows-storage-permissions.mjs','utf8').match(/const query=String\.raw`([\s\S]*?)`;/)?.[1];
+          const minimal={SystemRoot:root,WINDIR:root,PATH:join(root,'System32'),PLANEJA_ACL_TARGETS:JSON.stringify([dir])};
+          const keys=['TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','HOMEDRIVE','HOMEPATH','COMSPEC','PROGRAMDATA','PUBLIC','SystemDrive','ProgramFiles','ProgramFiles(x86)','CommonProgramFiles','PSModulePath','PATHEXT','OS','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE','USERNAME','USERDOMAIN','LOGONSERVER','ALLUSERSPROFILE'];
+          const safeEnv={...minimal,...Object.fromEntries(keys.filter(k=>process.env[k]).map(k=>[k,process.env[k]]))};
+          const check=query.replace(/    \$rules \+= @\{sid=.*\}/,String.raw`    $parts=@{}
+              try { $parts.sid=$ace.SecurityIdentifier.Value } catch { Write-Output 'sid failed'; throw }
+              try { $parts.allow=($ace.AceType -eq [System.Security.AccessControl.AceType]::AccessAllowed) } catch { Write-Output 'allow failed'; throw }
+              try { $parts.inheritOnly=(($ace.AceFlags -band [System.Security.AccessControl.AceFlags]::InheritOnly) -ne 0) } catch { Write-Output 'inheritOnly failed'; throw }
+              try { $parts.rights=[int]$ace.AccessMask } catch { Write-Output 'rights failed'; throw }
+              $rules += $parts`);
+          const fix=query.replace('($ace.AceFlags -band [System.Security.AccessControl.AceFlags]::InheritOnly)','(([int]$ace.AceFlags) -band ([int][System.Security.AccessControl.AceFlags]::InheritOnly))');
+          function probe(label,command,env){
+            const started=Date.now(), result=spawnSync(exe,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(command,'utf16le').toString('base64')],{windowsHide:true,encoding:'utf8',timeout:45000,maxBuffer:256*1024,env});
+            let parsed=null,accepted=false;try{parsed=JSON.parse(result.stdout);accepted=evaluateWindowsStorageAcl(parsed,1)}catch{}
+            const message=String(result.stderr??'').replace(/S-1-\d+(?:-\d+)+/g,'[SID]').replaceAll(dir,'[FIXTURE]').replaceAll(process.env.USERPROFILE??'NO_USERPROFILE','[USERPROFILE]').slice(0,1400);
+            console.log(JSON.stringify({label,elapsed_ms:Date.now()-started,status:result.status,error:result.error?.code??null,stdout_bytes:result.stdout?.length??0,marker:result.stdout?.match(/(?:sid|allow|inheritOnly|rights) failed/)?.[0]??null,parsed:!!parsed,accepted,stderr:message}));
+          }
+          probe('exact-expression',check,safeEnv);
+          probe('numeric-flag',fix,safeEnv);
+          probe('numeric-flag-minimal',fix,minimal);
+          probe('safe-env-simple','Write-Output 1',safeEnv);
+          '@ | Set-Content -Encoding utf8 acl-expression.mjs
+          node acl-expression.mjs
+          if($LASTEXITCODE){throw 'diagnostic failed'}
