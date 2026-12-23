@@ -1,12 +1,12 @@
-name: PlanejaTech Windows portable technical rehearsal
+name: PlanejaTech Windows hardening technical rehearsal
 on:
   push:
-    branches: ['dot/planeja-portatil-windows', 'dot/planeja-segmentos-candidate']
+    branches: ['dot/planeja-endurecimento-windows-separado']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: planeja-windows-portatil
+  group: planeja-endurecimento-windows-separado
   cancel-in-progress: false
 jobs:
   windows-rehearsal:
@@ -15,15 +15,36 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: edf273ce6a791dda052a13dae2aa610f8d6e8e6d
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: '2f82e051d7c44483fa4b48907e7c360c4e4f2f11'
+          ref: 'ac7e1e95df7a4422a3b618344b2505ee6f5867f1'
           path: .scratch/previous-portable
           persist-credentials: false
+      - name: Prepare isolated disposable fixture ACL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD) -ne 'edf273ce6a791dda052a13dae2aa610f8d6e8e6d') { throw 'Candidate source mismatch' }
+          $fixture = Join-Path $env:RUNNER_TEMP 'PlanejaTech-private-fixtures'
+          New-Item -ItemType Directory $fixture | Out-Null
+          $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          & icacls.exe $fixture /inheritance:r /grant:r "*${sid}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+          if($LASTEXITCODE){throw 'Disposable fixture ACL setup failed'}
+          "TEMP=$fixture" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "TMP=$fixture" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Mandatory Windows ACL proof before full browser suite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected='35dfd4da05131a618ef33461e942b59297571c6104dc35be183e8403ca585fa2'
+          if((Get-FileHash packaging/homologacao/windows-acl-proof.mjs -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected){throw 'approved Windows proof mismatch'}
+          node --test packaging/homologacao/windows-acl-proof.mjs
+          if($LASTEXITCODE){throw 'Windows real ACL proof failed'}
       - name: Verify candidate source and prepare static assets
         shell: pwsh
         run: |
@@ -80,7 +101,7 @@ jobs:
           '@ | Set-Content -Encoding utf8 (Join-Path $stage 'LEIA-ME.txt')
           $zip = Join-Path $dist 'PlanejaTech-Homologacao-Portatil-x64.zip'
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
-          $manifest = [ordered]@{ source=$env:GITHUB_SHA; runtime='24.24.0'; runtime_zip_sha256=$expected; runtime_exe_sha256=(Get-FileHash (Join-Path $stage 'runtime/node.exe') -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_sha256=(Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_bytes=(Get-Item $zip).Length; os=(Get-CimInstance Win32_OperatingSystem).Caption; scope='technical rehearsal only'; product_installer=$false }
+          $manifest = [ordered]@{ source='edf273ce6a791dda052a13dae2aa610f8d6e8e6d'; runtime='24.24.0'; runtime_zip_sha256=$expected; runtime_exe_sha256=(Get-FileHash (Join-Path $stage 'runtime/node.exe') -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_sha256=(Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_bytes=(Get-Item $zip).Length; os=(Get-CimInstance Win32_OperatingSystem).Caption; scope='technical rehearsal only'; windows_acl_proof_sha256='35dfd4da05131a618ef33461e942b59297571c6104dc35be183e8403ca585fa2'; windows_acl_proof='passed'; product_installer=$false }
           $manifest | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dist 'manifest.json')
       - name: Extract the actual ZIP and exercise the bundled runtime
         shell: pwsh
@@ -88,7 +109,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $dist=Join-Path $env:RUNNER_TEMP 'planeja-evidence'
           $app=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Test'
-          $base=Join-Path $env:RUNNER_TEMP 'PlanejaTech Fake Local'
+          $base=Join-Path $env:TEMP 'PlanejaTech Fake Local'
           $zip=Join-Path $dist 'PlanejaTech-Homologacao-Portatil-x64.zip'
           $manifest=Get-Content (Join-Path $dist 'manifest.json') -Raw | ConvertFrom-Json
           if((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $manifest.portable_zip_sha256){throw 'portable zip hash mismatch'}
@@ -112,7 +133,7 @@ jobs:
       - name: Save portable homologation artifacts only when tests passed
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: planeja-windows-portatil
+          name: planeja-endurecimento-windows-separado
           path: ${{ runner.temp }}/planeja-evidence
           retention-days: 7
           if-no-files-found: error
