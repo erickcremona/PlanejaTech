@@ -1,6 +1,6 @@
 import {createNativePackage,reserveNativeBatch,verifyNativeResponses,recordNativeResponse,verifyNativeReviewRecord,recordNativeProbeFailure} from './native-review.mjs';
 import {sourceRoot,sourceFile,linkedProject,interfaceSourcePath} from './project-locations.mjs';
-import {assertSDDTask,sddRequired,claimSDDWriter,transferSDDWriter} from './sdd-workflow.mjs';
+import {assertSDDTask,sddRequired,claimSDDWriter,transferSDDWriter,recoverEphemeralSDDWriter} from './sdd-workflow.mjs';
 import { inspectDesign } from './interface-design.mjs';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
@@ -366,6 +366,22 @@ export function transferCandidateWriter({repo,id,expectedRevision,targetRoot,app
   if(!approval||JSON.stringify(Object.keys(approval).sort())!==JSON.stringify(keys.sort())||approval.schema_version!==1||approval.run_id!==id||approval.revision!==expectedRevision||approval.state_sha256!==stateSha||approval.candidate_sha256!==state.engineering.candidate_sha256||approval.target_manager_sha256!==targetManagerSha||typeof approval.approved_by!=='string'||!approval.approved_by.trim()||approval.approved_by.length>100||typeof approval.source_reference!=='string'||!approval.source_reference.trim()||approval.source_reference.length>1000||!Number.isFinite(Date.parse(approval.approved_at)))throw Error('aprovação de transferência não corresponde ao estado e destino');
   assertSanitized(JSON.stringify(approval));
   return transferSDDWriter({repo,id,stateSha,targetManagerSha,approval});
+ }finally{release();}
+}
+
+// Reconcile one immutable validated backup after operator-verified termination.
+// Unlike normal transfer, the old writer cannot be reached, so explicit
+// terminal evidence and owner approval are mandatory and remain in the lease chain.
+export function recoverEphemeralCandidateWriter({repo,id,expectedRevision,approval,evidence}){
+ const release=acquire(repo,id);
+ try{
+  const state=inspectTask({repo,id});
+  if(linkedProject(repo)||state.phase!=='business'||!state.delegation.sdd||state.revision!==expectedRevision||state.status!=='review_pending'||state.engineering?.operation||state.engineering?.native_review||state.engineering?.reviews?.length||state.engineering?.review_attempts?.length||pendingUiDockerJournal(taskPaths(repo,id).dir)||!state.snapshot_matches||!current(repo,state))throw Error('estado não permite recuperação de escritor');
+  gate(repo,state);
+  const v=state.engineering.validation,checks=uiValidationChecks(repo,state);
+  if(!validValidation(v,state.engineering.profile,checks)||v.candidate_sha256!==state.engineering.candidate_sha256||v.oracle_sha256!==fingerprint(state.oracle_files??[])||v.profile_sha256!==state.engineering.profile_sha256||state.engineering.profile_sha256!==fingerprint(readFileSync(new URL('../../fabrica/validation-profiles.json',import.meta.url)))||checks.length&&(!uiExecutionMatchesState(v.ui_execution,state)||!verifyUiAuthorizationArchive(taskPaths(repo,id).dir,v.ui_execution))||!state.delegation.evidence_required.every(path=>v.test_files?.some(row=>row.path===path&&row.sha256===state.engineering.files.find(f=>f.path===path)?.sha256&&(!checks.length||Number.isSafeInteger(row.test_count)&&row.test_count>0))))throw Error('validação da recuperação não confere');
+  const {snapshot_matches,...stored}=state;
+  return recoverEphemeralSDDWriter({repo,id,state:stored,approval,evidence});
  }finally{release();}
 }
 

@@ -1,0 +1,156 @@
+{
+  "schema_version": 2,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "objective": "Corrigir sessão local, privacidade do armazenamento no Windows e clareza pedagógica após a validação anterior.",
+  "scope": [
+    "Token origin-bound sem cookie, verificação ACL somente leitura, orientação de etapa, datas e faixa etária."
+  ],
+  "out_of_scope": [
+    "Dados reais, IA, publicação, mudança de schema/stack, alteração ACL do computador do usuário, integração da versão anterior não aprovada."
+  ],
+  "risks": [
+    "Falha de ACL do ambiente, sessão expirando ao recarregar sem armazenamento, mudança de contrato intencional de cookie; preservar testes e estado anterior sem repetir validação."
+  ],
+  "consultation_paths": [
+    "references/propostas/endurecimento-local-ux/domain-consultation.json"
+  ],
+  "specification_path": "references/propostas/endurecimento-local-ux/functional-spec.json",
+  "specification_sha256": "e99251fa6e165904f70b3f08c7cc057687544a4f1a4268d5d25ef0a1c898e59a",
+  "design_path": "references/propostas/endurecimento-local-ux/technical-design.json",
+  "design_sha256": "fa754470cbf947fcb1b0749c61697cdcef9f9a64af4ffd9bd6e95bcbb8a54f95",
+  "architecture_sha256": "1257d4cf5d41a48f81bb22e0431cbf3fe251cf6cb8c6f8fcb0489ffcbdc76985",
+  "phases": [
+    {
+      "id": "endurecimento-local-ux",
+      "depends_on": [],
+      "deliverables": [
+        "Candidato de homologação com achados corrigidos e nova evidência."
+      ],
+      "acceptance_criteria": [
+        "Todos HARD-01 a HARD-03 observados, novos oráculos aprovados antes de iniciar; dados anteriores preservados; aprovação formal das revisões.",
+        "Prova Windows exclusiva executada sem skip contra o mesmo candidato, com hash do arquivo e resultado observado. O Linux isolado não atesta APIs Windows."
+      ],
+      "validation_commands": [
+        "npm run verify",
+        "node --test tests/*.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser",
+        "node --test packaging/homologacao/windows-acl-proof.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "endurecimento-sessao-ux",
+          "requirement_ids": [
+            "HARD-01",
+            "HARD-02",
+            "HARD-03"
+          ],
+          "scenario_ids": [
+            "HARD-01-S1",
+            "HARD-01-S2",
+            "HARD-02-S1",
+            "HARD-02-S2",
+            "HARD-03-S1",
+            "HARD-03-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "references/business-context.json",
+            "references/technology-decision.json",
+            "references/architecture-decision.json",
+            "references/interface-design.json",
+            "references/propostas/endurecimento-local-ux",
+            "docs/planos/endurecimento-local-ux",
+            "src/runtime",
+            "src/modules",
+            "frontend/src",
+            "frontend/tests",
+            "tests",
+            "packaging/homologacao",
+            "frontend/index.html",
+            "frontend/package.json",
+            "frontend/package-lock.json",
+            "frontend/playwright.config.mjs",
+            "frontend/vite.config.mjs",
+            "frontend/public"
+          ],
+          "write_files": [
+            "src/runtime/local-app.mjs",
+            "src/runtime/database.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "tests/runtime-local.test.mjs",
+            "tests/retomada.test.mjs",
+            "tests/windows-storage-permissions.test.mjs",
+            "frontend/tests/seguranca-ux.spec.mjs",
+            "docs/planos/endurecimento-local-ux",
+            "packaging/homologacao/windows-acl-proof.mjs"
+          ],
+          "deliverables": [
+            "Sessão segura por token origin-bound, ACL Windows verificada e UX pedagógica corrigida; nova prova isolada e Windows, histórico anterior intacto.",
+            "Evidência Windows separada e obrigatória; registro do commit e hash do teste, sem contá-la no E2E Linux."
+          ],
+          "validation_commands": [
+            "node --test tests/*.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser",
+            "node --test packaging/homologacao/windows-acl-proof.mjs"
+          ],
+          "test_paths": [
+            "tests/aulas.test.mjs",
+            "tests/catalogo.test.mjs",
+            "tests/periodo.test.mjs",
+            "tests/retomada.test.mjs",
+            "tests/runtime-local.test.mjs",
+            "tests/segmentos.test.mjs",
+            "tests/turmas.test.mjs",
+            "tests/windows-storage-permissions.test.mjs",
+            "frontend/tests/jornada-guiada.a11y.spec.mjs",
+            "frontend/tests/jornada-guiada.spec.mjs",
+            "frontend/tests/periodo.a11y.spec.mjs",
+            "frontend/tests/periodo.spec.mjs",
+            "frontend/tests/segmentos.a11y.spec.mjs",
+            "frontend/tests/segmentos.spec.mjs",
+            "frontend/tests/seguranca-ux.spec.mjs",
+            "frontend/tests/turma.a11y.spec.mjs",
+            "frontend/tests/turma.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Orientações e sessão mudam experiência visível, sem novas telas ou stack.",
+            "affected_journeys": [
+              "Cadastro da turma",
+              "Planejamento do período e vivências",
+              "Retomada"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N3",
+            "rationale": "Fronteira segurança sessão e persistência local, sem tecnologia nova ou schema.",
+            "signals": [
+              "security_boundary",
+              "data_persistence",
+              "quality_attribute",
+              "multiple_modules"
+            ],
+            "affected_modules": [
+              "runtime",
+              "curriculo",
+              "planejamento",
+              "frontend"
+            ],
+            "evidence_requirement_ids": [
+              "HARD-01",
+              "HARD-02",
+              "HARD-03"
+            ],
+            "decision_refs": [
+              "references/architecture-decision.json"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

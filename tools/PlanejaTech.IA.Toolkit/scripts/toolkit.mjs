@@ -44,8 +44,8 @@ import { evaluateLocal, evaluateProtocol } from './lib/evaluations.mjs';
 import { syncGraph } from './lib/traceability-sync.mjs';
 import { validateGraph, graphImpact } from './lib/traceability-graph.mjs';
 import { scanRepository } from './lib/secret-scan.mjs';
-import { acceptCandidate, validateCandidate, reviewCandidate, engineeringStatus, handoffTask, transferCandidateWriter, prepareNativeReview, completeNativeReview, blockNativeReview } from './lib/engineering-loop.mjs';
-import { startTask, inspectTask, advanceTask, recoverTask, freezeTaskOracles } from './lib/task-loop.mjs';
+import { acceptCandidate, validateCandidate, reviewCandidate, engineeringStatus, handoffTask, transferCandidateWriter, recoverEphemeralCandidateWriter, prepareNativeReview, completeNativeReview, blockNativeReview } from './lib/engineering-loop.mjs';
+import { startTask, inspectTask, advanceTask, recoverTask, freezeTaskOracles, missingTaskHistory } from './lib/task-loop.mjs';
 import { captureFeedback, listFeedback, exportFeedback, updateFeedback, importFeedback, closeAdoptionFeedback } from './lib/toolkit-feedback.mjs';
 import { diagnoseWindowsLaunchFailure } from './lib/windows-diagnostics.mjs';
 import { taskRunSummary, traceabilitySummary } from './lib/task-run-summary.mjs';
@@ -102,6 +102,7 @@ const help = `PlanejaTech Toolkit — Node.js >=24.14.0
   dotnet-source-check [--digest SHA256] [--repo PATH]
   loop-validate --id RUN_ID --revision N [--repo PATH]
   loop-transfer-writer --id RUN_ID --revision N --target-root ABSOLUTE --approval-file PATH [--repo PATH]
+  loop-recover-ephemeral-writer --id RUN_ID --revision N --evidence-file PATH --approval-file PATH [--repo PATH]
   loop-handoff --id RUN_ID --revision N --provider codex|claude|cursor [--repo PATH]
   loop-native-review-prepare --id RUN_ID --revision N [--approval-file PATH] [--visual-file PATH] [--files a,b] [--repo PATH]
   loop-native-review-block --id RUN_ID --revision N [--repo PATH]
@@ -192,7 +193,7 @@ export async function main(argv, services = {}) {
     doctor: ['quick', 'repo', 'provider'], dependencies: ['repo', 'provider'], 'policy-check': ['action', 'agent', 'phase', 'repo'], eval: ['mode', 'provider', 'trials', 'live'], 'run-state': ['id', 'repo'], 'close-interrupted-run': ['id', 'repo'], 'secret-scan': ['repo'],
     install: ['provider', 'target', 'dry-run'], validate: ['provider', 'repo'],
     contract: ['kind', 'file'], dispatch: ['provider', 'task', 'files', 'phase', 'repo', 'timeout'], resume: ['file'],
-    'loop-transfer-writer': ['id','revision','target-root','approval-file','repo'], 'loop-handoff': ['id', 'revision', 'provider', 'repo', 'full'], 'loop-candidate': ['id', 'revision', 'profile', 'repo', 'full'], 'loop-validate': ['id', 'revision', 'repo', 'full'], 'loop-native-review-prepare':['id','revision','approval-file','visual-file','files','repo'], 'loop-native-review-complete':['id','revision','responses-file','repo','full'], 'loop-native-review-block':['id','revision','repo','full'], 'loop-review': ['id', 'revision', 'files', 'repo', 'full'],
+    'loop-transfer-writer': ['id','revision','target-root','approval-file','repo'], 'loop-recover-ephemeral-writer':['id','revision','evidence-file','approval-file','repo'], 'loop-handoff': ['id', 'revision', 'provider', 'repo', 'full'], 'loop-candidate': ['id', 'revision', 'profile', 'repo', 'full'], 'loop-validate': ['id', 'revision', 'repo', 'full'], 'loop-native-review-prepare':['id','revision','approval-file','visual-file','files','repo'], 'loop-native-review-complete':['id','revision','responses-file','repo','full'], 'loop-native-review-block':['id','revision','repo','full'], 'loop-review': ['id', 'revision', 'files', 'repo', 'full'],
     'loop-start': ['task', 'phase', 'provider', 'repo', 'full'],'loop-freeze-oracles':['id','revision','repo','full'], 'loop-status': ['id', 'repo', 'full'],
     'feedback-add':['repo','file'],'feedback-list':['repo'],'feedback-close':['repo'],'feedback-export':['repo'],'feedback-import':['repo','file'], 'feedback-triage':['repo','id','status','file'],
     'windows-diagnose':['message'],
@@ -203,7 +204,7 @@ export async function main(argv, services = {}) {
   };
   Object.assign(allowed,{'system-design-assess':['context-file','specification-file'],'architecture-assess':['repo','context-file','requirements-file'],'architecture-check':['repo','context-file','technology-file','decision-file'],'architecture-hash':['decision-file'],'architecture-status':['repo'],'architecture-baseline':['repo'],'architecture-complete':['repo']});
   allowed['create-project'].push('architecture-file');allowed['adopt-project'].push('architecture-file');
-  const projectCommands=['dotnet-source-check','system-design-assess','architecture-status','architecture-baseline','architecture-complete','product-status','release-preflight','release-init','release-check','release-deploy','release-validate','release-reconcile','dispatch','precheck','policy-check','loop-start','loop-advance','loop-freeze-oracles','loop-candidate','loop-validate','loop-native-review-prepare','loop-native-review-complete','loop-native-review-block','loop-review','loop-status','loop-transfer-writer','loop-handoff','loop-recover','run-state','close-interrupted-run','specialist-prepare','specialist-status','consultation-record','consultation-check','coherence-snapshot','coherence-run','coherence-check','coherence-status','sdd-plan-check','sdd-plan','sdd-task','sdd-complete','sdd-status','capability-status','capability-report','graph-sync','graph-validate','graph-impact','ui-design-hash','ui-design-init','ui-design-check','ui-prepare','ui-recover','ui-status','ui-generate','ui-validate','ui-source-record','ui-source-authorize','technology-check'];
+  const projectCommands=['dotnet-source-check','system-design-assess','architecture-status','architecture-baseline','architecture-complete','product-status','release-preflight','release-init','release-check','release-deploy','release-validate','release-reconcile','dispatch','precheck','policy-check','loop-start','loop-advance','loop-freeze-oracles','loop-candidate','loop-validate','loop-native-review-prepare','loop-native-review-complete','loop-native-review-block','loop-review','loop-status','loop-transfer-writer','loop-recover-ephemeral-writer','loop-handoff','loop-recover','run-state','close-interrupted-run','specialist-prepare','specialist-status','consultation-record','consultation-check','coherence-snapshot','coherence-run','coherence-check','coherence-status','sdd-plan-check','sdd-plan','sdd-task','sdd-complete','sdd-status','capability-status','capability-report','graph-sync','graph-validate','graph-impact','ui-design-hash','ui-design-init','ui-design-check','ui-prepare','ui-recover','ui-status','ui-generate','ui-validate','ui-source-record','ui-source-authorize','technology-check'];
   for(const name of projectCommands)allowed[name].push('project');
   if (!Object.hasOwn(allowed, command) || Object.keys(options).some(key => !allowed[command].includes(key))) throw new Error('comando/opção desconhecido');
   const read = path => JSON.parse(readFileSync(resolve(path), 'utf8'));
@@ -330,12 +331,16 @@ export async function main(argv, services = {}) {
     case 'eval': if (options.mode === 'local') return evaluateLocal(); if (options.mode === 'protocol') return evaluateProtocol({ provider: options.provider, live: options.live ?? false, trials: options.trials ? Number(options.trials) : 1 }); throw new Error('modo de avaliação inválido');
     case 'run-state': return inspectRun(resolve(options.repo ?? repoRoot), options.id);
     case 'loop-start': return withTraceability(startTask({ repo: resolve(options.repo ?? repoRoot), delegation: read(options.task), phase: options.phase, provider: options.provider }), true);
-    case 'loop-status': return lifecycleOutput(engineeringStatus({ repo: resolve(options.repo ?? repoRoot), id: options.id }));
+    case 'loop-status': {
+      const input={repo:resolve(options.repo??repoRoot),id:options.id};
+      return missingTaskHistory(input)??lifecycleOutput(engineeringStatus(input));
+    }
     case 'loop-freeze-oracles':
     case 'loop-native-review-prepare':
     case 'loop-native-review-complete':
     case 'loop-native-review-block':
     case 'loop-transfer-writer':
+    case 'loop-recover-ephemeral-writer':
     case 'loop-handoff':
     case 'loop-candidate':
     case 'loop-validate':
@@ -346,6 +351,7 @@ export async function main(argv, services = {}) {
       if(command==='loop-native-review-prepare')return prepareNativeReview({...input,approval:options['approval-file']?read(options['approval-file']):undefined,files:options.files?.split(','),visualEvidence:options['visual-file']?read(options['visual-file']):undefined,visualRoot:options['visual-file']?dirname(resolve(options['visual-file'])):undefined});
       if(command==='loop-native-review-block')return lifecycleOutput(blockNativeReview(input),input.repo);
       if(command==='loop-native-review-complete')return lifecycleOutput(completeNativeReview({...input,responses:read(options['responses-file'])}),input.repo);
+      if(command==='loop-recover-ephemeral-writer')return recoverEphemeralCandidateWriter({...input,evidence:readBoundedJson(options['evidence-file']),approval:readBoundedJson(options['approval-file'])});
       if (command === 'loop-transfer-writer') return transferCandidateWriter({...input,targetRoot:options['target-root'],approval:read(options['approval-file'])});
       if (command === 'loop-handoff') return lifecycleOutput(handoffTask({ ...input, provider: options.provider }), input.repo);
       if (command === 'loop-candidate') return lifecycleOutput(acceptCandidate({ ...input, profile: options.profile }), input.repo);

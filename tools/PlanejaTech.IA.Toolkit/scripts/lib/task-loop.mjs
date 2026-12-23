@@ -20,7 +20,7 @@ export function taskPaths(repo, id) {
   const root = resolve(repo, 'qa-artifacts/loops');
   assertNoLinks(root);
   const dir = contained(root, id);
-  return { root, dir, state: contained(dir, 'state.json'), lock: contained(root, `${id}.lock`) };
+  return { root, dir, state: contained(dir, 'state.json'), lock: contained(root, `${id}.lock`), history: contained(root, `${id}.history.json`) };
 }
 export function snapshot(repo, delegation) {
   const linked=linkedProject(repo),source=sourceRoot(repo);
@@ -60,7 +60,27 @@ export function snapshot(repo, delegation) {
   }):[];
   return digest(JSON.stringify({ entries, ...(linked?{controls}:{}), policy: sha256(readFileSync(new URL('../../fabrica/policy.json', import.meta.url), 'utf8')) }));
 }
+function present(path) {
+  try { lstatSync(path); return true; }
+  catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+}
+function assertHistoryAvailable(paths) {
+  if (present(paths.history) && !present(paths.state))
+    throw new Error('Histórico da execução indisponível; preserve a reserva e recupere o backup original. Não reinicie tentativas.');
+}
+// Read-only: absence is never evidence of zero attempts or a fresh task.
+export function missingTaskHistory({repo,id}) {
+  const paths=taskPaths(repo,id);
+  if(present(paths.state))return null;
+  return {status:'blocked',reason_code:'loop_history_unavailable',run_id:id,
+    initialization_recorded:present(paths.history),revision:null,attempts:null,
+    delivery_valid:false,next_step:'Recupere a pasta original e seu backup privado (incluindo qa-artifacts e .planejatech). Sem o registro original, preserve os IDs e evidências conhecidos e reconcilie formalmente o orçamento antes de iniciar outra execução.'};
+}
 export function persist(paths, state) {
+  // Kept outside the run directory so loss of a single run cannot be mistaken
+  // for a new task. A crash before first state commit is conservatively blocked.
+  // This marker is not a backup or an authenticated record.
+  if(!present(paths.history))atomicFileWrite(paths.history,JSON.stringify({schema_version:1,run_id:state.id,first_recorded_revision:state.revision})+'\n',{exclusive:true});
   atomicFileWrite(paths.state, JSON.stringify(state, null, 2) + '\n');
 }
 
@@ -75,6 +95,7 @@ export function startTask({ repo, delegation, phase, provider }) {
   mkdirSync(paths.root, { recursive: true });
   writeFileSync(paths.lock, JSON.stringify({ id, pid: process.pid }), { flag: 'wx' });
   try {
+    assertHistoryAvailable(paths);
     if (existsSync(paths.state)) {
       const existing = JSON.parse(readFileSync(paths.state, 'utf8'));
       if (existing.id !== id || existing.task_id !== delegation.task_id
@@ -204,6 +225,7 @@ export function freezeTaskOracles({repo,id,expectedRevision}){
 
 export function recoverTask({ repo, id }) {
   const paths = taskPaths(repo, id);
+  assertHistoryAvailable(paths);
   if(existsSync(contained(paths.dir,'writer-transfer-pending.json')))throw Error('transferência de escritor pendente; preserve a reserva');
   const transitionLock = contained(paths.root, `${id}.transition.lock`);
   const creationLock = paths.lock;

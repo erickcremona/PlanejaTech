@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "specification_sha256": "e99251fa6e165904f70b3f08c7cc057687544a4f1a4268d5d25ef0a1c898e59a",
+  "architecture": [
+    "Preservar monólito modular local Node/React/SQLite, mesma topologia, banco user_version 2. Mudança N3 de fronteira de segurança e UX, não arquitetural N4."
+  ],
+  "decisions": [
+    "Sessão por token origin-scoped na aba, header Authorization Bearer, nunca cookie; sessão aleatória por instância, bootstrap único, CSRF/Origin/Host mantidos; fetch credentials omit e redirects desativados.",
+    "Verificar ACL real em Windows por PowerShell Get-Acl somente leitura, identidade SID e ACEs; bloquear se não verificável ou aberta; não alterar ACL do usuário.",
+    "Faixa completa e orientação pedagógica, duração flexível, observação sem nomes, BNCC pendente e aviso não bloqueante de datas fora do ano letivo, confirmação DD/MM/AAAA.",
+    "Preservar base, registros, produto anterior e ciclo validado. Não repetir oráculos antigos com contrato incompatível (cookie); em novo ciclo, congelar o conjunto explicitamente aprovado antes de mudar código. Manifesto SHA-256 0df73cbd1765a4ef5320a4d9027de78016655c500395e05deb6f9389ddc701f6. Contratos comportamentais equivalentes e regressões adicionais."
+  ],
+  "validation_strategy": [
+    "Executar apenas a versão nova contra os oráculos propostos e regressões preservadas; validar isolamento UI, ACL Windows real em fixture descartável, pacote portátil e preservação da base fictícia.",
+    "Pareceres cinco especialistas em contexto somente leitura verificável; prova cliente e produção separadas.",
+    "Executor formal Docker Linux roda os oráculos portáveis sem skips. Prova obrigatória Windows separada no mesmo commit do produto: node --test packaging/homologacao/windows-acl-proof.mjs; recibo de CI vinculado ao commit e SHA-256 desse arquivo, validando ACL real e rejeição sem alterar bytes ou ACL. Não contar essa prova como executada no Linux nem homologação cliente Windows 10/11."
+  ],
+  "system_design": {
+    "applicability": "recommended",
+    "decision": "included",
+    "rationale": "A extensão reutiliza módulos e fronteiras já existentes, mas precisa preservar o planejamento anterior ao evoluir as regras e a interface. A resiliência de dados justifica coordenação explícita entre currículo, planejamento, UI e empacotamento.",
+    "signals": [
+      {
+        "requirement_id": "HARD-02",
+        "kind": "resilience_requirement",
+        "evidence": "preservam o planejamento existente"
+      }
+    ],
+    "components": [
+      "Runtime sessão local, navegador e armazenamento SQLite; verificador ACL somente leitura."
+    ],
+    "flows": [
+      "Bootstrap único → sessão origin-bound → requisição autorizada e CSRF → transação local; validação ACL prévia e retorno seguro."
+    ],
+    "data_boundaries": [
+      "Dados fictícios locais; sem cookie, token efêmero por origem; verificar ACL sem alteração de sistema."
+    ],
+    "integrations": [
+      "Nenhuma integração externa durante uso; sistema operacional Windows apenas consultado para ACL."
+    ],
+    "failure_modes": [
+      "Token expirado/inválido, ACL insegura ou inacessível, discrepância de ano; mensagem simples, dados preservados."
+    ],
+    "quality_attributes": [
+      "Segurança local, continuidade de dados e orientação pedagógica em telas pequenas."
+    ],
+    "security": [
+      "Host Origin CSRF CSP e cabeçalho explícito; recusar ACL que permita principais não confiáveis."
+    ],
+    "observability": [
+      "Erro sanitizado sem token ou detalhes de conta; evidência QA fictícia."
+    ],
+    "ux_touchpoints": [
+      "Grupo etário, período, vivência, janela estreita e recarregamento."
+    ],
+    "validation_strategy": [
+      "Testes Node, navegação, acessibilidade e Windows real no candidato novo."
+    ]
+  }
+}

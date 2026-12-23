@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "source_commit": "ac7e1e95df7a4422a3b618344b2505ee6f5867f1",
+  "reason": "Mudança explícita de contrato cookie para header com proteção equivalente e regressões adicionais; não substitui os oráculos do ciclo anterior. Separar prova exclusiva Windows do oráculo Linux sem perder cobertura; prova Windows deve executar e falhar fora do Windows, não ser ignorada. A prova reforça abertura bloqueada e bytes/ACL preservados.",
+  "files": [
+    {
+      "path": "tests/runtime-local.test.mjs",
+      "original_sha256": "303c3dbbec684279c9f428195d9472d5f19674373eb094c9d6d640ea870dd45f",
+      "new_sha256": "88b913206e007a17246060fb8e28b35dc693e28d867877ccd183cca62555b003"
+    },
+    {
+      "path": "tests/retomada.test.mjs",
+      "original_sha256": "a74bfd9cdaac5b971ea86d437f39461e9bf2707b49021f7f0579b597d0be5f21",
+      "new_sha256": "16058c929fd28b89626682683b8745692d4a48052f2577f606c31a5c8e2b9b91"
+    },
+    {
+      "path": "tests/windows-storage-permissions.test.mjs",
+      "original_sha256": null,
+      "new_sha256": "fefe465cd82f46a8cf93be4c300585caf1783d0b8974ab7f68ebfafcea463d7e"
+    },
+    {
+      "path": "frontend/tests/seguranca-ux.spec.mjs",
+      "original_sha256": null,
+      "new_sha256": "44c7413df70f99b810530845d4e221aa631dac56f6a2cadf34fff03dfd118a8c"
+    },
+    {
+      "path": "packaging/homologacao/windows-acl-proof.mjs",
+      "original_sha256": null,
+      "new_sha256": "35dfd4da05131a618ef33461e942b59297571c6104dc35be183e8403ca585fa2"
+    }
+  ]
+}

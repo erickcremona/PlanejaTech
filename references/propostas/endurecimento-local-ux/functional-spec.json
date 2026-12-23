@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "requirements": [
+    {
+      "id": "HARD-01",
+      "description": "Autenticação local restrita à origem e à instância, sem cookie compartilhado por portas; manter controles de sessão e mutação.",
+      "context_refs": [
+        {
+          "pointer": "/constraints/0",
+          "quote": "Operação individual e offline no próprio computador, sem servidor obrigatório"
+        },
+        {
+          "pointer": "/constraints/2",
+          "quote": "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar"
+        },
+        {
+          "pointer": "/known_rules/4",
+          "quote": "Chamadas externas são opcionais, não enviam dados identificáveis de alunos, não ativam cobrança automaticamente e são bloqueadas se o consumo não puder ser controlado"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "HARD-01-S1",
+          "given": "Duas instâncias fictícias e navegador na origem local",
+          "when": "Abrir sessão, recarregar, enviar token de outra instância ou somente cookie",
+          "then": "A sessão correta permanece na aba; cookie e token de outra instância são rejeitados, não há Set-Cookie."
+        },
+        {
+          "id": "HARD-01-S2",
+          "given": "Sessão com token válido",
+          "when": "Repetir bootstrap ou tentar mutar com Origin ou CSRF inválido",
+          "then": "Serviço nega e preserva a gravação local e o replay idempotente."
+        }
+      ]
+    },
+    {
+      "id": "HARD-02",
+      "description": "Verificar confidencialidade básica e proprietário da pasta e banco local no Windows, sem modificar ACL de usuário.",
+      "context_refs": [
+        {
+          "pointer": "/constraints/0",
+          "quote": "Operação individual e offline no próprio computador, sem servidor obrigatório"
+        },
+        {
+          "pointer": "/constraints/1",
+          "quote": "Windows 10 e 11 inicialmente; prova obrigatória em ambientes reais e distinção entre suporte do fabricante e compatibilidade observada"
+        },
+        {
+          "pointer": "/known_rules/3",
+          "quote": "Mudanças e exportações preservam o planejamento existente"
+        },
+        {
+          "pointer": "/success_criteria/3",
+          "quote": "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "HARD-02-S1",
+          "given": "Pasta fictícia local com ACL de usuário e sistema verificada",
+          "when": "Abrir a base SQLite existente",
+          "then": "Aplicativo mantém dados, sem alterar permissões do usuário."
+        },
+        {
+          "id": "HARD-02-S2",
+          "given": "Fixture fictícia com ACE efetiva para Everyone ou verificação indisponível",
+          "when": "Tentar abrir base",
+          "then": "Aplicativo falha de forma fechada, sem sobrescrever banco ou modificar ACL; evidência real Windows distinta de simulação."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "resilience_requirement",
+          "evidence": "preservam o planejamento existente"
+        }
+      ]
+    },
+    {
+      "id": "HARD-03",
+      "description": "Orientações de etapa, faixa etária e datas legíveis; manter fluxo guiado, sem limitar planejamento antecipado.",
+      "context_refs": [
+        {
+          "pointer": "/known_rules/1",
+          "quote": "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada"
+        },
+        {
+          "pointer": "/known_rules/2",
+          "quote": "Periodicidade e formato variam por rede/escola; não impor modelo universal"
+        },
+        {
+          "pointer": "/known_rules/5",
+          "quote": "Na Educação Infantil, planejar com intencionalidade, considerando interações, brincadeira, cuidado e educação; registrar observação pedagógica sem finalidade de seleção, promoção ou classificação. Faixas etárias orientam, não são diagnóstico individual."
+        },
+        {
+          "pointer": "/known_rules/6",
+          "quote": "No Ensino Médio, respeitar formação geral básica e itinerários formativos de aprofundamento; a rede/escola define arranjos e oferta. Não presumir distribuição curricular oficial por série sem fonte."
+        },
+        {
+          "pointer": "/scope/1",
+          "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
+        },
+        {
+          "pointer": "/constraints/2",
+          "quote": "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "HARD-03-S1",
+          "given": "Professor da Educação Infantil com grupo selecionado",
+          "when": "Consultar turma e planejar vivência",
+          "then": "Faixa completa visível, duração flexível e observação não identificável explicitadas."
+        },
+        {
+          "id": "HARD-03-S2",
+          "given": "Ano letivo e período eleito em outro ano",
+          "when": "Escolher datas usando calendário nativo",
+          "then": "Professor recebe aviso orientativo e confirmação de datas no formato brasileiro, sem bloqueio artificial; preserva a informação."
+        }
+      ]
+    }
+  ]
+}

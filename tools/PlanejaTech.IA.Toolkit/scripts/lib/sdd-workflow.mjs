@@ -10,7 +10,7 @@ import {contained,assertSanitized} from './paths.mjs';
 import {atomicFileWrite} from './adoption-recovery.mjs';
 import {capabilityRecommendationsStatus} from './capability-recommendations.mjs';
 import {fingerprint,inventory,changes,owns,inventoryChangeSummary} from './candidate.mjs';
-import {uiExecutionMatchesState,verifyUiAuthorizationArchive} from './ui-isolated-linux.mjs';
+import {uiExecutionMatchesState,verifyUiAuthorizationArchive,pendingUiDockerJournal} from './ui-isolated-linux.mjs';
 import {verifyOracleAppend} from './oracle-append.mjs';
 export function sddRead(repo,path){const full=contained(repo,path);const stat=lstatSync(full);if(!stat.isFile()||stat.size>1024*1024)throw new Error('documento SDD inválido');const text=readFileSync(full,'utf8');assertSanitized(text);return {text,value:JSON.parse(text)};}
 export function sddRequired(repo){const state=sddRead(repo,'references/project-state.json').value;return state.execution_workflow==='sdd-v2'||state.plan_path&&sddRead(repo,state.plan_path).value.schema_version===2;}
@@ -198,6 +198,20 @@ function transferHistory(repo,id){
  const dir=contained(repo,'qa-artifacts/loops/'+id);
  return existsSync(dir)?readdirSync(dir).filter(name=>/^writer-transfer-[a-f0-9]{64}-[a-f0-9]{64}\.json$/.test(name)):[];
 }
+const sha256Value=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const exactKeys=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join('|')===[...keys].sort().join('|');
+const shortText=(value,max=1000)=>typeof value==='string'&&value.trim().length>0&&value.length<=max&&!/[\x00-\x1f\x7f]/.test(value);
+const isoTime=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T.*Z$/.test(value)&&Number.isFinite(Date.parse(value));
+function verifyEphemeralRecoveryEvidence({evidence,approval,state,stateSha,from,sourceLeaseBytes,targetManagerSha}){
+ const e=evidence,a=approval;
+ const evidenceKeys=['schema_version','kind','run_id','job_url','artifact_url','source_commit','artifact_sha256','encrypted_backup_sha256','state_sha256','candidate_sha256','source_manager_sha256','source_lease_sha256','platform','runner','job_status','job_conclusion','completed_at','observed_at','verified_by','source_terminated','exclusive_restore'];
+ const job=typeof e?.job_url==='string'&&e.job_url.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)\/job\/(\d+)$/);
+ const artifact=typeof e?.artifact_url==='string'&&e.artifact_url.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)\/artifacts\/(\d+)$/);
+ if(!exactKeys(e,evidenceKeys)||e.schema_version!==1||e.kind!=='operator_verified_github_hosted_job'||!job||!artifact||job[1]!==artifact[1]||job[2]!==artifact[2]||!/^[a-f0-9]{40}$/.test(e.source_commit??'')||!sha256Value(e.artifact_sha256)||!sha256Value(e.encrypted_backup_sha256)||e.run_id!==state.id||e.state_sha256!==stateSha||e.candidate_sha256!==state.engineering?.candidate_sha256||e.source_manager_sha256!==from.manager_sha256||e.source_lease_sha256!==fingerprint(sourceLeaseBytes)||!isDeepStrictEqual(JSON.parse(sourceLeaseBytes),from)||e.platform!=='linux'||!['ubuntu-22.04','ubuntu-24.04'].includes(e.runner)||e.job_status!=='completed'||e.job_conclusion!=='success'||e.source_terminated!==true||e.exclusive_restore!==true||!shortText(e.verified_by,100)||!isoTime(e.completed_at)||!isoTime(e.observed_at)||Date.parse(e.observed_at)<Date.parse(e.completed_at)||Date.parse(e.observed_at)>Date.now())throw Error('evidência de recuperação efêmera inválida ou divergente');
+ const approvalKeys=['schema_version','mode','approved_by','source_reference','approved_at','run_id','revision','state_sha256','candidate_sha256','target_manager_sha256','evidence_sha256'];
+ if(!exactKeys(a,approvalKeys)||a.schema_version!==1||a.mode!=='ephemeral_writer_recovery_v1'||!shortText(a.approved_by,100)||!shortText(a.source_reference)||!isoTime(a.approved_at)||Date.parse(a.approved_at)<Date.parse(e.observed_at)||Date.parse(a.approved_at)>Date.now()||a.run_id!==state.id||a.revision!==state.revision||a.state_sha256!==stateSha||a.candidate_sha256!==state.engineering?.candidate_sha256||a.target_manager_sha256!==targetManagerSha||a.evidence_sha256!==fingerprint(e))throw Error('aprovação da recuperação não corresponde à evidência, estado e destino');
+ assertSanitized(JSON.stringify({evidence:e,approval:a}));
+}
 function verifyArchivedTransfer(repo,id,active,{seen=new Set(),historical=false}={}){
  const history=transferHistory(repo,id);
  if(!active?.transfer_receipt){if(!historical&&history.length)throw Error('transferência de escritor sem lease vinculado');return null;}
@@ -214,6 +228,14 @@ function verifyArchivedTransfer(repo,id,active,{seen=new Set(),historical=false}
  const arrival=contained(dir,active.transfer_receipt.replace(/\.json$/,'.arrived.json'));
  const expected={schema_version:1,run_id:id,receipt_sha256:transfer_receipt_sha256,state_sha256:receipt.state_sha256,manager_sha256:identity.manager_sha256};
  if(receipt.from?.run_id!==id||receipt.from.source_binding_sha256!==identity.source_binding_sha256||receipt.from.manager_sha256===identity.manager_sha256)throw Error('origem de transferência divergente');
+ if(receipt.recovery||receipt.approval?.mode==='ephemeral_writer_recovery_v1'){
+  if(process.platform!=='linux'||receipt.from.source_binding_sha256!==null||receipt.from.transfer_receipt||!receipt.recovery)throw Error('recuperação de escritor inválida');
+  const oldLeasePath=contained(dir,active.transfer_receipt.replace(/\.json$/,'.source-lease.json')),oldLeaseStat=lstatSync(oldLeasePath);
+  if(!oldLeaseStat.isFile()||oldLeaseStat.size>4096)throw Error('lease de origem da recuperação inválido');
+  const oldLease=readFileSync(oldLeasePath);
+  verifyEphemeralRecoveryEvidence({evidence:receipt.recovery,approval:receipt.approval,state:original,stateSha:receipt.state_sha256,from:receipt.from,sourceLeaseBytes:oldLease,targetManagerSha:identity.manager_sha256});
+ }
+
  if(receipt.from.transfer_receipt)verifyArchivedTransfer(repo,id,receipt.from,{seen,historical:true});
  if(historical&&(!existsSync(arrival)||!isDeepStrictEqual(JSON.parse(readFileSync(arrival,'utf8')),expected)))throw Error('chegada histórica de transferência ausente ou divergente');
  return {dir,receipt,arrival,original,expected};
@@ -282,5 +304,38 @@ export function transferSDDWriter({repo,id,stateSha,targetManagerSha,approval}){
  atomicFileWrite(writerPath(repo),JSON.stringify({...target,transfer_receipt:filename,transfer_receipt_sha256:fingerprint(text)})+'\n');
  atomicFileWrite(history,text,{exclusive:true});
  unlinkSync(pending);
+ return receipt;
+}
+
+
+// Explicit recovery from ONE verified, terminal GitHub-hosted Linux backup.
+// The operator observes provider/job termination and verifies the archive
+// outside this local CLI; this is not a provider-signed receipt or a global lock.
+// No resurrection of incomplete runs, no automatic lease reset or revalidation.
+export function recoverEphemeralSDDWriter({repo,id,state,approval,evidence}){
+ if(process.platform!=='linux'||sourceBinding(repo))throw Error('recuperação efêmera exige gestão local Linux não vinculada');
+ const active=readWriter(repo),target=writerIdentity(repo,id);
+ if(!active||active.source_binding_sha256!==null||active.run_id!==id||active.manager_sha256===target.manager_sha256||active.transfer_receipt||active.transfer_receipt_sha256||transferHistory(repo,id).length)throw Error('escritor de recuperação indisponível ou já transferido');
+ const runDir=contained(repo,'qa-artifacts/loops/'+id),statePath=contained(runDir,'state.json');
+ const stateBytes=readFileSync(statePath),stateSha=fingerprint(stateBytes),original=JSON.parse(stateBytes);
+ if(!isDeepStrictEqual(state,original)||original.phase!=='business'||!original.delegation?.sdd||original.status!=='review_pending'||original.engineering?.operation||original.engineering?.native_review||original.engineering?.reviews?.length||original.engineering?.review_attempts?.length||pendingUiDockerJournal(runDir)||original.engineering?.validation?.status!=='passed'||original.engineering?.validation?.environment?.platform!=='linux'||original.engineering.candidate_sha256!==fingerprint(inventory(repo)))throw Error('estado de recuperação inválido ou candidato divergente');
+ assertSDDTask({repo,delegation:original.delegation,phase:original.phase});
+ const v=original.engineering.validation;
+ if(v.candidate_sha256!==original.engineering.candidate_sha256||v.oracle_sha256!==fingerprint(original.oracle_files??[])||v.profile_sha256!==original.engineering.profile_sha256||!Array.isArray(v.checks)||!v.checks.length||v.checks.some(check=>check.code!==0)||original.engineering.required_reviews.includes('ux_accessibility')&&(!uiExecutionMatchesState(v.ui_execution,original)||!verifyUiAuthorizationArchive(runDir,v.ui_execution)))throw Error('validação de recuperação divergente');
+ for(const row of original.oracle_files??[])if(fingerprint(readFileSync(contained(contained(runDir,'oracles'),row.path)))!==row.sha256)throw Error('oráculo da recuperação divergente');
+ const oldLease=readFileSync(writerPath(repo));
+ verifyEphemeralRecoveryEvidence({evidence,approval,state:original,stateSha,from:active,sourceLeaseBytes:oldLease,targetManagerSha:target.manager_sha256});
+ const pending=contained(runDir,'writer-transfer-pending.json'),history=contained(runDir,'writer-transfer-'+stateSha+'-'+target.manager_sha256+'.json');
+ if(existsSync(pending)||existsSync(history))throw Error('recuperação de escritor já registrada; reconcilie');
+ const receipt={schema_version:1,status:'transferred',run_id:id,state_sha256:stateSha,platform:process.platform,from:active,to:target,approval,recovery:evidence,recorded_at:new Date().toISOString()};
+ const text=JSON.stringify(receipt,null,2)+'\n',filename=history.split(/[\\/]/).at(-1);
+ atomicFileWrite(pending,text,{exclusive:true});
+ atomicFileWrite(contained(runDir,filename.replace(/\.json$/,'.state.json')),stateBytes,{exclusive:true});
+ atomicFileWrite(contained(runDir,filename.replace(/\.json$/,'.source-lease.json')),oldLease,{exclusive:true});
+ if(fingerprint(readFileSync(statePath))!==stateSha||fingerprint(readFileSync(writerPath(repo)))!==fingerprint(oldLease)||fingerprint(inventory(repo))!==original.engineering.candidate_sha256)throw Error('estado de recuperação mudou; preserve journal pendente');
+ atomicFileWrite(writerPath(repo),JSON.stringify({...target,transfer_receipt:filename,transfer_receipt_sha256:fingerprint(text)})+'\n');
+ atomicFileWrite(history,text,{exclusive:true});
+ unlinkSync(pending);
+ verifyTransferredWriter(repo,id,{...target,transfer_receipt:filename,transfer_receipt_sha256:fingerprint(text)});
  return receipt;
 }

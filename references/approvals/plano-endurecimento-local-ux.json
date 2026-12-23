@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "decision": "approved",
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "plan_sha256": "b79389a5e09fbea39a33f5993ba66bfa3dc58efd987389832128ab84d4bc72a4",
+  "approved_by": "Responsável pelo produto (proprietário do repositório)",
+  "approved_at": "2026-12-23T18:53:13Z",
+  "source_reference": "docs/planos/endurecimento-local-ux/aceite.md"
+}

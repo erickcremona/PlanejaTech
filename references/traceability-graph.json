@@ -182,93 +182,84 @@
       }
     },
     {
-      "id": "auto-decision-78898a35c9b08afb8780d5e2",
+      "id": "auto-decision-4d79660b343f3b39222cdc0f",
       "kind": "decision",
       "source": {
-        "path": "references/propostas/segmentos-educacionais/business-plan-v2-leitura-completa.json",
+        "path": "references/propostas/endurecimento-local-ux/business-plan-v2.json",
         "pointer": "",
-        "sha256": "8d8d8bc395847bf732c40ba7d63c247a5e4de73f0225fa841bf36cd26dd507bd"
+        "sha256": "c7cb62a90bded139cacf1b3bd574a5b6ec9927fee64a32209b2a7ae1fec8d1b9"
       }
     },
     {
-      "id": "auto-decision-7e12158df04575c5e2652a91",
+      "id": "auto-decision-f87a6c7d38979f49e115b3ed",
       "kind": "decision",
       "source": {
-        "path": "references/propostas/segmentos-educacionais/functional-spec.json",
+        "path": "references/propostas/endurecimento-local-ux/functional-spec.json",
         "pointer": "",
-        "sha256": "544fd50e9944f6ccc94f886efe31148ff56d178e6b64f9a63be1c7a745e944a5"
+        "sha256": "e99251fa6e165904f70b3f08c7cc057687544a4f1a4268d5d25ef0a1c898e59a"
       }
     },
     {
-      "id": "auto-requirement-f90859d655d5bce24fc59645",
+      "id": "auto-requirement-80497a6f4c70341456a4ce84",
       "kind": "requirement",
       "source": {
-        "path": "references/propostas/segmentos-educacionais/functional-spec.json",
+        "path": "references/propostas/endurecimento-local-ux/functional-spec.json",
         "pointer": "/requirements/0",
-        "sha256": "544fd50e9944f6ccc94f886efe31148ff56d178e6b64f9a63be1c7a745e944a5"
+        "sha256": "e99251fa6e165904f70b3f08c7cc057687544a4f1a4268d5d25ef0a1c898e59a"
       }
     },
     {
-      "id": "auto-requirement-fb2590374ac12ac7e13959d0",
+      "id": "auto-requirement-05004c3ff30cf0deb15bf7a7",
       "kind": "requirement",
       "source": {
-        "path": "references/propostas/segmentos-educacionais/functional-spec.json",
+        "path": "references/propostas/endurecimento-local-ux/functional-spec.json",
         "pointer": "/requirements/1",
-        "sha256": "544fd50e9944f6ccc94f886efe31148ff56d178e6b64f9a63be1c7a745e944a5"
+        "sha256": "e99251fa6e165904f70b3f08c7cc057687544a4f1a4268d5d25ef0a1c898e59a"
       }
     },
     {
-      "id": "auto-requirement-5b96be7e8932b4d94579ba29",
+      "id": "auto-requirement-3d1c6596e2c680400e90f29f",
       "kind": "requirement",
       "source": {
-        "path": "references/propostas/segmentos-educacionais/functional-spec.json",
+        "path": "references/propostas/endurecimento-local-ux/functional-spec.json",
         "pointer": "/requirements/2",
-        "sha256": "544fd50e9944f6ccc94f886efe31148ff56d178e6b64f9a63be1c7a745e944a5"
+        "sha256": "e99251fa6e165904f70b3f08c7cc057687544a4f1a4268d5d25ef0a1c898e59a"
       }
     },
     {
-      "id": "auto-requirement-faba0ddfa480cf58c429c4ff",
-      "kind": "requirement",
-      "source": {
-        "path": "references/propostas/segmentos-educacionais/functional-spec.json",
-        "pointer": "/requirements/3",
-        "sha256": "544fd50e9944f6ccc94f886efe31148ff56d178e6b64f9a63be1c7a745e944a5"
-      }
-    },
-    {
-      "id": "auto-decision-ac3e20824af102040f25b89a",
+      "id": "auto-decision-b8793a223d2e942c5af3b27e",
       "kind": "decision",
       "source": {
-        "path": "references/propostas/segmentos-educacionais/technical-design.json",
+        "path": "references/propostas/endurecimento-local-ux/technical-design.json",
         "pointer": "",
-        "sha256": "0b65a1bccdee0ba16bdb93bc4443c53cab7e8952a2bef0d1b410c5f9b4689c9c"
+        "sha256": "fa754470cbf947fcb1b0749c61697cdcef9f9a64af4ffd9bd6e95bcbb8a54f95"
       }
     },
     {
-      "id": "auto-task-457c32cab91af13a8e2c3c90",
+      "id": "auto-task-2112262977ef0f6aad007f22",
       "kind": "task",
       "source": {
-        "path": "references/propostas/segmentos-educacionais/business-plan-v2-leitura-completa.json",
+        "path": "references/propostas/endurecimento-local-ux/business-plan-v2.json",
         "pointer": "/phases/0/tasks/0",
-        "sha256": "8d8d8bc395847bf732c40ba7d63c247a5e4de73f0225fa841bf36cd26dd507bd"
+        "sha256": "c7cb62a90bded139cacf1b3bd574a5b6ec9927fee64a32209b2a7ae1fec8d1b9"
       }
     },
     {
-      "id": "auto-approval-22e09701ef2f98e50df72057",
+      "id": "auto-approval-1ddcae2c1cdbb8c1334ee6b8",
       "kind": "approval",
       "source": {
-        "path": "references/approvals/plano-segmentos-recuperacao-ciclo2.json",
+        "path": "references/approvals/plano-endurecimento-local-ux-separado.json",
         "pointer": "",
-        "sha256": "b429ad6e69e222f788462d12cb3107478f054782c98594f141bd30c8c733f830"
+        "sha256": "a78493605f52585fe61b40374b5c75ac7c791038bde8534160384d0b4b20c30a"
       }
     },
     {
-      "id": "auto-evidence-d28cfc0812d52eb68185bbce",
+      "id": "auto-evidence-27dcbc33a0f402035376306f",
       "kind": "evidence",
       "source": {
-        "path": "docs/planos/segmentos-educacionais/aceite-recuperacao-ciclo2.md",
+        "path": "docs/planos/endurecimento-local-ux/aceite-separacao.md",
         "pointer": "",
-        "sha256": "9f851b00d0db42bb4e36cb969ebd4ceb578f4477f577f3a3f67ff572842bc60a"
+        "sha256": "10c77159d1e16bb794ad1f21354b46c3d48ba153e50e7209e924ea32aacb25b9"
       }
     }
   ],
@@ -370,77 +361,67 @@
     },
     {
       "from": "auto-context-7188d71e0fb5f10f2014b1fd",
-      "to": "auto-decision-78898a35c9b08afb8780d5e2",
+      "to": "auto-decision-4d79660b343f3b39222cdc0f",
       "relation": "informs"
     },
     {
       "from": "auto-context-7188d71e0fb5f10f2014b1fd",
-      "to": "auto-decision-7e12158df04575c5e2652a91",
+      "to": "auto-decision-f87a6c7d38979f49e115b3ed",
       "relation": "informs"
     },
     {
-      "from": "auto-decision-7e12158df04575c5e2652a91",
-      "to": "auto-decision-78898a35c9b08afb8780d5e2",
+      "from": "auto-decision-f87a6c7d38979f49e115b3ed",
+      "to": "auto-decision-4d79660b343f3b39222cdc0f",
       "relation": "informs"
     },
     {
-      "from": "auto-decision-7e12158df04575c5e2652a91",
-      "to": "auto-requirement-f90859d655d5bce24fc59645",
+      "from": "auto-decision-f87a6c7d38979f49e115b3ed",
+      "to": "auto-requirement-80497a6f4c70341456a4ce84",
       "relation": "informs"
     },
     {
-      "from": "auto-decision-7e12158df04575c5e2652a91",
-      "to": "auto-requirement-fb2590374ac12ac7e13959d0",
+      "from": "auto-decision-f87a6c7d38979f49e115b3ed",
+      "to": "auto-requirement-05004c3ff30cf0deb15bf7a7",
       "relation": "informs"
     },
     {
-      "from": "auto-decision-7e12158df04575c5e2652a91",
-      "to": "auto-requirement-5b96be7e8932b4d94579ba29",
+      "from": "auto-decision-f87a6c7d38979f49e115b3ed",
+      "to": "auto-requirement-3d1c6596e2c680400e90f29f",
       "relation": "informs"
     },
     {
-      "from": "auto-decision-7e12158df04575c5e2652a91",
-      "to": "auto-requirement-faba0ddfa480cf58c429c4ff",
+      "from": "auto-decision-f87a6c7d38979f49e115b3ed",
+      "to": "auto-decision-b8793a223d2e942c5af3b27e",
       "relation": "informs"
     },
     {
-      "from": "auto-decision-7e12158df04575c5e2652a91",
-      "to": "auto-decision-ac3e20824af102040f25b89a",
+      "from": "auto-decision-4d79660b343f3b39222cdc0f",
+      "to": "auto-task-2112262977ef0f6aad007f22",
       "relation": "informs"
     },
     {
-      "from": "auto-decision-78898a35c9b08afb8780d5e2",
-      "to": "auto-task-457c32cab91af13a8e2c3c90",
-      "relation": "informs"
-    },
-    {
-      "from": "auto-requirement-f90859d655d5bce24fc59645",
-      "to": "auto-task-457c32cab91af13a8e2c3c90",
+      "from": "auto-requirement-80497a6f4c70341456a4ce84",
+      "to": "auto-task-2112262977ef0f6aad007f22",
       "relation": "implemented_by"
     },
     {
-      "from": "auto-requirement-fb2590374ac12ac7e13959d0",
-      "to": "auto-task-457c32cab91af13a8e2c3c90",
+      "from": "auto-requirement-05004c3ff30cf0deb15bf7a7",
+      "to": "auto-task-2112262977ef0f6aad007f22",
       "relation": "implemented_by"
     },
     {
-      "from": "auto-requirement-5b96be7e8932b4d94579ba29",
-      "to": "auto-task-457c32cab91af13a8e2c3c90",
+      "from": "auto-requirement-3d1c6596e2c680400e90f29f",
+      "to": "auto-task-2112262977ef0f6aad007f22",
       "relation": "implemented_by"
     },
     {
-      "from": "auto-requirement-faba0ddfa480cf58c429c4ff",
-      "to": "auto-task-457c32cab91af13a8e2c3c90",
-      "relation": "implemented_by"
-    },
-    {
-      "from": "auto-decision-78898a35c9b08afb8780d5e2",
-      "to": "auto-approval-22e09701ef2f98e50df72057",
+      "from": "auto-decision-4d79660b343f3b39222cdc0f",
+      "to": "auto-approval-1ddcae2c1cdbb8c1334ee6b8",
       "relation": "approved_by"
     },
     {
-      "from": "auto-approval-22e09701ef2f98e50df72057",
-      "to": "auto-evidence-d28cfc0812d52eb68185bbce",
+      "from": "auto-approval-1ddcae2c1cdbb8c1334ee6b8",
+      "to": "auto-evidence-27dcbc33a0f402035376306f",
       "relation": "evidenced_by"
     }
   ],
@@ -528,44 +509,40 @@
         "sha256": "d3a58aadcd0e47478a3c396077c0d0db35109f44066fb1b86bc67c812b071542"
       },
       {
-        "id": "auto-decision-78898a35c9b08afb8780d5e2",
-        "sha256": "d327638150308d0c637cedf602ffbfcb2b9ea11f51f9c01039c21ced988ffadf"
+        "id": "auto-decision-4d79660b343f3b39222cdc0f",
+        "sha256": "6cf3f1de19c32da713c7ddebdb2b3adff7bfc94eb9fd38ce183a98dcb0f2b4b8"
       },
       {
-        "id": "auto-decision-7e12158df04575c5e2652a91",
-        "sha256": "6845a62cfb9c582b93eb615321d20ffa3d9bca018878ff03938208ed9e69b27e"
+        "id": "auto-decision-f87a6c7d38979f49e115b3ed",
+        "sha256": "48c0c79ba533f028b63c126d1a8ad175c6114a2d8399073f5d7f593f13ccc816"
       },
       {
-        "id": "auto-requirement-f90859d655d5bce24fc59645",
-        "sha256": "51112ab37b00ddbe6f1a360b70e5302c06f31ffa8f6edc09dd0db40a945f891d"
+        "id": "auto-requirement-80497a6f4c70341456a4ce84",
+        "sha256": "057c090f7f240bbac268535ac7c16224e897672e6b390be3b481dc5ee537443b"
       },
       {
-        "id": "auto-requirement-fb2590374ac12ac7e13959d0",
-        "sha256": "fdb3f8435c674660eca8975fc31fa7dc54bba2852541586633569413e7a8dd50"
+        "id": "auto-requirement-05004c3ff30cf0deb15bf7a7",
+        "sha256": "9d1de3bb83f8e85c3d54931ca01fb103641f5bf9dc76e94a12923f3e3a7a48ad"
       },
       {
-        "id": "auto-requirement-5b96be7e8932b4d94579ba29",
-        "sha256": "26e7e821328f774587567715b2696e758672c7c3d285ee44373a3c39cbc5bb0a"
+        "id": "auto-requirement-3d1c6596e2c680400e90f29f",
+        "sha256": "c50ed764fe549498a7c71a5175ea4a37aa5da1a5ac3a182bf20a38eb1928d082"
       },
       {
-        "id": "auto-requirement-faba0ddfa480cf58c429c4ff",
-        "sha256": "56e1f1acf95bd8114aa56b4bbd5c78fd7ffa9855e93eeb305d2298c0ac26e0c0"
+        "id": "auto-decision-b8793a223d2e942c5af3b27e",
+        "sha256": "9a4bd1859affff8bd65440703e6514023d233022cae010fdd9b7907d6ec36f3a"
       },
       {
-        "id": "auto-decision-ac3e20824af102040f25b89a",
-        "sha256": "c292277ecec2dec5698b28ccb1b21465cf042cd91306f081ef4a9a74632cce27"
+        "id": "auto-task-2112262977ef0f6aad007f22",
+        "sha256": "03f82e22c0ff58f10b89c36d30c3ab270423820c821355830cf920ec2542ba53"
       },
       {
-        "id": "auto-task-457c32cab91af13a8e2c3c90",
-        "sha256": "f197c797a938c2c755de5298fdb1fe641cde2ba0f13157b2bbb7c370af05853c"
+        "id": "auto-approval-1ddcae2c1cdbb8c1334ee6b8",
+        "sha256": "e615972339c78c84cce16b4e1939582a64a33a6c28b9c97bda9ff080afac9e5c"
       },
       {
-        "id": "auto-approval-22e09701ef2f98e50df72057",
-        "sha256": "0f5490c420caba34de4936a8818b17d37d3d907bce11cf1d962dea5c3ddd5e74"
-      },
-      {
-        "id": "auto-evidence-d28cfc0812d52eb68185bbce",
-        "sha256": "390b40eab031b96674d7975a8395631d06ab08110847baa47b78a406d30fd82f"
+        "id": "auto-evidence-27dcbc33a0f402035376306f",
+        "sha256": "4d7b8cc8b32b7b6575ab9e877a2e86ef029cb830ebd5ef33d35a91a81dc8db62"
       }
     ],
     "edges": [
@@ -588,21 +565,19 @@
       "fbca721507b897a4090a3e74c570b63afe3a588882a57049e697d4b15a3d7ab3",
       "23f3065925e9c7594bfb2558a743d54b117dc7b0f9c74a2d190b4e28d358fb65",
       "ed84bc813a9fadb74e82dcefb9c993a1d12e2d7704a644efdd6a1ba86d0b67cd",
-      "be07b36f420d736abc6b3a55baf23da05a0008da0ed923d4446efe14c3729853",
-      "fbaa4fc98298cbf9f8a6c6122400de6c01ec329fcdcf88433a1980ee29e3f815",
-      "e512e94bdc613965a18b6a90f8db410890fb6cfc79c669e1e1afd9a556909e12",
-      "cf407922b4f6df43ebd1575ef18a5ca64b335654f042d3261d7a4f3a9de15200",
-      "d9281a2f6de185eadb9f807b08e442ab8879ddf9478b3b57be59fee362a6d90d",
-      "403cb29c31dbe7553b980840635a1e56198933dda91a9730cc8a5d86802e780f",
-      "ef86991f3861aa2d7600fbc238b53bdfa2450e2683484fd4d1b2370a07a7380e",
-      "2fef48c4b266014d8e7831740ff98f1e1c62c50b003c824a01cb5a5d1af223d2",
-      "910c0a457db07f5408abc4d3fb49e8a915a94ca92fa8ed31d99f626e0fa2576f",
-      "08bcf2dc5321b87fec19cc21f26a2d70524feefeb6dfb937c0a43ac05d107f22",
-      "3bf8611ed3c5050d3d9007908ee476112b6933aec4c28b82a56ccc0c431708f5",
-      "e1b019bd15e375a97ea52c7fbb2cb8346af516595816faf15ba2b93bae9c681d",
-      "401024dee4b24ba8046d6236de57e668cf2267dc0875932f136df5926b7a033e",
-      "581443095db5502b08ab9e1272b6ab6c7b57fc9a068396df42b1ce889860f17a",
-      "729844aece502f1dd696109211cfb81d413782043878dafca0d16b756e60fa25"
+      "af668be5688bd365828e550c2da20b9b48ff0a4f0a8e357cec09b2cb58c371b0",
+      "450a57ad0cf630c3506943747944416773c00ccb90edeb846513ea84c888a75c",
+      "20cfae8072ead9a2d5a3e1341e386f02301f547d4e70e42e3e0a9dda9345b129",
+      "83704102b185b8c8cb4b4664e977d780af26cf097f28abf10c809c57f62b56b0",
+      "56dd1a4a5c983edad55f8adea6b58ec1d82a0f5ce6eb9b2e203b4e53897adab6",
+      "4965013000dfcfc3e0676c1c86d9689cd845c751e1741b12a2d05b86ca855a4e",
+      "c10bf029bbe86c2574ce0047e45d359bceb02e92a52657ee03a2d7a78c00b1e2",
+      "8402ffb65cc350656b68b1da598a654f4742cb7156181c9a855fb81618943716",
+      "31dc282b95ffe17cebabcc88ffcf8130aea8f05553188054260ec696e1ee4748",
+      "519a79f09d679c7e1644197d85f712a405ad3e29145477db955f27b517fc93af",
+      "52340a12eb54f64531d5a4b16fef916012ea0ffcf50fc7fb7a97d7d99abcf619",
+      "2f7ad7347d12508eafded2d9e9496a0294e790d684b02580480e237d808fa044",
+      "647946f5495a90e2938322af8367dc52724b7352e98629c7be5aa38d3a2bfeca"
     ]
   }
 }
