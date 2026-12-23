@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: erickcremona/IntegraTech
-          ref: 281de08cce5f677b109f31df29695d44c72f8e71
+          ref: 3bb4d0f3c5ed7405cbc1571022437dd744fce745
           path: toolkit-source
           persist-credentials: false
       - name: Overlay and verify the corrected model tree without changing the project remote
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           git -C toolkit-source archive HEAD | tar -x -C adoption-candidate
           git -C adoption-candidate add -A
-          test "$(git -C adoption-candidate write-tree)" = a838da1429a9b68ceba0c91b2e21c371860655d5
+          test "$(git -C adoption-candidate write-tree)" = b54c829a5fcae61ac81249cb283b793113cb49bf
       - name: Prepare and verify the actual candidate
         shell: bash
         run: |
@@ -86,6 +86,27 @@ jobs:
           npm run toolkit -- architecture-status > ../research-output/architecture-status.log
           npm run toolkit -- ui-status > ../research-output/ui-status.log
           npm run toolkit -- capability-status > ../research-output/capability-status.log
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import { inspectCapabilityRecommendations } from './tools/PlanejaTech.IA.Toolkit/scripts/lib/capability-recommendations.mjs';
+          import { main } from './tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs';
+          const original=JSON.parse(fs.readFileSync('.scratch/pesquisa.json'));
+          const adopted=JSON.parse(fs.readFileSync('references/domain-preparation.json'));
+          assert.deepEqual(adopted.sources,original.sources);
+          assert.equal(adopted.context_sha256,original.context_sha256);
+          const capabilities=inspectCapabilityRecommendations({repo:process.cwd(),preparation:adopted});
+          for(const item of capabilities.items.filter(x=>x.scope==='toolkit_builtin'&&x.category==='skills')){
+            assert.ok(item.name.startsWith('planejatech-'));
+            assert.ok(fs.readFileSync('references/capability-recommendations.md','utf8').includes(item.name));
+          }
+          assert.equal((await main(['specialist-status'])).status,'ready');
+          const ui=await main(['ui-status']);assert.equal(ui.status,'ready');assert.equal(ui.business_authorized,false);
+          assert.equal((await main(['capability-status'])).status,'current');
+          const state=JSON.parse(fs.readFileSync('references/project-state.json'));
+          assert.equal(state.business_implementation,'blocked_until_scope_and_plan');assert.equal(state.external_actions_authorized,false);
+          console.log('Adoção: contexto, recibos, catálogo interno, interface e gates coerentes.');
+          JS
           git add -A
           git diff --cached --check
           git diff --cached --name-status > ../research-output/candidate-changes.txt
