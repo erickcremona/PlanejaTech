@@ -1,0 +1,150 @@
+name: PlanejaTech T1 official recovery validation
+on:
+  push:
+    branches: ['dot/planeja-t1-recuperacao-ci']
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+concurrency:
+  group: planeja-t1-recovery-c882b3b92a0e
+  cancel-in-progress: false
+jobs:
+  verify-t1:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: erickcremona/IntegraTech
+          ref: a58ccc95cc9c6ebf333e68c3eddb1cd81ca5844f
+          path: transfer-controller-upstream
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Materialize exact product candidate and verify immutable oracles
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="/tmp/planeja-t1-recovery-c882b3b92a0e"
+          controller="$RUNNER_TEMP/planeja-t1-controller"
+          test ! -e "$fixture"
+          mkdir "$fixture" "$controller"
+          git archive ed601596f097286bd59b865acd2f1dae3d536883 | tar -x -C "$fixture"
+          git archive ed601596f097286bd59b865acd2f1dae3d536883 | tar -x -C "$controller"
+          test "$(git -C transfer-controller-upstream rev-parse HEAD)" = a58ccc95cc9c6ebf333e68c3eddb1cd81ca5844f
+          python - "$controller" <<'CTL'
+          from pathlib import Path
+          import sys
+          src=Path('transfer-controller-upstream/tools/IntegraTech.IA.Toolkit')
+          dst=Path(sys.argv[1])/'tools/PlanejaTech.IA.Toolkit'
+          for name in ['scripts/lib/engineering-loop.mjs','scripts/lib/sdd-workflow.mjs','scripts/lib/task-loop.mjs','scripts/toolkit.mjs']:
+              data=(src/name).read_bytes().replace(b'IntegraTech',b'PlanejaTech').replace(b'integratech',b'planejatech').replace(b'INTEGRATECH',b'PLANEJATECH')
+              (dst/name).write_bytes(data)
+          CTL
+          python .scratch/t1-recovery/restore.py "$fixture" .scratch/t1-recovery/transfer.zip
+          node .scratch/t1-recovery/verify.mjs check "$fixture"
+          node "$controller/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs" precheck --phase business --repo "$fixture" > "$RUNNER_TEMP/t1-preflight.json"
+          node -e 'const a=require(process.argv[1]);if(a.status!=="ready"||!a.sdd_verified)process.exit(1);' "$RUNNER_TEMP/t1-preflight.json"
+      - name: Acquire only pinned public dependencies and official browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="/tmp/planeja-t1-recovery-c882b3b92a0e"
+          root="$fixture/qa-artifacts/ui-executor"
+          mkdir -p "$root/npm-cache" "$root/browsers"
+          meta="$RUNNER_TEMP/t1-public-dependencies"
+          mkdir "$meta"
+          cp "$fixture/frontend/package.json" "$fixture/frontend/package-lock.json" "$meta/"
+          ( cd "$meta"; npm ci --cache "$root/npm-cache" --ignore-scripts --no-audit --no-fund
+            PLAYWRIGHT_BROWSERS_PATH="$root/browsers" node node_modules/playwright/cli.js install chromium --only-shell )
+          rm -rf "$root/npm-cache/_logs" "$root/npm-cache/_update-notifier-last-checked" "$root/browsers/.links" "$root/browsers/__dirlock"
+          chmod -R a+rX "$root"
+          quota="$RUNNER_TEMP/t1-quota-probe"
+          mkdir "$quota"
+          sudo mount -t tmpfs -o "size=8m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$quota"
+          trap 'sudo umount "$quota"' EXIT
+          if dd if=/dev/zero of="$quota/fill" bs=1M count=9 status=none; then exit 1; fi
+          test "$(stat -c %s "$quota/fill")" -le 8388608
+          sudo umount "$quota"
+          trap - EXIT
+          mkdir "$root/staging"
+          sudo mount -t tmpfs -o "size=1536m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$root/staging"
+      - name: Build reviewed runtime image by official template lock and base digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="/tmp/planeja-t1-recovery-c882b3b92a0e"
+          tk="$fixture/tools/PlanejaTech.IA.Toolkit/fabrica/ui"
+          image="$RUNNER_TEMP/t1-runtime-image"
+          mkdir "$image"
+          cp "$tk/react-vite/package.json" "$tk/react-vite/package-lock.json" "$image/"
+          cp "$tk/runtime/Dockerfile" "$image/Dockerfile"
+          recipe_sha="$(sha256sum "$image/Dockerfile" | cut -d' ' -f1)"
+          lock_sha="$(sha256sum "$image/package-lock.json" | cut -d' ' -f1)"
+          docker pull node:24.24.0-bookworm
+          base="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
+          [[ "$base" =~ @sha256:[a-f0-9]{64}$ ]]
+          docker build --build-arg BASE="$base" --build-arg BASE_DIGEST="${base##*@}" --build-arg RECIPE_SHA256="$recipe_sha" --build-arg RUNTIME_LOCK_SHA256="$lock_sha" --tag planeja-t1:"$GITHUB_RUN_ID" "$image"
+          docker image inspect --format '{{.Id}}' planeja-t1:"$GITHUB_RUN_ID" > "$fixture/qa-artifacts/ui-executor/docker-image-id"
+          node .scratch/t1-recovery/verify.mjs prepare-source "$fixture"
+      - name: Run official SDD validation with frozen tests, Chromium and axe
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture=/tmp/planeja-t1-recovery-c882b3b92a0e
+          controller="$RUNNER_TEMP/planeja-t1-controller"
+          node "$controller/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs" loop-validate --id sdd-c882b3b92a0e-84a13c19fcffb008e720 --revision 5 --repo "$fixture"
+          node .scratch/t1-recovery/verify.mjs verify "$fixture"
+      - name: Preserve exact official execution even on failure
+        if: always()
+        id: archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture=/tmp/planeja-t1-recovery-c882b3b92a0e
+          if test -f "$fixture/qa-artifacts/loops/sdd-c882b3b92a0e-84a13c19fcffb008e720/state.json"; then
+            python .scratch/t1-recovery/archive.py "$fixture" "$RUNNER_TEMP/t1-state-evidence"
+            python - "$fixture" "$RUNNER_TEMP/t1-state-evidence" <<'PRED'
+          import pathlib,sys,json,hashlib,os
+          r=pathlib.Path(sys.argv[1]);o=pathlib.Path(sys.argv[2]);s=json.loads((r/'qa-artifacts/loops/sdd-c882b3b92a0e-84a13c19fcffb008e720/state.json').read_bytes())
+          record={'schema_version':1,'run_id':s['id'],'revision':s['revision'],'status':s['status'],'candidate_sha256':s['engineering']['candidate_sha256'],'source_commit':'ed601596f097286bd59b865acd2f1dae3d536883','controller_commit':'a58ccc95cc9c6ebf333e68c3eddb1cd81ca5844f','archive_sha256':hashlib.sha256((o/'state.zip').read_bytes()).hexdigest(),'github_run_id':os.environ['GITHUB_RUN_ID'],'github_run_attempt':os.environ['GITHUB_RUN_ATTEMPT']}
+          (o/'predicate.json').write_text(json.dumps(record,indent=2)+'\n')
+          PRED
+            echo 'created=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sign actual execution state, not a delivery approval
+        if: always() && steps.archive.outputs.created == 'true'
+        id: attest
+        uses: actions/attest@daf44fb950173508f38bd2406030372c1d1162b1
+        with:
+          subject-path: ${{ runner.temp }}/t1-state-evidence/state.zip
+          predicate-type: https://github.com/erickcremona/PlanejaTech/attestations/sdd-validation-state/v1
+          predicate-path: ${{ runner.temp }}/t1-state-evidence/predicate.json
+      - name: Preserve bundle alongside exact state
+        if: always() && steps.attest.outcome == 'success'
+        shell: bash
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cp "$BUNDLE_PATH" "$RUNNER_TEMP/t1-state-evidence/bundle.jsonl"
+          sha256sum "$RUNNER_TEMP/t1-state-evidence/"*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.archive.outputs.created == 'true'
+        with:
+          name: t1-official-recovery-state
+          path: ${{ runner.temp }}/t1-state-evidence
+          retention-days: 7
+      - name: Release fixture tmpfs only
+        if: always()
+        shell: bash
+        run: |
+          stage="/tmp/planeja-t1-recovery-c882b3b92a0e/qa-artifacts/ui-executor/staging"
+          if mountpoint -q "$stage"; then sudo umount "$stage"; fi
