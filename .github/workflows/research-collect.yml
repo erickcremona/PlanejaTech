@@ -11,7 +11,7 @@ concurrency:
 jobs:
   research:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -40,6 +40,20 @@ jobs:
           ref: 657a0d3bd82613eb99615d533b4fe6dd5b0337d8
           path: adoption-candidate
           persist-credentials: false
+      - name: Checkout the exact corrected toolkit separately
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: erickcremona/IntegraTech
+          ref: 1607f17f5e9939cabca76336317e92ff6475218d
+          path: toolkit-source
+          persist-credentials: false
+      - name: Overlay and verify the corrected model tree without changing the project remote
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C toolkit-source archive HEAD | tar -x -C adoption-candidate
+          git -C adoption-candidate add -A
+          test "$(git -C adoption-candidate write-tree)" = 9a7ed122eff2e2215a13348724bc08f18009d55a
       - name: Prepare and verify the actual candidate
         shell: bash
         run: |
@@ -82,6 +96,13 @@ jobs:
         if: failure() && (steps.collect.outcome == 'failure' || steps.revalidate.outcome == 'failure')
         shell: bash
         run: node research-input/diagnose-research.mjs 2>&1 | tee research-output/diagnostic.log
+      - name: Preserve test failure summary
+        if: failure()
+        shell: bash
+        run: |
+          if test -f adoption-candidate/.scratch/toolkit-tests.tap; then
+            cp adoption-candidate/.scratch/toolkit-tests.tap research-output/adoption-test-results.tap
+          fi
       - name: Preserve results for review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
