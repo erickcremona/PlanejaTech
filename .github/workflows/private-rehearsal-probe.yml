@@ -1,0 +1,87 @@
+name: PlanejaTech private rehearsal folder probe
+on:
+  push:
+    branches: ['dot/planeja-ensaio-privado-probe']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '5723e8b9f42af2e501038a4163e553c28b986cbe'
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Prove separation and reuse without modifying existing data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:LOCALAPPDATA=Join-Path $env:RUNNER_TEMP 'planeja-client-profile'
+          New-Item -ItemType Directory $env:LOCALAPPDATA | Out-Null
+          $old=Join-Path $env:LOCALAPPDATA 'PlanejaTech-Homologacao/data'
+          New-Item -ItemType Directory $old -Force | Out-Null
+          $sentinel=Join-Path $old 'planejatech.sqlite3'
+          Set-Content -Path $sentinel -Value 'fictitious prior bytes'
+          $before=(Get-FileHash $sentinel).Hash
+          $aclBefore=(Get-Acl $old).Sddl
+          @'
+          import {mkdirSync,lstatSync,realpathSync,existsSync,readFileSync} from 'node:fs';
+          import {dirname,join,isAbsolute,normalize,parse} from 'node:path';
+          import {fileURLToPath} from 'node:url';
+          import {createHash} from 'node:crypto';
+          import {spawnSync} from 'node:child_process';
+          import {createInterface} from 'node:readline/promises';
+          const root=dirname(fileURLToPath(import.meta.url));
+          const name='PlanejaTech-Ensaio-Privado-v1';
+          const fail=message=>{throw Error(message)};
+          const trustedHash='535a892e35738bbd684d4176fd4ae6c017710e81443b86782f5cb69d074e8489';
+          async function main(){
+           if(process.platform!=='win32')fail('Esta prova exige Windows.');
+           const base=process.env.LOCALAPPDATA;
+           if(!base||!isAbsolute(base)||normalize(base)!==base||base===parse(base).root||/^\\\\|^\/\//.test(base))fail('Pasta local indisponivel.');
+           const aclFile=join(root,'src/runtime/windows-storage-permissions.mjs');
+           if(createHash('sha256').update(readFileSync(aclFile)).digest('hex')!==trustedHash)fail('O pacote nao corresponde a versao esperada.');
+           const {verifyWindowsStoragePermissions}=await import('./src/runtime/windows-storage-permissions.mjs');
+           const dir=join(base,name);
+           for(let p=base;;){const st=lstatSync(p);if(!st.isDirectory()||st.isSymbolicLink())fail('Caminho local nao verificavel.');const next=dirname(p);if(next===p)break;p=next}
+           if(realpathSync(base).toLowerCase()!==base.toLowerCase())fail('Caminho local nao canonico.');
+           const prepareOnly=process.argv.includes('--prepare-only');
+           if(!prepareOnly){
+            console.log('Ensaio separado, apenas dados ficticios.');
+            console.log('Sera criada uma pasta nova e privada, sem mudar o banco ou as permissoes da pasta antiga.');
+            console.log('Se ja existe a pasta nova, ela somente sera usada se as permissoes forem aceitas.');
+            const rl=createInterface({input:process.stdin,output:process.stdout});const answer=await rl.question('Continuar? [S/N] ');rl.close();if(!/^s$/i.test(answer.trim()))return;
+           }
+           const system=join(process.env.SystemRoot||'C:\\Windows','System32');
+           let created=false;
+           try{mkdirSync(dir);created=true}catch(e){if(e.code!=='EEXIST')throw e}
+           const checkDirectory=()=>{const st=lstatSync(dir);if(!st.isDirectory()||st.isSymbolicLink()||realpathSync(dir).toLowerCase()!==dir.toLowerCase())fail('Pasta de ensaio insegura; nenhuma alteracao adicional.');};
+           checkDirectory();
+           if(created){
+            const who=spawnSync(join(system,'whoami.exe'),['/user','/fo','csv','/nh'],{encoding:'utf8',windowsHide:true,timeout:10000});
+            const sid=who.stdout?.match(/S-1-(?:[0-9]+-)*[0-9]+/)?.[0];
+            if(who.error||who.status!==0||!sid)fail('Nao foi possivel verificar a identidade. Nenhum dado foi gravado.');
+            const acl=spawnSync(join(system,'icacls.exe'),[dir,'/inheritance:r','/grant:r','*'+sid+':(OI)(CI)F','*S-1-5-18:(OI)(CI)F','*S-1-5-32-544:(OI)(CI)F'],{encoding:'utf8',windowsHide:true,timeout:10000});
+            if(acl.error||acl.status!==0)fail('Nao foi possivel restringir a pasta nova. Nenhum dado foi gravado.');
+           }
+           checkDirectory();
+           verifyWindowsStoragePermissions([dir]);
+           console.log('Pasta nova privada verificada. Banco anterior intacto.');
+           if(prepareOnly)return;
+           const launcher=join(root,'packaging/homologacao/launcher.mjs');
+           if(!existsSync(launcher))fail('Launcher ausente.');
+           const run=spawnSync(process.execPath,[launcher],{stdio:'inherit',env:{...process.env,LOCALAPPDATA:dir}});
+           if(run.error||run.status!==0)fail('O aplicativo ainda nao abriu no ensaio privado. Envie a captura.');
+          }
+          main().catch(e=>{console.error(e?.message==='storage_error'?'A pasta de ensaio nao passou na verificacao ACL. Nenhum dado antigo foi alterado.':(e?.code?'Falha '+e.code+'. Nenhum dado antigo foi alterado.':e.message));process.exitCode=1});
+          '@ | Set-Content -Encoding utf8 ensaio-privado.mjs
+          node ensaio-privado.mjs --prepare-only
+          if($LASTEXITCODE){throw 'new private folder failed'}
+          node ensaio-privado.mjs --prepare-only
+          if($LASTEXITCODE){throw 'reuse private folder failed'}
+          if((Get-FileHash $sentinel).Hash -ne $before -or (Get-Acl $old).Sddl -ne $aclBefore){throw 'prior folder modified'}
+          Write-Output 'new_private_folder=passed; existing_data_and_acl=preserved; reuse=passed'
