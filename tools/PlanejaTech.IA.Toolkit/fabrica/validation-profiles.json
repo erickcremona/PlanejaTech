@@ -18,7 +18,8 @@
         "frozen-original-regression-oracles",
         "temporary-staging-cleanup"
       ],
-      "network": "available-to-the-current-user"
+      "network": "available-to-the-current-user",
+      "ui_backend": "explicit linux-docker-network-none-v1 separately verified; requires prepared public npm cache, official browser, explicit Playwright and axe report test files; no downgrade to local diagnostics"
     },
     "dotnet-offline-v1": {
       "execution_mode": "host_controlled",

@@ -7,6 +7,7 @@ import { join, dirname, isAbsolute, relative, resolve, delimiter } from 'node:pa
 import { assertNoLinks } from './paths.mjs';
 import { scanText } from './secret-scan.mjs';
 import { symlinkCapability } from './host-capabilities.mjs';
+import {uiPlan,prepareUiSource,executeUi,pendingUiDockerJournal,uiTestKind} from './ui-isolated-linux.mjs';
 const MAX_FILE = 2 * 1024 * 1024, MAX_TOTAL = 32 * 1024 * 1024, MAX_FILES = 2048;
 export const MINIMUM_NODE_VERSION='24.14.0';
 export function nodeVersionSupported(version){
@@ -394,8 +395,8 @@ export async function cleanupValidationStaging(staging,{remove=rm}={}){
  try{await remove(staging,{recursive:true,force:true,maxRetries:3,retryDelay:100});return true;}
  catch{return false;}
 }
-export async function validateIsolated({repo,files,profile,timeoutMs=120000,oracles,requestedTests=[],symlinkProbe=symlinkCapability,dotnetPackageSource}={}) {
- const checks=[]; let staging, executionStarted=false;
+export async function validateIsolated({repo,files,profile,timeoutMs=120000,oracles,requestedTests=[],requiredUiChecks=[],uiFramework,allowSyntheticFixture=false,uiJournal,symlinkProbe=symlinkCapability,dotnetPackageSource}={}) {
+ const checks=[]; let staging, executionStarted=false,preserveStaging=false;
  const blocked=(code,diagnostics=[])=>({...result('blocked','unverified',checks,code),execution_started:executionStarted,...(diagnostics.length?{diagnostics}: {}),...(code==='inventory_limit'?{inventory_limits:VALIDATION_INVENTORY_LIMITS}:{})});
  if(!['node-tests-v1','dotnet-offline-v1','dotnet-mstest-offline-v1'].includes(profile)) return blocked('unsupported_profile');
  if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>600000) return blocked('invalid_timeout');
@@ -419,6 +420,16 @@ export async function validateIsolated({repo,files,profile,timeoutMs=120000,orac
   const frozen=await inventoryBytes(await realpath(oracles.root),frozenEntries,deadline);
   const originals=new Map(buffers);
   if(dotnet&&(!supportedSdkDeclarations(buffers)||!supportedSdkDeclarations(frozen)))return blocked('dotnet_sdk_declaration_unsupported');
+  const ui=uiPlan({buffers,frozen,requestedTests,requiredUiChecks});
+  let uiSource;
+  if(ui.required){
+   if(dotnet||uiFramework!=='react-vite')return blocked('isolated_ui_executor_unavailable');
+   uiSource=await prepareUiSource({repo,deadline,allowSyntheticFixture});
+   if(uiSource.status!=='ready')return blocked(uiSource.reason_code);
+   if(ui.reason)return blocked(ui.reason);
+   if(!uiJournal?.root)return blocked('ui_journal_required');
+   if(pendingUiDockerJournal(uiJournal.root))return blocked('ui_cleanup_unconfirmed');
+  }
   const frozenMap=new Map(frozen);
   const dotnetProjects=mstest?frozenEntries.map(([p])=>p).filter(p=>mstestProject(p,frozenMap.get(p))).sort():frozenEntries.map(([p])=>p).filter(architecture).sort();
   if(dotnet&&!dotnetProjects.length)return blocked('no_tests');
@@ -429,9 +440,13 @@ export async function validateIsolated({repo,files,profile,timeoutMs=120000,orac
   entries.splice(0,entries.length,...[...merged.keys()].map(path=>[path,'frozen-or-candidate']));
   checks.push({id:'frozen_oracles',code:0});
   const outputPaths=['qa-artifacts','.scratch'];
+  const uiOutputs=['frontend/node_modules','frontend/dist','frontend/test-results','frontend/playwright-report'];
+  if(ui.required&&entries.some(([p])=>uiOutputs.some(out=>p===out||p.startsWith(out+'/'))))return blocked('unsafe_inventory');
   if(dotnet) for(const [path] of entries) if(path.endsWith('.csproj')) for(const output of ['bin','obj']) outputPaths.push(join(dirname(path),output));
   if(entries.some(([path])=>(dotnet&&/(?:^|\/)(?:obj|bin)(?:\/|$)/i.test(path))||outputPaths.some(output=>path===output||path.startsWith(output+'/')))) return blocked('unsafe_inventory');
-  const tests=frozenEntries.map(([p])=>p).filter(p=>/(?:^|\/)(?:[^/]+\.)?(?:test|spec)\.(?:mjs|cjs|js)$/.test(p)).sort();
+  const tests=frozenEntries.map(([p])=>p).filter(p=>nodeTest(p)&&uiTestKind(p,frozenMap.get(p))==='node').sort();
+  const requestedNodeTests=requestedTests.filter(path=>uiTestKind(path,originals.get(path))==='node');
+  if(!dotnet&&requestedTests.some(path=>!originals.has(path)||!['node','browser','accessibility'].includes(uiTestKind(path,originals.get(path)))))return blocked('requested_tests_invalid');
   const symlinkTests=[...frozen,...buffers].filter(([path,data])=>tests.includes(path)&&/\b(?:symlinkSync|symlink)\s*\(/.test(data.toString('utf8')));
   if(symlinkTests.length){const capability=await symlinkProbe();if(capability.status==='unavailable'||capability.available===false)return blocked('symlink_unavailable');}
   let commands, dotnetRoot;
@@ -443,7 +458,7 @@ export async function validateIsolated({repo,files,profile,timeoutMs=120000,orac
    try {assertNoLinks(dotnetRoot);await safeSdkTree(dotnetRoot,deadline);}catch(error){return blocked(['timeout','dotnet_sdk_entry_limit','dotnet_sdk_link','dotnet_sdk_sensitive_path','dotnet_sdk_nonregular'].includes(error.message)?error.message:'dotnet_sdk_access_denied');}
   }
   checks.push({id:'inventory',code:0});
-  staging=await mkdtemp(join(tmpdir(),'planejatech-validation-')); const candidate=join(staging,'candidate'); await mkdir(candidate);
+  staging=await mkdtemp(join(ui.required?uiSource.staging:tmpdir(),'planejatech-validation-')); const candidate=join(staging,'candidate'); await mkdir(candidate);
   for(const [path,data] of buffers) {if(Date.now()>=deadline)return blocked('timeout');const dest=join(candidate,path);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,data,{flag:'wx',mode:0o600});}
   const safeEnv=await validationEnvironment({staging,dotnetRoot});
   let localFeed, config, configBytes, feedSha256=createHash('sha256').update('[]').digest('hex');
@@ -466,6 +481,27 @@ export async function validateIsolated({repo,files,profile,timeoutMs=120000,orac
   for(const path of outputPaths) await mkdir(join(candidate,path),{recursive:true});
   checks.push({id:'host_controls',code:0});
   if(Date.now()>=deadline) return blocked('timeout');
+  if(ui.required){
+   // For UI tasks no candidate program may run on the host, including Node
+   // regressions. Build a separate current snapshot and let the Docker
+   // backend execute fixed commands with immutable inputs.
+   const supplement=join(staging,'supplement');await mkdir(supplement);
+   for(const [path,data]of originals){if(Date.now()>=deadline)return blocked('timeout');const full=join(supplement,path);await mkdir(dirname(full),{recursive:true});await writeFile(full,data,{flag:'wx',mode:0o600});}
+   for(const path of outputPaths)await mkdir(join(supplement,path),{recursive:true});
+   await verifyStagedInputs(candidate,merged,outputPaths,deadline);
+   await verifyStagedInputs(supplement,originals,outputPaths,deadline);
+   const hashes=map=>createHash('sha256').update(JSON.stringify([...map.entries()].sort(([a],[b])=>a.localeCompare(b,'en')).map(([p,b])=>[p,createHash('sha256').update(b).digest('hex')]))).digest('hex');
+   const browserResult=await executeUi({source:uiSource,staging,candidate,supplement,plan:ui,deadline,inputsHash:hashes(originals),oraclesHash:hashes(new Map(frozen)),nodeFrozen:tests.map(path=>({path,sha256:oracles.files[path]})),nodeRequested:requestedNodeTests.map(path=>({path,sha256:files[path]})),journal:uiJournal});
+   executionStarted ||= browserResult.execution_started===true;
+   if(browserResult.reason_code==='ui_cleanup_unconfirmed'||pendingUiDockerJournal(uiJournal.root)){preserveStaging=true;executionStarted=true;return {...blocked('ui_cleanup_unconfirmed'),execution_mode:'isolated',test_files:[]};}
+   for(const cwd of [candidate,supplement])await verifyStagedInputs(cwd,cwd===candidate?merged:originals,[...outputPaths,...uiOutputs],deadline);
+   if(browserResult.status!=='passed')return {...result(browserResult.status,'unverified',checks,browserResult.reason_code),execution_mode:'isolated',execution_started:executionStarted,test_files:[]};
+   const uiExecution=browserResult.evidence;
+   checks.push({id:profile,code:0},...requiredUiChecks.map(id=>({id,code:0})));
+   const browserFiles=[...uiExecution.frozen_test_files,...uiExecution.candidate_test_files].map(({path,sha256,test_count})=>({path,sha256,test_count}));
+   const executed=[...new Map([...browserResult.nodeResults,...browserFiles].map(item=>[item.path,item])).values()];
+   return {...result('passed','verified',checks),execution_mode:'isolated',execution_started:executionStarted,test_files:executed,ui_execution:uiExecution};
+  }
   const executeStaged=async(executable,args,deadline,oracleTests,options)=>{
    const expected=options.cwd===candidate?merged:originals;
    const verify=async(when)=>{
@@ -545,34 +581,37 @@ export async function validateIsolated({repo,files,profile,timeoutMs=120000,orac
    return {...result(error?'failed':'passed','unverified',checks,error??undefined),execution_started:executionStarted,test_files:error?[]:[...executed.values()]};
   }
   let observed;
+  const nodeCounts=new Map();
   for(const command of commands) {
    observed=await executeStaged(command[0],command.slice(1),deadline,[command.at(-1)],{cwd:candidate,env:safeEnv,allowLeafTests:true});
    executionStarted ||= observed.execution_started===true;
    if(observed.timed&&!executionStarted)return blocked('timeout');
    if(observed.startError) return blocked('host_execution_unavailable',tapDiagnostics('',profile==='node-tests-v1'?tests:[], 'host_execution_unavailable'));
    if(observed.code!==0||observed.timed||observed.overflow||observed.passedTests===0) break;
+   nodeCounts.set(command.at(-1),observed.passedTests);
   }
-  let executed=tests.map(path=>({path,sha256:oracles.files[path]}));
-  if(observed.code===0&&observed.passedTests>0&&!observed.timed&&!observed.overflow&&requestedTests.length){
+  let executed=tests.map(path=>({path,sha256:oracles.files[path],test_count:nodeCounts.get(path)}));
+  let supplement;
+  if(observed.code===0&&observed.passedTests>0&&!observed.timed&&!observed.overflow&&requestedNodeTests.length){
    {
-    if(requestedTests.some(path=>!nodeTest(path)||!originals.has(path)))return blocked('requested_tests_invalid');
-    const supplement=join(staging,'supplement');await mkdir(supplement);
+    supplement=join(staging,'supplement');await mkdir(supplement);
     for(const [path,data]of originals){if(Date.now()>=deadline)return blocked('timeout');const full=join(supplement,path);await mkdir(dirname(full),{recursive:true});await writeFile(full,data,{flag:'wx',mode:0o600});}
     for(const path of outputPaths)await mkdir(join(supplement,path),{recursive:true});
     // Each approved file must register at least one passing leaf test itself.
     // Aggregate counts could otherwise hide an empty suite behind another file.
-    for(const path of requestedTests){
+    for(const path of requestedNodeTests){
      observed=await executeStaged(process.execPath,['--test','--test-reporter=tap','--test-isolation=process',path],deadline,[path],{cwd:supplement,env:safeEnv,allowLeafTests:true});
      executionStarted ||= observed.execution_started===true;
-     if(observed.startError) return blocked('host_execution_unavailable',tapDiagnostics('',requestedTests,'host_execution_unavailable'));
+     if(observed.startError) return blocked('host_execution_unavailable',tapDiagnostics('',requestedNodeTests,'host_execution_unavailable'));
      if(observed.code!==0||observed.timed||observed.overflow||observed.passedTests===0)break;
+     nodeCounts.set(path,observed.passedTests);
     }
-    executed=executed.filter(item=>!requestedTests.includes(item.path)).concat(requestedTests.map(path=>({path,sha256:files[path]})));
+    executed=executed.filter(item=>!requestedNodeTests.includes(item.path)).concat(requestedNodeTests.map(path=>({path,sha256:files[path],test_count:nodeCounts.get(path)})));
    }
   }
   checks.push({id:profile,code:observed.timed?124:observed.overflow?125:observed.code===0&&observed.passedTests>0?0:observed.passedTests===0?2:1});
   const finalResult=result(observed.code===0&&observed.passedTests>0&&!observed.timed&&!observed.overflow?'passed':'failed','unverified',checks,observed.timed?'timeout':observed.overflow?'output_limit':observed.incomplete?'incomplete_oracles':undefined);
-  return {...finalResult,execution_started:executionStarted,test_files:finalResult.status==='passed'?executed:[],...(observed.diagnostics?.length?{diagnostics:observed.diagnostics}: {})};
- } catch(error) {return {...blocked(['unsafe_inventory','invalid_inventory','inventory_limit','inventory_mismatch','secret_detected','timeout','staged_inventory_changed'].includes(error.message)?error.message:'host_execution_unavailable'),...(error.message==='staged_inventory_changed'?{test_files:[],...(error.staged_inventory_diagnostic?{staged_inventory_diagnostic:error.staged_inventory_diagnostic}:{})}: {})};}
- finally {if(staging&&!await cleanupValidationStaging(staging))return {...blocked('cleanup_failed'),test_files:[]};}
+  return {...finalResult,execution_started:executionStarted,test_files:finalResult.status==='passed'?executed:[],...(observed.diagnostics?.length?{diagnostics:observed.diagnostics}:{})};
+ } catch(error) {if(uiJournal?.root&&pendingUiDockerJournal(uiJournal.root)){preserveStaging=true;executionStarted=true;return {...blocked('ui_cleanup_unconfirmed'),execution_mode:'isolated',test_files:[]};}return {...blocked(['unsafe_inventory','invalid_inventory','inventory_limit','inventory_mismatch','secret_detected','timeout','staged_inventory_changed'].includes(error.message)?error.message:'host_execution_unavailable'),...(error.message==='staged_inventory_changed'?{test_files:[],...(error.staged_inventory_diagnostic?{staged_inventory_diagnostic:error.staged_inventory_diagnostic}:{})}: {})};}
+ finally {if(staging&&!preserveStaging&&!await cleanupValidationStaging(staging))return {...blocked('cleanup_failed'),test_files:[]};}
 }

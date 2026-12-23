@@ -213,3 +213,19 @@ test('orphaned partial creation without lock is quarantined before an idempotent
   assert.equal(startTask({repo,delegation:JSON.parse(readFileSync(join(repo,'task.json'))),phase:'toolkit',provider:'codex'}).revision,1);
  }finally{rmSync(repo,{recursive:true,force:true});}
 });
+
+test('freezes only regression tests inside the authorized union of read/write ownership', () => {
+  const repo = fixture();
+  try {
+    const delegation=JSON.parse(readFileSync(join(repo,'task.json')));
+    delegation.file_ownership={read:['src'],write:['src']};
+    mkdirSync(join(repo,'tools/Another.IA.Toolkit/tests'),{recursive:true});
+    const outside='tools/Another.IA.Toolkit/tests/outside.test.mjs';
+    writeFileSync(join(repo,outside),"import test from 'node:test'; test('outside',()=>{});");
+    writeFileSync(join(repo,'src/owned.test.mjs'),"import test from 'node:test'; test('owned',()=>{});");
+    const result=startTask({repo,delegation,phase:'toolkit',provider:'codex'});
+    assert.ok(result.baseline_files.some(item=>item.path===outside));
+    assert.deepEqual(result.oracle_files.map(item=>item.path),['src/owned.test.mjs']);
+    assert.equal(existsSync(join(repo,'qa-artifacts/loops',result.id,'oracles',outside)),false);
+  } finally {rmSync(repo,{recursive:true,force:true});}
+});

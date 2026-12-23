@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "feature_id": "planejamento-guiado-jornada-inicial",
+  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
+  "preparation_sha256": "59a0d2389340ba69ae36feee78c4ecf2c99fbfb96488e0b529cc5fedc0f257d5",
+  "skill_sha256": "70bef267350f56bcdaf5d9c4ff882c0ecbf8b071c1d6d797a6c536601d37f848",
+  "findings": [
+    "A periodicidade e formato variam por escola/rede; evitar calendário e padrão obrigatório.",
+    "Organizar plano de período, aula e execução como unidades relacionadas; reaproveitamento não modifica origem.",
+    "Seleção de habilidades exige catálogo oficial verificável; não inventar códigos. O catálogo integral é prova posterior.",
+    "O professor revisa os planos e controla IA opcional; teste inicial não envia dados nem usa alunos cadastrados."
+  ],
+  "domain_impacts": [
+    "Campos simples de turma, disciplina, plano de período e aula; rascunhos retomáveis e versões preservadas.",
+    "Sem captura de dados identificáveis de estudantes, sem conta institucional obrigatória.",
+    "Fluxo manual tem prioridade; recursos adicionais de replanejamento, exportação e IA serão detalhados separadamente."
+  ]
+}

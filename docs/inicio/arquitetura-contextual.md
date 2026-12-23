@@ -51,6 +51,8 @@ Tarefas em planos SDD v2 vinculados a uma decisão gerenciada declaram `architec
 | N3 | Contrato, persistência, integração, segurança ou atributo de qualidade | Revisão arquitetural; persistência também requer revisão de dados |
 | N4 | Decisão, stack ou migração | Decisão `evolution` aprovada, fase SDD vinculada, compatibilidade/rollback e revisão arquitetural |
 
+O parecer independente do tipo `architecture` é distinto de `code`: o loop solicita explicitamente esse tipo ao `code-reviewer` autorizado pelo catálogo, usando a skill de arquitetura e uma identidade de execução própria. O dispatcher rejeita parecer de tipo divergente. Uma avaliação documental nativa pode orientar o desenho, mas não é recibo do dispatcher e não comprova execução ou isolamento.
+
 Níveis acima do piso são permitidos; redução abaixo dele não. A classificação depende de evidências do requisito e da inspeção dos arquivos, e não substitui julgamento semântico do CTO/revisor. Produto sem decisão arquitetural gerenciada preserva compatibilidade e exige avaliação antes de ativar esse gate. A decisão arquitetural versionada é o registro de decisão do fluxo; sua validação não afirma que o código do produto foi inspecionado.
 
 Cada migração arquitetural escolhe `migration.validation_profile` entre perfis realmente registrados em `fabrica/validation-profiles.json`. O encerramento confere a execução entregue, revisões, perfil e evidência de testes desse perfil; não fixa uma linguagem ou caminho de projeto.

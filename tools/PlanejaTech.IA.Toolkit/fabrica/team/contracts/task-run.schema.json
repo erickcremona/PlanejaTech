@@ -140,6 +140,7 @@
             "enum": [
               "task_created",
               "gate_checked",
+              "oracles_frozen",
               "candidate_accepted",
               "validation_started",
               "validation_finished",
@@ -160,6 +161,8 @@
           "reason": {
             "type": "string"
           },
+          "oracle_append_sha256": {"type":"string","minLength":64},
+          "oracle_append_count": {"type":"integer","minimum":1},
           "at": {
             "type": "string",
             "minLength": 1
@@ -657,6 +660,7 @@
               "type": "string",
               "enum": [
                 "host_controlled",
+                "isolated",
                 "unknown",
                 "not_applicable"
               ]
@@ -713,6 +717,28 @@
             "oracle_sha256": {
               "type": "string",
               "minLength": 64
+            },
+            "ui_execution": {
+              "type": "object", "additionalProperties": false,
+              "required": ["backend","isolation","image_id","cache_sha256","browser_sha256","source_manifest_sha256","source_approval_sha256","source_evidence_sha256","inputs_sha256","oracles_sha256","frozen_dependencies_sha256","candidate_dependencies_sha256","frozen_dist_sha256","candidate_dist_sha256","frozen_test_files","candidate_test_files"],
+              "properties": {
+                "backend": {"type":"string","const":"linux-docker-network-none-v1"},
+                "image_id":{"type":"string","minLength":71},
+                "isolation": {"type":"string","const":"verified"},
+                "cache_sha256":{"type":"string","minLength":64},
+                "browser_sha256":{"type":"string","minLength":64},
+                "source_manifest_sha256":{"type":"string","minLength":64},
+                "source_approval_sha256":{"type":"string","minLength":64},
+                "source_evidence_sha256":{"type":"string","minLength":64},
+                "frozen_dependencies_sha256":{"type":"string","minLength":64},
+                "candidate_dependencies_sha256":{"type":"string","minLength":64},
+                "frozen_dist_sha256":{"type":"string","minLength":64},
+                "candidate_dist_sha256":{"type":"string","minLength":64},
+                "inputs_sha256":{"type":"string","minLength":64},
+                "oracles_sha256":{"type":"string","minLength":64},
+                "frozen_test_files":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","kind","sha256","test_count"],"properties":{"path":{"type":"string"},"kind":{"type":"string","enum":["browser","accessibility"]},"sha256":{"type":"string","minLength":64},"test_count":{"type":"integer","minimum":1}}}},
+                "candidate_test_files":{"type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["path","kind","sha256","test_count"],"properties":{"path":{"type":"string"},"kind":{"type":"string","enum":["browser","accessibility"]},"sha256":{"type":"string","minLength":64},"test_count":{"type":"integer","minimum":1}}}}
+              }
             },
             "test_files": {
               "type": "array",

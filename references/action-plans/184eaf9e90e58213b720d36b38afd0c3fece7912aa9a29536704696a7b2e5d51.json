@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "context_sha256": "91cf9a97ed7a3217b783971f174c59de07c52f4fbce6fd5af9eeab58c42a62c7",
+  "plan_sha256": "e4e4c914fc510a363749311e849badd74c61efd2ce7b809ee6a719037a4c1d10",
+  "approval_sha256": "585131e84c9c78c9efa3d5e7fe0f36a3739c71ef6d2e2cfcd1ec2f14f3a8d9a1",
+  "specification_sha256": "1005f442e550cadcb82e7333e288e539f1683c6288bee043b11f0bcee1c1cdd9",
+  "design_sha256": "c98d3cf0c63351f7a4cbea84814b1f560212f6c282b366cf8fea5f9841b67bbd",
+  "tasks": [
+    {
+      "id": "guiado-turma-base",
+      "requirement_ids": [
+        "PAP-01",
+        "PAP-05",
+        "PAP-06"
+      ],
+      "scenario_ids": [
+        "PAP-01-S1",
+        "PAP-01-S2",
+        "PAP-05-S3",
+        "PAP-06-S1"
+      ],
+      "owner": "application-engineer",
+      "read_files": [
+        "references/business-context.json",
+        "references/architecture-decision.json",
+        "references/technology-decision.json",
+        "references/interface-design.json",
+        "references/propostas/planejamento-guiado",
+        "docs/planos/planejamento-guiado"
+      ],
+      "write_files": [
+        "src/runtime",
+        "src/modules/curriculo",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "frontend/index.html",
+        "frontend/vite.config.mjs",
+        "frontend/playwright.config.mjs",
+        "frontend/src",
+        "frontend/tests/turma.spec.mjs",
+        "tests/runtime-local.test.mjs",
+        "tests/turmas.test.mjs",
+        "frontend/public",
+        "frontend/tests/turma.a11y.spec.mjs"
+      ],
+      "deliverables": [
+        "Runtime Node e base de persistência SQLite local; proteção de sessão, host e origem e verificação de transações; primeira tela vinculada a turma/disciplina.",
+        "Composição e migração versionada, protocolo local e idempotência verificáveis conforme SEC-D01/D02/D03/D04; arte e fontes locais aprovadas."
+      ],
+      "validation_commands": [
+        "node --test tests/runtime-local.test.mjs tests/turmas.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/turma.spec.mjs tests/turma.a11y.spec.mjs"
+      ],
+      "test_paths": [
+        "tests/runtime-local.test.mjs",
+        "tests/turmas.test.mjs",
+        "frontend/tests/turma.spec.mjs",
+        "frontend/tests/turma.a11y.spec.mjs"
+      ],
+      "experience_impact": {
+        "classification": "direct",
+        "rationale": "Muda interação visível da jornada guiada aprovada, incluindo estados e segurança.",
+        "affected_journeys": [
+          "Planejamento guiado inicial"
+        ]
+      },
+      "architecture_impact": {
+        "classification": "N3",
+        "rationale": "Persistência e fronteira de segurança local, modelo modular aprovado; sem alteração N4 de arquitetura ou stack.",
+        "signals": [
+          "multiple_modules",
+          "domain_rules",
+          "data_persistence",
+          "security_boundary",
+          "quality_attribute"
+        ],
+        "affected_modules": [
+          "curriculo",
+          "planejamento"
+        ],
+        "evidence_requirement_ids": [
+          "PAP-01",
+          "PAP-05",
+          "PAP-06"
+        ],
+        "decision_refs": [
+          "references/architecture-decision.json"
+        ]
+      },
+      "phase_id": "planejamento-guiado-jornada-inicial",
+      "depends_on": []
+    },
+    {
+      "id": "guiado-plano-periodo",
+      "requirement_ids": [
+        "PAP-02",
+        "PAP-03",
+        "PAP-05",
+        "PAP-06"
+      ],
+      "scenario_ids": [
+        "PAP-02-S1",
+        "PAP-02-S2",
+        "PAP-03-S1",
+        "PAP-03-S2",
+        "PAP-05-S2",
+        "PAP-06-S1"
+      ],
+      "owner": "application-engineer",
+      "read_files": [
+        "references/business-context.json",
+        "references/architecture-decision.json",
+        "references/technology-decision.json",
+        "references/interface-design.json",
+        "references/propostas/planejamento-guiado",
+        "docs/planos/planejamento-guiado",
+        "src/modules/curriculo",
+        "frontend/package.json",
+        "tests/runtime-local.test.mjs",
+        "tests/turmas.test.mjs",
+        "frontend/tests/turma.spec.mjs",
+        "frontend/package-lock.json",
+        "frontend/index.html",
+        "frontend/vite.config.mjs",
+        "frontend/playwright.config.mjs",
+        "frontend/public",
+        "frontend/tests/turma.a11y.spec.mjs"
+      ],
+      "write_files": [
+        "src/modules/planejamento",
+        "src/modules/curriculo/catalogo.mjs",
+        "data/curriculo",
+        "frontend/src",
+        "frontend/tests/periodo.spec.mjs",
+        "tests/periodo.test.mjs",
+        "tests/catalogo.test.mjs",
+        "src/runtime",
+        "frontend/tests/periodo.a11y.spec.mjs"
+      ],
+      "deliverables": [
+        "Plano do período, datas e rascunho recuperável. Catálogo local somente com origem oficial demonstrada; fixture QA marcada separadamente e estado indisponível seguro.",
+        "Editar e concluir rascunho na mesma entidade; rejeitar revisão conflitante ou chave operação reaproveitada para conteúdo diferente; migração na transação."
+      ],
+      "validation_commands": [
+        "node --test tests/runtime-local.test.mjs tests/turmas.test.mjs tests/periodo.test.mjs tests/catalogo.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/turma.spec.mjs tests/periodo.spec.mjs tests/periodo.a11y.spec.mjs"
+      ],
+      "test_paths": [
+        "tests/periodo.test.mjs",
+        "tests/catalogo.test.mjs",
+        "frontend/tests/periodo.spec.mjs",
+        "frontend/tests/periodo.a11y.spec.mjs"
+      ],
+      "experience_impact": {
+        "classification": "direct",
+        "rationale": "Muda interação visível da jornada guiada aprovada, incluindo estados e segurança.",
+        "affected_journeys": [
+          "Planejamento guiado inicial"
+        ]
+      },
+      "architecture_impact": {
+        "classification": "N3",
+        "rationale": "Persistência e fronteira de segurança local, modelo modular aprovado; sem alteração N4 de arquitetura ou stack.",
+        "signals": [
+          "multiple_modules",
+          "domain_rules",
+          "data_persistence",
+          "security_boundary",
+          "quality_attribute"
+        ],
+        "affected_modules": [
+          "planejamento",
+          "curriculo"
+        ],
+        "evidence_requirement_ids": [
+          "PAP-02",
+          "PAP-03",
+          "PAP-05",
+          "PAP-06"
+        ],
+        "decision_refs": [
+          "references/architecture-decision.json"
+        ]
+      },
+      "phase_id": "planejamento-guiado-jornada-inicial",
+      "depends_on": [
+        "guiado-turma-base"
+      ]
+    },
+    {
+      "id": "guiado-plano-aula",
+      "requirement_ids": [
+        "PAP-04",
+        "PAP-05",
+        "PAP-06"
+      ],
+      "scenario_ids": [
+        "PAP-04-S1",
+        "PAP-04-S2",
+        "PAP-04-S3",
+        "PAP-05-S1",
+        "PAP-05-S2",
+        "PAP-05-S3",
+        "PAP-06-S1",
+        "PAP-06-S2"
+      ],
+      "owner": "application-engineer",
+      "read_files": [
+        "references/business-context.json",
+        "references/architecture-decision.json",
+        "references/technology-decision.json",
+        "references/interface-design.json",
+        "references/propostas/planejamento-guiado",
+        "docs/planos/planejamento-guiado",
+        "src/modules/curriculo",
+        "frontend/package.json",
+        "data/curriculo",
+        "tests/runtime-local.test.mjs",
+        "tests/turmas.test.mjs",
+        "tests/periodo.test.mjs",
+        "tests/catalogo.test.mjs",
+        "frontend/tests/turma.spec.mjs",
+        "frontend/tests/periodo.spec.mjs",
+        "frontend/package-lock.json",
+        "frontend/index.html",
+        "frontend/vite.config.mjs",
+        "frontend/playwright.config.mjs",
+        "frontend/public",
+        "frontend/tests/turma.a11y.spec.mjs",
+        "frontend/tests/periodo.a11y.spec.mjs"
+      ],
+      "write_files": [
+        "src/modules/planejamento",
+        "frontend/src",
+        "frontend/tests/jornada-guiada.spec.mjs",
+        "tests/aulas.test.mjs",
+        "tests/retomada.test.mjs",
+        "src/runtime",
+        "frontend/tests/jornada-guiada.a11y.spec.mjs"
+      ],
+      "deliverables": [
+        "Plano de aula vinculado, confirmação e leitura, retomada após fechamento, E2E navegador real do fluxo completo, foco/axe e estados de falha e offline.",
+        "Retomar rascunho na mesma entidade, preservar período e testes de falha pré/pós-commit e duas abas; com revisão concorrente obsoleta rejeitar sem perda."
+      ],
+      "validation_commands": [
+        "node --test tests/runtime-local.test.mjs tests/turmas.test.mjs tests/periodo.test.mjs tests/catalogo.test.mjs tests/aulas.test.mjs tests/retomada.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser"
+      ],
+      "test_paths": [
+        "tests/aulas.test.mjs",
+        "tests/retomada.test.mjs",
+        "frontend/tests/jornada-guiada.spec.mjs",
+        "frontend/tests/jornada-guiada.a11y.spec.mjs"
+      ],
+      "experience_impact": {
+        "classification": "direct",
+        "rationale": "Muda interação visível da jornada guiada aprovada, incluindo estados e segurança.",
+        "affected_journeys": [
+          "Planejamento guiado inicial"
+        ]
+      },
+      "architecture_impact": {
+        "classification": "N3",
+        "rationale": "Persistência e fronteira de segurança local, modelo modular aprovado; sem alteração N4 de arquitetura ou stack.",
+        "signals": [
+          "multiple_modules",
+          "domain_rules",
+          "data_persistence",
+          "security_boundary",
+          "quality_attribute"
+        ],
+        "affected_modules": [
+          "planejamento",
+          "curriculo"
+        ],
+        "evidence_requirement_ids": [
+          "PAP-04",
+          "PAP-05",
+          "PAP-06"
+        ],
+        "decision_refs": [
+          "references/architecture-decision.json"
+        ]
+      },
+      "phase_id": "planejamento-guiado-jornada-inicial",
+      "depends_on": [
+        "guiado-plano-periodo"
+      ]
+    }
+  ],
+  "epoch": "184eaf9e90e58213b720d36b38afd0c3fece7912aa9a29536704696a7b2e5d51"
+}

@@ -94,9 +94,34 @@ test('N2+ architecture impact adds an independent architecture review and persis
   try {
     const accepted = candidate(f);
     const validated = await engineering.validateCandidate({ ...f, expectedRevision: accepted.revision, validator: observed });
-    const reviewed = await engineering.reviewCandidate({ ...f, expectedRevision: validated.revision, dispatcher: reviewer });
+    const { dispatch } = await import('../scripts/lib/dispatcher.mjs');
+    const { inspectRun } = await import('../scripts/lib/runs.mjs');
+    const calls = [];
+    let active = 0, maximum = 0;
+    const reviewed = await engineering.reviewCandidate({ ...f, expectedRevision: validated.revision, dispatcher: args => dispatch({
+      ...args,
+      probe: async () => ({ status: 'available' }),
+      // Only the provider's I/O is simulated. The real dispatcher must select
+      // and validate the requested review type and bind the actual package.
+      runner: async ({ input }) => {
+        const [, taskId, type] = input.match(/contrato review com task_id (\S+) e review_type (\w+)\./) ?? [];
+        assert.ok(taskId && type);
+        calls.push(type);
+        active++; maximum = Math.max(maximum, active);
+        await new Promise(resolve => setImmediate(resolve));
+        active--;
+        return { code: 0, stdout: JSON.stringify({ schema_version: 1, task_id: taskId, review_type: type, verdict: 'approved', findings: [], residual_risk: '' }) };
+      }
+    }) });
+    assert.deepEqual(calls, ['code', 'security', 'architecture', 'data']);
+    assert.equal(maximum, 2);
     assert.equal(reviewed.status, 'ready_for_delivery');
     assert.deepEqual(reviewed.engineering.reviews.map(item => item.type), ['code', 'security', 'architecture', 'data']);
+    for (const item of reviewed.engineering.reviews) {
+      assert.equal(inspectRun(f.repo, item.run_id).review_type, item.type);
+      assert.equal(JSON.parse(readFileSync(join(f.repo, item.path), 'utf8')).review_type, item.type);
+    }
+    assert.equal(engineering.engineeringStatus(f).delivery_valid, true);
   } finally { rmSync(f.repo, { recursive: true, force: true }); }
 });
 
@@ -391,4 +416,28 @@ test('summary preserves known inventory limits and explains why staged input cha
   const changedSummary=taskRunSummary({repo:f2.repo,state:changed});
   assert.equal(changedSummary.validation.execution_started,true);assert.match(changedSummary.next_action,/entrada.*alterada/i);assert.equal(changed.attempts,1);
  }finally{rmSync(f.repo,{recursive:true,force:true});rmSync(f2.repo,{recursive:true,force:true});}
+});
+
+test('review preflight preserves attempts and delivery gate when candidate includes a raster', async () => {
+  const f=fixture();
+  try{
+    const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC','base64');
+    writeFileSync(join(f.repo,'src/mockup.png'),image);
+    const accepted=candidate(f);
+    const validated=await engineering.validateCandidate({...f,expectedRevision:accepted.revision,validator:observed});
+    let calls=0;
+    const blocked=await engineering.reviewCandidate({...f,expectedRevision:validated.revision,
+      providerProbe:async()=>{calls++; return {status:'available'};},
+      dispatcher:async()=>{calls++;return{status:'blocked'};}});
+    assert.equal(blocked.status,'review_blocked');
+    assert.equal(blocked.events.at(-1).type,'review_preflight_blocked');
+    assert.equal(blocked.events.at(-1).reason,'review_visual_transport_unavailable');
+    assert.equal(blocked.engineering.review_attempts.length,0);
+    assert.equal(blocked.engineering.operation,undefined);
+    assert.equal(calls,0);
+    assert.equal(engineering.engineeringStatus(f).delivery_valid,false);
+    const {taskRunSummary}=await import('../scripts/lib/task-run-summary.mjs');
+    const summary=taskRunSummary({repo:f.repo,state:engineering.engineeringStatus(f)});
+    assert.match(summary.next_action,/imagem/i);
+  }finally{rmSync(f.repo,{recursive:true,force:true});}
 });

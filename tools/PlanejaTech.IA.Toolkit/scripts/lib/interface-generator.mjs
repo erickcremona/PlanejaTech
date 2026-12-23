@@ -45,7 +45,7 @@ function frontendSnapshot(repo){
 export async function validateInterface({repo,local=false,runner=runProcess}){
  if(linkedProject(repo))return {status:'blocked',reason_code:'existing_interface_validator_unavailable',delivery_valid:false};
  const profile=inspectInterface(repo);if(!profile)return {status:'not_required'};
- if(!local)return {status:'blocked',reason_code:'isolated_ui_executor_unavailable',local_diagnostic_available:profile.selection.framework==='react-vite',delivery_valid:false};
+ if(!local)return {status:'blocked',reason_code:'isolated_ui_executor_unavailable',next_action:'A prova formal do candidato requer loop-validate com plano e executor isolado preparado; ui-validate --local é somente diagnóstico.',local_diagnostic_available:profile.selection.framework==='react-vite',delivery_valid:false};
  if(profile.selection.framework!=='react-vite')return {status:'blocked',reason_code:'interface_validator_unavailable',delivery_valid:false};
  const frontend=contained(repo,'frontend');
  if(!existsSync(contained(frontend,'node_modules')))return {status:'blocked',reason_code:'frontend_dependencies_missing',delivery_valid:false};

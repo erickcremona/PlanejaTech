@@ -1,0 +1,7 @@
+# Candidato de desenvolvimento da jornada guiada — 23/12/2026
+
+Autorização explícita do responsável às 09:51:36 BRT para avançar em desenvolvimento e testar tudo, corrigir o achado observado e completar período/aula. Escopo: mesmo plano v3; dados fictícios, sem credenciais, IA externa ou cobrança. Integração de código de desenvolvimento após testes verdes é autorizada; isto não representa publicação, uso real, produção, aprovação de segurança ou conclusão SDD.
+
+T1 oficial: execução anterior de recuperação sdd-c882b3b92a0e-84a13c19fcffb008e720, revisão 9, review_blocked. Validação isolada aprovada em https://github.com/erickcremona/PlanejaTech/actions/runs/51333753370; ambos os especialistas conseguiram escrever os canários, logo não houve parecer formal somente leitura. O histórico e seus oráculos permanecem preservados, não haverá reinício de orçamento nem checkpoint fictício. A autorização permite desenvolver a sequência fora do loop SDD bloqueado, mantendo o gate de liberação final. Achado consultivo: alerta de descarte não impede ação conflitante durante a confirmação.
+
+Critérios: TDD para período/aula e regressão da confirmação; preservar todos os testes T1, validar rascunhos, revisão concorrente, replay, rollback, catálogo indisponível, data e aula vinculada sem alterar período; interface portuguesa, E2E real, acessibilidade, reabertura; revisão consultiva de achados, sem afirmar isolamento de revisor. Windows 10/11 instalador, catálogo oficial, IA, exportação e backup completo permanecem próximos incrementos.

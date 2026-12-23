@@ -75,6 +75,7 @@
       "read_only": true,
       "skill": "planejatech-arquitetura",
       "review_type": "code",
+      "review_types": ["code", "architecture"],
       "description": "Revisa bugs, testes e aderência à arquitetura aprovada sem alterar o código."
     },
     {

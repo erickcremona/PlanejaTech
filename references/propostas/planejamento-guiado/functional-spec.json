@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "context_sha256": "91cf9a97ed7a3217b783971f174c59de07c52f4fbce6fd5af9eeab58c42a62c7",
+  "requirements": [
+    {
+      "id": "PAP-01",
+      "description": "O professor abre o aplicativo local e cadastra ou reutiliza turma e disciplina, sem conta externa nem cadastro nominal de estudantes.",
+      "context_refs": [
+        {
+          "pointer": "/scope/0",
+          "quote": "Primeira entrega: planejamento integrado, individual e local para professores do Ensino Fundamental brasileiro, extensível a outros segmentos"
+        },
+        {
+          "pointer": "/scope/1",
+          "quote": "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)"
+        },
+        {
+          "pointer": "/out_of_scope/0",
+          "quote": "Cadastro individual de alunos, notas, diário de classe e tratamento de dados identificáveis de crianças"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PAP-01-S1",
+          "given": "Aplicativo aberto pela primeira vez, sem perfis ou dados",
+          "when": "Preencher ano 2027, Ensino Fundamental, 5º ano A e Matemática e salvar",
+          "then": "Turma/disciplina são registradas uma vez; passo 2 reutiliza os dados."
+        },
+        {
+          "id": "PAP-01-S2",
+          "given": "Turma e disciplina já registradas ou campos inválidos",
+          "when": "Repetir aceite ou informar campo obrigatório vazio",
+          "then": "Não duplica registro; mensagens por campo preservam dados digitados e permitem correção."
+        }
+      ]
+    },
+    {
+      "id": "PAP-02",
+      "description": "Planejar período com periodicidade, datas, objetivos e conteúdo, reaproveitando turma e disciplina, sem impor calendário universal.",
+      "context_refs": [
+        {
+          "pointer": "/scope/1",
+          "quote": "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)"
+        },
+        {
+          "pointer": "/scope/3",
+          "quote": "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo"
+        },
+        {
+          "pointer": "/known_rules/2",
+          "quote": "Periodicidade e formato variam por rede/escola; não impor modelo universal"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PAP-02-S1",
+          "given": "Turma/disciplina salvas",
+          "when": "Escolher período bimestral de 01/03/2027 a 30/04/2027 com objetivo e conteúdo e salvar",
+          "then": "Um período fica vinculado à turma/disciplina e disponível ao criar aula."
+        },
+        {
+          "id": "PAP-02-S2",
+          "given": "Formulário de período preenchido parcialmente ou datas invertidas",
+          "when": "Guardar rascunho, tentar concluir intervalo inválido e corrigir",
+          "then": "Rascunho mantém conteúdo; data inválida impede conclusão sem apagar dados."
+        }
+      ]
+    },
+    {
+      "id": "PAP-03",
+      "description": "Habilidade curricular só é vinculada a catálogo oficial local, com fonte/versão, nunca inventada; sem catálogo validado, o professor pode guardar rascunho ou plano com aviso de habilidade não conferida.",
+      "context_refs": [
+        {
+          "pointer": "/scope/2",
+          "quote": "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola"
+        },
+        {
+          "pointer": "/known_rules/1",
+          "quote": "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PAP-03-S1",
+          "given": "Catálogo oficial validado e versão registrada; no QA, fixture claramente fictícia",
+          "when": "Pesquisar por código/termo e selecionar habilidade existente",
+          "then": "Vínculo guarda ID, texto, fonte e versão; entrada inexistente não é aceita como BNCC."
+        },
+        {
+          "id": "PAP-03-S2",
+          "given": "Catálogo indisponível ou não validado",
+          "when": "Abrir seletor ou continuar planejamento sem escolha",
+          "then": "Interface explica indisponibilidade; permite salvar, indica habilidade não selecionada e não inventa código nem consulta rede automaticamente."
+        }
+      ]
+    },
+    {
+      "id": "PAP-04",
+      "description": "Criar, adaptar e salvar aula vinculada ao plano do período; decisão pedagógica fica com o professor e não altera o original.",
+      "context_refs": [
+        {
+          "pointer": "/scope/3",
+          "quote": "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo"
+        },
+        {
+          "pointer": "/known_rules/3",
+          "quote": "Mudanças e exportações preservam o planejamento existente"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PAP-04-S1",
+          "given": "Período salvo com conteúdo e objetivo",
+          "when": "Criar aula, editar objetivo reaproveitado, definir título, data, duração, metodologia, recursos e avaliação e salvar",
+          "then": "Aula possui vínculo e seus dados próprios; plano do período permanece byte a byte semanticamente igual."
+        },
+        {
+          "id": "PAP-04-S2",
+          "given": "Rascunho em edição ou data fora do intervalo/duração inválida",
+          "when": "Salvar rascunho, voltar, reabrir e tentar segunda confirmação",
+          "then": "Dados do rascunho são preservados; erro orienta correção; mesma operação é idempotente, sem duplicar aula."
+        },
+        {
+          "id": "PAP-04-S3",
+          "given": "Aula guardada",
+          "when": "Ver plano, ir a Meus planos ou planejar outra aula",
+          "then": "Aula integral está disponível; retorno mantém contexto e não solicita dados já existentes."
+        }
+      ]
+    },
+    {
+      "id": "PAP-05",
+      "description": "Garantir persistência local transacional, operação offline e recuperação após fechar/reabrir, sem chamadas de IA na jornada básica.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/3",
+          "quote": "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup"
+        },
+        {
+          "pointer": "/success_criteria/4",
+          "quote": "IA desativada não realiza chamadas; seu uso opcional exige configuração e autorização, revisão do resultado e controles verificáveis de gasto"
+        },
+        {
+          "pointer": "/constraints/0",
+          "quote": "Operação individual e offline no próprio computador, sem servidor obrigatório"
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "resilience_requirement",
+          "evidence": "dados reaparecem corretamente após fechar e reabrir"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PAP-05-S1",
+          "given": "Aplicativo com banco local e rede externa indisponível",
+          "when": "Cadastrar e guardar, fechar processo e reabrir com mesmo diretório",
+          "then": "Dados e rascunhos são lidos localmente, nenhuma chamada externa é necessária."
+        },
+        {
+          "id": "PAP-05-S2",
+          "given": "Falha de gravação simulada em transação antes de confirmar",
+          "when": "Tentar salvar e depois repetir com mesma identidade de operação",
+          "then": "Não exibe sucesso antes da confirmação; estado anterior permanece íntegro, conteúdo em edição recuperável e nova tentativa não duplica."
+        },
+        {
+          "id": "PAP-05-S3",
+          "given": "Servidor local em execução",
+          "when": "Tentar acesso por host não autorizado, origem cruzada, sessão ausente ou caminho arbitrário",
+          "then": "Solicitações rejeitadas sem expor dados; escuta apenas loopback, sem credencial em logs; arquivos fora do diretório autorizado não são acessados."
+        }
+      ]
+    },
+    {
+      "id": "PAP-06",
+      "description": "Exibir interface guiada aprovada de forma coerente, acessível e responsiva, com orientações claras e evidência E2E real.",
+      "context_refs": [
+        {
+          "pointer": "/constraints/2",
+          "quote": "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar"
+        },
+        {
+          "pointer": "/desired_outcomes/0",
+          "quote": "Reduzir elaboração repetitiva e reaproveitar informações do planejamento do período nas aulas"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "PAP-06-S1",
+          "given": "Tela inicial e formulários abertos",
+          "when": "Navegar por teclado, usar zoom 200% e janela de 768 px",
+          "then": "Foco não oculto, campos rotulados, texto legível; sem rolagem horizontal nem perda da ação principal."
+        },
+        {
+          "id": "PAP-06-S2",
+          "given": "Candidato executável com dados fictícios",
+          "when": "Percorrer jornada no navegador real com falha e retomada",
+          "then": "Observações e capturas identificam versão e resultado; nenhum skip apresentado como aprovação."
+        }
+      ]
+    }
+  ]
+}
