@@ -1,32 +1,79 @@
-name: Pesquisa contextual Estúdio (candidato)
+name: Preparar especialista Estúdio (candidato)
 on:
   push:
     branches: [dot/estudio-pesquisa-candidata]
 permissions:
   contents: read
+  actions: read
 jobs:
-  coleta:
+  especialista:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'
-      - name: Coletar apenas fontes publicas na copia candidata
+      - uses: actions/download-artifact@v4
+        with:
+          name: estudio-pesquisa-candidata
+          run-id: 51453409191
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/estudio-receipts
+      - name: Preparar em copia temporaria sem ativar o projeto
         shell: bash
         run: |
           set -euo pipefail
           P=references/propostas/estudio-planejamento-v5
+          R="$RUNNER_TEMP/estudio-receipts"
+          C="$RUNNER_TEMP/estudio-candidate"
+          O="$RUNNER_TEMP/estudio-specialist"
+          mkdir -p "$C" "$O"
+          echo 'a984eab496070dd7d6f2657e4565d46e2d330b409559c57e35be8b9f3d49582d  '"$P/context-candidate.json" | sha256sum -c -
+          echo '248ff1643a7b6ec4b91bea0a833bcd1316d37c60b0a5126af7570a8eecba997b  '"$R/domain-preparation-with-receipts.json" | sha256sum -c -
+          git archive HEAD | tar -x -C "$C"
+          cd "$C"
+          cp "$P/context-candidate.json" references/business-context.json
           CLI=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
-          mkdir -p "$RUNNER_TEMP/estudio-receipts"
-          node "$CLI" research-diagnose --context-file "$P/context-candidate.json" --preparation-file "$P/domain-preparation-draft.json" --offline > "$RUNNER_TEMP/estudio-receipts/diagnose.json"
-          node "$CLI" research-collect --context-file "$P/context-candidate.json" --preparation-file "$P/domain-preparation-draft.json" --output "$RUNNER_TEMP/estudio-receipts/domain-preparation-with-receipts.json" 2>&1 | tee "$RUNNER_TEMP/estudio-receipts/collect.log"
-          node "$CLI" specialist-check --context-file "$P/context-candidate.json" --preparation-file "$RUNNER_TEMP/estudio-receipts/domain-preparation-with-receipts.json" 2>&1 | tee "$RUNNER_TEMP/estudio-receipts/specialist-check.log"
-          sha256sum "$P/context-candidate.json" "$RUNNER_TEMP/estudio-receipts/domain-preparation-with-receipts.json" > "$RUNNER_TEMP/estudio-receipts/SHA256SUMS.txt"
+          node "$CLI" specialist-prepare --repo "$C" --preparation-file "$R/domain-preparation-with-receipts.json" 2>&1 | tee "$O/specialist-prepare.log"
+          node "$CLI" specialist-status --repo "$C" 2>&1 | tee "$O/specialist-status.json"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const meta=JSON.parse(fs.readFileSync('references/domain-specialist.json'));
+          const out=process.env.RUNNER_TEMP+'/estudio-specialist';
+          const consultations={
+            'estudio-perfil':{
+              findings:['O perfil local é a identidade profissional para saudação e relatórios posteriores; o primeiro cadastro é obrigatório por decisão do responsável.','O uso individual offline não exige contas de estudantes ou identidade institucional; cadastro funcional é opcional e somente incluído mediante escolha.','Dados pessoais identificáveis devem ser minimizados e protegidos; nesta fase não entram dados reais ou envio externo.'],
+              domain_impacts:['Bloquear todas as operações de negócio antes de um perfil válido, incluindo acesso direto e reabertura; não confundir base indisponível com ausência de perfil.','Manter nome de exibição e profissional configuráveis, preservar dados anteriores e não semear perfil fictício.']},
+            'estudio-catalogos':{
+              findings:['As referências curriculares e os exemplos de redes mostram diferenças de nomenclatura, períodos e organização por segmento.','Educação Infantil tem campos de experiências e registros descritivos; Fundamental e Médio têm organização por componentes conforme currículo e rede.','Catálogos neutros locais são apoios configuráveis, não correspondem a um catálogo BNCC completo validado.'],
+              domain_impacts:['Disponibilizar catálogos essenciais neutros uma única vez, offline, com inclusão, renomeação, inativação e reativação.','Não duplicar nem sobrescrever registros históricos em atualização; não criar turma, aluno, nota ou planejamento fictício na instalação.']},
+            'estudio-dashboard':{
+              findings:['Planejamento integrado usa períodos, aulas e acompanhamento; formatos, periodicidade e exigências variam pela rede.','A navegação deve dar continuidade ao trabalho do professor sem digitação repetida, sem números simulados.','Diário, relatórios, avaliação e IA serão fases posteriores; não tratar ilustrações do protótipo como capacidade entregue.'],
+              domain_impacts:['Dashboard mostra somente indicadores calculados por registros existentes; estados vazios explicam como iniciar.','Preservar planejamentos e retomada, com controles slim alinhados, teclado, contraste, redução de movimento e testes E2E locais.']}
+          };
+          for(const [id,body] of Object.entries(consultations)) fs.writeFileSync(out+'/consulta-'+id+'.json',JSON.stringify({schema_version:1,feature_id:id,context_sha256:meta.context_sha256,preparation_sha256:meta.preparation_sha256,skill_sha256:meta.skill_sha256,...body},null,2)+'\n');
+          JS
+          for id in estudio-perfil estudio-catalogos estudio-dashboard; do
+            node "$CLI" consultation-record --repo "$C" --file "$O/consulta-$id.json" | tee "$O/registro-$id.json"
+            node "$CLI" consultation-check --repo "$C" --file "$O/consulta-$id.json" | tee "$O/validacao-$id.json"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const out=process.env.RUNNER_TEMP+'/estudio-specialist';
+          const meta=JSON.parse(fs.readFileSync('references/domain-specialist.json'));
+          for(const id of ['estudio-perfil','estudio-catalogos','estudio-dashboard']) for(const type of ['registro','validacao']) if(JSON.parse(fs.readFileSync(out+'/'+type+'-'+id+'.json')).status!=='ready') throw Error('Consulta não validada');
+          for(const p of ['references/domain-specialist.json',meta.preparation_path,meta.skill_path,...meta.adapter_paths]){const dest=path.join(out,'materialized',p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(p,dest);}
+          JS
+          cd "$O"
+          find . -type f ! -name SHA256SUMS.tmp -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.tmp
+          mv SHA256SUMS.tmp SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: estudio-pesquisa-candidata
-          path: ${{ runner.temp }}/estudio-receipts/
+          name: estudio-especialista-candidato
+          path: ${{ runner.temp }}/estudio-specialist/
           retention-days: 7
