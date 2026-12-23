@@ -168,7 +168,7 @@ export async function main(argv, services = {}) {
   }
   const options = {};
   for (let i = 0; i < args.length; i++) {
-    if (!/^--[a-z-]+$/.test(args[i])) throw new Error('argumento inválido');
+    if (!/^--[a-z][a-z0-9-]*$/.test(args[i])) throw new Error('argumento inválido');
     const name = args[i].slice(2);
     if (Object.hasOwn(options, name)) throw new Error('argumento duplicado');
     if (['dry-run', 'live', 'accept-changes', 'local', 'quick', 'full', 'details', 'progress', 'offline'].includes(name)) options[name] = true;

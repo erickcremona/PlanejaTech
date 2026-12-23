@@ -573,3 +573,16 @@ test('SIMULATED historical bare test.mjs oracle cannot be silently omitted when 
   assert.equal(r.status,'failed');assert.ok(calls.some(args=>args.includes('tests/test.mjs')));assert.equal(calls.length,2);
  }finally{cp.default.spawn=original;syncBuiltinESMExports();}
 })));
+
+test('CLI accepts the documented manifest-sha256 flag and checks the operator receipt',()=>fixture(async repo=>{
+ const {main}=await import('../scripts/toolkit.mjs');
+ const root=join(repo,'qa-artifacts/ui-executor');await mkdir(join(root,'evidence'),{recursive:true});
+ const manifest=JSON.stringify({fixture:'CLI source authorization'}),hash=digest(manifest);
+ await writeFile(join(root,'source-manifest.json'),manifest);
+ await writeFile(join(root,'evidence/approval.json'),JSON.stringify({manifest_sha256:hash,scope:'product',source_type:'operator_verified_preparation',reference:'Synthetic CLI regression fixture only',verified_by:'fixture operator',verified_at:'2026-01-01T00:00:00Z'}));
+ const args=['ui-source-authorize','--repo',repo,'--manifest-sha256',hash,'--source-reference','evidence/approval.json','--approved-by','fixture operator'];
+ await assert.rejects(main(args.map(x=>x===hash?'a'.repeat(64):x)),/ui_dependency_source_changed/);
+ const result=await main(args);
+ assert.equal(result.status,'authorized');assert.equal(result.manifest_sha256,hash);
+ await assert.rejects(main([...args,'--unknown-123','x']),/comando\/opção desconhecido/);
+}));
