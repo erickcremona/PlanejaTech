@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { openDatabase, runTransaction, storageProblem as problem } from '../../runtime/database.mjs';
+import { validSegment, validGrade, validReference } from './segmentos.mjs';
 function normalizeText(value, field) {
   if (typeof value !== 'string' || /[\u0000-\u001f\u007f]/u.test(value)) throw problem('validation_error', field);
   const text = value.trim().normalize('NFC');
@@ -12,10 +13,12 @@ function validate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw problem('validation_error');
   if (typeof input.operationId !== 'string' || !uuid.test(input.operationId)) throw problem('validation_error','operationId');
   if (!Number.isSafeInteger(input.schoolYear) || input.schoolYear < 1900 || input.schoolYear > 2200) throw problem('validation_error','schoolYear');
-  if (input.segment !== 'fundamental') throw problem('validation_error','segment');
-  if (!Number.isSafeInteger(input.grade) || input.grade < 1 || input.grade > 9) throw problem('validation_error','grade');
+  if (!validSegment(input.segment)) throw problem('validation_error','segment');
+  if (!validGrade(input.segment,input.grade)) throw problem('validation_error','grade');
+  const subjectName=normalizeText(input.subjectName,'subjectName');
+  if (!validReference(input.segment,subjectName)) throw problem('validation_error','subjectName');
   return { operationId:input.operationId.toLowerCase(), schoolYear:input.schoolYear, segment:input.segment, grade:input.grade,
-    className:normalizeText(input.className,'className'), subjectName:normalizeText(input.subjectName,'subjectName') };
+    className:normalizeText(input.className,'className'), subjectName };
 }
 
 export function openCurriculumStore(dataDirectory,options={}) {

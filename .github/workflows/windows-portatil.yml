@@ -1,7 +1,7 @@
 name: PlanejaTech Windows portable technical rehearsal
 on:
   push:
-    branches: ['dot/planeja-portatil-windows']
+    branches: ['dot/planeja-portatil-windows', 'dot/planeja-segmentos-candidate']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,11 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '2f82e051d7c44483fa4b48907e7c360c4e4f2f11'
+          path: .scratch/previous-portable
+          persist-credentials: false
       - name: Verify candidate source and prepare static assets
         shell: pwsh
         run: |
@@ -31,6 +36,8 @@ jobs:
           if($LASTEXITCODE){throw 'build failed'}
           npm --prefix frontend exec -- playwright install chromium --only-shell
           if($LASTEXITCODE){throw 'browser acquisition failed'}
+          npm --prefix frontend run test:browser
+          if($LASTEXITCODE){throw 'browser regression failed'}
           node --test tests/*.test.mjs
           if($LASTEXITCODE){throw 'domain regressions failed'}
       - name: Verify official runtime and build portable package
@@ -67,6 +74,9 @@ jobs:
           Se a seguranca do Windows negar a abertura, pare e informe o erro.
           Nao desative as protecoes. Preserve a pasta de dados ficticios em
           %LOCALAPPDATA%\PlanejaTech-Homologacao\data entre as versoes.
+          Antes de atualizar, encerre o aplicativo e preserve uma copia da pasta de dados.
+          A versao anterior nao reconhece os novos segmentos: para voltar, use uma copia
+          isolada do banco antigo. Nao substitua o banco novo sem conferir sua copia.
           '@ | Set-Content -Encoding utf8 (Join-Path $stage 'LEIA-ME.txt')
           $zip = Join-Path $dist 'PlanejaTech-Homologacao-Portatil-x64.zip'
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
@@ -90,7 +100,7 @@ jobs:
           try {
             $env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
             if(Get-Command node.exe -ErrorAction SilentlyContinue){throw 'global runtime reachable'}
-            & $exe packaging/homologacao/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'portable-smoke.json')
+            & $exe packaging/homologacao/installed-smoke.mjs $app $base (Join-Path $PWD '.scratch/previous-portable') | Tee-Object -FilePath (Join-Path $dist 'portable-smoke.json')
             if($LASTEXITCODE){throw 'portable journey failed'}
           }finally{$env:PATH=$oldPath}
           $db=Join-Path $base 'PlanejaTech-Homologacao/data/planejatech.sqlite3'
