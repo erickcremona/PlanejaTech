@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "release_id": "",
+  "stage": "staging",
+  "manifest_sha256": "",
+  "artifact_sha256": "",
+  "destination": "",
+  "receipt_path": "",
+  "status": "pending",
+  "verified_by": "",
+  "verified_at": "",
+  "statement": "",
+  "evidence_path": "",
+  "evidence_sha256": "",
+  "checks": {
+    "smoke_tests": {
+      "status": "pending",
+      "statement": "",
+      "evidence_path": "",
+      "evidence_sha256": ""
+    },
+    "critical_flows": {
+      "status": "pending",
+      "statement": "",
+      "evidence_path": "",
+      "evidence_sha256": ""
+    },
+    "observability": {
+      "status": "pending",
+      "statement": "",
+      "evidence_path": "",
+      "evidence_sha256": ""
+    },
+    "rollback": {
+      "status": "pending",
+      "statement": "",
+      "evidence_path": "",
+      "evidence_sha256": ""
+    }
+  }
+}
