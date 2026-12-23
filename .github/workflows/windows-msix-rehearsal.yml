@@ -1,0 +1,149 @@
+name: PlanejaTech MSIX packaging rehearsal
+on:
+  push:
+    branches: ['dot/planeja-msix-rehearsal']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: planeja-msix-rehearsal
+  cancel-in-progress: false
+jobs:
+  msix-rehearsal:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify product and packaging
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --test packaging/msix/*.test.mjs
+          if($LASTEXITCODE){throw 'manifest and launcher tests failed'}
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          if($LASTEXITCODE){throw 'npm ci failed'}
+          npm --prefix frontend run build
+          if($LASTEXITCODE){throw 'build failed'}
+          npm --prefix frontend exec -- playwright install chromium --only-shell
+          if($LASTEXITCODE){throw 'browser acquisition failed'}
+          node --test tests/*.test.mjs
+          if($LASTEXITCODE){throw 'product regressions failed'}
+      - name: Compile and pack MSIX with fictitious identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $stage=Join-Path $env:RUNNER_TEMP 'planeja-msix-stage'
+          $dist=Join-Path $env:RUNNER_TEMP 'planeja-msix-evidence'
+          $zip=Join-Path $env:RUNNER_TEMP 'planeja-msix-node.zip'
+          New-Item -ItemType Directory $stage,$dist | Out-Null
+          Invoke-WebRequest -Uri 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' -OutFile $zip
+          $hash='97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc'
+          if((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash){throw 'runtime hash mismatch'}
+          Expand-Archive $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'msix-node')
+          $runtime=Join-Path $env:RUNNER_TEMP 'msix-node/node-v24.24.0-win-x64'
+          New-Item -ItemType Directory (Join-Path $stage 'runtime'),(Join-Path $stage 'frontend'),(Join-Path $stage 'packaging/msix'),(Join-Path $stage 'Assets') | Out-Null
+          Copy-Item (Join-Path $runtime 'node.exe'),(Join-Path $runtime 'LICENSE') (Join-Path $stage 'runtime')
+          Copy-Item src (Join-Path $stage 'src') -Recurse
+          Copy-Item frontend/dist (Join-Path $stage 'frontend/dist') -Recurse
+          Copy-Item packaging/msix/launcher.mjs (Join-Path $stage 'packaging/msix')
+          Copy-Item THIRD-PARTY-NOTICES.md $stage
+          Copy-Item frontend/node_modules/react/LICENSE (Join-Path $stage 'react-LICENSE.txt')
+          Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $stage 'react-dom-LICENSE.txt')
+          node packaging/msix/manifest.mjs (Join-Path $stage 'AppxManifest.xml')
+          if($LASTEXITCODE){throw 'manifest generation failed'}
+          Add-Type -AssemblyName System.Drawing
+          $img=[Drawing.Image]::FromFile((Join-Path $PWD 'frontend/public/livro-logo.jpg'))
+          try {
+            foreach($size in @(44,50,150)){
+              $name=if($size -eq 50){'StoreLogo.png'}else{"Square${size}x${size}Logo.png"}
+              $bmp=[Drawing.Bitmap]::new($size,$size); $g=[Drawing.Graphics]::FromImage($bmp)
+              try {
+                $g.Clear([Drawing.Color]::White)
+                $g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $scale=[Math]::Min($size/$img.Width,$size/$img.Height)*0.9
+                $w=[int]($img.Width*$scale);$h=[int]($img.Height*$scale)
+                $g.DrawImage($img,[int](($size-$w)/2),[int](($size-$h)/2),$w,$h)
+                $bmp.Save((Join-Path $stage "Assets/$name"),[Drawing.Imaging.ImageFormat]::Png)
+              }finally{$g.Dispose();$bmp.Dispose()}
+            }
+          }finally{$img.Dispose()}
+          $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if(-not $vs){throw 'Visual C++ toolset unavailable'}
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          & cl.exe /nologo /std:c++17 /EHsc /O2 /MT /W4 "/Fo:$env:RUNNER_TEMP\planeja-msix.obj" "/Fe:$stage\PlanejaTechLauncher.exe" packaging/msix/launcher.cpp
+          if($LASTEXITCODE){throw 'native launcher build failed'}
+          $fixture=Join-Path $env:RUNNER_TEMP 'Planeja Tech Native Fixture'
+          New-Item -ItemType Directory $fixture,(Join-Path $fixture 'runtime'),(Join-Path $fixture 'packaging/msix') | Out-Null
+          Copy-Item (Join-Path $stage 'PlanejaTechLauncher.exe') $fixture
+          Copy-Item (Join-Path $runtime 'node.exe') (Join-Path $fixture 'runtime')
+          Copy-Item packaging/msix/native-fixture.mjs (Join-Path $fixture 'packaging/msix/launcher.mjs')
+          $env:NODE_OPTIONS='--require=wrong-fixture.cjs'; $env:NODE_PATH='wrong-fixture'; $env:ELECTRON_RUN_AS_NODE='1'
+          try {
+            $p=Start-Process -FilePath (Join-Path $fixture 'PlanejaTechLauncher.exe') -ArgumentList '--ignored' -Wait -PassThru -NoNewWindow
+            if($p.ExitCode -ne 23){throw "launcher fixture exit $($p.ExitCode)"}
+          }finally{Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH,Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue}
+          $sdkRoot=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
+          $sdk=Get-ChildItem $sdkRoot -Directory | Where-Object {Test-Path (Join-Path $_.FullName 'x64/makeappx.exe')} | Sort-Object {[version]$_.Name} -Descending | Select-Object -First 1
+          if(-not $sdk){throw 'MSIX SDK unavailable'}
+          $make=Join-Path $sdk.FullName 'x64/makeappx.exe'
+          $package=Join-Path $env:RUNNER_TEMP 'PlanejaTech-CI-Only.msix'
+          & $make pack /d $stage /p $package
+          if($LASTEXITCODE){throw 'MSIX pack failed'}
+          [ordered]@{source=$env:GITHUB_SHA;runtime='24.24.0';runtime_sha256=$hash;unsigned_package_sha256=(Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant();sdk=$sdk.Name;identity='PlanejaTech.Homologacao';scope='fictitious runner rehearsal';launcher_fixture='passed';store_identity='not_used'}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $dist 'manifest.json')
+          "PLANEJA_MSIX_SIGNTOOL=$(Join-Path $sdk.FullName 'x64/signtool.exe')" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Test-sign only on disposable runner and inspect installed package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dist=Join-Path $env:RUNNER_TEMP 'planeja-msix-evidence'
+          $package=Join-Path $env:RUNNER_TEMP 'PlanejaTech-CI-Only.msix'
+          $name='PlanejaTech.Homologacao'
+          if(Get-AppxPackage -Name $name){throw 'unexpected existing rehearsal package'}
+          $cert=$null; $installed=$null
+          try {
+            # No certificate or private key is exported or distributed.
+            $cert=New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=PlanejaTech MSIX CI Test' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
+            $cer=Join-Path $env:RUNNER_TEMP 'planeja-ci-test.cer'
+            Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+            Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+            & $env:PLANEJA_MSIX_SIGNTOOL sign /sha1 $cert.Thumbprint /fd SHA256 $package
+            if($LASTEXITCODE){throw 'test signing failed'}
+            & $env:PLANEJA_MSIX_SIGNTOOL verify /pa $package
+            if($LASTEXITCODE){throw 'test signature verification failed'}
+            Add-AppxPackage -Path $package -ErrorAction Stop
+            $installed=Get-AppxPackage -Name $name
+            if(-not $installed -or $installed.Publisher -ne 'CN=PlanejaTech MSIX CI Test'){throw 'package identity mismatch'}
+            $app=$installed.InstallLocation
+            $exe=Join-Path $app 'runtime/node.exe'
+            if(-not(Test-Path (Join-Path $app 'PlanejaTechLauncher.exe'))){throw 'native launcher missing'}
+            $base=Join-Path $env:RUNNER_TEMP 'Planeja MSIX Fake Local'
+            $oldPath=$env:PATH
+            try{
+              $env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
+              if(Get-Command node.exe -ErrorAction SilentlyContinue){throw 'global Node reachable'}
+              & $exe packaging/msix/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'installed-smoke.json')
+              if($LASTEXITCODE){throw 'installed runtime UI smoke failed'}
+            }finally{$env:PATH=$oldPath}
+            [ordered]@{signed_test='passed';install='passed';installed_runtime='passed';journey='passed';reopen='passed';signed_package_sha256=(Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant();os=(Get-CimInstance Win32_OperatingSystem).Caption;start_menu_activation='not_run';client_windows_10_11='not_run';standard_user='not_verified';store_certification='not_run';appdata_uninstall_preservation='not_verified';release='blocked'}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $dist 'result.json')
+          }finally{
+            if($installed){Remove-AppxPackage -Package $installed.PackageFullName -ErrorAction Continue}
+            if($cert){
+              Remove-Item "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)" -ErrorAction Continue
+              Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction Continue
+            }
+          }
+      - name: Preserve diagnostic evidence (no MSIX or certificate)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-msix-ci-evidence
+          path: ${{ runner.temp }}/planeja-msix-evidence
+          retention-days: 7
+          if-no-files-found: warn
