@@ -1,0 +1,75 @@
+name: PlanejaTech segments - capability and visual proof
+on:
+  push:
+    branches: ['dot/planeja-desenho-segmentos']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  design-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Check official receipt package and renew capability report
+        shell: bash
+        run: |
+          set -euo pipefail
+          p=references/propostas/segmentos-educacionais/pesquisa-renovada
+          (cd "$p" && sha256sum -c SHA256SUMS.txt)
+          out="$RUNNER_TEMP/segmentos-design"
+          mkdir "$out"
+          # Only the disposable checkout: no active state committed or pushed.
+          cp "$p/context-candidate.json" references/business-context.json
+          cp "$p/specialist/domain-preparation.json" references/domain-preparation.json
+          cp "$p/specialist/domain-specialist.json" references/domain-specialist.json
+          cp "$p/specialist/SKILL.md" tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md
+          cp "$p/specialist/SKILL.md" .agents/skills/planejatech-especialista-dominio/SKILL.md
+          tk=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          node "$tk" specialist-status > "$out/specialist-status.json"
+          node "$tk" consultation-check --file references/propostas/segmentos-educacionais/domain-consultation.json > "$out/consultation-check.json"
+          node "$tk" capability-report --repo "$GITHUB_WORKSPACE" --preparation-file "$p/domain-preparation-with-receipts.json" > "$out/capability-result.json"
+          node "$tk" capability-status > "$out/capability-status.json"
+          cp references/capability-recommendations.md "$out/capability-recommendations.md"
+      - name: Render static visual proposal with browser
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/segmentos-design"
+          mkdir -p "$out"
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          npm --prefix frontend exec -- playwright install chromium --only-shell
+          node --input-type=module - <<'JS'
+          import {chromium} from './frontend/node_modules/playwright/index.mjs';
+          import {pathToFileURL} from 'node:url';
+          import {resolve,join} from 'node:path';
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:1440,height:1080}});
+          const root='docs/planos/segmentos-educacionais/visual';
+          const out=join(process.env.RUNNER_TEMP,'segmentos-design');
+          try{
+            for(const f of ['01-infantil-turma','02-infantil-vivencia','03-medio-turma','04-medio-itinerario']){
+              await page.goto(pathToFileURL(resolve(root,f+'.html')).href);
+              if(!(await page.locator('h2').innerText()).trim())throw Error('mockup empty');
+              await page.screenshot({path:join(out,f+'.png'),fullPage:true});
+            }
+            await page.setViewportSize({width:390,height:844});
+            await page.goto(pathToFileURL(resolve(root,'01-infantil-turma.html')).href);
+            if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('horizontal overflow in mockup');
+            await page.screenshot({path:join(out,'infantil-janela-estreita.png'),fullPage:true});
+          }finally{await browser.close()}
+          JS
+          (cd "$out"; find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: segmentos-design
+          path: ${{ runner.temp }}/segmentos-design
+          retention-days: 7
+          if-no-files-found: error

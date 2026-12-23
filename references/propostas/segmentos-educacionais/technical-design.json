@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "specification_sha256": "544fd50e9944f6ccc94f886efe31148ff56d178e6b64f9a63be1c7a745e944a5",
+  "architecture": [
+    "Monólito modular local atual, módulos currículo e planejamento e frontend React/Vite, banco SQLite incorporado. Renovação contextual proposta preserva processo, fronteiras, stack e topologia; não introduz serviço, runtime, dependência nem schema de dados novo neste incremento.",
+    "Utilizar contrato de segmentos compartilhado entre interface e backend. O domínio é fonte da semântica stage-specific; class_subjects e periods/lessons mantêm identificadores e relações existentes."
+  ],
+  "decisions": [
+    "No cadastro, valores canônicos de segment fundamental, infantil, medio; grade representa, exclusivamente dentro do segmento, 1–9 Fundamental, 1/2/3 grupos etários Infantís (bebês, crianças bem pequenas, crianças pequenas), 1–3 Médio. Nunca reinterpretar registros antigos: Fundamental continua id/grade/subjectName atuais. Mostrar creche/pré-escola e grupos como referência flexível, sem classificar criança.",
+    "Infantil subjectName representa um campo de experiências principal dentre os cinco oficiais ou Campos de experiências integrados. Médio subjectName representa componente de formação geral básica (lista por quatro áreas) ou referência canônica a itinerário de aprofundamento por área. Nome/projeto específico da escola fica no período/título; não declarar oferta oficial universal. Fundamental preserva disciplina atual e entrada customizada existente. Aceitar somente combinações previstas no backend; validar rótulos canônicos, rejeitar campo/etapa inválidos. Nome de turma e textos pedagógicos livres, sem identificação de criança.",
+    "Na interface reutilizar formulário e identidade visual; mudar rótulos, cópia, opções, título das etapas, CTA e estados de erro por segmento. Troca de etapa limpa apenas grade/subjectName ainda no formulário; proteção de descarte vigente. Na lista e retomada mostrar etapa, grupo/série, turma e referência curricular para desambiguar. Remover texto que sugere disciplina/nota no Infantil; não escolarizar a rotina. No Médio distinguir FGB/IFA e área.",
+    "Período Infantil admite semanal além de periodicidades atuais; objetivo e conteúdo significam aprendizagens e propostas/rotina. Vivência usa title, date, duration opcional (nulo significa flexível), objective, content como propostas/rotina, methodology como mediação, activities como interações e brincadeiras, resources como espaços/materiais, assessment como observação pedagógica. Critérios de duração para Fundamental e Médio permanecem. Derivar segmento por relacionamento persistido, nunca confiar em segmento enviado separadamente no payload do plano. As regras de datas, referência e idempotência permanecem.",
+    "Caso uma vivência abranja múltiplos campos, opção Campos de experiências integrados e detalhe em texto livre; sem multisseleção de códigos oficiais. IFA integrado multiárea e catálogo local integral são evoluções; indicar explicitamente se a escola precisa de opção não disponível. Não inventar ou disponibilizar códigos BNCC enquanto fonte/dataset/versão não forem validados.",
+    "Banco: colunas e user_version 2 existentes acomodam os novos registros. Nenhuma migração planejada nesta fase, mas provar atualização sobre cópia fictícia do banco anterior, relações e registros idênticos antes/depois; base sempre fora da pasta do software. Antes de introduzir novos segmentos, preservar cópia consistente com aplicativo fechado e registrar procedimento de recuperação da versão anterior; versão anterior pode não interpretar novos segmentos, portanto rollback restaura cópia anterior em diretório isolado, preservando novo banco e pedindo decisão antes de substituir dados. Não migrar dados reais.",
+    "Manter proteção Host/Origin, sessão/token, CSRF, CSP, tamanho e validação do corpo, transação e replay/expectedRevision, erros previsíveis e armazenamento local sem logs sensíveis. Não acrescentar rotas externas, IA ou telemetria. Dados fictícios em diretórios de ensaio isolados, e jamais enviar dados pessoais de criança.",
+    "Distribuição: gerar ZIP de homologação com runtime Node fixado e verificado e sem instalador; testar pacote real extraído em Windows runner, com base fictícia anterior e jornadas das três etapas. Windows cliente deve ser observado separadamente. Nenhuma publicação, Store, alteração de ACL ou certificado."
+  ],
+  "validation_strategy": [
+    "Congelar oráculos atuais, acrescentar testes de regra de segmentos, API e persistência antes do código; manter regressões atuais sem substituir resultados. Verificar atualização de banco anterior, sem alteração involuntária, revisão idempotente, recusa inválida e proteção local.",
+    "UI: protótipo estático e aceite visual antes de implementação; Playwright E2E real das três etapas, a11y axe, foco/teclado, janela pequena, troca e retomada; evidências observadas em executor oficial isolado e vinculadas ao candidato, com UX independente.",
+    "Revisões independentes necessárias de arquitetura, código, dados, segurança e UX conforme classificação N3 e impacto direto. Dispatcher/ambiente somente leitura comprovado; não simular recibos. Sem delivery_valid até aprovação dos gates."
+  ],
+  "system_design": {
+    "applicability": "recommended",
+    "decision": "included",
+    "rationale": "A extensão reutiliza módulos e fronteiras já existentes, mas precisa preservar o planejamento anterior ao evoluir as regras e a interface. A resiliência de dados justifica coordenação explícita entre currículo, planejamento, UI e empacotamento.",
+    "signals": [
+      {
+        "requirement_id": "SEG-04",
+        "kind": "resilience_requirement",
+        "evidence": "preservam o planejamento existente"
+      }
+    ],
+    "components": [
+      "Contrato de etapas do domínio, currículo, planejamento, runtime local, apresentação React, empacotamento Windows portátil."
+    ],
+    "flows": [
+      "Seleção de etapa → validação e identificação da turma/referência → período → aula ou vivência → gravação transacional → listagem/reabertura por IDs."
+    ],
+    "data_boundaries": [
+      "SQLite local user_version 2; preservar a identidade e significado dos registros Fundamental; derivar etapa por relação da turma e não por input desconectado; snapshots de QA fora do banco do usuário."
+    ],
+    "integrations": [
+      "Sem serviço externo na jornada; fonte curricular pública usada em discovery, catálogo indisponível sinalizado; nenhum provedor IA."
+    ],
+    "failure_modes": [
+      "Combinação incompatível, troca não salva, datas/revisão inválidas, catálogo indisponível, erro de gravação ou reabertura: não sobrescrever nem afirmar sucesso; restaurar base de ensaio conforme plano."
+    ],
+    "quality_attributes": [
+      "Acesso offline, preservação de dados, idempotência, acessibilidade e clareza da linguagem por etapa."
+    ],
+    "security": [
+      "Fronteira 127.0.0.1, sessão, Host/Origin, CSRF, CSP, validação de input, nenhuma chamada externa ou dados reais."
+    ],
+    "observability": [
+      "Resultados de testes e evidências sanitizadas por versão, sem tokens ou textos pessoais; mensagens claras ao professor."
+    ],
+    "ux_touchpoints": [
+      "Seletor de etapa e contexto, campos pertinentes, rascunho, recusa, salvar, Meus planos, retomada e confirmação, sem entrada técnica pelo professor."
+    ],
+    "validation_strategy": [
+      "Regressões anteriores, testes novos por etapa, browser real + axe, atualização de base antiga e pacote portátil, pareceres independentes e checagem no aparelho."
+    ]
+  }
+}

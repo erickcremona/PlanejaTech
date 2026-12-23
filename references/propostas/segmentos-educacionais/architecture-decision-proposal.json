@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "mode": "initial",
+  "profile": "modular-monolith",
+  "layout": {
+    "name": "PlanejaTech",
+    "presentation": "Aplicativo Windows instalado por usuário, aberto no navegador local, sem hospedagem online",
+    "stack": "Node.js 24 LTS / React 19 / Vite 8 / SQLite"
+  },
+  "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
+  "technology_sha256": "9f0383efcf47ded87401e57ea67a2ea4528a8dcb58ca1a2eb609b6b57406e7d7",
+  "requirements": {
+    "schema_version": 1,
+    "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
+    "domain_complexity": "moderate",
+    "modules": [
+      {
+        "name": "curriculo",
+        "depends_on": [],
+        "context_refs": [
+          {
+            "pointer": "/scope/2",
+            "quote": "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)"
+          },
+          {
+            "pointer": "/scope/3",
+            "quote": "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola"
+          },
+          {
+            "pointer": "/scope/1",
+            "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
+          }
+        ]
+      },
+      {
+        "name": "planejamento",
+        "depends_on": [
+          "curriculo"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/4",
+            "quote": "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo"
+          },
+          {
+            "pointer": "/scope/5",
+            "quote": "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior"
+          },
+          {
+            "pointer": "/scope/1",
+            "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
+          }
+        ]
+      },
+      {
+        "name": "documentos",
+        "depends_on": [
+          "planejamento"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/6",
+            "quote": "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola"
+          }
+        ]
+      },
+      {
+        "name": "assistencia-ia",
+        "depends_on": [
+          "planejamento"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/7",
+            "quote": "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA"
+          }
+        ]
+      }
+    ],
+    "drivers": [
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/1",
+        "quote": "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada"
+      },
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/5",
+        "quote": "Na Educação Infantil, planejar com intencionalidade, considerando interações, brincadeira, cuidado e educação; registrar observação pedagógica sem finalidade de seleção, promoção ou classificação. Faixas etárias orientam, não são diagnóstico individual."
+      },
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/6",
+        "quote": "No Ensino Médio, respeitar formação geral básica e itinerários formativos de aprofundamento; a rede/escola define arranjos e oferta. Não presumir distribuição curricular oficial por série sem fonte."
+      }
+    ],
+    "unknowns": []
+  },
+  "rationale": [
+    "Um único usuário e uma única unidade de publicação local; não há necessidade de servidores, filas ou múltiplos processos distribuídos.",
+    "Limites internos justificáveis: currículo e versionamento independente das regras do plano; exportação e IA consomem planejamento por contratos estreitos, sem gravar diretamente.",
+    "Módulos executam no mesmo processo local e persistência transacional; dados e credenciais não acessíveis diretamente no renderer.",
+    "A extensão acrescenta regras de etapas aos mesmos módulos currículo e planejamento; não altera topologia, runtime, fronteira de sessão ou tecnologia, nem exige servidor distribuído. Prova de compatibilidade do modelo existente antes de qualquer alteração de banco."
+  ],
+  "alternatives": [
+    {
+      "profile": "simple-application",
+      "reason": "Uma estrutura sem limites explícitos tornaria mais difícil preservar currículo, planejamento, exportação e integração de IA separados."
+    },
+    {
+      "profile": "layered-monolith",
+      "reason": "Camadas rígidas adicionais não são necessárias; limites funcionais e testes bastam."
+    },
+    {
+      "profile": "distributed",
+      "reason": "Sem necessidade de escala/deploy independente, imporia infraestrutura e custo incompatíveis com uso individual offline."
+    }
+  ],
+  "research": [
+    {
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/BUILDING.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Windows x64 >=10 consta, mas versões sem suporte do fabricante não são suportadas; pacote deve ser provado em cada alvo."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "SQLite incorporado e backup; API node:sqlite ainda é release candidate, requer prova e avaliação de alternativa estável antes da liberação."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Manifesto oficial da tag 19.3.1, biblioteca de interface, licença MIT."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Produz assets estáticos; compatível com Node 24. Servir build, não servidor de desenvolvimento."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/v1.65.0/docs/src/intro-js.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Testes browser em Windows 11+, Linux e CI; Windows 10 não consta na matriz atual do executor."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/release-information/",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Windows 10 encerrou suporte regular em outubro de 2025; exigir versão mantida/atualizações e validar compatibilidade separadamente."
+    },
+    {
+      "url": "https://www.sqlite.org/whentouse.html",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Banco local sem servidor dedicado é adequado para armazenamento por aplicação e baixa concorrência."
+    }
+  ],
+  "validation_strategy": [
+    "Verificar dependências entre módulos, testes de unidade e contrato; nenhum módulo exportação/IA escreve diretamente no banco de planejamento.",
+    "Teste E2E navegador suportado, pacote instalado Windows 10/11, backup/restauração, retomada e acesso local seguro; distinguir execução em runner e suporte oficial.",
+    "Evidência de isolamento e reviews aplicáveis à integração, persistência e interface; não declarar proteção sem teste."
+  ],
+  "migration": null,
+  "approval": {
+    "status": "proposed"
+  }
+}

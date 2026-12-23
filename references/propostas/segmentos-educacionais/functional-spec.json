@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d5dda8315606455eb6ebb4aab1e242323d344c3db3f23748c4264248bb38f48e",
+  "requirements": [
+    {
+      "id": "SEG-01",
+      "description": "Selecionar Educação Infantil, Ensino Fundamental ou Ensino Médio e criar/reutilizar turma e referência curricular apropriada, sem cadastro de estudantes.",
+      "context_refs": [
+        {
+          "pointer": "/scope/0",
+          "quote": "Planejamento integrado, individual e local para professores da Educação Infantil, Ensino Fundamental e Ensino Médio brasileiros"
+        },
+        {
+          "pointer": "/scope/1",
+          "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
+        },
+        {
+          "pointer": "/scope/2",
+          "quote": "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)"
+        },
+        {
+          "pointer": "/out_of_scope/0",
+          "quote": "Cadastro individual de alunos, notas, diário de classe e tratamento de dados identificáveis de crianças"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "SEG-01-S1",
+          "given": "Versão anterior com turma Fundamental preservada",
+          "when": "Selecionar as três etapas sucessivamente e criar turmas fictícias",
+          "then": "Infantil mostra grupo e campo de experiências; Fundamental mostra ano 1 a 9 e disciplina; Médio mostra série 1 a 3 e referência curricular. Dados anteriores inalterados."
+        },
+        {
+          "id": "SEG-01-S2",
+          "given": "Formulário novo parcialmente preenchido",
+          "when": "Trocar etapa e tentar combinações de grade/campo inválidas via UI e API",
+          "then": "Campos incompatíveis são limpos somente no formulário; validação no backend recusa combinações inválidas; não perde planos salvos nem duplica cadastro."
+        }
+      ]
+    },
+    {
+      "id": "SEG-02",
+      "description": "Planejar experiências da Educação Infantil, com grupo etário, campo de experiências ou integração, rotina, brincadeiras, mediação e registro observacional sem classificação.",
+      "context_refs": [
+        {
+          "pointer": "/scope/1",
+          "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
+        },
+        {
+          "pointer": "/known_rules/5",
+          "quote": "Na Educação Infantil, planejar com intencionalidade, considerando interações, brincadeira, cuidado e educação; registrar observação pedagógica sem finalidade de seleção, promoção ou classificação. Faixas etárias orientam, não são diagnóstico individual."
+        },
+        {
+          "pointer": "/known_rules/2",
+          "quote": "Periodicidade e formato variam por rede/escola; não impor modelo universal"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "SEG-02-S1",
+          "given": "Turma fictícia de creche ou pré-escola",
+          "when": "Criar período semanal e vivência, com objetivo, propostas, acolhida/rotina, mediação, materiais/espaços e observação, sem fixar duração",
+          "then": "Plano salva, retoma e permite revisão; não exige disciplina, nota ou avaliação classificatória; tempo pode ser flexível."
+        },
+        {
+          "id": "SEG-02-S2",
+          "given": "Vivência parcialmente salva como rascunho",
+          "when": "Retomar, ajustar e confirmar, com período vinculado",
+          "then": "Grava apenas a vivência, não altera período e não copia automaticamente registro de observação para outras vivências."
+        }
+      ]
+    },
+    {
+      "id": "SEG-03",
+      "description": "Planejar Ensino Médio por série, componente da formação geral básica e área ou itinerário de aprofundamento vinculado à oferta da escola, sem atribuição automática de códigos curriculares.",
+      "context_refs": [
+        {
+          "pointer": "/scope/1",
+          "quote": "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede."
+        },
+        {
+          "pointer": "/known_rules/6",
+          "quote": "No Ensino Médio, respeitar formação geral básica e itinerários formativos de aprofundamento; a rede/escola define arranjos e oferta. Não presumir distribuição curricular oficial por série sem fonte."
+        },
+        {
+          "pointer": "/known_rules/1",
+          "quote": "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada"
+        },
+        {
+          "pointer": "/scope/4",
+          "quote": "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "SEG-03-S1",
+          "given": "Turma fictícia de 2ª série",
+          "when": "Selecionar Ciências da Natureza/Física, salvar período e aula, reabrir",
+          "then": "Mostra disciplina e área compatíveis, reaproveita objetivos/conteúdo, mantém referência à rede e não declara habilidades oficiais inventadas."
+        },
+        {
+          "id": "SEG-03-S2",
+          "given": "Turma fictícia de Ensino Médio com oferta local",
+          "when": "Selecionar itinerário de aprofundamento e uma área, indicar título de projeto conforme a escola",
+          "then": "Plano e retomada preservam tipo de planejamento e área; não impõe oferta, distribuição por série ou carga horária escolar única."
+        }
+      ]
+    },
+    {
+      "id": "SEG-04",
+      "description": "Preservar planejamento existente e funcionamento local seguro ao atualizar o pacote, com catálogo não confirmado sinalizado e nenhuma chamada de IA.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/6",
+          "quote": "Com dados fictícios, criar e retomar planejamentos das três etapas sem perder turmas/planos preexistentes; Infantil usa campos e linguagem de experiências e observação, Médio usa componentes e itinerários compatíveis com sua rede."
+        },
+        {
+          "pointer": "/constraints/0",
+          "quote": "Operação individual e offline no próprio computador, sem servidor obrigatório"
+        },
+        {
+          "pointer": "/known_rules/3",
+          "quote": "Mudanças e exportações preservam o planejamento existente"
+        },
+        {
+          "pointer": "/known_rules/1",
+          "quote": "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada"
+        },
+        {
+          "pointer": "/out_of_scope/0",
+          "quote": "Cadastro individual de alunos, notas, diário de classe e tratamento de dados identificáveis de crianças"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "SEG-04-S1",
+          "given": "Banco fictício criado na versão anterior com período, aula e rascunho Fundamental",
+          "when": "Abrir nova versão, criar planos Infantil e Médio, fechar e abrir novamente",
+          "then": "Registros, ids, revisões, textos e relações anteriores preservados; cada etapa mostra seus próprios planos e rótulos, sem comunicação externa."
+        },
+        {
+          "id": "SEG-04-S2",
+          "given": "Catálogo não validado, recusa, replay, datas inválidas ou edição concorrente",
+          "when": "Salvar rascunho, repetir operação e tentar entrada inválida",
+          "then": "Sem inventar habilidade; erros explícitos, gravação idempotente e nenhum dado sobrescrito."
+        },
+        {
+          "id": "SEG-04-S3",
+          "given": "Pacote de homologação extraído no runner Windows",
+          "when": "Executar jornada de três segmentos com runtime incluso e base antiga fictícia",
+          "then": "Extração, E2E, reabertura e preservação comprovados; publicar somente artefato técnico, sem afirmar Windows cliente até prova."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "resilience_requirement",
+          "evidence": "preservam o planejamento existente"
+        }
+      ]
+    }
+  ]
+}

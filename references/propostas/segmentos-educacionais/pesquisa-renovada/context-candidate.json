@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "problem": "Ajudar professores a efetuar o planejamento de aulas e outros planejamentos pedagógicos, reduzindo o trabalho manual sem substituir a decisão pedagógica.",
+  "current_situation": "A pesquisa exploratória em orientações oficiais brasileiras identifica planejamento de período, aulas e avaliação com diferentes periodicidades e formatos segundo a rede/escola. O responsável informou a necessidade de reduzir o trabalho manual; ferramentas concretas e tempo gasto por professores reais ainda não foram medidos. Em 23/12/2026 o responsável confirmou que abriu o pacote portátil e pediu ampliar para Educação Infantil e Ensino Médio. A extensão é candidata; a primeira jornada do Ensino Fundamental já tem prova de desenvolvimento com dados fictícios.",
+  "stakeholders": [
+    "Professor individual da Educação Infantil (creche e pré-escola), Ensino Fundamental (anos iniciais e finais) ou Ensino Médio brasileiro",
+    "Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória",
+    "Estudantes beneficiados indiretamente, sem cadastro individual inicial"
+  ],
+  "desired_outcomes": [
+    "Reduzir elaboração repetitiva e reaproveitar informações do planejamento do período nas aulas",
+    "Organizar habilidades, conteúdos, metodologia, recursos e avaliação em linguagem familiar ao professor",
+    "Gerar documentos editáveis e para conferência conforme o padrão de sua escola",
+    "Permitir trabalho offline, preservando dados e retomada",
+    "Assistência de IA facultativa e configurável pelo professor, com decisão pedagógica humana"
+  ],
+  "success_criteria": [
+    "Em um cenário fictício, o professor cria turma, disciplina, período e plano de aula vinculado sem repetir dados já informados, adapta uma cópia, registra realização e replaneja",
+    "O professor encontra habilidades com códigos e fonte curricular verificável; sugestões de IA não substituem a referência oficial",
+    "O plano fictício pode ser exportado em DOCX e PDF, com conteúdo e modelo conferidos e sem alterar o original",
+    "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup",
+    "IA desativada não realiza chamadas; seu uso opcional exige configuração e autorização, revisão do resultado e controles verificáveis de gasto",
+    "Comparação acompanhada com professor e planejamento equivalente mede tempo, retrabalho e clareza sem impor redução fictícia de tempo; metas quantitativas serão acordadas após observar a linha de base",
+    "Com dados fictícios, criar e retomar planejamentos das três etapas sem perder turmas/planos preexistentes; Infantil usa campos e linguagem de experiências e observação, Médio usa componentes e itinerários compatíveis com sua rede."
+  ],
+  "scope": [
+    "Planejamento integrado, individual e local para professores da Educação Infantil, Ensino Fundamental e Ensino Médio brasileiros",
+    "Educação Infantil: grupo etário, turma, campos de experiências, planejamento de vivências, interações, brincadeiras, rotina e observação pedagógica. Ensino Médio: ano/série, área do conhecimento, componente curricular e itinerários de aprofundamento conforme a rede.",
+    "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)",
+    "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola",
+    "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo",
+    "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior",
+    "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola",
+    "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA",
+    "Backup e restauração local; distribuição inicial instalável em Windows 10/11"
+  ],
+  "out_of_scope": [
+    "Cadastro individual de alunos, notas, diário de classe e tratamento de dados identificáveis de crianças",
+    "Gestão institucional multiusuário, aprovação da coordenação dentro do produto e integração obrigatória com sistema escolar",
+    "Servidor central obrigatório, sincronização online automática, IA paga fornecida pelo PlanejaTech",
+    "Outras modalidades (EJA, formação técnica profissional específica) e outros sistemas operacionais inicialmente; preservar extensibilidade sem reescrever o núcleo."
+  ],
+  "known_rules": [
+    "O planejamento respeita a proposta pedagógica da escola e utiliza BNCC como referência, não como modelo documental universal",
+    "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada",
+    "Periodicidade e formato variam por rede/escola; não impor modelo universal",
+    "Mudanças e exportações preservam o planejamento existente",
+    "Chamadas externas são opcionais, não enviam dados identificáveis de alunos, não ativam cobrança automaticamente e são bloqueadas se o consumo não puder ser controlado",
+    "Na Educação Infantil, planejar com intencionalidade, considerando interações, brincadeira, cuidado e educação; registrar observação pedagógica sem finalidade de seleção, promoção ou classificação. Faixas etárias orientam, não são diagnóstico individual.",
+    "No Ensino Médio, respeitar formação geral básica e itinerários formativos de aprofundamento; a rede/escola define arranjos e oferta. Não presumir distribuição curricular oficial por série sem fonte."
+  ],
+  "data": [
+    "Perfil local do professor e preferências, identificadores de turmas sem lista nominal de estudantes, disciplina e calendário",
+    "Catálogo curricular público versionado, habilidades e referência original",
+    "Planos de período/aula, registros de realização, ajustes, modelos de exportação e arquivos exportados",
+    "Configuração opcional de IA com credenciais protegidas separadamente; nunca em logs ou repositório",
+    "Backups do conteúdo local e versões, sem credenciais por padrão"
+  ],
+  "constraints": [
+    "Operação individual e offline no próprio computador, sem servidor obrigatório",
+    "Windows 10 e 11 inicialmente; prova obrigatória em ambientes reais e distinção entre suporte do fabricante e compatibilidade observada",
+    "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar",
+    "Sem cobrança automática por IA; não pressupor assinatura de chat como franquia de API",
+    "Não escolher stack por preferência do modelo; decisão contextual após pesquisa"
+  ],
+  "integrations": [
+    "Fonte oficial BNCC como referência curricular pública; sem dependência de conexão durante o uso básico",
+    "Exportação DOCX e PDF local; compartilhamento pelo professor",
+    "Provedores de IA opcionais, conforme interfaces oficiais e modelo escolhido pelo professor; nenhuma chamada automática nem acesso amplo ao computador"
+  ],
+  "open_questions": [
+    "Validação de campo com professores de anos iniciais e finais: ferramentas atuais, tempo de referência, modelos da escola e periodicidade; a versão inicial precisa suportar variação. Confirmar exemplos antes do desenho final.",
+    "Definir provedores/modelos oficialmente suportados e modelo de limites de custo antes de integração real; comportamento sem IA não depende dessa decisão.",
+    "Definir distribuição, licenciamento, assinatura do instalador e manutenção antes da entrega pública; não presumir compra ou serviço pago.",
+    "Validar modelos reais de professores da Educação Infantil e Ensino Médio antes de liberar o produto; não assumir formato único por rede."
+  ],
+  "assumptions": [
+    "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
+    "Escopo de projeto aprovado, mas critérios detalhados de sucesso e desenho de dados acima são propostas verificáveis, ainda não representam entrega ou aceite de arquitetura.",
+    "Sem dados reais de alunos ou professores nos testes; usar referências públicas e exemplos fictícios."
+  ]
+}

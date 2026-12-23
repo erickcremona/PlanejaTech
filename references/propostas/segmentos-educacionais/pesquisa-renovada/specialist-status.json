@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "status": "ready",
+  "context_sha256": "127fd4bd5cfe4cb949697dbc17bdee3dea520b49de146eb9c6b645de637bae32",
+  "preparation_sha256": "050e4c4dca09fad4bcd1efd1d3741ca4c9087d48f7e9f82f55effd49e26f5cf6",
+  "skill_path": "tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md",
+  "skill_sha256": "58739b4c04b4c28f022410a067fb3d5e83986dc83e6a7a54083885d8dce6282f",
+  "preparation_path": "references/domain-preparation.json",
+  "adapter_paths": [
+    ".agents/skills/planejatech-especialista-dominio/SKILL.md"
+  ],
+  "traceability": {
+    "status": "blocked",
+    "changes": {
+      "added_nodes": 0,
+      "updated_nodes": 0,
+      "removed_nodes": 0,
+      "added_edges": 0,
+      "removed_edges": 0
+    },
+    "changed_sources": 1,
+    "review_required": 2,
+    "warnings": 0,
+    "suggestions": 0,
+    "errors": [
+      "decision_context_mismatch"
+    ]
+  }
+}
