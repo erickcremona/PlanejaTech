@@ -706,3 +706,49 @@ test('SDD writer lease from legacy format is preserved, not silently reclaimed',
  assert.throws(()=>startTask({repo:f.repo,delegation,phase:'business',provider:'codex'}),/escritor/i);
  assert.deepEqual(readFileSync(f.disk(lease)),before);
 });
+
+test('SDD freezes newly declared test-only oracles after start without rewriting the baseline or prior oracles', async t=>{
+ const {freezeTaskOracles,inspectTask}=await import('../scripts/lib/task-loop.mjs');
+ const f=fixture(t),newPath='src/new.test.mjs';
+ f.plan.phases[0].tasks[0].test_paths.push(newPath);f.approval.plan_sha256=f.save(f.state.plan_path,f.plan);f.save(f.state.approval_path,f.approval);
+ prepareActionPlan(f);const delegation=sddDelegation({repo:f.repo,id:'register-task'});
+ const started=startTask({repo:f.repo,delegation,phase:'business',provider:'codex'});
+ const id=started.id;advanceTask({repo:f.repo,id,expectedRevision:1,event:{type:'gate_checked'}});advanceTask({repo:f.repo,id,expectedRevision:2,event:{type:'gate_checked'}});
+ f.save(newPath,"import test from 'node:test';test('new required scenario',()=>{});");
+ const frozen=freezeTaskOracles({repo:f.repo,id,expectedRevision:3});
+ assert.deepEqual(frozen.baseline_files,started.baseline_files);
+ assert.equal(frozen.oracle_files.find(x=>x.path===newPath).sha256,fingerprint(readFileSync(f.disk(newPath))));
+ assert.ok(frozen.events.some(e=>e.type==='oracles_frozen'&&/^[a-f0-9]{64}$/.test(e.oracle_append_sha256)));
+ assert.equal(frozen.oracle_files.find(x=>x.path==='src/request.test.mjs').sha256,started.oracle_files.find(x=>x.path==='src/request.test.mjs').sha256);
+ assert.throws(()=>freezeTaskOracles({repo:f.repo,id,expectedRevision:frozen.revision}));
+ f.save('src/request.mjs','export const value=2;');
+ assert.doesNotThrow(()=>acceptCandidate({repo:f.repo,id,expectedRevision:frozen.revision,profile:'node-tests-v1'}));
+ assert.equal(inspectTask({repo:f.repo,id}).baseline_files.find(x=>x.path===newPath),undefined);
+});
+
+test('SDD refuses late oracle freezing after any product/undeclared changes',async t=>{
+ const {freezeTaskOracles}=await import('../scripts/lib/task-loop.mjs');
+ const f=fixture(t),newPath='src/new.test.mjs';
+ f.plan.phases[0].tasks[0].test_paths.push(newPath);f.approval.plan_sha256=f.save(f.state.plan_path,f.plan);f.save(f.state.approval_path,f.approval);
+ prepareActionPlan(f);const delegation=sddDelegation({repo:f.repo,id:'register-task'});
+ const started=startTask({repo:f.repo,delegation,phase:'business',provider:'codex'});
+ const id=started.id;advanceTask({repo:f.repo,id,expectedRevision:1,event:{type:'gate_checked'}});advanceTask({repo:f.repo,id,expectedRevision:2,event:{type:'gate_checked'}});
+ f.save(newPath,"import test from 'node:test';test('new',()=>{});");
+ f.save('src/request.mjs','export const value=2;');
+ assert.throws(()=>freezeTaskOracles({repo:f.repo,id,expectedRevision:3}),/oráculo|testes/);
+ assert.equal(existsSync(join(f.repo,'qa-artifacts/loops',id,'oracle-append.json')),false);
+});
+
+test('SDD oracle append event and previous frozen bytes are immutable across later candidate validation',async t=>{
+ const {freezeTaskOracles,inspectTask}=await import('../scripts/lib/task-loop.mjs');
+ const f=fixture(t),newPath='src/new.test.mjs';
+ f.plan.phases[0].tasks[0].test_paths.push(newPath);f.approval.plan_sha256=f.save(f.state.plan_path,f.plan);f.save(f.state.approval_path,f.approval);
+ prepareActionPlan(f);const delegation=sddDelegation({repo:f.repo,id:'register-task'});const started=startTask({repo:f.repo,delegation,phase:'business',provider:'codex'}),id=started.id;
+ advanceTask({repo:f.repo,id,expectedRevision:1,event:{type:'gate_checked'}});advanceTask({repo:f.repo,id,expectedRevision:2,event:{type:'gate_checked'}});
+ f.save(newPath,"import test from 'node:test';test('new',()=>{});");const frozen=freezeTaskOracles({repo:f.repo,id,expectedRevision:3});
+ const journal=join(f.repo,'qa-artifacts/loops',id,'oracle-append.json');
+ const bytes=readFileSync(journal);writeFileSync(journal,bytes.toString()+' ');
+ assert.throws(()=>inspectTask({repo:f.repo,id}),/histórico|oráculos/);
+ writeFileSync(journal,bytes);
+ assert.equal(inspectTask({repo:f.repo,id}).revision,frozen.revision);
+});

@@ -15,6 +15,7 @@ import {completeSDDTask} from './lib/sdd-completion.mjs';
 import { interfaceRegistry } from './lib/interface-selection.mjs';
 import { prepareInterface, interfaceStatus, recoverInterface } from './lib/interface-profile.mjs';
 import { generateInterface, validateInterface } from './lib/interface-generator.mjs';
+import {recordUiSources,authorizeUiSource} from './lib/ui-isolated-linux.mjs';
 import { readFileSync, writeFileSync, existsSync, lstatSync } from 'node:fs';
 import { contained } from './lib/paths.mjs';
 import { dotnetSourceDigest } from './lib/isolated-validation.mjs';
@@ -44,7 +45,7 @@ import { syncGraph } from './lib/traceability-sync.mjs';
 import { validateGraph, graphImpact } from './lib/traceability-graph.mjs';
 import { scanRepository } from './lib/secret-scan.mjs';
 import { acceptCandidate, validateCandidate, reviewCandidate, engineeringStatus, handoffTask } from './lib/engineering-loop.mjs';
-import { startTask, inspectTask, advanceTask, recoverTask } from './lib/task-loop.mjs';
+import { startTask, inspectTask, advanceTask, recoverTask, freezeTaskOracles } from './lib/task-loop.mjs';
 import { captureFeedback, listFeedback, exportFeedback, updateFeedback, importFeedback, closeAdoptionFeedback } from './lib/toolkit-feedback.mjs';
 import { diagnoseWindowsLaunchFailure } from './lib/windows-diagnostics.mjs';
 import { taskRunSummary, traceabilitySummary } from './lib/task-run-summary.mjs';
@@ -84,6 +85,8 @@ const help = `PlanejaTech Toolkit — Node.js >=24.14.0
   ui-status [--repo PATH]
   ui-generate [--repo PATH] [--dry-run]
   ui-validate [--repo PATH] [--local]
+  ui-source-record [--repo PATH]
+  ui-source-authorize --manifest-sha256 HASH --source-reference PATH --approved-by NAME [--repo PATH]
   doctor [--quick] [--provider codex|claude|cursor|both|all] [--repo PATH]
   dependencies [--provider codex|claude|cursor|both|all] [--repo PATH]
   validation-host [--provider codex|claude|cursor|both|all] [--repo PATH]
@@ -94,6 +97,7 @@ const help = `PlanejaTech Toolkit — Node.js >=24.14.0
   eval --mode local|protocol [--provider codex|claude] [--trials 1..3] [--live]
   run-state --id RUN_ID [--repo PATH]
   loop-start --task PATH --phase FASE --provider codex|claude|cursor [--repo PATH]
+  loop-freeze-oracles --id RUN_ID --revision N [--repo PATH]
   loop-candidate --id RUN_ID --revision N --profile node-tests-v1|dotnet-offline-v1|dotnet-mstest-offline-v1 [--repo PATH]
   dotnet-source-check [--digest SHA256] [--repo PATH]
   loop-validate --id RUN_ID --revision N [--repo PATH]
@@ -172,7 +176,7 @@ export async function main(argv, services = {}) {
   const allowed = {
     'graph-sync': ['repo', 'file', 'dry-run', 'accept-changes'],
     'graph-validate': ['repo', 'file'], 'graph-impact': ['repo', 'file', 'id'],
-    'ui-recover': ['repo'], 'ui-design-hash':['repo'],'ui-design-init':['repo'],'ui-design-check':['repo'],'ui-capabilities': [], 'ui-prepare': ['repo','dry-run'], 'ui-status': ['repo'], 'ui-generate': ['repo','dry-run'], 'ui-validate': ['repo','local'],
+    'ui-recover': ['repo'], 'ui-design-hash':['repo'],'ui-design-init':['repo'],'ui-design-check':['repo'],'ui-capabilities': [], 'ui-prepare': ['repo','dry-run'], 'ui-status': ['repo'], 'ui-generate': ['repo','dry-run'], 'ui-validate': ['repo','local'],'ui-source-record':['repo'],'ui-source-authorize':['repo','manifest-sha256','source-reference','approved-by'],
     'product-status':['repo','id','stage','provider'],'release-preflight':['repo','plan-file'],
     'release-init':['repo','id'],'release-check':['repo','id','stage'],'release-deploy':['repo','id','stage','approval-file','dry-run'],'release-validate':['repo','id','stage','evidence-file'],'release-reconcile':['repo','id','receipt-file','evidence-file','dry-run'],
     'sdd-plan-check':['repo','plan-file'],'sdd-plan':['repo','dry-run'],'sdd-task':['repo','id'],'sdd-status':['repo'],'sdd-complete':['repo','id','run-id'],
@@ -185,7 +189,7 @@ export async function main(argv, services = {}) {
     install: ['provider', 'target', 'dry-run'], validate: ['provider', 'repo'],
     contract: ['kind', 'file'], dispatch: ['provider', 'task', 'files', 'phase', 'repo', 'timeout'], resume: ['file'],
     'loop-handoff': ['id', 'revision', 'provider', 'repo', 'full'], 'loop-candidate': ['id', 'revision', 'profile', 'repo', 'full'], 'loop-validate': ['id', 'revision', 'repo', 'full'], 'loop-review': ['id', 'revision', 'files', 'repo', 'full'],
-    'loop-start': ['task', 'phase', 'provider', 'repo', 'full'], 'loop-status': ['id', 'repo', 'full'],
+    'loop-start': ['task', 'phase', 'provider', 'repo', 'full'],'loop-freeze-oracles':['id','revision','repo','full'], 'loop-status': ['id', 'repo', 'full'],
     'feedback-add':['repo','file'],'feedback-list':['repo'],'feedback-close':['repo'],'feedback-export':['repo'],'feedback-import':['repo','file'], 'feedback-triage':['repo','id','status','file'],
     'windows-diagnose':['message'],
     'validation-host': ['repo', 'provider'], 'dotnet-source-check':['repo','digest'],
@@ -195,7 +199,7 @@ export async function main(argv, services = {}) {
   };
   Object.assign(allowed,{'system-design-assess':['context-file','specification-file'],'architecture-assess':['repo','context-file','requirements-file'],'architecture-check':['repo','context-file','technology-file','decision-file'],'architecture-hash':['decision-file'],'architecture-status':['repo'],'architecture-baseline':['repo'],'architecture-complete':['repo']});
   allowed['create-project'].push('architecture-file');allowed['adopt-project'].push('architecture-file');
-  const projectCommands=['dotnet-source-check','system-design-assess','architecture-status','architecture-baseline','architecture-complete','product-status','release-preflight','release-init','release-check','release-deploy','release-validate','release-reconcile','dispatch','precheck','policy-check','loop-start','loop-advance','loop-candidate','loop-validate','loop-review','loop-status','loop-handoff','loop-recover','run-state','close-interrupted-run','specialist-prepare','specialist-status','consultation-record','consultation-check','coherence-snapshot','coherence-run','coherence-check','coherence-status','sdd-plan-check','sdd-plan','sdd-task','sdd-complete','sdd-status','capability-status','capability-report','graph-sync','graph-validate','graph-impact','ui-design-hash','ui-design-init','ui-design-check','ui-prepare','ui-recover','ui-status','ui-generate','ui-validate','technology-check'];
+  const projectCommands=['dotnet-source-check','system-design-assess','architecture-status','architecture-baseline','architecture-complete','product-status','release-preflight','release-init','release-check','release-deploy','release-validate','release-reconcile','dispatch','precheck','policy-check','loop-start','loop-advance','loop-freeze-oracles','loop-candidate','loop-validate','loop-review','loop-status','loop-handoff','loop-recover','run-state','close-interrupted-run','specialist-prepare','specialist-status','consultation-record','consultation-check','coherence-snapshot','coherence-run','coherence-check','coherence-status','sdd-plan-check','sdd-plan','sdd-task','sdd-complete','sdd-status','capability-status','capability-report','graph-sync','graph-validate','graph-impact','ui-design-hash','ui-design-init','ui-design-check','ui-prepare','ui-recover','ui-status','ui-generate','ui-validate','ui-source-record','ui-source-authorize','technology-check'];
   for(const name of projectCommands)allowed[name].push('project');
   if (!Object.hasOwn(allowed, command) || Object.keys(options).some(key => !allowed[command].includes(key))) throw new Error('comando/opção desconhecido');
   const read = path => JSON.parse(readFileSync(resolve(path), 'utf8'));
@@ -273,6 +277,8 @@ export async function main(argv, services = {}) {
     case 'ui-prepare': return prepareInterface({repo:resolve(options.repo??repoRoot),dryRun:options['dry-run']??false});
     case 'ui-status': return interfaceStatus(resolve(options.repo??repoRoot));
     case 'ui-generate': return generateInterface({repo:resolve(options.repo??repoRoot),dryRun:options['dry-run']??false});
+    case 'ui-source-authorize': return authorizeUiSource({repo:resolve(options.repo??repoRoot),manifestSha256:options['manifest-sha256'],sourceReference:options['source-reference'],approvedBy:options['approved-by']});
+    case 'ui-source-record': return recordUiSources(resolve(options.repo??repoRoot));
     case 'ui-validate': return validateInterface({repo:resolve(options.repo??repoRoot),local:options.local??false});
     case 'sdd-plan-check': return checkProposedSDDPlan(resolve(options.repo??repoRoot), options['plan-file']);
     case 'sdd-plan': return prepareActionPlan({repo:resolve(options.repo??repoRoot),dryRun:options['dry-run']??false});
@@ -321,12 +327,14 @@ export async function main(argv, services = {}) {
     case 'run-state': return inspectRun(resolve(options.repo ?? repoRoot), options.id);
     case 'loop-start': return withTraceability(startTask({ repo: resolve(options.repo ?? repoRoot), delegation: read(options.task), phase: options.phase, provider: options.provider }), true);
     case 'loop-status': return lifecycleOutput(engineeringStatus({ repo: resolve(options.repo ?? repoRoot), id: options.id }));
+    case 'loop-freeze-oracles':
     case 'loop-handoff':
     case 'loop-candidate':
     case 'loop-validate':
     case 'loop-review': {
       if (!/^[1-9]\d*$/.test(options.revision ?? '')) throw new Error('revisão inválida');
       const input = { repo: resolve(options.repo ?? repoRoot), id: options.id, expectedRevision: Number(options.revision) };
+      if(command==='loop-freeze-oracles')return lifecycleOutput(freezeTaskOracles(input),input.repo);
       if (command === 'loop-handoff') return lifecycleOutput(handoffTask({ ...input, provider: options.provider }), input.repo);
       if (command === 'loop-candidate') return lifecycleOutput(acceptCandidate({ ...input, profile: options.profile }), input.repo);
       if (command === 'loop-validate') return lifecycleOutput(await validateCandidate(input), input.repo);

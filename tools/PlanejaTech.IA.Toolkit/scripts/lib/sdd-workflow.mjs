@@ -9,6 +9,8 @@ import {contained,assertSanitized} from './paths.mjs';
 import {atomicFileWrite} from './adoption-recovery.mjs';
 import {capabilityRecommendationsStatus} from './capability-recommendations.mjs';
 import {fingerprint,inventory,changes,owns,inventoryChangeSummary} from './candidate.mjs';
+import {uiExecutionMatchesState,verifyUiAuthorizationArchive} from './ui-isolated-linux.mjs';
+import {verifyOracleAppend} from './oracle-append.mjs';
 export function sddRead(repo,path){const full=contained(repo,path);const stat=lstatSync(full);if(!stat.isFile()||stat.size>1024*1024)throw new Error('documento SDD inválido');const text=readFileSync(full,'utf8');assertSanitized(text);return {text,value:JSON.parse(text)};}
 export function sddRequired(repo){const state=sddRead(repo,'references/project-state.json').value;return state.execution_workflow==='sdd-v2'||state.plan_path&&sddRead(repo,state.plan_path).value.schema_version===2;}
 export function approvedSDD(repo){
@@ -45,14 +47,17 @@ export function verifyReceipt(repo,action,id,seen=new Set()){
  if(fingerprint(run.text)!==receipt.run_sha256||run.value.status!=='ready_for_delivery')throw new Error('execução de checkpoint SDD alterada');
  if(receipt.candidate_sha256!==run.value.engineering?.candidate_sha256||receipt.candidate_sha256!==fingerprint(run.value.engineering?.files)||!Array.isArray(run.value.baseline_files))throw new Error('candidato de checkpoint SDD divergente');
  const expectedEvidence=run.value.engineering?.reviews?.map(item=>({path:item.path,sha256:item.sha256}));
- if(!isDeepStrictEqual(receipt.evidence,expectedEvidence)||!expectedEvidence?.length||run.value.engineering.validation?.status!=='passed'||run.value.engineering.validation?.execution_mode!=='host_controlled'||run.value.engineering.validation?.isolation!=='unverified')throw new Error('checkpoint sem evidências consistentes');
+ const requiresUi=run.value.engineering?.required_reviews?.includes('ux_accessibility');
+ if(!isDeepStrictEqual(receipt.evidence,expectedEvidence)||!expectedEvidence?.length||run.value.engineering.validation?.status!=='passed'||run.value.engineering.validation?.execution_mode!==(requiresUi?'isolated':'host_controlled')||run.value.engineering.validation?.isolation!==(requiresUi?'verified':'unverified'))throw new Error('checkpoint sem evidências consistentes');
  const engineering=run.value.engineering,validation=engineering.validation;
+ verifyOracleAppend(repo,run.value);
+ if(engineering.required_reviews?.includes('ux_accessibility')&&(!uiExecutionMatchesState(validation.ui_execution,run.value)||!verifyUiAuthorizationArchive(contained(repo,'qa-artifacts/loops/'+receipt.run_id),validation.ui_execution)||!['ui_build','ui_browser','ui_accessibility'].every(id=>validation.checks?.some(check=>check.id===id&&check.code===0))))throw new Error('checkpoint sem execução UI isolada vinculada');
  if(validation.candidate_sha256!==receipt.candidate_sha256||!Array.isArray(run.value.oracle_files)||validation.oracle_sha256!==fingerprint(run.value.oracle_files))throw new Error('checkpoint sem vínculo de oráculos');
  for(const item of run.value.oracle_files){
   try{if(fingerprint(readFileSync(contained(contained(repo,`qa-artifacts/loops/${receipt.run_id}/oracles`),item.path)))!==item.sha256)throw new Error();}
   catch{throw new Error('oráculo histórico ausente ou alterado');}
  }
- if(!task.test_paths.every(path=>validation.test_files?.some(item=>item.path===path&&item.sha256===engineering.files.find(file=>file.path===path)?.sha256)))throw new Error('checkpoint sem atestação de testes previstos');
+ if(!task.test_paths.every(path=>validation.test_files?.some(item=>item.path===path&&item.sha256===engineering.files.find(file=>file.path===path)?.sha256&&(!engineering.required_reviews?.includes('ux_accessibility')||Number.isSafeInteger(item.test_count)&&item.test_count>0))))throw new Error('checkpoint sem atestação de testes previstos');
  for(const item of receipt.evidence??[])if(fingerprint(readFileSync(contained(repo,item.path)))!==item.sha256)throw new Error('evidência de checkpoint alterada');
  return receipt;
 }

@@ -40,7 +40,8 @@ export function eventRun(run, type, fields = {}) {
   }
   appendFileSync(run.events, JSON.stringify({ at: new Date().toISOString(), run_id: run.id, type, ...fields }) + '\n', 'utf8');
 }
-export function beginRun({ repo, taskId, provider, agent, phase, inputs = [] }) {
+export function beginRun({ repo, taskId, provider, agent, phase, inputs = [], reviewType }) {
+  if (reviewType !== undefined && !['code', 'security', 'data', 'architecture', 'ux_accessibility'].includes(reviewType)) throw new Error('tipo de parecer inválido');
   if (!safeId(taskId) || !['codex', 'claude'].includes(provider) || !safeId(agent)
     || !['toolkit', 'discovery', 'design', 'business'].includes(phase) || !Array.isArray(inputs) || inputs.length > 80) throw new Error('execução inválida');
   const id = `${taskId}-${randomUUID()}`;
@@ -51,7 +52,7 @@ export function beginRun({ repo, taskId, provider, agent, phase, inputs = [] }) 
   writeFileSync(lock, JSON.stringify({ id }), { flag: 'wx' });
   try {
     mkdirSync(p.dir);
-    const state = { version: 1, id, task_id: taskId, provider, agent, phase, pid: process.pid, status: 'running', started_at: new Date().toISOString(), inputs, fingerprint, attempts: 1, tokens: null, cost: null };
+    const state = { version: 1, id, task_id: taskId, provider, agent, phase, pid: process.pid, status: 'running', started_at: new Date().toISOString(), inputs, fingerprint, attempts: 1, tokens: null, cost: null, ...(reviewType !== undefined ? { review_type: reviewType } : {}) };
     atomicFileWrite(p.state, JSON.stringify(state, null, 2) + '\n');
     const run = { ...p, id, repo, lock };
     eventRun(run, 'run_started');
@@ -76,6 +77,7 @@ export function inspectRun(repo, id) {
   if (state.id !== id || !['running', ...terminal].includes(state.status) || !safeId(state.task_id) || !Array.isArray(state.inputs)) throw new Error('registro inválido');
   return { id, status: state.status, snapshot_matches: snapshot(repo, state.inputs) === state.fingerprint, automatic_replay: false,
     reason_code: diagnosticCodes.has(state.reason_code) ? state.reason_code : state.reason_code ? 'diagnostic_unavailable' : null,
+    ...(['code', 'security', 'data', 'architecture', 'ux_accessibility'].includes(state.review_type) ? { review_type: state.review_type } : {}),
     attempts: state.attempts, duration_ms: state.duration_ms ?? null, tokens: null, cost: null, requires_manual_action: state.status === 'running' };
 }
 export function closeInterruptedRun(repo, id) {
