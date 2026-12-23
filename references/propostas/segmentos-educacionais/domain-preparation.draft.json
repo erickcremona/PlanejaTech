@@ -166,26 +166,26 @@
       "required": true
     },
     {
-      "id": "ldb-atual",
-      "url": "https://legis.senado.gov.br/norma/551270/publicacao/34619663",
-      "title": "Lei de Diretrizes e Bases da Educação Nacional, texto compilado",
-      "publisher": "Senado Federal",
-      "authority": "Texto oficial consolidado",
-      "relevance": "Estrutura da educação básica e atualização do Ensino Médio",
+      "id": "lei-em",
+      "url": "https://sedu.es.gov.br/media/Portarias%20e%20Editais/Lei%2014945%20REFORMA%20ENSINO%20M%C3%89DIO.pdf?v=1732561385000",
+      "title": "Lei 14.945/2024 - reforma do Ensino Médio",
+      "publisher": "Presidência da República, cópia oficial SEDU ES",
+      "authority": "Texto legal federal arquivado em PDF no portal oficial estadual, 267 KB",
+      "relevance": "Alteração dos arts. 35-B a 36 da LDB para Ensino Médio",
       "findings": [
-        "LDB arts. 29–31: educação infantil e acompanhamento sem promoção; arts. 35–36: formação geral básica e itinerários, conforme redação dada pela Lei 14.945/2024."
+        "Prevê formação geral básica e itinerários formativos, quatro áreas e componentes, propostas pedagógicas contextualizadas e oferta conforme sistemas de ensino. A LDB consolidada foi conferida exploratoriamente; esta fonte não traz os artigos da Educação Infantil."
       ],
       "required": true
     },
     {
       "id": "ifa",
-      "url": "https://www.gov.br/mec/pt-br/politica-nacional-ensino-medio/ifa_apresentacao.pdf",
-      "title": "Orientações sobre itinerários formativos de aprofundamento",
-      "publisher": "Ministério da Educação",
-      "authority": "Documento oficial de orientação",
-      "relevance": "Planejamento de itinerários e formação geral básica",
+      "url": "https://sedu.es.gov.br/Media/Portarias%20e%20Editais/RESOLU%C3%87%C3%83O%20CNE_CEB%20N%C2%BA%204%20%202025.pdf",
+      "title": "Resolução CNE/CEB 4 de 12 de maio de 2025",
+      "publisher": "CNE/CEB; publicação DOU arquivada pela SEDU ES",
+      "authority": "Texto normativo federal em PDF de 372 KB na página oficial estadual",
+      "relevance": "Parâmetros nacionais de itinerários de aprofundamento",
       "findings": [
-        "Itinerários de aprofundamento articulam-se à formação geral básica e às áreas de conhecimento; redes e escolas organizam as ofertas; formação técnica e modalidades específicas têm normas próprias."
+        "Art. 5: formação integral articula FGB e itinerários; IFA aprofunda uma ou mais áreas do conhecimento. Art. 25: sistemas podem regulamentar adaptações, sem impor uma oferta única pelo aplicativo."
       ],
       "required": true
     }
@@ -218,7 +218,7 @@
       "finding": "BNCC distingue objetivos da Educação Infantil, habilidades do Fundamental e áreas do Ensino Médio; preservar adaptação ao currículo da rede.",
       "source_ids": [
         "referencial-pr",
-        "ldb-atual"
+        "lei-em"
       ],
       "kind": "external_finding"
     },
@@ -236,7 +236,7 @@
       "topic": "Ensino Médio",
       "finding": "Distinguir componentes da formação geral básica e itinerários de aprofundamento, configuráveis pela oferta da escola, sem impor uma matriz única.",
       "source_ids": [
-        "ldb-atual",
+        "lei-em",
         "ifa",
         "referencial-pr"
       ],
@@ -262,7 +262,7 @@
       "rationale": "Norma federal, organização curricular e orientação de aprofundamento; não prova catálogo integral.",
       "source_ids": [
         "referencial-pr",
-        "ldb-atual",
+        "lei-em",
         "curriculo-df",
         "ifa"
       ]
@@ -288,7 +288,8 @@
     "A Câmara também não respondeu ao collector. Para as atribuições específicas do art. 13 já conferidas no texto atualizado, usar a cópia histórica oficial da LDB disponibilizada pela SEDU. Exigir nova consulta atualizada para decisões que dependam de outros artigos ou alterações legislativas.",
     "Aplicar modelo de notas ou de aula disciplinar à Educação Infantil; impor uma matriz de itinerários nacional sem considerar oferta local.",
     "Coleta formal 51385258349 confirmou indisponibilidade de downloadbncc.mec.gov.br e portal.mec.gov.br. A BNCC e DCNEI foram consultadas exploratoriamente; substituições oficiais estaduais/distritais sustentam o desenho e a LDB consolidada dá base federal; não alegar recibo de fonte original ou catálogo integral.",
-    "Coleta 51385766422 obteve 12 recibos mas a reconsulta do wiki municipal detectou bytes alterados; substituir pelo referencial oficial pedagógico do Paraná que sustenta intencionalidade, mediação e organização do ambiente. O exemplo de acolhida/rotina de Araucária permanece exploratório."
+    "Coleta 51385766422 obteve 12 recibos mas a reconsulta do wiki municipal detectou bytes alterados; substituir pelo referencial oficial pedagógico do Paraná que sustenta intencionalidade, mediação e organização do ambiente. O exemplo de acolhida/rotina de Araucária permanece exploratório.",
+    "Execução 51386112055: Senado e MEC IFA falharam na rota HTTPS depois de acessíveis na tentativa anterior. Substituição por publicações normativas federais em PDFs oficiais versionados no portal da SEDU ES, tamanho 267 e 372 KB, consultadas via busca. A LDB consolidada e orientação MEC continuam evidência exploratória; EI formalmente sustentada pelos referenciais/ato distrital."
   ],
   "assumptions": [
     "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
