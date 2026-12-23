@@ -1,0 +1,90 @@
+name: PlanejaTech T1 actual isolated candidate proof
+on:
+  push:
+    branches: ['dot/planeja-t1-prova-e2e']
+permissions:
+  contents: read
+concurrency:
+  group: planeja-t1-proof
+  cancel-in-progress: true
+jobs:
+  verify-t1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Materialize exact product candidate and verify immutable oracles
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-product"
+          mkdir "$fixture"
+          git archive 80ed4fb7830800f96437d33e55a809419166911c | tar -x -C "$fixture"
+          node .scratch/t1-proof/verify.mjs check "$fixture"
+      - name: Acquire only pinned public dependencies and official browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-product"
+          root="$fixture/qa-artifacts/ui-executor"
+          mkdir -p "$root/npm-cache" "$root/browsers"
+          meta="$RUNNER_TEMP/t1-public-dependencies"
+          mkdir "$meta"
+          cp "$fixture/frontend/package.json" "$fixture/frontend/package-lock.json" "$meta/"
+          ( cd "$meta"; npm ci --cache "$root/npm-cache" --ignore-scripts --no-audit --no-fund
+            PLAYWRIGHT_BROWSERS_PATH="$root/browsers" node node_modules/playwright/cli.js install chromium --only-shell )
+          rm -rf "$root/npm-cache/_logs" "$root/npm-cache/_update-notifier-last-checked" "$root/browsers/.links" "$root/browsers/__dirlock"
+          chmod -R a+rX "$root"
+          quota="$RUNNER_TEMP/t1-quota-probe"
+          mkdir "$quota"
+          sudo mount -t tmpfs -o "size=8m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$quota"
+          trap 'sudo umount "$quota"' EXIT
+          if dd if=/dev/zero of="$quota/fill" bs=1M count=9 status=none; then exit 1; fi
+          test "$(stat -c %s "$quota/fill")" -le 8388608
+          sudo umount "$quota"
+          trap - EXIT
+          mkdir "$root/staging"
+          sudo mount -t tmpfs -o "size=1536m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$root/staging"
+      - name: Build reviewed runtime image by official template lock and base digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/planeja-product"
+          tk="$fixture/tools/PlanejaTech.IA.Toolkit/fabrica/ui"
+          image="$RUNNER_TEMP/t1-runtime-image"
+          mkdir "$image"
+          cp "$tk/react-vite/package.json" "$tk/react-vite/package-lock.json" "$image/"
+          cp "$tk/runtime/Dockerfile" "$image/Dockerfile"
+          recipe_sha="$(sha256sum "$image/Dockerfile" | cut -d' ' -f1)"
+          lock_sha="$(sha256sum "$image/package-lock.json" | cut -d' ' -f1)"
+          docker pull node:24.24.0-bookworm
+          base="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
+          [[ "$base" =~ @sha256:[a-f0-9]{64}$ ]]
+          docker build --build-arg BASE="$base" --build-arg BASE_DIGEST="${base##*@}" --build-arg RECIPE_SHA256="$recipe_sha" --build-arg RUNTIME_LOCK_SHA256="$lock_sha" --tag planeja-t1:"$GITHUB_RUN_ID" "$image"
+          docker image inspect --format '{{.Id}}' planeja-t1:"$GITHUB_RUN_ID" > "$fixture/qa-artifacts/ui-executor/docker-image-id"
+          node .scratch/t1-proof/verify.mjs prepare-source "$fixture"
+      - name: Actual frozen and current Node, build, Chromium, axe (no network)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .scratch/t1-proof/verify.mjs validate "$RUNNER_TEMP/planeja-product" "$RUNNER_TEMP/t1-proof-evidence"
+      - name: Publish bounded, sanitized verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: t1-isolated-proof
+          path: ${{ runner.temp }}/t1-proof-evidence
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Release fixture tmpfs only
+        if: always()
+        shell: bash
+        run: |
+          stage="$RUNNER_TEMP/planeja-product/qa-artifacts/ui-executor/staging"
+          if mountpoint -q "$stage"; then sudo umount "$stage"; fi
