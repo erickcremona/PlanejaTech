@@ -221,13 +221,13 @@
     },
     {
       "id": "anpd-menores",
-      "url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/2/Enunciado_ANPD_2023_1.html",
-      "title": "Enunciado ANPD 1/2023",
-      "publisher": "ANPD / Biblioteca Digital do MJ",
-      "authority": "Publicação oficial",
+      "url": "https://legis.senado.leg.br/norma/27457334/publicacao/27457731",
+      "title": "Lei Geral de Proteção de Dados Pessoais, art. 14",
+      "publisher": "Senado Federal",
+      "authority": "Publicação legislativa oficial",
       "relevance": "Evolução do acompanhamento docente, catálogos e privacidade",
       "findings": [
-        "Melhor interesse da criança e do adolescente é critério prevalente na avaliação concreta; minimizar e proteger dados."
+        "Art. 14 exige melhor interesse de crianças e adolescentes e informação clara sobre tratamento. O requisito do produto é minimizar dados, proteger a base local e não encaminhar dados identificáveis para IA. Não se determina a base legal do caso concreto."
       ],
       "required": true
     }
