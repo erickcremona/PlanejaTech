@@ -155,13 +155,13 @@
     },
     {
       "id": "infantil-planejamento",
-      "url": "https://wiki.araucaria.pr.gov.br/books/educacao-infantil/page/planejamentos",
-      "title": "Planejamentos na Educação Infantil",
-      "publisher": "Secretaria Municipal de Educação de Araucária",
-      "authority": "Orientação pedagógica oficial municipal",
-      "relevance": "Exemplo real de planejamento individual, não universal",
+      "url": "https://www.referencialcurriculardoparana.pr.gov.br/Concepcoes-norteadoreas-do-trabalho-pedagogico-na-Educacao-Infantil",
+      "title": "Concepções norteadoras do trabalho pedagógico na Educação Infantil",
+      "publisher": "Secretaria de Estado da Educação do Paraná",
+      "authority": "Referencial curricular oficial estadual alinhado à BNCC",
+      "relevance": "Intencionalidade, atuação docente, observação e planejamento da Educação Infantil",
       "findings": [
-        "Planejamento contempla acolhida, rotina, objetivos, propostas, materiais, mediação, tempos/espaços e avaliação/registro; o professor adapta à turma e unidade."
+        "Planejamento articula interação e brincadeira, mediação docente, organização de tempo, espaços e materiais, avaliação observacional e campos de experiências interligados. A organização concreta da rotina depende da rede e das crianças."
       ],
       "required": true
     },
@@ -287,7 +287,8 @@
     "O executor de coleta teve duas falhas consecutivas no portal do Senado; a mesma Lei 9.394/1996 foi conferida no texto atualizado oficial da Câmara dos Deputados. A coleta e revalidação permanecem obrigatórias.",
     "A Câmara também não respondeu ao collector. Para as atribuições específicas do art. 13 já conferidas no texto atualizado, usar a cópia histórica oficial da LDB disponibilizada pela SEDU. Exigir nova consulta atualizada para decisões que dependam de outros artigos ou alterações legislativas.",
     "Aplicar modelo de notas ou de aula disciplinar à Educação Infantil; impor uma matriz de itinerários nacional sem considerar oferta local.",
-    "Coleta formal 51385258349 confirmou indisponibilidade de downloadbncc.mec.gov.br e portal.mec.gov.br. A BNCC e DCNEI foram consultadas exploratoriamente; substituições oficiais estaduais/distritais sustentam o desenho e a LDB consolidada dá base federal; não alegar recibo de fonte original ou catálogo integral."
+    "Coleta formal 51385258349 confirmou indisponibilidade de downloadbncc.mec.gov.br e portal.mec.gov.br. A BNCC e DCNEI foram consultadas exploratoriamente; substituições oficiais estaduais/distritais sustentam o desenho e a LDB consolidada dá base federal; não alegar recibo de fonte original ou catálogo integral.",
+    "Coleta 51385766422 obteve 12 recibos mas a reconsulta do wiki municipal detectou bytes alterados; substituir pelo referencial oficial pedagógico do Paraná que sustenta intencionalidade, mediação e organização do ambiente. O exemplo de acolhida/rotina de Araucária permanece exploratório."
   ],
   "assumptions": [
     "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
