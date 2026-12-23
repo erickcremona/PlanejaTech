@@ -25,6 +25,31 @@ let localSession=null;
 const validSession=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{43}$/.test(value);
 function resumeSession(){try{const value=sessionStorage.getItem(sessionKey);return validSession(value)?value:null}catch{return null}}
 function rememberSession(value){localSession=validSession(value)?value:null;try{if(localSession)sessionStorage.setItem(sessionKey,localSession);else sessionStorage.removeItem(sessionKey)}catch{/* Privacy mode can prevent reload; present-tab session still works. */}}
+// Only the exact same origin (scheme, host and port) shares this channel.
+ // An authenticated tab can hand its ephemeral session to another open tab;
+ // no token is placed in localStorage, cookies, URLs, logs or a network call.
+ // The server still verifies the bearer, instance and CSRF on every request.
+let sessionReady=false;
+let sessionChannel=null;
+try{
+ sessionChannel=new BroadcastChannel('planejatech.session.v2');
+ sessionChannel.addEventListener('message',({data})=>{
+  if(!sessionReady||!validSession(localSession)||data?.kind!=='session-request'||typeof data.nonce!=='string'||!(/^[a-f0-9-]{36}$/).test(data.nonce))return;
+  sessionChannel.postMessage({kind:'session-response',nonce:data.nonce,token:localSession});
+ });
+}catch{/* Browser may disable the channel; fail closed and ask to reopen. */}
+function resumeFromOpenTab(){
+ if(!sessionChannel)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const nonce=crypto.randomUUID();
+  let timer;
+  const finish=value=>{clearTimeout(timer);sessionChannel.removeEventListener('message',receive);resolve(value);};
+  const receive=({data})=>{if(data?.kind==='session-response'&&data.nonce===nonce&&validSession(data.token))finish(data.token)};
+  sessionChannel.addEventListener('message',receive);
+  timer=setTimeout(()=>finish(null),1500);
+  try{sessionChannel.postMessage({kind:'session-request',nonce})}catch{finish(null)}
+ });
+}
 async function getJson(path,options={}){
  if(!/^\/(?:session|api\/[a-z]+)$/.test(path))throw {error:'invalid_path'};
  const headers=new Headers(options.headers);
@@ -49,12 +74,12 @@ function App(){
  useEffect(()=>{
   let cancelled=false;const initial=location.hash.slice(1);if(initial)history.replaceState(null,'',location.pathname);
   (async()=>{try{
-   if(initial)rememberSession(null);else localSession=resumeSession();
+   sessionReady=false;if(initial)rememberSession(null);else{localSession=resumeSession();if(!localSession)rememberSession(await resumeFromOpenTab());}
    const session=initial?await getJson('/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:initial})}):await getJson('/session');
    if(initial){if(!validSession(session.sessionToken))throw {error:'invalid_response'};rememberSession(session.sessionToken);}
    const [list,stored]=await Promise.all([getJson('/api/classes'),getJson('/api/plans')]);if(cancelled)return;
-   setRecords(list);setPlans(stored);setCsrf(session.csrfToken);
-  }catch{rememberSession(null);if(!cancelled)setError('Não foi possível iniciar a sessão. Feche esta janela e abra o PlanejaTech novamente.')}
+   sessionReady=true;setRecords(list);setPlans(stored);setCsrf(session.csrfToken);
+  }catch{sessionReady=false;rememberSession(null);if(!cancelled)setError('Não foi possível iniciar a sessão. Feche esta janela e abra o PlanejaTech novamente.')}
   finally{if(!cancelled)setConnecting(false)}})();return()=>{cancelled=true};
  },[]);
  useEffect(()=>{
