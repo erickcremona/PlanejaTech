@@ -1,3 +1,3 @@
 496b6f216b7702c51e5cee8e4f5d5a6d63f042884e241e96869c5b393cb91c44  research-input/contexto-inicial.json
-b18b30bd25cd65ba6bf8c166c12550fbd5833fd44f8642b22881fa47ee51fb3e  research-input/levantamento-dominio-com-tecnologia.json
+ea95e7ce89c49744db1fa35240b95b89fa62e84d97107bba86f54b2e366ec656  research-input/levantamento-dominio-com-tecnologia.json
 cb88aee8a730effcb48a5b1e3eedc218e1d07b188a9c766a70c34ffa4e63cd36  research-input/diagnose-research.mjs

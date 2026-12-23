@@ -106,50 +106,38 @@
       "required": true
     },
     {
-      "id": "bncc",
-      "url": "https://acervoportal.mec.gov.br/conselho-nacional-de-educacao/base-nacional-comum-curricular-bncc",
-      "title": "Base Nacional Comum Curricular — CNE",
-      "publisher": "Ministério da Educação",
-      "authority": "Acervo oficial do Conselho Nacional de Educação",
-      "relevance": "Norma nacional e implementação do Ensino Fundamental",
-      "findings": [
-        "Resolução CNE/CP 2/2017 institui a implantação obrigatória da BNCC na Educação Infantil e Ensino Fundamental."
-      ],
-      "required": true
-    },
-    {
       "id": "diagnostico",
-      "url": "https://educapes.capes.gov.br/bitstream/capes/431929/2/Instru%C3%A7%C3%B5es%20sobre%20o%20plano%20de%20Aula.pdf",
-      "title": "Como organizar o plano de aula: dicas para o professor",
-      "publisher": "Guaciara Barbosa de Freitas, Universidade Federal do Pará; repositório eduCAPES",
-      "authority": "Material original de formação docente publicado em repositório público acadêmico",
-      "relevance": "Composição de plano de aula e avaliação da execução",
+      "url": "https://sedu.es.gov.br/Noticia/avaliacao-diagnostica-2026-termina-nesta-sexta-feira-13",
+      "title": "Avaliação Diagnóstica 2026 na rede estadual",
+      "publisher": "Secretaria da Educação do Espírito Santo",
+      "authority": "Relato oficial da prática da rede",
+      "relevance": "Uso de avaliação como insumo de planejamento e intervenção",
       "findings": [
-        "Plano de ensino organiza disciplina e tempo; plano de aula detalha encontros, objetivos, conteúdos, materiais, duração e avaliação; plano deve admitir ajustes conforme turma."
+        "Diagnóstico identifica habilidades consolidadas e por desenvolver, apoia planejamento e intervenções adequadas."
       ],
       "required": true
     },
     {
-      "id": "download-bncc",
+      "id": "curriculo-fundamental",
       "url": "https://sedu.es.gov.br/ensino-fundamental-2",
       "title": "Ensino Fundamental e currículo",
       "publisher": "Secretaria da Educação do Espírito Santo",
       "authority": "Página oficial da rede pública estadual",
       "relevance": "Exemplifica a relação entre BNCC e currículo local; referência para investigar catálogo, sem provar importação do MEC",
       "findings": [
-        "Distingue anos iniciais e finais e referencia BNCC homologada e currículo estadual; catálogo nacional oficial precisa de validação específica na implementação."
+        "A rede estadual confirma que a BNCC do Ensino Fundamental foi homologada pela Resolução CNE/CP nº 2/2017, distingue anos iniciais e finais e referencia o currículo estadual. Importação do catálogo nacional exige prova específica contra dado oficial."
       ],
       "required": true
     },
     {
-      "id": "goiania",
-      "url": "https://www.sed.sc.gov.br/etapas-e-modalidades-de-ensino/ensino-fundamental-atualiz/",
-      "title": "Ensino Fundamental — planejamento dos professores",
-      "publisher": "Secretaria de Estado da Educação de Santa Catarina",
-      "authority": "Orientação oficial de rede pública",
-      "relevance": "Exemplos de currículo, diretrizes e modelos de planejamento; não universal",
+      "id": "espaco-pedagogico",
+      "url": "https://curriculo.sedu.es.gov.br/espaco-pedagogico/",
+      "title": "Espaço Pedagógico Inteligente — Currículo do Espírito Santo",
+      "publisher": "Secretaria da Educação do Espírito Santo",
+      "authority": "Ambiente oficial de apoio pedagógico",
+      "relevance": "Referência concreta de busca por habilidades e planejamento de aulas",
       "findings": [
-        "Disponibiliza modelos de plano de aula, diretrizes de planejamento anual e documentos de habilidades e critérios de avaliação vinculados ao currículo da rede."
+        "A interface oficial oferece busca por código, tema, ano/componente e plano de aula ligado à habilidade. Inclui adaptações, materiais e avaliação; sugere que professor revise IA e não envie dados pessoais de estudantes."
       ],
       "required": true
     },
@@ -196,8 +184,8 @@
       "finding": "A proposta pedagógica e currículo local orientam o plano; modelos e orientações de cada rede variam.",
       "source_ids": [
         "ldb",
-        "bncc",
-        "goiania"
+        "curriculo-fundamental",
+        "espaco-pedagogico"
       ],
       "kind": "external_finding"
     },
@@ -205,8 +193,8 @@
       "topic": "Habilidades curriculares",
       "finding": "Usar catálogo nacional oficial versionado e adaptar ao currículo local. As fontes confirmam a referência normativa e a variação de rede; aquisição e verificação integral dos dados da BNCC serão uma prova específica antes de implementar o catálogo.",
       "source_ids": [
-        "bncc",
-        "download-bncc"
+        "curriculo-fundamental",
+        "espaco-pedagogico"
       ],
       "kind": "recommendation"
     },
@@ -214,7 +202,7 @@
       "topic": "Planejar, avaliar e ajustar",
       "finding": "Relacionar plano do período, plano da aula e registro do realizado para permitir replanejamento.",
       "source_ids": [
-        "goiania",
+        "espaco-pedagogico",
         "diagnostico"
       ],
       "kind": "recommendation"
@@ -240,6 +228,15 @@
         "node"
       ],
       "kind": "recommendation"
+    },
+    {
+      "topic": "Referência de experiência",
+      "finding": "Busca por habilidade e criação de rascunho vinculado ao objetivo curricular é uma alternativa observada em ferramenta pública; o PlanejaTech diferencia-se pelo planejamento de período integrado e uso local sem IA obrigatória.",
+      "kind": "recommendation",
+      "source_ids": [
+        "espaco-pedagogico",
+        "curriculo-fundamental"
+      ]
     }
   ],
   "coverage": [
@@ -248,15 +245,14 @@
       "rationale": "Responsabilidade docente, referência normativa nacional e contexto curricular da rede. Não comprova importação de catálogo.",
       "source_ids": [
         "ldb",
-        "bncc",
-        "download-bncc"
+        "curriculo-fundamental"
       ]
     },
     {
       "topic": "Procedimento pedagógico",
-      "rationale": "Modelos reais da rede e material original de formação docente sobre planejamento/avaliação.",
+      "rationale": "Ferramenta de planejamento e prática de avaliação originadas da rede pública; exemplos não são modelo universal.",
       "source_ids": [
-        "goiania",
+        "espaco-pedagogico",
         "diagnostico"
       ]
     },
@@ -279,7 +275,8 @@
     "Códigos de habilidades inventados ou desatualizados.",
     "Perda de planejamento ou vazamento de credenciais e registros.",
     "Confundir parecer sobre documentação com prova de produto.",
-    "Sites originais do MEC e SME Goiânia consultados pelo buscador não ficaram acessíveis no executor formal. Substituições têm cobertura de contexto; prova de dataset oficial integral e versão é pendência específica para catálogo, não inferir disponibilidade."
+    "Sites originais do MEC e SME Goiânia consultados pelo buscador não ficaram acessíveis no executor formal. Substituições têm cobertura de contexto; prova de dataset oficial integral e versão é pendência específica para catálogo, não inferir disponibilidade.",
+    "Não generalizar a experiência da rede capixaba para todas as escolas; exemplos de Goiás, Santa Catarina e CAPES foram consultados por busca, mas acesso do collector falhou. Validar modelos reais de outras redes no desenho."
   ],
   "assumptions": [
     "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
