@@ -107,49 +107,49 @@
     },
     {
       "id": "bncc",
-      "url": "https://basenacionalcomum.mec.gov.br/",
-      "title": "Base Nacional Comum Curricular",
+      "url": "https://acervoportal.mec.gov.br/conselho-nacional-de-educacao/base-nacional-comum-curricular-bncc",
+      "title": "Base Nacional Comum Curricular — CNE",
       "publisher": "Ministério da Educação",
-      "authority": "Documento normativo oficial",
-      "relevance": "Aprendizagens essenciais e currículo",
+      "authority": "Acervo oficial do Conselho Nacional de Educação",
+      "relevance": "Norma nacional e implementação do Ensino Fundamental",
       "findings": [
-        "BNCC é referência nacional; currículos e propostas locais podem contextualizar."
+        "Resolução CNE/CP 2/2017 institui a implantação obrigatória da BNCC na Educação Infantil e Ensino Fundamental."
       ],
       "required": true
     },
     {
       "id": "diagnostico",
-      "url": "https://basenacionalcomum.mec.gov.br/implementacao/praticas/caderno-de-praticas/aprofundamentos/194-metodos-de-diagnostico-inicial-e-processos-de-avaliacao-diversificados",
-      "title": "Métodos de diagnóstico inicial e processos de avaliação diversificados",
-      "publisher": "Ministério da Educação",
-      "authority": "Caderno de práticas oficial",
-      "relevance": "Relaciona diagnóstico e planejamento",
+      "url": "https://educapes.capes.gov.br/bitstream/capes/431929/2/Instru%C3%A7%C3%B5es%20sobre%20o%20plano%20de%20Aula.pdf",
+      "title": "Como organizar o plano de aula: dicas para o professor",
+      "publisher": "Guaciara Barbosa de Freitas, Universidade Federal do Pará; repositório eduCAPES",
+      "authority": "Material original de formação docente publicado em repositório público acadêmico",
+      "relevance": "Composição de plano de aula e avaliação da execução",
       "findings": [
-        "Conhecimentos prévios e experiências são insumos para estratégias pedagógicas."
+        "Plano de ensino organiza disciplina e tempo; plano de aula detalha encontros, objetivos, conteúdos, materiais, duração e avaliação; plano deve admitir ajustes conforme turma."
       ],
       "required": true
     },
     {
       "id": "download-bncc",
-      "url": "https://downloadbncc.mec.gov.br/",
-      "title": "Download da BNCC",
-      "publisher": "Ministério da Educação",
-      "authority": "Fonte oficial editável",
-      "relevance": "Possibilita consulta e versão do catálogo de habilidades",
+      "url": "https://sedu.es.gov.br/ensino-fundamental-2",
+      "title": "Ensino Fundamental e currículo",
+      "publisher": "Secretaria da Educação do Espírito Santo",
+      "authority": "Página oficial da rede pública estadual",
+      "relevance": "Exemplifica a relação entre BNCC e currículo local; referência para investigar catálogo, sem provar importação do MEC",
       "findings": [
-        "Filtros por área/componente no Ensino Fundamental permitem obter dados oficiais."
+        "Distingue anos iniciais e finais e referencia BNCC homologada e currículo estadual; catálogo nacional oficial precisa de validação específica na implementação."
       ],
       "required": true
     },
     {
       "id": "goiania",
-      "url": "https://sme.goiania.go.gov.br/site/index.php/institucional/documentos-oficiais-2/category/23-ensino-fundamental?download=942%3Aorientacoes-para-o-desenvolvimento-do-planejamento-pedagogico-no-ensino-fundamental-21-03-pdf",
-      "title": "Orientações para desenvolvimento do planejamento pedagógico no Ensino Fundamental",
-      "publisher": "Secretaria Municipal de Educação de Goiânia",
-      "authority": "Orientação de rede pública",
-      "relevance": "Exemplo concreto de periodicidade e campos, não regra nacional",
+      "url": "https://www.sed.sc.gov.br/etapas-e-modalidades-de-ensino/ensino-fundamental-atualiz/",
+      "title": "Ensino Fundamental — planejamento dos professores",
+      "publisher": "Secretaria de Estado da Educação de Santa Catarina",
+      "authority": "Orientação oficial de rede pública",
+      "relevance": "Exemplos de currículo, diretrizes e modelos de planejamento; não universal",
       "findings": [
-        "Plano quinzenal articula habilidades, objetos de conhecimento, metodologia, materiais e avaliação."
+        "Disponibiliza modelos de plano de aula, diretrizes de planejamento anual e documentos de habilidades e critérios de avaliação vinculados ao currículo da rede."
       ],
       "required": true
     },
@@ -193,7 +193,7 @@
   "synthesis": [
     {
       "topic": "Planejamento contextual",
-      "finding": "A proposta pedagógica e currículo local orientam o plano, inclusive campos e periodicidade; não existe modelo único imposto por esses exemplos.",
+      "finding": "A proposta pedagógica e currículo local orientam o plano; modelos e orientações de cada rede variam.",
       "source_ids": [
         "ldb",
         "bncc",
@@ -203,7 +203,7 @@
     },
     {
       "topic": "Habilidades curriculares",
-      "finding": "Usar catálogo oficial versionado e permitir professor adaptar ao currículo local.",
+      "finding": "Usar catálogo nacional oficial versionado e adaptar ao currículo local. As fontes confirmam a referência normativa e a variação de rede; aquisição e verificação integral dos dados da BNCC serão uma prova específica antes de implementar o catálogo.",
       "source_ids": [
         "bncc",
         "download-bncc"
@@ -245,7 +245,7 @@
   "coverage": [
     {
       "topic": "Contexto normativo e currículo",
-      "rationale": "Referências da responsabilidade docente e catálogo oficial.",
+      "rationale": "Responsabilidade docente, referência normativa nacional e contexto curricular da rede. Não comprova importação de catálogo.",
       "source_ids": [
         "ldb",
         "bncc",
@@ -254,7 +254,7 @@
     },
     {
       "topic": "Procedimento pedagógico",
-      "rationale": "Exemplo operacional de rede e importância de diagnóstico e avaliação.",
+      "rationale": "Modelos reais da rede e material original de formação docente sobre planejamento/avaliação.",
       "source_ids": [
         "goiania",
         "diagnostico"
@@ -278,7 +278,8 @@
     "Generalizar regras de uma rede para todo o Brasil.",
     "Códigos de habilidades inventados ou desatualizados.",
     "Perda de planejamento ou vazamento de credenciais e registros.",
-    "Confundir parecer sobre documentação com prova de produto."
+    "Confundir parecer sobre documentação com prova de produto.",
+    "Sites originais do MEC e SME Goiânia consultados pelo buscador não ficaram acessíveis no executor formal. Substituições têm cobertura de contexto; prova de dataset oficial integral e versão é pendência específica para catálogo, não inferir disponibilidade."
   ],
   "assumptions": [
     "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
