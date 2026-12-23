@@ -1,0 +1,42 @@
+name: PlanejaTech research receipt proof
+on:
+  push:
+    branches:
+      - dot/planejatech-pesquisa-20261222
+permissions:
+  contents: read
+concurrency:
+  group: planeja-research-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify frozen inputs and collect official receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p research-output
+          sha256sum -c research-input/SHA256SUMS.txt
+          node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs research-collect --context-file research-input/contexto-inicial.json --preparation-file research-input/levantamento-dominio-com-tecnologia.json --output research-output/pesquisa.json 2>&1 | tee research-output/collection.log
+          sha256sum research-output/pesquisa.json > research-output/SHA256SUMS.txt
+      - name: Revalidate receipts using actual toolkit
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs specialist-check --context-file research-input/contexto-inicial.json --preparation-file research-output/pesquisa.json 2>&1 | tee research-output/validation.log
+      - name: Preserve results for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-research-receipts
+          path: research-output/
+          retention-days: 1
+          if-no-files-found: warn

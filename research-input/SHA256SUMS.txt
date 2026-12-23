@@ -1,0 +1,2 @@
+496b6f216b7702c51e5cee8e4f5d5a6d63f042884e241e96869c5b393cb91c44  research-input/contexto-inicial.json
+324ba854c5466d491c6ace37daa02a9b6824c90b7bff2d90953c733a81f3c3e6  research-input/levantamento-dominio-com-tecnologia.json
