@@ -1,0 +1,1 @@
+{"name":"planeja-prototipo-guiado","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","test":"playwright test"},"dependencies":{"react":"19.3.1","react-dom":"19.3.1","vite":"8.3.7"},"devDependencies":{"@playwright/test":"1.65.0","@axe-core/playwright":"4.14.0"}}

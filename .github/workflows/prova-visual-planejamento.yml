@@ -1,0 +1,36 @@
+name: Prova descartavel do desenho PlanejaTech
+on:
+  push:
+    branches: [dot/prova-visual-planejamento]
+permissions:
+  contents: read
+jobs:
+  render-prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: docs/provas/prototipo-guiado
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Instalar dependencias publicas do prototipo
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Instalar browser do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Build real
+        run: npm run build
+      - name: Jornada ficticia e axe
+        run: npm test
+      - name: Capturas diagnosticas do prototipo
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-prototype-screenshots
+          path: docs/provas/prototipo-guiado/shots/
+          if-no-files-found: warn
+          retention-days: 3
