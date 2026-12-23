@@ -14,3 +14,13 @@ test('Infantil, Médio FGB e IFA: seleção, gravação, retomada e contexto',as
  await page.getByRole('button',{name:'Meus planos'}).click();await expect(page.getByText('Projeto local fictício',{exact:true})).toBeVisible();await expect(page.getByText('Vivência de sons',{exact:true})).toBeVisible();await expect(page.getByText('Aula de Física',{exact:true})).toBeVisible();await expect(page.getByText(/Itinerário de aprofundamento · Ciências da Natureza/).first()).toBeVisible()
  }finally{await app.close();await rm(dir,{recursive:true,force:true})}
 });
+test('troca de etapa limpa referência e série, e erro Médio indica campo visível',async({page})=>{
+ const dir=await mkdtemp(join(tmpdir(),'planeja-etapas-troca-'));const app=await startLocalApplication({dataDirectory:dir,port:0});
+ try{await page.goto(app.launchUrl);await page.getByRole('button',{name:'Começar planejamento'}).click();
+ await page.getByLabel('Ano / série').selectOption('5');await page.getByLabel('Disciplina').selectOption('Matemática');await page.getByLabel('Nome da turma').fill('Turma fictícia');
+ await page.getByLabel('Segmento de ensino').selectOption('medio');await expect(page.getByLabel('Ano / série')).toHaveValue('');await expect(page.getByLabel('Nome da turma')).toHaveValue('Turma fictícia');
+ await page.getByLabel('Ano / série').selectOption('2');await page.getByRole('button',{name:'Salvar e continuar'}).click();await expect(page.getByRole('alert')).toContainText('tipo de planejamento');
+ await page.getByLabel('Tipo de planejamento').selectOption('ifa');await page.getByRole('button',{name:'Salvar e continuar'}).click();await expect(page.getByRole('alert')).toContainText('área do conhecimento');
+ await page.getByLabel('Área do conhecimento').selectOption('Ciências da Natureza');await page.getByLabel('Segmento de ensino').selectOption('infantil');await expect(page.getByLabel('Grupo etário')).toHaveValue('');await expect(page.getByLabel('Campo de experiências')).toHaveValue('');
+ }finally{await app.close();await rm(dir,{recursive:true,force:true})}
+});

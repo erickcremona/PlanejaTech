@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync,existsSync,cpSync} from 'node:fs';
 import {chromium} from '../../frontend/node_modules/playwright/index.mjs';
 const [install,base,baseline]=process.argv.slice(2);
 assert.equal(process.platform,'win32');
@@ -10,19 +10,21 @@ assert.equal(process.version,'v24.24.0');
 const {startHomologation,homologationDirectory}=await import(pathToFileURL(join(install,'packaging','homologacao','launcher.mjs')));
 const db=join(homologationDirectory(base),'planejatech.sqlite3');
 assert.equal(existsSync(db),false);
-let legacy=null;
+let legacy=null,legacyClasses=null,legacyInput=null,legacyLink=null,legacyBackup=null;
 if(baseline){
  const {openCurriculumStore}=await import(pathToFileURL(join(baseline,'src/modules/curriculo/store.mjs')));
  const {openPlanningStore}=await import(pathToFileURL(join(baseline,'src/modules/planejamento/store.mjs')));
  const {appMigrations}=await import(pathToFileURL(join(baseline,'src/runtime/database.mjs')));
  const oldDir=homologationDirectory(base);
  const c=openCurriculumStore(oldDir,{migrations:appMigrations});
- const link=c.saveClassAndSubject({schoolYear:2027,segment:'fundamental',grade:5,className:'5 A legado fictício',subjectName:'Matemática',operationId:randomUUID()});c.close();
+ legacyInput={schoolYear:2027,segment:'fundamental',grade:5,className:'5 A legado fictício',subjectName:'Matemática',operationId:randomUUID()};
+ const link=c.saveClassAndSubject(legacyInput);legacyLink=link;legacyClasses=c.listClassesAndSubjects();c.close();
  const p=openPlanningStore(oldDir);try{
   const period=p.savePeriod({...link,id:randomUUID(),operationId:randomUUID(),expectedRevision:0,status:'saved',periodicity:'bimestral',startDate:'2027-03-01',endDate:'2027-04-30',objective:'Objetivo antigo',content:'Conteúdo antigo',skillId:null});
   const lesson={periodId:period.id,id:randomUUID(),operationId:randomUUID(),expectedRevision:0,status:'saved',title:'Aula antiga fictícia',date:'2027-03-05',duration:50,objective:'Objetivo antigo',content:'Conteúdo antigo',methodology:'Discussão',activities:'Exercício',resources:'Papel',assessment:'Observação'};
   p.saveLesson(lesson);p.saveLesson({...lesson,id:randomUUID(),operationId:randomUUID(),status:'draft'});legacy=p.listPlans();
  }finally{p.close()}
+ legacyBackup=join(base,'rollback-fixture');cpSync(oldDir,legacyBackup,{recursive:true});
 }
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage();
@@ -52,7 +54,10 @@ try{
  await app.close();app=null;await launch();await role('Meus planos');
  for(const title of ['Frações fictícias','Vivência fictícia','Aula de Física fictícia','Projeto fictício'])await page.getByText(title,{exact:true}).waitFor();
  assert.equal(outside,0);await app.close();app=null;
- if(legacy){const {openPlanningStore}=await import(pathToFileURL(join(install,'src/modules/planejamento/store.mjs')));const p=openPlanningStore(homologationDirectory(base));try{const actual=p.listPlans();for(const k of ['periods','lessons'])assert.deepEqual(actual[k].filter(x=>legacy[k].some(y=>y.id===x.id)),legacy[k]);}finally{p.close()}}
+ if(legacy){const {openCurriculumStore}=await import(pathToFileURL(join(install,'src/modules/curriculo/store.mjs')));const {appMigrations}=await import(pathToFileURL(join(install,'src/runtime/database.mjs')));
+  const c=openCurriculumStore(homologationDirectory(base),{migrations:appMigrations});try{assert.deepEqual(c.saveClassAndSubject(legacyInput),legacyLink);assert.deepEqual(c.listClassesAndSubjects().filter(x=>legacyClasses.some(y=>y.classId===x.classId)),legacyClasses)}finally{c.close()}
+  const before=readFileSync(db);const {openPlanningStore:openLegacy}=await import(pathToFileURL(join(baseline,'src/modules/planejamento/store.mjs')));const restored=openLegacy(legacyBackup);try{assert.deepEqual(restored.listPlans(),legacy)}finally{restored.close()}assert.deepEqual(readFileSync(db),before);
+  const {openPlanningStore}=await import(pathToFileURL(join(install,'src/modules/planejamento/store.mjs')));const p=openPlanningStore(homologationDirectory(base));try{const actual=p.listPlans();for(const k of ['periods','lessons'])assert.deepEqual(actual[k].filter(x=>legacy[k].some(y=>y.id===x.id)),legacy[k]);}finally{p.close()}}
 
- console.log(JSON.stringify({runtime:process.version,jornada:'passed',segmentos:['fundamental','infantil','medio'],legacy_preserved:legacy?'passed':'not_run',retomada:'passed',outbound_browser_requests:outside,database_bytes:readFileSync(db).length}));
+ console.log(JSON.stringify({runtime:process.version,jornada:'passed',segmentos:['fundamental','infantil','medio'],legacy_preserved:legacy?'passed':'not_run',rollback_isolated_copy:legacy?'passed':'not_run',retomada:'passed',outbound_browser_requests:outside,database_bytes:readFileSync(db).length}));
 }finally{await browser.close();await app?.close()}

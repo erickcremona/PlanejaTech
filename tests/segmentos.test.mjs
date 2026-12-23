@@ -27,3 +27,11 @@ test('semana e duração flexível são específicas de Infantil e preservam pla
  const m=c.saveClassAndSubject(input('medio',2,'Física')),mp=p.savePeriod(period(m));assert.throws(()=>p.saveLesson(lesson(mp,{duration:null})),{code:'validation_error',field:'duration'});const ml=p.saveLesson(lesson(mp));
  const reopen=openPlanningStore(dir);try{const actual=reopen.listPlans();assert.deepEqual(actual.periods,[fp,ip,mp]);assert.deepEqual(actual.lessons,[fl,oldDraft,il,ml]);assert.equal(il.duration,null);assert.equal(ip.periodicity,'semanal')}finally{reopen.close()}
 });
+test('referência canônica do Médio não altera o nome de disciplina livre legado',t=>{
+ const {c}=setup(t);
+ const old=c.saveClassAndSubject(input('fundamental',5,'física'));
+ const next=c.saveClassAndSubject(input('medio',2,'Física'));
+ const records=c.listClassesAndSubjects();
+ assert.equal(records.find(x=>x.classId===old.classId).subjectName,'física');
+ assert.equal(records.find(x=>x.classId===next.classId).subjectName,'Física');
+});

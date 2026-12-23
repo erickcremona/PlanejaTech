@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { openDatabase, runTransaction, storageProblem as problem } from '../../runtime/database.mjs';
-import { validSegment, validGrade, validReference } from './segmentos.mjs';
+import { validSegment, validGrade, validReference, canonicalReference } from './segmentos.mjs';
 function normalizeText(value, field) {
   if (typeof value !== 'string' || /[\u0000-\u001f\u007f]/u.test(value)) throw problem('validation_error', field);
   const text = value.trim().normalize('NFC');
@@ -42,7 +42,7 @@ export function openCurriculumStore(dataDirectory,options={}) {
     },
     listClassesAndSubjects() {
       try{return db.prepare(`SELECT c.id AS classId,s.id AS subjectId,c.school_year AS schoolYear,c.segment,c.grade,c.name AS className,s.name AS subjectName
-        FROM class_subjects cs JOIN classes c ON cs.class_id=c.id JOIN subjects s ON cs.subject_id=s.id ORDER BY c.school_year DESC,c.name_key,s.name_key,c.id,s.id`).all().map(row=>({...row}));}catch{throw problem('storage_error');}
+        FROM class_subjects cs JOIN classes c ON cs.class_id=c.id JOIN subjects s ON cs.subject_id=s.id ORDER BY c.school_year DESC,c.name_key,s.name_key,c.id,s.id`).all().map(row=>({...row,subjectName:canonicalReference(row.segment,row.subjectName)}));}catch{throw problem('storage_error');}
     },
     close(){db.close();}
   };
