@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createCatalog,unavailableCatalog} from '../src/modules/curriculo/catalogo.mjs';
+test('produção sem fonte validada fica indisponível, sem códigos inventados',()=>{const c=unavailableCatalog();assert.equal(c.info.available,false);assert.deepEqual(c.search('frações'),[]);assert.equal(c.lookup('EF00XX00'),null)});
+test('somente fixture explicitamente fictícia e metadados completos em QA',()=>{const c=createCatalog({kind:'qa_fixture',source:'Fixture fictícia, não BNCC',version:'qa-1',entries:[{id:'FICTICIO-1',text:'Frações de exemplo'}]},{allowFixture:true});assert.equal(c.lookup('FICTICIO-1').version,'qa-1');assert.equal(c.search('frações').length,1);assert.throws(()=>createCatalog({kind:'qa_fixture',source:'Fixture fictícia',version:'qa-1',entries:[]}));assert.equal(c.lookup('inexistente'),null)});
