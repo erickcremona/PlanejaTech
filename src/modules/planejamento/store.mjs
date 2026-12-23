@@ -30,8 +30,8 @@ export function openPlanningStore(dataDirectory,{catalog=unavailableCatalog()}={
   if(!['mensal','bimestral','trimestral','semestral','outro',''].includes(input.periodicity)||saved&&!input.periodicity)invalid('periodicity');
   const startDate=date(input.startDate,'startDate',saved),endDate=date(input.endDate,'endDate',saved);
   if(saved&&startDate>endDate)invalid('endDate');
-  const skill=input.skillId===null?null:catalog.lookup(input.skillId);if(input.skillId!==null&&!skill)invalid('skillId');
-  return {...b,classId:id(input.classId,'classId'),subjectId:id(input.subjectId,'subjectId'),periodicity:input.periodicity,startDate,endDate,objective:text(input.objective,'objective',saved),content:text(input.content,'content',saved),skillId:skill?.id??null,skill:skill?{...skill}:null};
+  const skillId=input.skillId===null?null:text(input.skillId,'skillId',true,100);
+  return {...b,classId:id(input.classId,'classId'),subjectId:id(input.subjectId,'subjectId'),periodicity:input.periodicity,startDate,endDate,objective:text(input.objective,'objective',saved),content:text(input.content,'content',saved),skillId};
  }
  function normalizeLesson(input){
   const b=base(input,['periodId','title','date','duration','objective','content','methodology','activities','resources','assessment']),saved=b.status==='saved';
@@ -48,6 +48,8 @@ export function openPlanningStore(dataDirectory,{catalog=unavailableCatalog()}={
   savePeriod(input){return save('savePeriod',input,normalizePeriod,(p,expected)=>{
    if(!db.prepare('SELECT 1 FROM class_subjects WHERE class_id=? AND subject_id=?').get(p.classId,p.subjectId))invalid('classId');
    const prev=existing('periods',p,expected);if(prev&&(prev.class_id!==p.classId||prev.subject_id!==p.subjectId))throw problem('operation_conflict');
+   if(prev?.status==='saved'&&p.status==='draft')invalid('status');
+   const skill=p.skillId===null?null:catalog.lookup(p.skillId);if(p.skillId!==null&&!skill)invalid('skillId');p={...p,skill:skill?{...skill}:null};
    const linked=db.prepare('SELECT payload_json,status FROM lessons WHERE period_id=?').all(p.id);
    if(linked.length&&(p.status!=='saved'||linked.some(r=>{const l=JSON.parse(r.payload_json);return r.status==='saved'&&(l.date<p.startDate||l.date>p.endDate)})))invalid('endDate');
    const result={...p,revision:expected+1};const body=JSON.stringify(p);
@@ -61,12 +63,13 @@ export function openPlanningStore(dataDirectory,{catalog=unavailableCatalog()}={
    const period=parsed(parent);
    if(p.status==='saved'&&(p.date<period.startDate||p.date>period.endDate))invalid('date');
    const prev=existing('lessons',p,expected);if(prev&&prev.period_id!==p.periodId)throw problem('operation_conflict');
+   if(prev?.status==='saved'&&p.status==='draft')invalid('status');
    const result={...p,revision:expected+1};const body=JSON.stringify(p);
    if(prev)db.prepare('UPDATE lessons SET revision=?,status=?,payload_json=? WHERE id=?').run(result.revision,p.status,body,p.id);
    else db.prepare('INSERT INTO lessons(id,period_id,revision,status,payload_json) VALUES(?,?,?,?,?)').run(p.id,p.periodId,result.revision,p.status,body);
    return result;
   });},
-  listPlans(){try{return {periods:db.prepare('SELECT * FROM periods ORDER BY rowid').all().map(parsed),lessons:db.prepare('SELECT * FROM lessons ORDER BY rowid').all().map(parsed)};}catch{throw problem();}},
+  listPlans(){let begun=false;try{db.exec('BEGIN');begun=true;const result={periods:db.prepare('SELECT * FROM periods ORDER BY rowid').all().map(parsed),lessons:db.prepare('SELECT * FROM lessons ORDER BY rowid').all().map(parsed)};db.exec('COMMIT');begun=false;return result;}catch{if(begun)try{db.exec('ROLLBACK')}catch{}throw problem();}},
   catalogInfo(){return catalog.info;},
   close(){db.close();}
  };

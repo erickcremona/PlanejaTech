@@ -10,7 +10,7 @@ import {appMigrations} from './database.mjs';
 
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const COOKIE_PREFIX='planejatech_session';
-const MAX_BODY=16384;
+const MAX_BODY=64*1024;
 const token=()=>randomBytes(32).toString('base64url');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
 const defaultAssets=resolve(dirname(fileURLToPath(import.meta.url)),'../../frontend/dist');
