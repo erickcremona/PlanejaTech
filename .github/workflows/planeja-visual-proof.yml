@@ -1,0 +1,69 @@
+name: PlanejaTech visual observation of exact candidate
+on:
+  push:
+    branches: ['dot/planeja-segmentos-visual-proof']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Prepare exact candidate and official public dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/visual-candidate"
+          root="$RUNNER_TEMP/visual-browsers"
+          out="$RUNNER_TEMP/visual-evidence"
+          mkdir "$work" "$root" "$out"
+          git archive ac7e1e95df7a4422a3b618344b2505ee6f5867f1 | tar -x -C "$work"
+          cp docs/validacao/visual-proof/capture.mjs "$work/capture.mjs"
+          npm --prefix "$work/frontend" ci --ignore-scripts --no-audit --no-fund
+          PLAYWRIGHT_BROWSERS_PATH="$root" node "$work/frontend/node_modules/playwright/cli.js" install chromium --only-shell
+          chmod -R a+rX "$root"
+          tk="$work/tools/PlanejaTech.IA.Toolkit/fabrica/ui"
+          image="$RUNNER_TEMP/visual-runtime"
+          mkdir "$image"
+          cp "$tk/react-vite/package.json" "$tk/react-vite/package-lock.json" "$image/"
+          cp "$tk/runtime/Dockerfile" "$image/"
+          recipe_sha="$(sha256sum "$image/Dockerfile" | cut -d' ' -f1)"
+          lock_sha="$(sha256sum "$image/package-lock.json" | cut -d' ' -f1)"
+          docker pull node:24.24.0-bookworm
+          base="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
+          [[ "$base" =~ @sha256:[a-f0-9]{64}$ ]]
+          docker build --build-arg BASE="$base" --build-arg BASE_DIGEST="${base##*@}" --build-arg RECIPE_SHA256="$recipe_sha" --build-arg RUNTIME_LOCK_SHA256="$lock_sha" --tag planeja-visual:"$GITHUB_RUN_ID" "$image"
+          docker image inspect --format '{{.Id}}' planeja-visual:"$GITHUB_RUN_ID" > "$RUNNER_TEMP/visual-image-id"
+      - name: Build and capture rendered UI without network; not a formal test replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/visual-candidate"
+          root="$RUNNER_TEMP/visual-browsers"
+          out="$RUNNER_TEMP/visual-evidence"
+          image="$(cat "$RUNNER_TEMP/visual-image-id")"
+          common=(--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,nodev,nosuid,size=256m --env HOME=/tmp --pids-limit 256 --memory 2g --cpus 2)
+          docker run "${common[@]}" --mount type=bind,src="$work",dst=/work --workdir /work "$image" npm --prefix frontend run build
+          # Verify that all original product source still matches the Git tree.
+          for f in $(git ls-tree -r --name-only ac7e1e95df7a4422a3b618344b2505ee6f5867f1 src frontend/src frontend/public frontend/index.html frontend/package.json frontend/package-lock.json frontend/vite.config.mjs); do
+            test "$(git hash-object "$work/$f")" = "$(git rev-parse ac7e1e95df7a4422a3b618344b2505ee6f5867f1:"$f")"
+          done
+          docker run "${common[@]}" --mount type=bind,src="$work",dst=/work,readonly --mount type=bind,src="$root",dst=/browsers,readonly --mount type=bind,src="$out",dst=/evidence --env PLAYWRIGHT_BROWSERS_PATH=/browsers --workdir /work "$image" node capture.mjs
+          cd "$out"
+          test "$(find . -maxdepth 1 -name '*.png' | wc -l)" = 5
+          sha256sum *.png > SHA256SUMS.txt
+          printf '{"source_commit":"ac7e1e95df7a4422a3b618344b2505ee6f5867f1","scope":"observed fictitious visual evidence only; no formal test replay","network":"none"}\n' > provenance.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: planeja-three-stages-visual
+          path: ${{ runner.temp }}/visual-evidence
+          retention-days: 7
+          if-no-files-found: error
