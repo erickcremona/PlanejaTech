@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "mode": "initial",
+  "profile": "modular-monolith",
+  "layout": {
+    "name": "PlanejaTech",
+    "presentation": "Aplicativo Windows instalado por usuário, aberto no navegador local, sem hospedagem online",
+    "stack": "Node.js 24 LTS / React 19 / Vite 8 / SQLite"
+  },
+  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
+  "technology_sha256": "5b8e19097b41bd8cdb4da21cc27776eda552abceb30d5aa5acf5bc69bf444875",
+  "requirements": {
+    "schema_version": 1,
+    "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
+    "domain_complexity": "moderate",
+    "modules": [
+      {
+        "name": "curriculo",
+        "depends_on": [],
+        "context_refs": [
+          {
+            "pointer": "/scope/1",
+            "quote": "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)"
+          },
+          {
+            "pointer": "/scope/2",
+            "quote": "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola"
+          }
+        ]
+      },
+      {
+        "name": "planejamento",
+        "depends_on": [
+          "curriculo"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/3",
+            "quote": "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo"
+          },
+          {
+            "pointer": "/scope/4",
+            "quote": "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior"
+          }
+        ]
+      },
+      {
+        "name": "documentos",
+        "depends_on": [
+          "planejamento"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/5",
+            "quote": "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola"
+          }
+        ]
+      },
+      {
+        "name": "assistencia-ia",
+        "depends_on": [
+          "planejamento"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/6",
+            "quote": "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA"
+          }
+        ]
+      }
+    ],
+    "drivers": [
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/1",
+        "quote": "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada"
+      }
+    ],
+    "unknowns": []
+  },
+  "rationale": [
+    "Um único usuário e uma única unidade de publicação local; não há necessidade de servidores, filas ou múltiplos processos distribuídos.",
+    "Limites internos justificáveis: currículo e versionamento independente das regras do plano; exportação e IA consomem planejamento por contratos estreitos, sem gravar diretamente.",
+    "Módulos executam no mesmo processo local e persistência transacional; dados e credenciais não acessíveis diretamente no renderer."
+  ],
+  "alternatives": [
+    {
+      "profile": "simple-application",
+      "reason": "Uma estrutura sem limites explícitos tornaria mais difícil preservar currículo, planejamento, exportação e integração de IA separados."
+    },
+    {
+      "profile": "layered-monolith",
+      "reason": "Camadas rígidas adicionais não são necessárias; limites funcionais e testes bastam."
+    },
+    {
+      "profile": "distributed",
+      "reason": "Sem necessidade de escala/deploy independente, imporia infraestrutura e custo incompatíveis com uso individual offline."
+    }
+  ],
+  "research": [
+    {
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/BUILDING.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Windows x64 >=10 consta, mas versões sem suporte do fabricante não são suportadas; pacote deve ser provado em cada alvo."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "SQLite incorporado e backup; API node:sqlite ainda é release candidate, requer prova e avaliação de alternativa estável antes da liberação."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Manifesto oficial da tag 19.3.1, biblioteca de interface, licença MIT."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Produz assets estáticos; compatível com Node 24. Servir build, não servidor de desenvolvimento."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/v1.65.0/docs/src/intro-js.md",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Testes browser em Windows 11+, Linux e CI; Windows 10 não consta na matriz atual do executor."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/release-information/",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Windows 10 encerrou suporte regular em outubro de 2025; exigir versão mantida/atualizações e validar compatibilidade separadamente."
+    },
+    {
+      "url": "https://www.sqlite.org/whentouse.html",
+      "accessed_at": "2026-12-23",
+      "status": "consulted",
+      "findings": "Banco local sem servidor dedicado é adequado para armazenamento por aplicação e baixa concorrência."
+    }
+  ],
+  "validation_strategy": [
+    "Verificar dependências entre módulos, testes de unidade e contrato; nenhum módulo exportação/IA escreve diretamente no banco de planejamento.",
+    "Teste E2E navegador suportado, pacote instalado Windows 10/11, backup/restauração, retomada e acesso local seguro; distinguir execução em runner e suporte oficial.",
+    "Evidência de isolamento e reviews aplicáveis à integração, persistência e interface; não declarar proteção sem teste."
+  ],
+  "migration": null,
+  "approval": {
+    "status": "approved",
+    "decision_sha256": "854e2e6fbaf32e09fc6f5a273f0c1e2a2a12a6db5d168c172bd7616bd016425d",
+    "approved_by": "Responsável pelo produto",
+    "approved_at": "2026-12-23T00:32:07Z",
+    "source_reference": ".scratch/aceite-direcao-tecnica.md",
+    "source_reference_sha256": "44c54f2c3ff990d3cab0fda6262c496c367711160dbf3b39b6fa530556750b1a"
+  }
+}

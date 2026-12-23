@@ -11,7 +11,7 @@ concurrency:
 jobs:
   research:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: '24.24.0'
       - name: Verify frozen inputs and collect official receipts
+        id: collect
         shell: bash
         run: |
           set -euo pipefail
@@ -28,12 +29,57 @@ jobs:
           node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs research-collect --context-file research-input/contexto-inicial.json --preparation-file research-input/levantamento-dominio-com-tecnologia.json --output research-output/pesquisa.json 2>&1 | tee research-output/collection.log
           sha256sum research-output/pesquisa.json > research-output/SHA256SUMS.txt
       - name: Revalidate receipts using actual toolkit
+        id: revalidate
         shell: bash
         run: |
           set -euo pipefail
           node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs specialist-check --context-file research-input/contexto-inicial.json --preparation-file research-output/pesquisa.json 2>&1 | tee research-output/validation.log
+      - name: Checkout the original PlanejaTech model in an independent directory
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 657a0d3bd82613eb99615d533b4fe6dd5b0337d8
+          path: adoption-candidate
+          persist-credentials: false
+      - name: Prepare and verify the actual candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd adoption-candidate
+          mkdir -p .scratch
+          cp ../research-input/contexto-inicial.json .scratch/
+          cp ../research-input/decisao-tecnologica-aceita.json .scratch/
+          cp ../research-input/decisao-arquitetural-aceita-v2.json .scratch/
+          cp ../research-input/aceite-direcao-tecnica.md .scratch/
+          cp ../research-output/pesquisa.json .scratch/
+          node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs adoption-start --name PlanejaTech --problem "Ajudar professores a efetuar o planejamento das aulas e outros planejamentos pedagógicos, reduzindo trabalho manual." --provider codex
+          npm run verify 2>&1 | tee ../research-output/model-verification.log
+          node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs technology-check --context-file .scratch/contexto-inicial.json --decision-file .scratch/decisao-tecnologica-aceita.json
+          node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs architecture-check --context-file .scratch/contexto-inicial.json --technology-file .scratch/decisao-tecnologica-aceita.json --decision-file .scratch/decisao-arquitetural-aceita-v2.json
+          arguments=(--name PlanejaTech --provider codex --context-file .scratch/contexto-inicial.json --preparation-file .scratch/pesquisa.json --technology-file .scratch/decisao-tecnologica-aceita.json --architecture-file .scratch/decisao-arquitetural-aceita-v2.json)
+          node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs adopt-project "${arguments[@]}" --dry-run > ../research-output/adoption-preview.json
+          node -e 'const p=require("../research-output/adoption-preview.json");if(p.status!=="planned")process.exit(1)'
+          node tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs adopt-project "${arguments[@]}" > ../research-output/adoption-result.json
+          node -e 'const p=require("./project.json");if(p.is_model!==false||p.name!=="PlanejaTech"||p.adoption.status!=="adopted")process.exit(1)'
+      - name: Validate the adopted project and preserve exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd adoption-candidate
+          git add -A
+          npm run check 2>&1 | tee ../research-output/adopted-check.log
+          npm run verify 2>&1 | tee ../research-output/adopted-verification.log
+          npm run toolkit -- specialist-status > ../research-output/specialist-status.log
+          npm run toolkit -- architecture-status > ../research-output/architecture-status.log
+          npm run toolkit -- ui-status > ../research-output/ui-status.log
+          npm run toolkit -- capability-status > ../research-output/capability-status.log
+          git add -A
+          git diff --cached --check
+          git diff --cached --name-status > ../research-output/candidate-changes.txt
+          git write-tree > ../research-output/candidate-tree.txt
+          git archive --format=zip --output=../research-output/adopted-candidate.zip "$(cat ../research-output/candidate-tree.txt)"
+          sha256sum ../research-output/adopted-candidate.zip > ../research-output/adopted-candidate.sha256
       - name: Diagnose all selected sources after collection failure
-        if: failure()
+        if: failure() && (steps.collect.outcome == 'failure' || steps.revalidate.outcome == 'failure')
         shell: bash
         run: node research-input/diagnose-research.mjs 2>&1 | tee research-output/diagnostic.log
       - name: Preserve results for review

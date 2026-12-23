@@ -364,8 +364,8 @@
     "categories": [
       {
         "category": "plugins",
-        "outcome": "defer",
-        "rationale": "Product Design é candidato facultativo para desenho visual; avaliar disponibilidade e autorização na superfície de UX, sem instalação agora.",
+        "outcome": "none",
+        "rationale": "Nenhum plugin externo selecionado ou necessário para adoção; avaliar Product Design na etapa de interface antes de eventual uso.",
         "item_ids": []
       },
       {
@@ -390,8 +390,8 @@
       },
       {
         "category": "tools",
-        "outcome": "defer",
-        "rationale": "Escolha de runtime, empacotamento e testes depende da decisão tecnológica pesquisada; sem instalação nesta etapa.",
+        "outcome": "none",
+        "rationale": "As ferramentas obrigatórias Node e npm já estão na decisão tecnológica; nenhuma ferramenta suplementar foi selecionada para instalar nesta etapa.",
         "item_ids": []
       }
     ],
