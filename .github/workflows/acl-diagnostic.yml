@@ -1,0 +1,63 @@
+name: PlanejaTech ACL startup diagnostic
+on:
+  push:
+    branches: ['dot/planeja-acl-diagnostico']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acl-diagnostic:
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: '257e5a14134575436a9422b2e6a6899724058483'
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Reproduce only the ACL initialization boundary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD) -ne '257e5a14134575436a9422b2e6a6899724058483') { throw 'Candidate source mismatch' }
+          $fixture = Join-Path $env:RUNNER_TEMP 'PlanejaTech-private-fixtures'
+          New-Item -ItemType Directory $fixture | Out-Null
+          $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          & icacls.exe $fixture /inheritance:r /grant:r "*${sid}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+          if($LASTEXITCODE){throw 'Disposable fixture ACL setup failed'}
+          $env:TEMP=$fixture
+          $env:TMP=$fixture
+          @'
+          import {readFileSync,mkdtempSync,lstatSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          import {spawnSync} from 'node:child_process';
+          import {evaluateWindowsStorageAcl,verifyWindowsStoragePermissions} from './src/runtime/windows-storage-permissions.mjs';
+          const dir=mkdtempSync(join(tmpdir(),'acl-probe-')),root=process.env.SystemRoot;
+          const exe=join(root,'System32','WindowsPowerShell','v1.0','powershell.exe');
+          const src=readFileSync('./src/runtime/windows-storage-permissions.mjs','utf8');
+          const query=src.match(/const query=String\.raw`([\s\S]*?)`;/)?.[1];
+          if(!query)throw Error('probe source mismatch');
+          const minimal={SystemRoot:root,WINDIR:root,PATH:join(root,'System32'),PLANEJA_ACL_TARGETS:JSON.stringify([dir])};
+          const userVars=Object.fromEntries(['TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','HOMEDRIVE','HOMEPATH'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+          function probe(label,command,env,timeout=8000){
+            const started=Date.now();
+            const result=spawnSync(exe,['-NoProfile','-NonInteractive','-Command',command],{windowsHide:true,encoding:'utf8',timeout,maxBuffer:256*1024,env});
+            let parsed=null,accepted=false;
+            try{parsed=JSON.parse(result.stdout);accepted=evaluateWindowsStorageAcl(parsed,1)}catch{}
+            const aclSummary=parsed?.entries?.map(e=>({ownerTrusted:[parsed.userSid,'S-1-5-18','S-1-5-32-544'].includes(e.ownerSid),rules:e.acl?.map(a=>({trusted:[parsed.userSid,'S-1-5-18','S-1-5-32-544'].includes(a.sid),creator:a.sid==='S-1-3-0',allow:a.allow,inheritOnly:a.inheritOnly,rights:a.rights}))}));
+            const err=String(result.stderr??'').replace(/S-1-\d+(?:-\d+)+/g,'[SID]').replaceAll(dir,'[FIXTURE]').replaceAll(process.env.USERPROFILE??'NO_USERPROFILE','[USERPROFILE]').slice(0,1300);
+            console.log(JSON.stringify({label,elapsed_ms:Date.now()-started,status:result.status,error:result.error?.code??null,signal:result.signal,stdout_bytes:result.stdout?.length??0,stderr:err,parsed:!!parsed,accepted,aclSummary}));
+          }
+          console.log(JSON.stringify({exe_regular:lstatSync(exe).isFile(),env_keys:Object.keys(userVars)}));
+          probe('exact-minimal',query,minimal);
+          probe('minimal-command','Write-Output 1',minimal);
+          probe('temp-only',query,{...minimal,TEMP:userVars.TEMP,TMP:userVars.TMP});
+          probe('user-vars',query,{...minimal,...userVars});
+          probe('exact-minimal-30s',query,minimal,30000);
+          try{console.log(JSON.stringify({exactProduct:verifyWindowsStoragePermissions([dir])}))}catch(e){console.log(JSON.stringify({exactProduct:false,reason:e.code??e.message}))}
+          '@ | Set-Content -Encoding utf8 acl-probe.mjs
+          node acl-probe.mjs
+          if($LASTEXITCODE){throw 'diagnostic script failed'}
