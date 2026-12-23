@@ -2,6 +2,7 @@ name: PlanejaTech Windows installer technical rehearsal
 on:
   push:
     branches: ['dot/planeja-homologacao-windows']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
