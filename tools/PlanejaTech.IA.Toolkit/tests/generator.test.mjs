@@ -187,7 +187,8 @@ test('criação neutra preserva a stack aprovada sem scaffold', async () => {
     assert.deepEqual(savedArchitecture.layout, { name: 'CatalogoNeutro', stack, presentation });
     assert.deepEqual(savedArchitecture, { ...args.architectureDecision, approval: { ...args.architectureDecision.approval, source_reference: 'references/architecture-approval.md' } });
     assert.equal(Object.hasOwn(read(join(target, 'project.json')), 'presentation'), false);
-    assert.equal(readdirSync(target, { recursive: true }).some(path => /\.(?:sln|csproj)$/i.test(path)), false);
+    const projects=readdirSync(target,{recursive:true}).map(path=>path.replaceAll('\\','/')).filter(path=>/\.(?:sln|csproj)$/i.test(path)).sort();
+    assert.deepEqual(projects,['tools/CatalogoNeutro.IA.Toolkit/tests/fixtures/dotnet-offline/tests/Architecture.Fixture/Architecture.Fixture.csproj','tools/CatalogoNeutro.IA.Toolkit/tests/fixtures/dotnet-offline/tests/deep/Atendimento.Tests/Atendimento.Tests.csproj']);
     for (const path of ['src', 'tests', 'global.json', 'Directory.Build.props']) assert.equal(existsSync(join(target, path)), false, path);
     for (const path of ['README.md', 'SOLUTION_CONTEXT.md', 'docs/arquitetura/base.md']) {
       assert.doesNotMatch(readFileSync(join(target, path), 'utf8'), /\bdotnet\s+(?:build|run|test)\b/);

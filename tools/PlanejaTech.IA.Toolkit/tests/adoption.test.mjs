@@ -567,3 +567,18 @@ test('adoção: recomendações internas usam a skill realmente existente no pro
  assert.equal(inspectCapabilityRecommendations({repo:f.repo,preparation:adopted}).items[0].name,actualName);
  assert.match(readFileSync(join(f.repo,'references/capability-recommendations.md'),'utf8'),new RegExp(actualName));
 });
+
+test('adoção: preserva a suíte completa e o CI de perfil opcional no toolkit renomeado',options,async t=>{
+ const f=await fixture();t.after(()=>rmSync(f.repo,{recursive:true,force:true}));
+ const name='ProjetoCiCompleto',target=join(f.repo,'tools',name+'.IA.Toolkit');
+ const originalTests=readdirSync(join(root,prefix,'tests')).filter(p=>p.endsWith('.test.mjs')).sort();
+ assert.equal((await f.adoptProject({repo:f.repo,name,provider:'codex',presentation:'worker',context:'Organizar planejamento de trabalho.'})).status,'adopted');
+ assert.deepEqual(readdirSync(join(target,'tests')).filter(p=>p.endsWith('.test.mjs')).sort(),originalTests);
+ const ci=readFileSync(join(f.repo,'.github/workflows/dotnet-offline-fixture.yml'),'utf8');
+ assert.match(ci,new RegExp('tools/'+name+'\\.IA\\.Toolkit/tests/fixtures/dotnet-offline/verify\\.mjs'));
+ assert.ok(!ci.includes('tools/'+canonicalName+'.IA.Toolkit/'));
+ for(const file of ['verify.mjs','tests/Architecture.Fixture/Architecture.Fixture.csproj','tests/Architecture.Fixture/Program.cs','tests/deep/Atendimento.Tests/Atendimento.Tests.csproj','tests/deep/Atendimento.Tests/AtendimentoTests.cs']){
+  assert.ok(existsSync(join(target,'tests/fixtures/dotnet-offline',file)),file);
+ }
+ assert.equal(existsSync(join(f.repo,'src')),false);
+});

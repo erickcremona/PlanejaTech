@@ -14,7 +14,9 @@ test('verificação integral não requer runtime nem projetos de produto', () =>
   assert.match(source, /local_evals/);
   assert.match(source, /secret_patterns/);
   assert.doesNotMatch(source, /\bdotnet\b|solution_build|host_lifecycle|generated_(?:worker|api|console)|adopted_(?:api|console)/i);
-  assert.doesNotMatch(manifest.files.join('\n'), /(?:^|\/)(?:PlanejaTech\.sln|global\.json|Directory\.Build\.props|src\/.*\.csproj|tests\/.*\.csproj)$/i);
+  const projects=manifest.files.filter(path=>/\.(?:sln|csproj)$/i.test(path)).sort();
+  assert.deepEqual(projects,['tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/tests/Architecture.Fixture/Architecture.Fixture.csproj','tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/tests/deep/Atendimento.Tests/Atendimento.Tests.csproj']);
+  assert.doesNotMatch(manifest.files.join('\n'), /(?:^|\/)(?:global\.json|Directory\.Build\.props)$/i);
   assert.match(workflow, /npm run verify/);
   assert.doesNotMatch(workflow, /setup-dotnet|dotnet-version|\bdotnet\b/i);
 });

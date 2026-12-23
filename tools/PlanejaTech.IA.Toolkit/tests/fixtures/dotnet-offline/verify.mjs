@@ -12,14 +12,14 @@ import { dotnetSourceDigest, validateIsolated, validationEnvironment } from '../
 const feed = resolve(process.argv[2] ?? '');
 if (!process.argv[2]) throw new Error('Provide the prepared local feed path.');
 const fixtureRoot = fileURLToPath(new URL('./', import.meta.url));
-const root = await mkdtemp(join(tmpdir(),'integratech-mstest-real-'));
+const root = await mkdtemp(join(tmpdir(),'planejatech-mstest-real-'));
 const project='tests/deep/Atendimento.Tests/Atendimento.Tests.csproj';
 // A fixture-only diagnostic, never an option to expose real validation logs.
 // On a Windows restore failure replay the public synthetic project in a fresh
 // directory with the same allowlisted environment and arguments as the validator.
 // This second observation cannot change the actual validation verdict.
 async function diagnosePublicFixtureRestore(){
-  const staging=await mkdtemp(join(tmpdir(),'integratech-validation-'));
+  const staging=await mkdtemp(join(tmpdir(),'planejatech-validation-'));
   try{
     const candidate=join(staging,'candidate'),localFeed=join(staging,'local-nuget-source');
     const dotnetRoot=process.env.DOTNET_ROOT;
@@ -58,7 +58,7 @@ async function validatePublicFixture(options){
   const original=fs.rm,snapshots=[];
   fs.rm=async(path,...args)=>{
     try{
-      if(typeof path==='string'&&dirname(resolve(path)).toLowerCase()===resolve(tmpdir()).toLowerCase()&&basename(path).startsWith('integratech-validation-')){
+      if(typeof path==='string'&&dirname(resolve(path)).toLowerCase()===resolve(tmpdir()).toLowerCase()&&basename(path).startsWith('planejatech-validation-')){
         const entries=[],pending=['candidate','supplement','local-nuget-source','nuget.config'];
         while(pending.length&&entries.length<80){
           const rel=pending.shift(),full=join(path,rel);

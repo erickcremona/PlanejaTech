@@ -32,14 +32,14 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fixture-packages" "$RUNNER_TEMP/fixture-feed"
           printf '%s\n' '<configuration><packageSources><clear/><add key="nuget" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>' > "$RUNNER_TEMP/fixture-nuget.config"
-          dotnet restore tools/IntegraTech.IA.Toolkit/tests/fixtures/dotnet-offline/tests/deep/Atendimento.Tests/Atendimento.Tests.csproj --packages "$RUNNER_TEMP/fixture-packages" --configfile "$RUNNER_TEMP/fixture-nuget.config" -p:NuGetAudit=false
+          dotnet restore tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/tests/deep/Atendimento.Tests/Atendimento.Tests.csproj --packages "$RUNNER_TEMP/fixture-packages" --configfile "$RUNNER_TEMP/fixture-nuget.config" -p:NuGetAudit=false
           find "$RUNNER_TEMP/fixture-packages" -type f -name '*.nupkg' -exec cp -n {} "$RUNNER_TEMP/fixture-feed/" \;
           test "$(find "$RUNNER_TEMP/fixture-feed" -type f -name '*.nupkg' | wc -l)" -gt 0
       - name: Validate fresh staged candidate with approved local feed and real MSTest TRX
         shell: bash
         run: |
           set -euo pipefail
-          node tools/IntegraTech.IA.Toolkit/tests/fixtures/dotnet-offline/verify.mjs "$RUNNER_TEMP/fixture-feed"
+          node tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/verify.mjs "$RUNNER_TEMP/fixture-feed"
   verify-dotnet-windows:
     runs-on: windows-latest
     timeout-minutes: 30
@@ -67,7 +67,7 @@ jobs:
           $config = Join-Path $env:RUNNER_TEMP 'fixture-nuget.config'
           New-Item -ItemType Directory -Path $packages,$feed | Out-Null
           '<configuration><packageSources><clear/><add key="nuget" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>' | Set-Content -Encoding utf8 $config
-          dotnet restore tools/IntegraTech.IA.Toolkit/tests/fixtures/dotnet-offline/tests/deep/Atendimento.Tests/Atendimento.Tests.csproj --packages $packages --configfile $config -p:NuGetAudit=false
+          dotnet restore tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/tests/deep/Atendimento.Tests/Atendimento.Tests.csproj --packages $packages --configfile $config -p:NuGetAudit=false
           if ($LASTEXITCODE -ne 0) { throw 'Preparation restore failed' }
           $archives = @(Get-ChildItem -LiteralPath $packages -Recurse -File -Filter '*.nupkg')
           if ($archives.Count -eq 0) { throw 'No packages prepared' }
@@ -79,5 +79,5 @@ jobs:
       - name: Validate fresh staged candidate on Windows
         shell: pwsh
         run: |
-          node tools/IntegraTech.IA.Toolkit/tests/fixtures/dotnet-offline/verify.mjs (Join-Path $env:RUNNER_TEMP 'fixture-feed')
+          node tools/PlanejaTech.IA.Toolkit/tests/fixtures/dotnet-offline/verify.mjs (Join-Path $env:RUNNER_TEMP 'fixture-feed')
           if ($LASTEXITCODE -ne 0) { throw 'Offline proof failed' }
