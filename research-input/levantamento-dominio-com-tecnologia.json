@@ -46,14 +46,62 @@
   },
   "sources": [
     {
-      "id": "ldb",
-      "url": "https://planalto.gov.br/ccivil_03/leis/l9394compilado.htm",
-      "title": "Lei de Diretrizes e Bases da Educação Nacional",
-      "publisher": "Presidência da República",
-      "authority": "Lei federal, texto consolidado",
-      "relevance": "Responsabilidade docente e proposta pedagógica",
+      "id": "node",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/BUILDING.md",
+      "title": "Node 24.24.0 BUILDING",
+      "publisher": "Node.js",
+      "authority": "Arquivo oficial da tag 24.24.0",
+      "relevance": "Avaliação da opção local e de suas limitações",
       "findings": [
-        "Art. 13 prevê plano de trabalho conforme proposta pedagógica da escola, avaliação e recuperação."
+        "Windows x64 >=10 consta, mas versões sem suporte do fabricante não são suportadas; pacote deve ser provado em cada alvo."
+      ],
+      "required": true
+    },
+    {
+      "id": "playwright",
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/v1.65.0/docs/src/intro-js.md",
+      "title": "Playwright requisitos e E2E",
+      "publisher": "Microsoft Playwright",
+      "authority": "Guia oficial da tag 1.65.0",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "O guia versionado descreve E2E de aplicações web e ambientes suportados; Windows 10 não consta na matriz atual."
+      ],
+      "required": true
+    },
+    {
+      "id": "react",
+      "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+      "title": "React 19.3.1",
+      "publisher": "React",
+      "authority": "Manifesto oficial da tag 19.3.1",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Manifesto oficial confirma que React é biblioteca de interface, versão 19.3.1 e licença MIT."
+      ],
+      "required": true
+    },
+    {
+      "id": "sqlite",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+      "title": "SQLite em Node 24.24.0",
+      "publisher": "Node.js",
+      "authority": "API oficial da tag 24.24.0",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "SQLite incorporado e backup; API node:sqlite ainda é release candidate, requer prova e avaliação de alternativa estável antes da liberação."
+      ],
+      "required": true
+    },
+    {
+      "id": "vite",
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+      "title": "Vite 8 guia",
+      "publisher": "Vite",
+      "authority": "Guia oficial da tag 8.3.7",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Produz assets estáticos; compatível com Node 24. Servir build, não servidor de desenvolvimento."
       ],
       "required": true
     },
@@ -66,6 +114,18 @@
       "relevance": "Aprendizagens essenciais e currículo",
       "findings": [
         "BNCC é referência nacional; currículos e propostas locais podem contextualizar."
+      ],
+      "required": true
+    },
+    {
+      "id": "diagnostico",
+      "url": "https://basenacionalcomum.mec.gov.br/implementacao/praticas/caderno-de-praticas/aprofundamentos/194-metodos-de-diagnostico-inicial-e-processos-de-avaliacao-diversificados",
+      "title": "Métodos de diagnóstico inicial e processos de avaliação diversificados",
+      "publisher": "Ministério da Educação",
+      "authority": "Caderno de práticas oficial",
+      "relevance": "Relaciona diagnóstico e planejamento",
+      "findings": [
+        "Conhecimentos prévios e experiências são insumos para estratégias pedagógicas."
       ],
       "required": true
     },
@@ -94,86 +154,14 @@
       "required": true
     },
     {
-      "id": "diagnostico",
-      "url": "https://basenacionalcomum.mec.gov.br/implementacao/praticas/caderno-de-praticas/aprofundamentos/194-metodos-de-diagnostico-inicial-e-processos-de-avaliacao-diversificados",
-      "title": "Métodos de diagnóstico inicial e processos de avaliação diversificados",
-      "publisher": "Ministério da Educação",
-      "authority": "Caderno de práticas oficial",
-      "relevance": "Relaciona diagnóstico e planejamento",
+      "id": "ldb",
+      "url": "https://legis.senado.leg.br/norma/551270/publicacao/34619663",
+      "title": "Lei de Diretrizes e Bases da Educação Nacional",
+      "publisher": "Senado Federal",
+      "authority": "Publicação oficial legislativa; art. 13 conferido",
+      "relevance": "Responsabilidade docente e proposta pedagógica",
       "findings": [
-        "Conhecimentos prévios e experiências são insumos para estratégias pedagógicas."
-      ],
-      "required": true
-    },
-    {
-      "id": "node",
-      "url": "https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md",
-      "title": "Node 24.24.0 BUILDING",
-      "publisher": "Node.js",
-      "authority": "Matriz publicada na versão",
-      "relevance": "Avaliação da opção local e de suas limitações",
-      "findings": [
-        "Windows x64 >=10 consta, mas versões sem suporte do fabricante não são suportadas; pacote deve ser provado em cada alvo."
-      ],
-      "required": true
-    },
-    {
-      "id": "sqlite",
-      "url": "https://nodejs.org/download/release/v24.24.0/docs/api/sqlite.html",
-      "title": "SQLite em Node 24.24.0",
-      "publisher": "Node.js",
-      "authority": "API oficial versionada",
-      "relevance": "Avaliação da opção local e de suas limitações",
-      "findings": [
-        "SQLite incorporado e backup; API node:sqlite ainda é release candidate, requer prova e avaliação de alternativa estável antes da liberação."
-      ],
-      "required": true
-    },
-    {
-      "id": "react",
-      "url": "https://github.com/react/react/releases/tag/v19.3.1",
-      "title": "React 19.3.1",
-      "publisher": "React",
-      "authority": "Release oficial",
-      "relevance": "Avaliação da opção local e de suas limitações",
-      "findings": [
-        "Versão consultada, permite UI em componentes e reaproveitamento de formulários."
-      ],
-      "required": true
-    },
-    {
-      "id": "vite",
-      "url": "https://v8.vite.dev/guide/",
-      "title": "Vite 8 guia",
-      "publisher": "Vite",
-      "authority": "Documentação oficial da versão maior",
-      "relevance": "Avaliação da opção local e de suas limitações",
-      "findings": [
-        "Produz assets estáticos; compatível com Node 24. Servir build, não servidor de desenvolvimento."
-      ],
-      "required": true
-    },
-    {
-      "id": "playwright",
-      "url": "https://playwright.dev/docs/intro",
-      "title": "Playwright requisitos e E2E",
-      "publisher": "Microsoft Playwright",
-      "authority": "Documentação oficial",
-      "relevance": "Avaliação da opção local e de suas limitações",
-      "findings": [
-        "Testes browser em Windows 11+, Linux e CI; Windows 10 não consta na matriz atual do executor."
-      ],
-      "required": true
-    },
-    {
-      "id": "windows",
-      "url": "https://learn.microsoft.com/en-us/windows/release-health/release-information/",
-      "title": "Windows 10 release information",
-      "publisher": "Microsoft",
-      "authority": "Ciclo de suporte do sistema",
-      "relevance": "Avaliação da opção local e de suas limitações",
-      "findings": [
-        "Windows 10 encerrou suporte regular em outubro de 2025; exigir versão mantida/atualizações e validar compatibilidade separadamente."
+        "Art. 13 prevê plano de trabalho conforme proposta pedagógica da escola, avaliação e recuperação."
       ],
       "required": true
     },
@@ -186,6 +174,18 @@
       "relevance": "Avaliação da opção local e de suas limitações",
       "findings": [
         "Banco local sem servidor dedicado é adequado para armazenamento por aplicação e baixa concorrência."
+      ],
+      "required": true
+    },
+    {
+      "id": "windows",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/release-information/",
+      "title": "Windows 10 release information",
+      "publisher": "Microsoft",
+      "authority": "Ciclo de suporte do sistema",
+      "relevance": "Avaliação da opção local e de suas limitações",
+      "findings": [
+        "Windows 10 encerrou suporte regular em outubro de 2025; exigir versão mantida/atualizações e validar compatibilidade separadamente."
       ],
       "required": true
     }
