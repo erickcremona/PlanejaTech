@@ -10,9 +10,9 @@ const messages=new Set(['cancelled','consent_declined','authorization_timeout','
 const message=e=>messages.has(e?.code)?e.code:'provider_unavailable';
 const terminal=new Set(['invalid_grant','invalid_refresh_token','token_expired','refresh_token_expired','refresh_token_invalidated','refresh_token_reused','auth_required','subscription_sharing_invalid_user']);
 const tokenOk=t=>typeof t==='string'&&t.length>0&&t.length<=20000&&/^[!-~]+$/.test(t);
-export function openChatGPTPlan(dir,{mode='fixture',authorizeLive,authorizeGeneration,contextual=false,clock=()=>Date.now(),transport:custom}={}){
- const live=mode==='live';if(!['fixture','live'].includes(mode)||live&&(typeof authorizeLive!=='function'||authorizeLive()!==true||probeWindowsVault().status!=='verified'))fail('external_not_authorized');
- const db=openDatabase(dir,{migrations:appMigrations}),protector=live?createWindowsProtector():null,transport=live?(custom??createPlanTransport({authorized:true})):null;
+export function openChatGPTPlan(dir,{mode='fixture',authorizeLive,authorizeGeneration,contextual=false,clock=()=>Date.now(),transport:custom,nativeProtector=null}={}){
+ const live=mode==='live';if(!['fixture','live'].includes(mode)||live&&(typeof authorizeLive!=='function'||authorizeLive()!==true||(nativeProtector?process.platform!=='android':probeWindowsVault().status!=='verified')))fail('external_not_authorized');
+ const db=openDatabase(dir,{migrations:appMigrations}),protector=live?(nativeProtector??createWindowsProtector()):null,transport=live?(custom??createPlanTransport({authorized:true})):null;
  db.prepare('INSERT OR IGNORE INTO chatgpt_hosts(mode,host_id) VALUES(?,?)').run(mode,'urn:uuid:'+randomUUID());
  const host=()=>db.prepare('SELECT * FROM chatgpt_hosts WHERE mode=?').get(mode),rows=()=>db.prepare('SELECT * FROM chatgpt_profiles WHERE mode=? ORDER BY rowid').all(mode),row=id=>db.prepare('SELECT * FROM chatgpt_profiles WHERE mode=? AND id=?').get(mode,id),active=()=>row(host().active_id);
  let pending=null,closed=false,notice=null,working=false;const cache=new Map(),catalogs=new Map();

@@ -55,3 +55,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### Android (homologação)
+
+Node.js for Mobile Apps (fork `digidem/nodejs-mobile`, versão 24.24.0-0) é o candidato Android; fonte e avisos de licença do runtime: https://github.com/digidem/nodejs-mobile/releases/tag/v24.24.0-0 e https://github.com/digidem/nodejs-mobile. O runtime embarcado não é uma distribuição Android oficial do Node.js. A validação Android e os pareceres de segurança permanecem gates próprios.
