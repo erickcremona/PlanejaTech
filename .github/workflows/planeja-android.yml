@@ -54,7 +54,7 @@ jobs:
       - name: Build APK with pinned Gradle, SDK and native runtime
         run: |
           set -euo pipefail
-          sdkmanager --sdk_root="$ANDROID_HOME" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' 'emulator' 'system-images;android-35;google_apis;x86_64' 'platform-tools'
+          sdkmanager --sdk_root="$ANDROID_HOME" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
           curl -fL --retry 2 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
           printf '%s  %s\n' f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6 "$RUNNER_TEMP/gradle.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
@@ -91,7 +91,7 @@ jobs:
           echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
           # Use the virtual image default hardware profile; the Pixel profile
           # lookup failed on the installed image despite avdmanager exit 0.
-          printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
+          printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis_playstore;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
           avdmanager list avd
           emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
           test -f "$ANDROID_AVD_HOME/planejaQA.ini"
@@ -104,6 +104,12 @@ jobs:
             sleep 3
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          # Use a release-signed user image: userdebug Android automatically enables WebView DevTools.
+          build_type=$(adb shell getprop ro.build.type | tr -d '\r')
+          debuggable=$(adb shell getprop ro.debuggable | tr -d '\r')
+          out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+          printf 'build_type=%s\nro.debuggable=%s\n' "$build_type" "$debuggable" | tee "$out/android-image-security.txt"
+          test "$build_type" = user && test "$debuggable" = 0
           adb shell input keyevent 82
           adb shell settings put system system_locales en-US
           adb shell wm size 900x1600
@@ -191,5 +197,6 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/release-devtools-probe.txt
             ${{ runner.temp }}/planeja-android-evidence/release-process.txt
             ${{ runner.temp }}/planeja-android-evidence/release-forward.txt
+            ${{ runner.temp }}/planeja-android-evidence/android-image-security.txt
           if-no-files-found: ignore
           retention-days: 3
