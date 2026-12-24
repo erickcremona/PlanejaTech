@@ -58,7 +58,13 @@ jobs:
           curl -fL --retry 2 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
           printf '%s  %s\n' f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6 "$RUNNER_TEMP/gradle.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon -p android :app:assembleDebug :app:assembleRelease
+          "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleDebug
+      - name: Assemble signed non-debuggable homologation APK
+        id: release_build
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleRelease
           out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
           cp android/app/build/outputs/apk/release/app-release.apk "$out/PlanejaTech-Android-v6.5-Homologacao.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$out/PlanejaTech-Android-v6.5-Homologacao.apk" > "$out/apk-signature.txt"
@@ -78,6 +84,7 @@ jobs:
       - name: QA user journey on Android WebView and persistence
         run: node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-android-evidence"
       - name: Launch the non-debuggable homologation APK offline
+        if: steps.release_build.outcome == 'success'
         run: |
           set -euo pipefail
           pkg=br.com.planejatech.homologacao
@@ -94,6 +101,11 @@ jobs:
           if adb shell cat /proc/net/unix | grep -q "webview_devtools_remote_$pid"; then echo 'release WebView unexpectedly debuggable'; exit 1; fi
           adb exec-out screencap -p > "$RUNNER_TEMP/planeja-android-evidence/release-window.png"
           adb shell am force-stop "$pkg"
+      - name: Require successful release packaging as well as E2E
+        if: always()
+        env:
+          RELEASE_RESULT: ${{ steps.release_build.outcome }}
+        run: test "$RELEASE_RESULT" = success
       - name: Save APK and observed E2E evidence
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -110,6 +122,7 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/result.json
             ${{ runner.temp }}/planeja-android-evidence/*png
             ${{ runner.temp }}/planeja-android-evidence/print-dialog.xml
+            ${{ runner.temp }}/planeja-android-evidence/native-failure.xml
             ${{ runner.temp }}/emulator.log
           if-no-files-found: ignore
           retention-days: 3

@@ -11,8 +11,10 @@ export async function startAndroidSession({dataDirectory,handoff,fixture=false,n
  if(!isAbsolute(dataDirectory)||!isAbsolute(handoff)||dirname(handoff)===dataDirectory)throw Error('invalid_android_paths');
  const nativeProof=process.platform==='android'&&nativeProtector&&probeAndroidProtector(nativeProtector)===true;
  const nativeReady=!fixture&&nativeProof;
- const runtime=await startLocalApplication({dataDirectory,requireAssets,planInterface:true,...(nativeReady?{planIntegrationAuthorization:()=>true,integrationDirectory:join(dirname(dataDirectory),'vault'),nativeProtector}:{})});
- const tmp=handoff+'.pending';try{writeFileSync(tmp,JSON.stringify({launchUrl:runtime.launchUrl,vaultVerified:!!nativeProof,live:!!nativeReady,runtime:process.version,platform:process.platform}),{mode:0o600,flag:'wx'});renameSync(tmp,handoff);return runtime}catch(e){try{unlinkSync(tmp)}catch{}await runtime.close();throw e}
+ let runtime,live=false;
+ if(nativeReady){try{runtime=await startLocalApplication({dataDirectory,requireAssets,planInterface:true,planIntegrationAuthorization:()=>true,integrationDirectory:join(dirname(dataDirectory),'vault'),nativeProtector});live=true}catch{/* a provider/cofre problem cannot block local planning */}}
+ runtime??=await startLocalApplication({dataDirectory,requireAssets,planInterface:true});
+ const tmp=handoff+'.pending';try{writeFileSync(tmp,JSON.stringify({launchUrl:runtime.launchUrl,vaultVerified:!!nativeProof,live,runtime:process.version,platform:process.platform}),{mode:0o600,flag:'wx'});renameSync(tmp,handoff);return runtime}catch(e){try{unlinkSync(tmp)}catch{}await runtime.close();throw e}
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const [dataDirectory,handoff,mode,library]=process.argv.slice(2);let nativeProtector=null;
