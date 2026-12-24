@@ -69,14 +69,40 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "$out/PlanejaTech-Android-v6.5-Homologacao.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$out/PlanejaTech-Android-v6.5-Homologacao.apk" > "$out/apk-signature.txt"
           SOURCE="$GITHUB_SHA" APK="$out/PlanejaTech-Android-v6.5-Homologacao.apk" node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import{createHash}from"node:crypto";let b=readFileSync(process.env.APK);writeFileSync(process.env.APK+".manifest.json",JSON.stringify({source:process.env.SOURCE,sha256:createHash("sha256").update(b).digest("hex"),bytes:b.length,release:"homologation-only",ownCertificate:false,arch:["arm64-v8a","x86_64"],physicalDevice:"not_run"},null,2))'
+      - name: Retain signed build separately from E2E promotion
+        if: steps.release_build.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-android-build-only-not-validated
+          path: |
+            ${{ runner.temp }}/planeja-android-evidence/*.apk
+            ${{ runner.temp }}/planeja-android-evidence/*.manifest.json
+            ${{ runner.temp }}/planeja-android-evidence/apk-signature.txt
+          retention-days: 7
       - name: Start actual Android emulator
         run: |
           set -euo pipefail
           if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
-          echo no | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis;x86_64' --device pixel_5
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/planeja-avds"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/planeja-android-user"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          # Use the virtual image default hardware profile; the Pixel profile
+          # lookup failed on the installed image despite avdmanager exit 0.
+          printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
+          avdmanager list avd
+          emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
+          test -f "$ANDROID_AVD_HOME/planejaQA.ini"
+          test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
           emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 360 adb wait-for-device
-          timeout 360 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          pid=$!
+          for i in $(seq 1 120); do
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
           adb shell settings put system system_locales en-US
           adb shell wm size 1080x1920
@@ -124,5 +150,6 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/print-dialog.xml
             ${{ runner.temp }}/planeja-android-evidence/native-failure.xml
             ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/avd-create.log
           if-no-files-found: ignore
           retention-days: 3
