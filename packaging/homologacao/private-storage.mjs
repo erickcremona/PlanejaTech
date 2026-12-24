@@ -72,6 +72,7 @@ export function describeLaunchFailure(stage){
  switch(stage){
   case 'package':return 'O pacote do PlanejaTech esta incompleto ou invalido. Extraia todos os arquivos novamente em uma pasta local.';
   case 'storage':return 'Nao foi possivel preparar a pasta privada ou acessar os dados com seguranca. Nenhum dado antigo foi alterado. Envie esta mensagem ao suporte; nao desative protecoes nem altere permissoes.';
+  case 'session':return 'O PlanejaTech ja esta aberto em outra janela (web ou desktop). Feche o outro PlanejaTech antes de continuar.';
   case 'browser':return 'O PlanejaTech iniciou, mas nao foi possivel abrir o navegador padrao. Verifique o navegador configurado no Windows.';
   default:return 'Nao foi possivel iniciar o aplicativo local. Envie esta mensagem ao suporte.';
  }

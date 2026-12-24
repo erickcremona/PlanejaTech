@@ -97,3 +97,6 @@ Os avisos de licença e os créditos de terceiros permanecem em [THIRD-PARTY-NOT
 Este projeto foi criado com base no [IntegraTech](https://github.com/erickcremona/IntegraTech).
 
 A menção acima acompanha os projetos criados ou adotados com a ferramenta e registra sua origem, preservando a identidade e a autoria próprias de cada produto.
+
+### Opção desktop Windows (candidata de homologação V6.5)
+A interface Estúdio continua disponível na web local, sem hospedagem externa. O frontend desktop adicional utiliza os mesmos componentes e registros; os lançadores atualizados compartilham uma trava de sessão para evitar uso simultâneo. Feche uma versão antes de abrir a outra. A opção desktop terá instalador clássico por usuário (sem Node instalado à parte nem certificado próprio obrigatório). Pode haver alertas/bloqueios do Windows; não desative proteções. O pacote e os resultados ficam no workflow [Desktop Windows development validation](../../actions/workflows/planeja-desktop.yml), quando a execução completar. Não é uma publicação de produção: Windows 10/11 cliente, assinatura/revisões formais e testes nativos manuais permanecem separados. Use somente dados fictícios.
