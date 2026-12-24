@@ -1,12 +1,11 @@
 name: PlanejaTech Windows portable technical rehearsal
 on:
-  push:
-    branches: ['dot/planeja-portatil-windows']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: planeja-windows-portatil
+  group: planeja-windows-portatil-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   windows-rehearsal:
@@ -31,7 +30,7 @@ jobs:
           if($LASTEXITCODE){throw 'build failed'}
           npm --prefix frontend exec -- playwright install chromium --only-shell
           if($LASTEXITCODE){throw 'browser acquisition failed'}
-          node --test tests/*.test.mjs
+          node --test --test-concurrency=4 --test-timeout=120000 tests/*.test.mjs
           if($LASTEXITCODE){throw 'domain regressions failed'}
       - name: Verify official runtime and build portable package
         shell: pwsh
@@ -81,7 +80,7 @@ jobs:
             & $exe packaging/homologacao/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'portable-smoke.json')
             if($LASTEXITCODE){throw 'portable journey failed'}
           }finally{$env:PATH=$oldPath}
-          $db=Join-Path $base 'PlanejaTech-Catalogo-v6/data/planejatech.sqlite3'
+          $db=Join-Path $base 'PlanejaTech-Ensaio-Catalogo-v6/PlanejaTech-Catalogo-v6/data/planejatech.sqlite3'
           $before=(Get-FileHash $db -Algorithm SHA256).Hash
           $second=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Second Extraction'
           Expand-Archive $zip -DestinationPath $second

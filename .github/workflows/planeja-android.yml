@@ -1,19 +1,6 @@
 name: PlanejaTech Android development validation
 on:
-  push:
-    paths:
-      - 'android/**'
-      - 'src/**'
-      - 'frontend/**'
-      - 'tests/android-session.test.mjs'
-      - '.github/workflows/planeja-android.yml'
-  pull_request:
-    paths:
-      - 'android/**'
-      - 'src/**'
-      - 'frontend/**'
-      - 'tests/android-session.test.mjs'
-      - '.github/workflows/planeja-android.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,6 +38,11 @@ jobs:
           set +o pipefail
           yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
           set -o pipefail
+      - name: Cache pinned Gradle dependencies, not compiled APKs
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-android-8.11.1-${{ runner.os }}-${{ hashFiles('android/*.gradle', 'android/app/*.gradle', 'android/gradle.properties') }}
       - name: Build APK with pinned Gradle, SDK and native runtime
         run: |
           set -euo pipefail
@@ -58,7 +50,13 @@ jobs:
           curl -fL --retry 2 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
           printf '%s  %s\n' f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6 "$RUNNER_TEMP/gradle.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleDebug
+          for attempt in 1 2; do
+            if "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle-android.log"; then break; fi
+            if [[ "$attempt" = 1 ]] && grep -Eq 'status code 429|429 Too Many Requests' "$RUNNER_TEMP/gradle-android.log"; then
+              echo 'Repository rate limit; one bounded retry after backoff'
+              sleep 60
+            else exit 1; fi
+          done
       - name: Assemble signed non-debuggable homologation APK
         id: release_build
         continue-on-error: true
@@ -139,15 +137,27 @@ jobs:
           adb shell svc data disable
           if adb shell pm path "$pkg.qa" | grep -q "^package:"; then echo "unexpected QA package present"; exit 1; fi
           adb install -r "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk"
-          adb shell am start -n "$pkg/.MainActivity"
-          for i in $(seq 1 45); do
-            adb shell uiautomator dump /sdcard/planeja-release.xml >/dev/null || true
-            adb shell cat /sdcard/planeja-release.xml > "$RUNNER_TEMP/planeja-android-evidence/release-window.xml" || true
-            if grep -q 'Cadastre seu perfil' "$RUNNER_TEMP/planeja-android-evidence/release-window.xml"; then break; fi
-            sleep 2
+          out="$RUNNER_TEMP/planeja-android-evidence"
+          # A fresh emulator can return to its launcher immediately after install.
+          # Retry only that observed infrastructure state; do not mask an app crash.
+          for attempt in 1 2; do
+            adb shell am start -W -n "$pkg/.MainActivity" | tee "$out/release-launch-$attempt.txt"
+            for i in $(seq 1 20); do
+              adb shell uiautomator dump /sdcard/planeja-release.xml >/dev/null || true
+              adb shell cat /sdcard/planeja-release.xml > "$out/release-window.xml" || true
+              if grep -q 'Cadastre seu perfil' "$out/release-window.xml"; then break; fi
+              sleep 2
+            done
+            adb exec-out screencap -p > "$out/release-window-$attempt.png" || true
+            adb logcat -d -b crash -t 100 > "$out/release-crash.log" || true
+            if grep -Fq "Process: $pkg," "$out/release-crash.log"; then echo 'release app crash'; exit 1; fi
+            if grep -q 'Cadastre seu perfil' "$out/release-window.xml"; then break; fi
+            if [[ "$attempt" = 1 ]] && grep -q 'package="com.google.android.apps.nexuslauncher"' "$out/release-window.xml"; then
+              echo 'launcher still foreground; retrying only opening the release app'
+            else echo 'release profile UI not observed'; exit 1; fi
           done
-          grep -q 'Cadastre seu perfil' "$RUNNER_TEMP/planeja-android-evidence/release-window.xml"
-          adb exec-out screencap -p > "$RUNNER_TEMP/planeja-android-evidence/release-window.png"
+          grep -q 'Cadastre seu perfil' "$out/release-window.xml"
+          adb exec-out screencap -p > "$out/release-window.png"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk" > "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"
           if grep -q 'application-debuggable' "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"; then echo 'release manifest is debuggable'; exit 1; fi
           if adb shell run-as "$pkg" true >/dev/null 2>&1; then echo 'release run-as is permitted'; exit 1; fi
@@ -204,6 +214,8 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/device-state.txt
             ${{ runner.temp }}/planeja-android-evidence/android-crash.log
             ${{ runner.temp }}/planeja-android-evidence/release-window.xml
+            ${{ runner.temp }}/planeja-android-evidence/release-launch-*.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-crash.log
             ${{ runner.temp }}/planeja-android-evidence/release-badging.txt
             ${{ runner.temp }}/planeja-android-evidence/release-devtools-socket.txt
             ${{ runner.temp }}/planeja-android-evidence/release-security.txt
