@@ -102,8 +102,8 @@ function snapshotAssets(root){
  return assets;
 }
 
-export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now(),requireAssets=false,catalogOnly=false,modelCatalogAuthorization=null,planSampleAuthorization=null,planIntegrationAuthorization=null,integrationDirectory=null}={}){
- if(!Number.isInteger(port)||port<0||port>65535||typeof now!=='function'||typeof requireAssets!=='boolean'||typeof catalogOnly!=='boolean'||(!catalogOnly&&(modelCatalogAuthorization!==null||planSampleAuthorization!==null))||(planSampleAuthorization!==null&&typeof planSampleAuthorization!=='function'))throw Error('invalid_runtime');
+export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now(),requireAssets=false,catalogOnly=false,modelCatalogAuthorization=null,planSampleAuthorization=null,planIntegrationAuthorization=null,integrationDirectory=null,planInterface=false,nativeProtector=null}={}){
+ if(!Number.isInteger(port)||port<0||port>65535||typeof now!=='function'||typeof requireAssets!=='boolean'||typeof catalogOnly!=='boolean'||typeof planInterface!=='boolean'||nativeProtector!==null&&(process.platform!=='android'||!planIntegrationAuthorization||typeof nativeProtector.protect!=='function'||typeof nativeProtector.unprotect!=='function')||(!catalogOnly&&(modelCatalogAuthorization!==null||planSampleAuthorization!==null))||(planSampleAuthorization!==null&&typeof planSampleAuthorization!=='function'))throw Error('invalid_runtime');
  const integrated=planIntegrationAuthorization!==null;
  if(integrated&&(catalogOnly||typeof planIntegrationAuthorization!=='function'||typeof integrationDirectory!=='string'||!isAbsolute(integrationDirectory)||resolve(integrationDirectory)===resolve(dataDirectory)||!relative(resolve(dataDirectory),resolve(integrationDirectory)).startsWith('..'+(process.platform==='win32'?'\\':'/'))||!relative(resolve(integrationDirectory),resolve(dataDirectory)).startsWith('..'+(process.platform==='win32'?'\\':'/')))||!integrated&&integrationDirectory!==null)throw Error('invalid_runtime');
  if(integrated)assertDataOutsideAssets(integrationDirectory);
@@ -112,7 +112,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  if(requireAssets&&!assets.has('/'))throw Error('invalid_build');
  const iaDir=integrated?integrationDirectory:dataDirectory,iaAuth=integrated?planIntegrationAuthorization:modelCatalogAuthorization;
  const store=openCurriculumStore(dataDirectory,{migrations:appMigrations,enforceCatalog:true});
- let planning,profile,options,students,diary,assessments,followup,studentRecord,reports,agenda,materials,dashboard,assistant,external,modelCatalog,chatGPTPlan;try{planning=openPlanningStore(dataDirectory,{enforceCatalog:true});profile=openProfileStore(dataDirectory);options=openEssentialStore(dataDirectory);students=openStudentStore(dataDirectory);diary=openDiaryStore(dataDirectory);assessments=openAssessmentStore(dataDirectory);followup=openFollowupStore(dataDirectory);studentRecord=openStudentRecordStore(dataDirectory);reports=openReportStore(dataDirectory);agenda=openAgendaStore(dataDirectory);materials=openMaterialsStore(dataDirectory);dashboard=openDashboardStore(dataDirectory);assistant=openAssistantStore(dataDirectory);external=openExternalStore(dataDirectory);modelCatalog=openModelCatalog(iaDir,iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth});chatGPTPlan=openChatGPTPlan(iaDir,{...(iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth}),authorizeGeneration:planSampleAuthorization??undefined,contextual:!catalogOnly})}catch(error){chatGPTPlan?.close();modelCatalog?.close();external?.close();assistant?.close();dashboard?.close();materials?.close();agenda?.close();reports?.close();studentRecord?.close();followup?.close();assessments?.close();diary?.close();students?.close();options?.close();profile?.close();planning?.close();store.close();throw error;}
+ let planning,profile,options,students,diary,assessments,followup,studentRecord,reports,agenda,materials,dashboard,assistant,external,modelCatalog,chatGPTPlan;try{planning=openPlanningStore(dataDirectory,{enforceCatalog:true});profile=openProfileStore(dataDirectory);options=openEssentialStore(dataDirectory);students=openStudentStore(dataDirectory);diary=openDiaryStore(dataDirectory);assessments=openAssessmentStore(dataDirectory);followup=openFollowupStore(dataDirectory);studentRecord=openStudentRecordStore(dataDirectory);reports=openReportStore(dataDirectory);agenda=openAgendaStore(dataDirectory);materials=openMaterialsStore(dataDirectory);dashboard=openDashboardStore(dataDirectory);assistant=openAssistantStore(dataDirectory);external=openExternalStore(dataDirectory);modelCatalog=openModelCatalog(iaDir,iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth,...(nativeProtector?{nativeProtector}:{})});chatGPTPlan=openChatGPTPlan(iaDir,{...(iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth,...(nativeProtector?{nativeProtector}:{})}),authorizeGeneration:planSampleAuthorization??undefined,contextual:!catalogOnly})}catch(error){chatGPTPlan?.close();modelCatalog?.close();external?.close();assistant?.close();dashboard?.close();materials?.close();agenda?.close();reports?.close();studentRecord?.close();followup?.close();assessments?.close();diary?.close();students?.close();options?.close();profile?.close();planning?.close();store.close();throw error;}
  const bootstrap=token(),deadline=now()+5*60*1000;
  let used=false,session=null,csrf=null,origin,closed=false;
  const server=createServer({requestTimeout:10000,headersTimeout:8000,maxHeaderSize:8192},async(req,res)=>{
@@ -131,11 +131,11 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
     // No async work occurs between the validation and consuming the token.
     used=true;session=token();csrf=token();
     // No browser cookie: cookies do not distinguish ports on loopback.
-    send(res,200,{sessionToken:session,csrfToken:csrf,...(catalogOnly?{catalogOnly:true}:{}),...(integrated?{planOnline:true}:{})});return;
+    send(res,200,{sessionToken:session,csrfToken:csrf,...(catalogOnly?{catalogOnly:true}:{}),...(integrated?{planOnline:true}:{}),...(planInterface?{planInterface:true}:{})});return;
    }
    if(path==='/session'&&req.method==='GET'){
     if(!isSession()){send(res,401,{error:'session_required'});return;}
-    send(res,200,{csrfToken:csrf,...(catalogOnly?{catalogOnly:true}:{}),...(integrated?{planOnline:true}:{})});return;
+    send(res,200,{csrfToken:csrf,...(catalogOnly?{catalogOnly:true}:{}),...(integrated?{planOnline:true}:{}),...(planInterface?{planInterface:true}:{})});return;
    }
    if(path.startsWith('/api/')){
     if(!isSession()){send(res,401,{error:'session_required'});return;}

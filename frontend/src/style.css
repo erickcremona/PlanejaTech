@@ -306,3 +306,13 @@ main{padding:28px 32px 24px}
 .catalog-picker-choices button{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .catalog-picker .actions{justify-content:flex-end}
 @media(max-width:780px){.catalog-inline-link{min-height:44px}.catalog-picker{padding:15px}}
+
+/* Android: retain the approved visual system while optimizing for touch. */
+@media(max-width:780px){
+ html[data-platform=android] .studio-sidebar{position:sticky;top:0;z-index:20;max-height:55vh;overflow-y:auto;box-shadow:0 4px 14px rgba(47,21,67,.08)}
+ html[data-platform=android] .studio-sidebar nav button,html[data-platform=android] .menu-toggle{min-height:44px;min-width:44px}
+ html[data-platform=android] button,html[data-platform=android] select,html[data-platform=android] input:not([type=checkbox]):not([type=radio]){min-height:44px}
+ html[data-platform=android] input,html[data-platform=android] textarea,html[data-platform=android] select{font-size:16px}
+ html[data-platform=android] .option-actions{flex-wrap:wrap}
+ html[data-platform=android] .report-paper{overflow-wrap:anywhere}
+}

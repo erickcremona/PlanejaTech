@@ -1,0 +1,215 @@
+name: PlanejaTech Android development validation
+on:
+  push:
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'frontend/**'
+      - 'tests/android-session.test.mjs'
+      - '.github/workflows/planeja-android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'frontend/**'
+      - 'tests/android-session.test.mjs'
+      - '.github/workflows/planeja-android.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: planeja-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android-installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Build shared application and check Android composition
+        run: |
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          npm --prefix frontend run build
+          node --test tests/android-session.test.mjs
+          bash android/prepare-runtime.sh
+      - name: Prepare Android command line tools without assuming runner image
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/android-sdk"; mkdir -p "$sdk/cmdline-tools"
+          curl -fL --retry 2 --max-time 240 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+          printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$RUNNER_TEMP/android-tools.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
+          set -o pipefail
+      - name: Build APK with pinned Gradle, SDK and native runtime
+        run: |
+          set -euo pipefail
+          sdkmanager --sdk_root="$ANDROID_HOME" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
+          curl -fL --retry 2 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6 "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleDebug
+      - name: Assemble signed non-debuggable homologation APK
+        id: release_build
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleRelease
+          out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+          cp android/app/build/outputs/apk/release/app-release.apk "$out/PlanejaTech-Android-v6.5-Homologacao.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$out/PlanejaTech-Android-v6.5-Homologacao.apk" > "$out/apk-signature.txt"
+          SOURCE="$GITHUB_SHA" APK="$out/PlanejaTech-Android-v6.5-Homologacao.apk" node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import{createHash}from"node:crypto";let b=readFileSync(process.env.APK);writeFileSync(process.env.APK+".manifest.json",JSON.stringify({source:process.env.SOURCE,sha256:createHash("sha256").update(b).digest("hex"),bytes:b.length,release:"homologation-only",ownCertificate:false,arch:["arm64-v8a","x86_64"],physicalDevice:"not_run"},null,2))'
+      - name: Retain signed build separately from E2E promotion
+        if: steps.release_build.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-android-build-only-not-validated
+          path: |
+            ${{ runner.temp }}/planeja-android-evidence/*.apk
+            ${{ runner.temp }}/planeja-android-evidence/*.manifest.json
+            ${{ runner.temp }}/planeja-android-evidence/apk-signature.txt
+          retention-days: 7
+      - name: Start actual Android emulator
+        id: emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/planeja-avds"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/planeja-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          # Generate the ephemeral runner key before AVD startup so the official
+          # user image can authorize its own host without disabling authentication.
+          umask 077
+          adb keygen "$ANDROID_EMULATOR_HOME/adbkey"
+          test -s "$ANDROID_EMULATOR_HOME/adbkey.pub"
+          export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+          echo "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" >> "$GITHUB_ENV"
+          echo "ADB_VENDOR_KEYS=$ADB_VENDOR_KEYS" >> "$GITHUB_ENV"
+          adb kill-server
+          adb start-server
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          # Use the virtual image default hardware profile; the Pixel profile
+          # lookup failed on the installed image despite avdmanager exit 0.
+          printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis_playstore;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
+          avdmanager list avd
+          emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
+          test -f "$ANDROID_AVD_HOME/planejaQA.ini"
+          test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
+          emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          for i in $(seq 1 120); do
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          adb devices -l
+          test "$(adb get-state)" = device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          # Use a release-signed user image: userdebug Android automatically enables WebView DevTools.
+          build_type=$(adb shell getprop ro.build.type | tr -d '\r')
+          debuggable=$(adb shell getprop ro.debuggable | tr -d '\r')
+          out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+          printf 'build_type=%s\nro.debuggable=%s\n' "$build_type" "$debuggable" | tee "$out/android-image-security.txt"
+          [[ "$build_type" = user && "$debuggable" = 0 ]]
+          adb shell input keyevent 82
+          adb shell settings put system system_locales en-US
+          adb shell wm size 900x1600
+          adb shell wm density 360
+      - name: Launch the non-debuggable homologation APK offline
+        id: release_smoke
+        continue-on-error: true
+        if: steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
+        run: |
+          set -euo pipefail
+          if [ "$(adb get-state 2>/dev/null || true)" != device ]; then adb reconnect offline; timeout 60 adb wait-for-device; fi
+          pkg=br.com.planejatech.homologacao
+          adb shell svc wifi disable
+          adb shell svc data disable
+          if adb shell pm path "$pkg.qa" | grep -q "^package:"; then echo "unexpected QA package present"; exit 1; fi
+          adb install -r "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk"
+          adb shell am start -n "$pkg/.MainActivity"
+          for i in $(seq 1 45); do
+            adb shell uiautomator dump /sdcard/planeja-release.xml >/dev/null || true
+            adb shell cat /sdcard/planeja-release.xml > "$RUNNER_TEMP/planeja-android-evidence/release-window.xml" || true
+            if grep -q 'Cadastre seu perfil' "$RUNNER_TEMP/planeja-android-evidence/release-window.xml"; then break; fi
+            sleep 2
+          done
+          grep -q 'Cadastre seu perfil' "$RUNNER_TEMP/planeja-android-evidence/release-window.xml"
+          adb exec-out screencap -p > "$RUNNER_TEMP/planeja-android-evidence/release-window.png"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk" > "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"
+          if grep -q 'application-debuggable' "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"; then echo 'release manifest is debuggable'; exit 1; fi
+          if adb shell run-as "$pkg" true >/dev/null 2>&1; then echo 'release run-as is permitted'; exit 1; fi
+          pid=$(adb shell pidof "$pkg" | tr -d '\r'); [[ "$pid" =~ ^[0-9]+$ ]]
+          # Probe the exact release PID, before installing the debug QA package.
+          out="$RUNNER_TEMP/planeja-android-evidence"
+          adb shell ps -A | grep -F "$pkg" > "$out/release-process.txt"
+          adb shell cat /proc/net/unix | grep -E "@?webview_devtools_remote_$pid$" > "$out/release-devtools-socket.txt" || true
+          forward=$(adb forward tcp:0 "localabstract:webview_devtools_remote_$pid"); [[ "$forward" =~ ^[0-9]+$ ]]
+          trap 'adb forward --remove "tcp:$forward" >/dev/null 2>&1 || true; adb shell am force-stop "$pkg" || true' EXIT
+          adb forward --list | grep -F "tcp:$forward localabstract:webview_devtools_remote_$pid" > "$out/release-forward.txt"
+          failure=0
+          for endpoint in json/version json/list; do
+            dest="$RUNNER_TEMP/release-devtools-probe.json"
+            rm -f "$dest"
+            if status=$(curl --noproxy '*' -sS --max-time 5 -w '%{http_code}' "http://127.0.0.1:$forward/$endpoint" -o "$dest"); then
+              # Log classifications, never a launch URL or token.
+              ENDPOINT="$endpoint" STATUS="$status" RESPONSE="$dest" node --input-type=module -e 'import{readFileSync}from"node:fs";let b=readFileSync(process.env.RESPONSE);let details={endpoint:process.env.ENDPOINT,status:process.env.STATUS,bytes:b.length};try{let j=JSON.parse(b);details.type=Array.isArray(j)?"array":typeof j;if(Array.isArray(j)){details.targets=j.length;details.debuggerTargets=j.filter(t=>!!t?.webSocketDebuggerUrl).length}else if(j&&typeof j==="object"){details.hasBrowser=Object.hasOwn(j,"Browser");details.hasDebugger=Object.hasOwn(j,"webSocketDebuggerUrl")}}catch{details.type="non-json"};console.log(JSON.stringify(details))' >> "$out/release-devtools-probe.txt"
+              failure=1
+            else
+              printf '%s: no HTTP response\n' "$endpoint" >> "$out/release-devtools-probe.txt"
+            fi
+            rm -f "$dest"
+          done
+          if [[ "$failure" != 0 ]]; then echo 'release DevTools endpoint unexpectedly accessible'; exit 1; fi
+          echo 'release manifest, run-as and DevTools endpoint checks passed' > "$out/release-security.txt"
+      - name: QA user journey on Android WebView and persistence
+        run: node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-android-evidence"
+      - name: Require successful release packaging as well as E2E
+        if: always()
+        env:
+          RELEASE_RESULT: ${{ steps.release_build.outcome }}
+          SMOKE_RESULT: ${{ steps.release_smoke.outcome }}
+        run: test "$RELEASE_RESULT" = success && test "$SMOKE_RESULT" = success
+      - name: Save APK and observed E2E evidence
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-android-homologacao
+          path: ${{ runner.temp }}/planeja-android-evidence
+          retention-days: 7
+      - name: Save failure evidence (no APK promotion)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: planeja-android-diagnostic
+          path: |
+            ${{ runner.temp }}/planeja-android-evidence/result.json
+            ${{ runner.temp }}/planeja-android-evidence/*png
+            ${{ runner.temp }}/planeja-android-evidence/print-dialog.xml
+            ${{ runner.temp }}/planeja-android-evidence/native-failure.xml
+            ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/avd-create.log
+            ${{ runner.temp }}/planeja-android-evidence/device-state.txt
+            ${{ runner.temp }}/planeja-android-evidence/android-crash.log
+            ${{ runner.temp }}/planeja-android-evidence/release-window.xml
+            ${{ runner.temp }}/planeja-android-evidence/release-badging.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-devtools-socket.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-security.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-devtools-probe.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-process.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-forward.txt
+            ${{ runner.temp }}/planeja-android-evidence/android-image-security.txt
+          if-no-files-found: ignore
+          retention-days: 3

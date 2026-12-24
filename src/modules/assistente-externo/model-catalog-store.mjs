@@ -11,9 +11,9 @@ const fixtureDiscovery=createModelDiscovery({fetchImpl:async(url)=>{
  if(p==='anthropic')return new Response(JSON.stringify({data:[{id:'claude-qa-current',lifecycle:'active'},{id:'claude-qa-legacy',lifecycle:'deprecated',retires_at:'2027-01-31T00:00:00Z'}],has_more:false}));
  return new Response(JSON.stringify({models:[{name:'models/gemini-qa-current',supportedGenerationMethods:['generateContent']},{name:'models/gemini-qa-legacy',supportedGenerationMethods:['generateContent']},{name:'models/embedding-qa',supportedGenerationMethods:['embedContent']}]}))
 }});
-export function openModelCatalog(dir,{clock=()=>new Date(),discovery,mode='fixture',authorizeLive,protector}={}){
- if(!['fixture','live'].includes(mode)||mode==='live'&&(typeof authorizeLive!=='function'||authorizeLive()!==true||probeWindowsVault().status!=='verified'))throw Error('external_not_authorized');
- const db=openDatabase(dir,{migrations:appMigrations}),live=mode==='live',transport=discovery??(live?createModelDiscovery({authorized:true}):fixtureDiscovery),vault=live?(protector??createWindowsProtector()):null;
+export function openModelCatalog(dir,{clock=()=>new Date(),discovery,mode='fixture',authorizeLive,protector,nativeProtector=null}={}){
+ if(!['fixture','live'].includes(mode)||mode==='live'&&(typeof authorizeLive!=='function'||authorizeLive()!==true||(nativeProtector?process.platform!=='android':probeWindowsVault().status!=='verified')))throw Error('external_not_authorized');
+ const db=openDatabase(dir,{migrations:appMigrations}),live=mode==='live',transport=discovery??(live?createModelDiscovery({authorized:true}):fixtureDiscovery),vault=live?(nativeProtector??protector??createWindowsProtector()):null;
  const row=p=>db.prepare('SELECT * FROM model_catalog_accounts WHERE provider=?').get(p);
  const state=p=>{const r=row(p),models=r?JSON.parse(r.snapshot_json):[],selectedModel=r?.selected_model??'',stale=!!r?.updated_at&&(clock().getTime()-Date.parse(r.updated_at)>=86400000||r.status==='stale');return {mode,provider:p,configured:!!r?.configured,selectedModel,models,updatedAt:r?.updated_at??null,status:stale?'stale':r?.status??'empty',warning:selectedModel&&r?.updated_at?modelWarning(models.find(m=>m.id===selectedModel)):'',generationAvailable:false,source:lifecycleSources[p]}};
  const active=new Set();
