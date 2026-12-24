@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {join,resolve} from 'node:path';
+import {createServer} from 'node:http';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {_electron,chromium,expect} from '../frontend/node_modules/@playwright/test/index.mjs';
 import {ensureProfile} from '../frontend/tests/profile-fixture.mjs';
@@ -58,13 +59,6 @@ try{
  await expect(page.getByLabel('Reduzir animações')).toBeChecked();await expect(page.getByLabel('Componentes confortáveis')).toBeChecked();
  await page.getByRole('button',{name:'Meus planos'}).click();await expect(page.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
  mark('reopen, preferences and saved lesson');
- // Assert navigation cannot create a privileged/remote window.
- assert.equal(await page.evaluate(()=>window.open('https://example.invalid/','_blank')===null),true);
- assert.equal(desktop.windows().length,1);
- const origin=new URL(page.url()).origin;
- await page.evaluate(()=>{location.href='https://example.invalid/'});
- await expect(page.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
- assert.equal(new URL(page.url()).origin,origin);mark('remote navigation and popup denied');
  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Relatórios',exact:true}).click();
  await page.getByLabel('Tipo de relatório').selectOption('plan');
  await page.getByLabel('Data inicial').fill('2027-01-01');await page.getByLabel('Data final').fill('2027-12-31');
@@ -90,6 +84,34 @@ try{
  const pdf=await desktop.evaluate(async({BrowserWindow})=>{const p=await BrowserWindow.getAllWindows()[0].webContents.printToPDF({pageSize:'A4',printBackground:true});return p.toString('base64')});
  const bytes=Buffer.from(pdf,'base64');assert.equal(bytes.subarray(0,4).toString(),'%PDF');await writeFile(join(out,'relatorio-desktop.pdf'),bytes);
  mark('real CSV download and Electron A4 PDF; native Save As selection simulated by test');
+ // A canceled native navigation can leave Playwright's pending-document
+ // bookkeeping waiting for a commit that never occurs. Observe the actual
+ // Electron webContents instead, and use a different loopback origin with
+ // a request counter so we never contact an external service in this test.
+ let requests=0;
+ const sentinel=createServer((_req,res)=>{requests++;res.end('QA forbidden origin')});
+ await new Promise((resolve,reject)=>{sentinel.once('error',reject);sentinel.listen(0,'127.0.0.1',resolve)});
+ try{
+  const target='http://127.0.0.1:'+sentinel.address().port+'/forbidden';
+  const before=await desktop.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.getURL());
+  await desktop.evaluate(({BrowserWindow},target)=>{
+   const wc=BrowserWindow.getAllWindows()[0].webContents;
+   globalThis.__planejaNav={requested:0,committed:0};
+   for(const name of ['will-frame-navigate','will-navigate'])wc.on(name,(event,value)=>{if((event.url??value)===target)globalThis.__planejaNav.requested++});
+   wc.on('did-navigate',(_event,value)=>{if(value===target)globalThis.__planejaNav.committed++});
+  },target);
+  assert.equal(await page.evaluate(target=>window.open(target,'_blank')===null,target),true);
+  assert.equal(desktop.windows().length,1);
+  await page.evaluate(target=>{location.href=target},target);
+  await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaNav.requested),{timeout:15000}).toBeGreaterThan(0);
+  await expect.poll(()=>desktop.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.isLoadingMainFrame()),{timeout:15000}).toBe(false);
+  const observed=await desktop.evaluate(async({BrowserWindow})=>{
+   const wc=BrowserWindow.getAllWindows()[0].webContents;
+   return {...globalThis.__planejaNav,url:wc.getURL(),content:await wc.executeJavaScript("document.body.innerText.includes('Frações QA')"),windows:BrowserWindow.getAllWindows().length};
+  });
+  assert.equal(observed.url,before);assert.equal(observed.content,true);assert.equal(observed.committed,0);assert.equal(observed.windows,1);assert.equal(requests,0);
+  mark('unauthorized navigation observed and denied; original content, one window, zero requests to distinct loopback origin');
+ }finally{await new Promise(resolve=>{sentinel.close(resolve);sentinel.closeAllConnections()})}
  await desktop.close();desktop=null;
  // Same domain and same local database: reopen using actual web server and Chromium.
  lease=acquireFrontendLease(base.dir);web=await startHomologation(base.dir);browser=await chromium.launch({headless:true});
