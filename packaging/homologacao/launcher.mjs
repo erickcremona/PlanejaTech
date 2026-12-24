@@ -6,6 +6,7 @@ import {createInterface} from 'node:readline/promises';
 import {verifyNativeVault,verifyLiveCatalogEnvironment} from './catalog-native-proof.mjs';
 import {verifyPackageManifest} from './catalog-online-launcher.mjs';
 import {prepareHomologationBase,describeLaunchFailure} from './private-storage.mjs';
+import {acquireFrontendLease} from './session-lock.mjs';
 
 export function homologationDirectory(base) {
  if(typeof base!=='string'||!/^[A-Za-z]:\\[^\\]/.test(base)||base.includes('\0')||base.slice(2).includes(':')||path.normalize(base)!==base||base.endsWith('\\'))throw Error('local_application_directory_unavailable');
@@ -20,7 +21,7 @@ export async function startHomologation(base=process.env.LOCALAPPDATA,liveAuthor
 }
 async function main(){
  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
- if(!verifyPackageManifest(root)||!['runtime/node.exe','src/runtime/local-app.mjs','frontend/dist/index.html','frontend/dist/.vite/manifest.json'].every(name=>existsSync(path.join(root,name)))){console.error(describeLaunchFailure('package'));process.exitCode=1;return;}
+ if(!verifyPackageManifest(root)||!['runtime/node.exe','src/runtime/local-app.mjs','frontend/dist/index.html','frontend/dist/.vite/manifest.json','packaging/homologacao/session-lock.mjs'].every(name=>existsSync(path.join(root,name)))){console.error(describeLaunchFailure('package'));process.exitCode=1;return;}
  let privateBase;
  try{
   privateBase=await prepareHomologationBase(process.env.LOCALAPPDATA,async()=>{
@@ -30,17 +31,18 @@ async function main(){
   });
  }catch{console.error(describeLaunchFailure('storage'));process.exitCode=1;return;}
  if(privateBase.status==='cancelled'){console.log('Preparacao cancelada. Nenhum dado foi gravado.');return;}
+ let lease;try{lease=acquireFrontendLease(privateBase.dir)}catch(error){console.error(describeLaunchFailure(error?.code==='session_in_use'?'session':'storage'));process.exitCode=1;return;}
  let app,onlineConsent=false;
- try{app=await runIntegratedGate({confirm:async()=>{if(!verifyLiveCatalogEnvironment())return false;const rl=createInterface({input:process.stdin,output:process.stdout});try{return /^s$/i.test((await rl.question('Disponibilizar IA online nesta sessao? [S/N] (N abre o app offline) ')).trim())}finally{rl.close()}},prove:()=>verifyNativeVault(privateBase.dir),start:async online=>{onlineConsent=online;if(online){try{console.log('Cofre verificado. IA online disponivel apos configuracao e confirmacao de cada pedido.');return await startHomologation(privateBase.dir,()=>onlineConsent&&verifyLiveCatalogEnvironment())}catch{onlineConsent=false;console.log('IA online indisponivel. O planejamento offline permanece disponivel; sem chamadas externas.')}}else console.log('Modo offline. Nenhuma chamada externa.');return startHomologation(privateBase.dir)}})}catch(error){console.error(describeLaunchFailure(error?.message==='storage_error'||error?.code==='storage_error'?'storage':error?.message==='invalid_build'?'package':'startup'));process.exitCode=1;return;}
+ try{app=await runIntegratedGate({confirm:async()=>{if(!verifyLiveCatalogEnvironment())return false;const rl=createInterface({input:process.stdin,output:process.stdout});try{return /^s$/i.test((await rl.question('Disponibilizar IA online nesta sessao? [S/N] (N abre o app offline) ')).trim())}finally{rl.close()}},prove:()=>verifyNativeVault(privateBase.dir),start:async online=>{onlineConsent=online;if(online){try{console.log('Cofre verificado. IA online disponivel apos configuracao e confirmacao de cada pedido.');return await startHomologation(privateBase.dir,()=>onlineConsent&&verifyLiveCatalogEnvironment())}catch{onlineConsent=false;console.log('IA online indisponivel. O planejamento offline permanece disponivel; sem chamadas externas.')}}else console.log('Modo offline. Nenhuma chamada externa.');return startHomologation(privateBase.dir)}})}catch(error){lease.close();console.error(describeLaunchFailure(error?.message==='storage_error'||error?.code==='storage_error'?'storage':error?.message==='invalid_build'?'package':'startup'));process.exitCode=1;return;}
  try{
   const explorer=path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe');
   const child=spawn(explorer,[app.launchUrl],{shell:false,stdio:'ignore',windowsHide:true});
   await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject)});
   child.unref();
- }catch{await app.close();console.error(describeLaunchFailure('browser'));process.exitCode=1;return;}
+ }catch{try{await app.close()}finally{lease.close()}console.error(describeLaunchFailure('browser'));process.exitCode=1;return;}
  console.log('PlanejaTech - Estudio - IA integrada v6.5 (DESENVOLVIMENTO). Use APENAS dados ficticios.');
  console.log('Ao terminar, feche a aba e pressione Ctrl+C nesta janela.');
- const shutdown=()=>{onlineConsent=false;return app.close().then(()=>process.exit(0),()=>process.exit(1))};
+ const shutdown=()=>{onlineConsent=false;return app.close().finally(()=>lease.close()).then(()=>process.exit(0),()=>process.exit(1))};
  process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){

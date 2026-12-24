@@ -1,0 +1,8 @@
+{
+  "name": "planejatech-desktop",
+  "productName": "PlanejaTech - Estudio Desktop",
+  "version": "6.5.0",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.mjs"
+}
