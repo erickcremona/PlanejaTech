@@ -40,4 +40,4 @@ se o provedor não o retornar; confira a lista.
 
 Cadastro contextual: ao lado de Disciplina / Campo de experiências / Componente curricular, Periodicidade e Recursos, clique Buscar / adicionar. Pesquise e selecione ou informe um novo nome e clique Adicionar e selecionar. A opção fica guardada em Cadastros; o rascunho atual não é salvo automaticamente.
 
-Novidade: Escola e Turno opcionais na turma, edição sem trocar vínculos e preferências visuais persistentes. Na primeira abertura, a base anterior recebe backup privado consistente antes da migração v15. Não abra a base v15 com versões anteriores; o backup não inclui o cofre nem deve ser enviado.
+Novidade: Escola e Turno opcionais na turma, edição sem trocar vínculos e preferências visuais persistentes. Na primeira abertura, a base anterior recebe backup privado consistente antes da migração v15. O Estúdio Criativo acrescenta migração v16 com backup privado e consistente. Não abra a base migrada com versões anteriores; o backup não inclui o cofre nem deve ser enviado.
