@@ -1,12 +1,11 @@
 name: PlanejaTech Windows portable technical rehearsal
 on:
-  push:
-    branches: ['dot/planeja-portatil-windows']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: planeja-windows-portatil
+  group: planeja-windows-portatil-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   windows-rehearsal:
@@ -31,7 +30,7 @@ jobs:
           if($LASTEXITCODE){throw 'build failed'}
           npm --prefix frontend exec -- playwright install chromium --only-shell
           if($LASTEXITCODE){throw 'browser acquisition failed'}
-          node --test tests/*.test.mjs
+          node --test --test-concurrency=4 --test-timeout=120000 tests/*.test.mjs
           if($LASTEXITCODE){throw 'domain regressions failed'}
       - name: Verify official runtime and build portable package
         shell: pwsh

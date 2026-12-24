@@ -1,19 +1,6 @@
 name: PlanejaTech Android development validation
 on:
-  push:
-    paths:
-      - 'android/**'
-      - 'src/**'
-      - 'frontend/**'
-      - 'tests/android-session.test.mjs'
-      - '.github/workflows/planeja-android.yml'
-  pull_request:
-    paths:
-      - 'android/**'
-      - 'src/**'
-      - 'frontend/**'
-      - 'tests/android-session.test.mjs'
-      - '.github/workflows/planeja-android.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

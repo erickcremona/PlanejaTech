@@ -1,21 +1,6 @@
 name: PlanejaTech Desktop Windows development validation
 on:
-  push:
-    paths:
-      - 'desktop/**'
-      - 'packaging/desktop/**'
-      - 'packaging/homologacao/**'
-      - 'src/**'
-      - 'frontend/**'
-      - '.github/workflows/planeja-desktop.yml'
-  pull_request:
-    paths:
-      - 'desktop/**'
-      - 'packaging/desktop/**'
-      - 'packaging/homologacao/**'
-      - 'src/**'
-      - 'frontend/**'
-      - '.github/workflows/planeja-desktop.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

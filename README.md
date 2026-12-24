@@ -1,6 +1,9 @@
 # PlanejaTech
 
-## Estúdio de planejamento — versão web de desenvolvimento
+## Estúdio de planejamento — Web, Desktop e Android
+
+**[Escolha sua interface e baixe a versão compilada](interfaces/README.md).** As três versões são compiladas e testadas juntas a cada alteração; somente o conjunto aprovado é disponibilizado como pré-versão pública de homologação. [Downloads diretos atualizados](https://github.com/erickcremona/PlanejaTech/tree/compilacoes) · [Histórico](https://github.com/erickcremona/PlanejaTech/releases).
+
 
 Planeje por turma e período, prepare aulas ou vivências, cadastre alunos, registre frequência, avaliações e observações, organize agenda e materiais, e gere documentos de apoio. O professor trabalha localmente, inclusive offline; a assistência de IA é opcional e exige configuração e autorização. Escola e turno são opcionais, e a lista **Buscar / adicionar** permite cadastrar opções sem sair do formulário.
 
