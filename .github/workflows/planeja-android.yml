@@ -125,9 +125,20 @@ jobs:
             sleep 2
           done
           grep -q 'Cadastre seu perfil' "$RUNNER_TEMP/planeja-android-evidence/release-window.xml"
-          pid=$(adb shell pidof "$pkg" | tr -d '\r'); test -n "$pid"
-          if adb shell cat /proc/net/unix | grep -q "webview_devtools_remote_$pid"; then echo 'release WebView unexpectedly debuggable'; exit 1; fi
           adb exec-out screencap -p > "$RUNNER_TEMP/planeja-android-evidence/release-window.png"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk" > "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"
+          if grep -q 'application-debuggable' "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"; then echo 'release manifest is debuggable'; exit 1; fi
+          if adb shell run-as "$pkg" true >/dev/null 2>&1; then echo 'release run-as is permitted'; exit 1; fi
+          pid=$(adb shell pidof "$pkg" | tr -d '\r'); [[ "$pid" =~ ^[0-9]+$ ]]
+          # A socket name alone can remain present or match a different process.
+          # Reject actual DevTools HTTP access for the exact, live release PID.
+          adb shell cat /proc/net/unix | grep -E "@?webview_devtools_remote_$pid$" > "$RUNNER_TEMP/planeja-android-evidence/release-devtools-socket.txt" || true
+          forward=$(adb forward tcp:0 "localabstract:webview_devtools_remote_$pid"); [[ "$forward" =~ ^[0-9]+$ ]]
+          trap 'adb forward --remove "tcp:$forward" >/dev/null 2>&1 || true' EXIT
+          for endpoint in json/version json/list; do
+            if curl --noproxy '*' -sS --max-time 5 "http://127.0.0.1:$forward/$endpoint" -o "$RUNNER_TEMP/release-devtools-probe.json"; then echo 'release DevTools endpoint unexpectedly accessible'; exit 1; fi
+          done
+          echo 'release manifest, run-as and DevTools endpoint checks passed' > "$RUNNER_TEMP/planeja-android-evidence/release-security.txt"
           adb shell am force-stop "$pkg"
       - name: Require successful release packaging as well as E2E
         if: always()
@@ -156,5 +167,8 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/device-state.txt
             ${{ runner.temp }}/planeja-android-evidence/android-crash.log
             ${{ runner.temp }}/planeja-android-evidence/release-window.xml
+            ${{ runner.temp }}/planeja-android-evidence/release-badging.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-devtools-socket.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-security.txt
           if-no-files-found: ignore
           retention-days: 3
