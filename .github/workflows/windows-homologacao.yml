@@ -50,10 +50,12 @@ jobs:
           Copy-Item (Join-Path $runtime 'node.exe'),(Join-Path $runtime 'LICENSE') (Join-Path $stage 'runtime')
           Copy-Item src (Join-Path $stage 'src') -Recurse
           Copy-Item frontend/dist (Join-Path $stage 'frontend/dist') -Recurse
-          Copy-Item packaging/homologacao/launcher.mjs (Join-Path $stage 'packaging/homologacao')
-          Copy-Item packaging/homologacao/Abrir-PlanejaTech.cmd,packaging/homologacao/LEIA-ME.txt,THIRD-PARTY-NOTICES.md $stage
+          Copy-Item packaging/homologacao/launcher.mjs,packaging/homologacao/catalog-native-proof.mjs,packaging/homologacao/catalog-online-launcher.mjs,packaging/homologacao/private-storage.mjs (Join-Path $stage 'packaging/homologacao')
+          Copy-Item packaging/homologacao/Abrir-PlanejaTech.cmd,packaging/homologacao/Abrir-Catalogo-Online.cmd,packaging/homologacao/Validar-Cofre.cmd,packaging/homologacao/LEIA-ME.txt,THIRD-PARTY-NOTICES.md,LICENSE $stage
           Copy-Item frontend/node_modules/react/LICENSE (Join-Path $stage 'react-LICENSE.txt')
           Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $stage 'react-dom-LICENSE.txt')
+          node packaging/homologacao/write-manifest.mjs $stage
+          if($LASTEXITCODE){throw 'package manifest failed'}
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
           if(-not (Test-Path $iscc)){throw 'Inno Setup 6 unavailable'}
           & $iscc "/DStageDir=$stage" "/DOutputDir=$dist" packaging/homologacao/installer.iss
@@ -70,24 +72,25 @@ jobs:
           $setup=Join-Path $dist 'PlanejaTech-Homologacao-x64.exe'
           $app=Join-Path $env:RUNNER_TEMP 'PlanejaTech Test Install'
           $base=Join-Path $env:RUNNER_TEMP 'PlanejaTech Fake Local'
-          $db=Join-Path $base 'PlanejaTech-Homologacao/data/planejatech.sqlite3'
+          $db=Join-Path $base 'PlanejaTech-Catalogo-v6/data/planejatech.sqlite3'
           $argsInstall=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$app`"")
           function Install-Candidate {
             $p=Start-Process -FilePath $setup -ArgumentList $argsInstall -Wait -PassThru
             if($p.ExitCode -ne 0){throw "setup exit $($p.ExitCode)"}
           }
           Install-Candidate
-          $exe=Join-Path $app 'runtime/node.exe'
+          $payload=Join-Path $app 'payload'
+          $exe=Join-Path $payload 'runtime/node.exe'
           if(-not (Test-Path $exe)){throw 'bundled runtime missing'}
           $shortcut=Join-Path ([Environment]::GetFolderPath('Programs')) 'PlanejaTech - Homologacao.lnk'
           if(-not (Test-Path $shortcut)){throw 'start menu shortcut missing'}
           $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
-          if($link.TargetPath -ne (Join-Path $app 'Abrir-PlanejaTech.cmd')){throw 'shortcut target mismatch'}
+          if($link.TargetPath -ne (Join-Path $payload 'Abrir-PlanejaTech.cmd')){throw 'shortcut target mismatch'}
           $oldPath=$env:PATH
           try {
             $env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
             if(Get-Command node.exe -ErrorAction SilentlyContinue){throw 'global runtime reachable'}
-            & $exe packaging/homologacao/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'installed-smoke.json')
+            & $exe packaging/homologacao/installed-smoke.mjs $payload $base | Tee-Object -FilePath (Join-Path $dist 'installed-smoke.json')
             if($LASTEXITCODE){throw 'installed journey failed'}
           }finally{$env:PATH=$oldPath}
           $before=(Get-FileHash $db -Algorithm SHA256).Hash

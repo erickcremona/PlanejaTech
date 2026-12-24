@@ -50,24 +50,12 @@ jobs:
           Copy-Item (Join-Path $runtime 'node.exe'),(Join-Path $runtime 'LICENSE') (Join-Path $stage 'runtime')
           Copy-Item src (Join-Path $stage 'src') -Recurse
           Copy-Item frontend/dist (Join-Path $stage 'frontend/dist') -Recurse
-          Copy-Item packaging/homologacao/launcher.mjs (Join-Path $stage 'packaging/homologacao')
-          Copy-Item packaging/homologacao/Abrir-PlanejaTech.cmd,packaging/homologacao/LEIA-ME.txt,THIRD-PARTY-NOTICES.md $stage
+          Copy-Item packaging/homologacao/launcher.mjs,packaging/homologacao/catalog-native-proof.mjs,packaging/homologacao/catalog-online-launcher.mjs,packaging/homologacao/private-storage.mjs (Join-Path $stage 'packaging/homologacao')
+          Copy-Item packaging/homologacao/Abrir-PlanejaTech.cmd,packaging/homologacao/Abrir-Catalogo-Online.cmd,packaging/homologacao/Validar-Cofre.cmd,packaging/homologacao/LEIA-ME.txt,THIRD-PARTY-NOTICES.md,LICENSE $stage
           Copy-Item frontend/node_modules/react/LICENSE (Join-Path $stage 'react-LICENSE.txt')
           Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $stage 'react-dom-LICENSE.txt')
-          @'
-          PLANEJATECH - HOMOLOGACAO PORTATIL (APENAS DADOS FICTICIOS)
-          
-          1. Extraia todos os arquivos do ZIP em uma pasta local.
-          2. Abra Abrir-PlanejaTech.cmd com duplo clique.
-          3. O aplicativo abre no navegador e funciona no proprio computador.
-          4. Para encerrar, feche a aba e pressione Ctrl+C na janela de execucao.
-          
-          Nao precisa de instalacao, Node, Codex, Git, banco separado ou Microsoft Store.
-          Nao use dados reais, IA externa ou catalogo curricular de producao.
-          Se a seguranca do Windows negar a abertura, pare e informe o erro.
-          Nao desative as protecoes. Preserve a pasta de dados ficticios em
-          %LOCALAPPDATA%\PlanejaTech-Homologacao\data entre as versoes.
-          '@ | Set-Content -Encoding utf8 (Join-Path $stage 'LEIA-ME.txt')
+          node packaging/homologacao/write-manifest.mjs $stage
+          if($LASTEXITCODE){throw 'package manifest failed'}
           $zip = Join-Path $dist 'PlanejaTech-Homologacao-Portatil-x64.zip'
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
           $manifest = [ordered]@{ source=$env:GITHUB_SHA; runtime='24.24.0'; runtime_zip_sha256=$expected; runtime_exe_sha256=(Get-FileHash (Join-Path $stage 'runtime/node.exe') -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_sha256=(Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_bytes=(Get-Item $zip).Length; os=(Get-CimInstance Win32_OperatingSystem).Caption; scope='technical rehearsal only'; product_installer=$false }
@@ -93,7 +81,7 @@ jobs:
             & $exe packaging/homologacao/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'portable-smoke.json')
             if($LASTEXITCODE){throw 'portable journey failed'}
           }finally{$env:PATH=$oldPath}
-          $db=Join-Path $base 'PlanejaTech-Homologacao/data/planejatech.sqlite3'
+          $db=Join-Path $base 'PlanejaTech-Catalogo-v6/data/planejatech.sqlite3'
           $before=(Get-FileHash $db -Algorithm SHA256).Hash
           $second=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Second Extraction'
           Expand-Archive $zip -DestinationPath $second

@@ -1,3 +1,4 @@
+import {ensureProfile} from './profile-fixture.mjs';
 import {test,expect} from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,7 +8,7 @@ let app, dataDirectory;
 test.beforeEach(async ({ page }) => {
   dataDirectory = await mkdtemp(join(tmpdir(), 'planeja-browser-qa-'));
   app=await startLocalApplication({dataDirectory,port:0});
-  await page.goto(app.launchUrl);
+  await page.goto(app.launchUrl);await ensureProfile(page);
 });
 test.afterEach(async () => {
   if(app) await app.close();
@@ -20,7 +21,7 @@ test('primeira abertura e cadastro único de turma',async({page})=>{
  await page.getByLabel('Ano letivo').selectOption('2027');
  await page.getByLabel('Ano / série').selectOption('5');
  await page.getByLabel('Nome da turma').fill('5º ano A fictício');
- await page.getByLabel('Disciplina').selectOption('Matemática');
+ await page.getByLabel('Disciplina',{exact:true}).selectOption('Matemática');
  await page.getByRole('button',{name:'Salvar e continuar'}).click();
  await expect(page.getByText('5º ano A fictício',{exact:false})).toBeVisible();
  await page.getByRole('button',{name:'Turmas',exact:true}).click();
@@ -35,7 +36,7 @@ test('conteúdo de nome é exibido literalmente, sem executar marcação ou carr
  await page.getByLabel('Ano / série').selectOption('5');
  const text='<img src=x onerror=window.qaExecuted=1>';
  await page.getByLabel('Nome da turma').fill(text);
- await page.getByLabel('Disciplina').selectOption('Matemática');
+ await page.getByLabel('Disciplina',{exact:true}).selectOption('Matemática');
  await page.getByRole('button',{name:'Salvar e continuar'}).click();
  await expect(page.getByText(text,{exact:false})).toBeVisible();
  expect(await page.locator('img[onerror]').count()).toBe(0);
@@ -48,14 +49,14 @@ async function fillClass(page,name='5º ano A fictício'){
  await page.getByLabel('Ano letivo').selectOption('2027');
  await page.getByLabel('Ano / série').selectOption('5');
  await page.getByLabel('Nome da turma').fill(name);
- await page.getByLabel('Disciplina').selectOption('Matemática');
+ await page.getByLabel('Disciplina',{exact:true}).selectOption('Matemática');
 }
 test('salva uma vez, reabre e reutiliza a turma sem solicitar novo cadastro',async({page})=>{
  await fillClass(page);
  await page.getByRole('button',{name:'Salvar e continuar'}).evaluate(button=>{button.click();button.click()});
  await expect(page.getByRole('heading',{name:'Turma e disciplina salvas'})).toBeVisible();
- await app.close();app=await startLocalApplication({dataDirectory,port:0});await page.goto(app.launchUrl);
- await expect(page.getByText('5º ano A fictício',{exact:false})).toBeVisible();
+ await app.close();app=await startLocalApplication({dataDirectory,port:0});await page.goto(app.launchUrl);await ensureProfile(page);
+ await expect(page.locator('.resume').getByText('5º ano A fictício',{exact:false})).toBeVisible();
  await page.getByRole('button',{name:'Continuar planejamento'}).click();
  await expect(page.getByRole('heading',{name:'Turma e disciplina salvas'})).toBeVisible();
  await page.getByRole('button',{name:'Turmas',exact:true}).click();
@@ -90,7 +91,7 @@ test('duas instâncias na mesma sessão do navegador permanecem autenticadas',as
  const otherDir=await mkdtemp(join(tmpdir(),'planeja-browser-second-'));
  let other,otherPage;
  try{
-  other=await startLocalApplication({dataDirectory:otherDir,port:0});otherPage=await context.newPage();await otherPage.goto(other.launchUrl);
+  other=await startLocalApplication({dataDirectory:otherDir,port:0});otherPage=await context.newPage();await otherPage.goto(other.launchUrl);await ensureProfile(otherPage);
   await expect(otherPage.getByRole('button',{name:'Começar planejamento'})).toBeEnabled();
   await page.reload();
   await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeEnabled();
@@ -107,6 +108,6 @@ test('enquadramento de outra origem loopback é recusado por CSP',async({page})=
  try{
   await page.goto('http://127.0.0.1:'+outer.address().port,{waitUntil:'load'});
   await expect.poll(()=>warnings.some(m=>/frame-ancestors|X-Frame-Options|refused to frame/i.test(m))).toBe(true);
-  await expect(page.frameLocator('iframe').getByRole('heading',{name:'Seu planejamento, passo a passo'})).toHaveCount(0);
+  await expect(page.frameLocator('iframe').getByRole('heading',{name:'Olá, Docente QA!'})).toHaveCount(0);
  }finally{await page.goto('about:blank');await new Promise(resolve=>{outer.close(resolve);outer.closeAllConnections()});}
 });

@@ -1,0 +1,32 @@
+name: PlanejaTech Web development validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: planeja-web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  product-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix frontend run build
+      - run: node --test --test-concurrency=4 tests/*.test.mjs packaging/homologacao/*.test.mjs
+      - if: runner.os == 'Linux'
+        run: npm --prefix frontend exec -- playwright install --with-deps chromium --only-shell
+      - if: runner.os == 'Windows'
+        run: npm --prefix frontend exec -- playwright install chromium --only-shell
+      - run: npm --prefix frontend run test:browser

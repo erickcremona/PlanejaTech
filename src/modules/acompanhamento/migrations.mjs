@@ -1,0 +1,29 @@
+export const accompanimentMigrations=Object.freeze([Object.freeze({version:5,sql:`
+ CREATE TABLE students(id TEXT PRIMARY KEY,name TEXT NOT NULL);
+ CREATE TABLE class_enrollment(id TEXT PRIMARY KEY,student_id TEXT NOT NULL REFERENCES students(id),class_id TEXT NOT NULL REFERENCES classes(id),roll_no INTEGER CHECK(roll_no IS NULL OR roll_no BETWEEN 1 AND 9999),valid_from TEXT NOT NULL,valid_to TEXT CHECK(valid_to IS NULL OR valid_to>=valid_from),revision INTEGER NOT NULL CHECK(revision>=1));
+ CREATE INDEX enrollment_scope ON class_enrollment(class_id,valid_from,valid_to);
+ CREATE INDEX enrollment_person ON class_enrollment(student_id,class_id);
+ `}),Object.freeze({version:6,sql:`
+ CREATE TABLE lesson_occurrences(id TEXT PRIMARY KEY,class_id TEXT NOT NULL,subject_id TEXT NOT NULL,date TEXT NOT NULL,sequence INTEGER NOT NULL CHECK(sequence BETWEEN 1 AND 20),lesson_id TEXT REFERENCES lessons(id),planned_content TEXT NOT NULL,content TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','closed','cancelled')),revision INTEGER NOT NULL CHECK(revision>=1),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id),UNIQUE(class_id,subject_id,date,sequence));
+ CREATE TABLE attendance_marks(occurrence_id TEXT NOT NULL REFERENCES lesson_occurrences(id),enrollment_id TEXT NOT NULL REFERENCES class_enrollment(id),name_snapshot TEXT NOT NULL,roll_no INTEGER,status TEXT NOT NULL CHECK(status IN ('pending','present','absent','justified')),PRIMARY KEY(occurrence_id,enrollment_id));
+ CREATE TABLE occurrence_history(occurrence_id TEXT NOT NULL REFERENCES lesson_occurrences(id),revision INTEGER NOT NULL,status TEXT NOT NULL,reason TEXT NOT NULL,content TEXT NOT NULL,marks_json TEXT NOT NULL,PRIMARY KEY(occurrence_id,revision));
+ CREATE INDEX attendance_enrollment ON attendance_marks(enrollment_id,occurrence_id);
+ `}),Object.freeze({version:7,sql:`
+ CREATE TABLE assessments(id TEXT PRIMARY KEY,class_id TEXT NOT NULL,subject_id TEXT NOT NULL,date TEXT NOT NULL,title TEXT NOT NULL,instrument_id TEXT NOT NULL REFERENCES essential_options(id),instrument_label TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('numeric','concept','task')),max_score_units INTEGER,revision INTEGER NOT NULL CHECK(revision>=1),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id),CHECK((kind='numeric' AND max_score_units IS NOT NULL AND max_score_units>0) OR (kind<>'numeric' AND max_score_units IS NULL)));
+ CREATE TABLE assessment_results(assessment_id TEXT NOT NULL REFERENCES assessments(id),enrollment_id TEXT NOT NULL REFERENCES class_enrollment(id),name_snapshot TEXT NOT NULL,roll_no INTEGER,status TEXT NOT NULL CHECK(status IN ('pending','recorded','absent','exempt')),value_json TEXT NOT NULL,label TEXT,PRIMARY KEY(assessment_id,enrollment_id));
+ CREATE TABLE assessment_history(assessment_id TEXT NOT NULL REFERENCES assessments(id),revision INTEGER NOT NULL,title TEXT NOT NULL,results_json TEXT NOT NULL,PRIMARY KEY(assessment_id,revision));
+ CREATE INDEX assessment_scope ON assessments(class_id,subject_id,date);
+ CREATE INDEX result_enrollment ON assessment_results(enrollment_id,assessment_id);
+ CREATE TABLE student_observations(id TEXT PRIMARY KEY,class_id TEXT NOT NULL,subject_id TEXT NOT NULL,enrollment_id TEXT NOT NULL REFERENCES class_enrollment(id),date TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('observation','action')),category_id TEXT REFERENCES essential_options(id),category_label TEXT,focus TEXT NOT NULL,content TEXT NOT NULL,due TEXT,status TEXT NOT NULL CHECK(status IN ('recorded','open','completed')),result TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>=1),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id));
+ CREATE TABLE observation_history(record_id TEXT NOT NULL REFERENCES student_observations(id),revision INTEGER NOT NULL,record_json TEXT NOT NULL,PRIMARY KEY(record_id,revision));
+ CREATE INDEX observation_scope ON student_observations(class_id,subject_id,enrollment_id,date);
+ `}),Object.freeze({version:8,sql:`
+ CREATE TABLE support_reports(id TEXT PRIMARY KEY,class_id TEXT NOT NULL,subject_id TEXT NOT NULL,enrollment_id TEXT REFERENCES class_enrollment(id),type TEXT NOT NULL,from_date TEXT NOT NULL,to_date TEXT NOT NULL,model_json TEXT NOT NULL,source_digest TEXT NOT NULL,blocks_json TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','reviewed')),revision INTEGER NOT NULL CHECK(revision>=1),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id));
+ CREATE TABLE report_models(id TEXT PRIMARY KEY,name TEXT NOT NULL,school TEXT NOT NULL,layout TEXT NOT NULL CHECK(layout IN ('portrait','landscape')),revision INTEGER NOT NULL CHECK(revision>=1));
+ CREATE TABLE report_versions(report_id TEXT NOT NULL REFERENCES support_reports(id),revision INTEGER NOT NULL,status TEXT NOT NULL,source_digest TEXT NOT NULL,blocks_json TEXT NOT NULL,PRIMARY KEY(report_id,revision));
+ `}),Object.freeze({version:9,sql:`
+ CREATE TABLE teacher_tasks(id TEXT PRIMARY KEY,class_id TEXT NOT NULL,subject_id TEXT NOT NULL,date TEXT NOT NULL,title TEXT NOT NULL,notes TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','completed','cancelled')),revision INTEGER NOT NULL CHECK(revision>=1),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id));
+ CREATE TABLE teaching_materials(id TEXT PRIMARY KEY,class_id TEXT NOT NULL,subject_id TEXT NOT NULL,title TEXT NOT NULL,kind TEXT NOT NULL,content TEXT NOT NULL,active INTEGER NOT NULL CHECK(active IN (0,1)),source_id TEXT REFERENCES teaching_materials(id),revision INTEGER NOT NULL CHECK(revision>=1),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id));
+ CREATE INDEX tasks_scope ON teacher_tasks(class_id,subject_id,date);
+ CREATE INDEX materials_scope ON teaching_materials(class_id,subject_id,active);
+ `})]);
