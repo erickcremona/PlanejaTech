@@ -80,7 +80,7 @@ jobs:
             & $exe packaging/homologacao/installed-smoke.mjs $app $base | Tee-Object -FilePath (Join-Path $dist 'portable-smoke.json')
             if($LASTEXITCODE){throw 'portable journey failed'}
           }finally{$env:PATH=$oldPath}
-          $db=Join-Path $base 'PlanejaTech-Catalogo-v6/data/planejatech.sqlite3'
+          $db=Join-Path $base 'PlanejaTech-Ensaio-Catalogo-v6/PlanejaTech-Catalogo-v6/data/planejatech.sqlite3'
           $before=(Get-FileHash $db -Algorithm SHA256).Hash
           $second=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Second Extraction'
           Expand-Archive $zip -DestinationPath $second

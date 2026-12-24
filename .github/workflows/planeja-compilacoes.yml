@@ -1,7 +1,7 @@
 name: PlanejaTech três interfaces — compilação e homologação
 on:
   push:
-    branches-ignore: [compilacoes]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
