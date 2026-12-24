@@ -9,3 +9,4 @@
 ### Evidências intermediárias 24/12
 - PR #7 PlanejaTech (preparação automática web/desktop) integrado após CI PR e push verdes; alterações de consentimento e geração preservadas.
 - Candidato Android 097e2221 passou build Vite, testes de composição e conferência do runtime no runner; primeiro build APK parou em sdkmanager: command not found (run 51662113974). Ajuste de etapa zero: instalar ferramenta oficial Android CLI com SHA-256 fixo, SDK no diretório temporário, licença padrão no runner e caminhos explícitos. Nenhum SDK ou APK foi atestado naquela execução.
+- Segunda rodada 51662323500: etapa SDK concluída e build chegou ao NDK. Cabeçalhos de V8 do Node 24 exigem C++20, não C++17. Corrigido standard do alvo nativo. QA ajustado para o adaptador Android específico do Playwright e escolha explícita do ano letivo 2027; layout Android com menu compactado e alvos de toque mínimos. Regressão Node 168/168 local; build APK e E2E ainda pendentes.
