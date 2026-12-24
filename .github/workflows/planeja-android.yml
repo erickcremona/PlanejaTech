@@ -86,7 +86,18 @@ jobs:
           if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
           export ANDROID_AVD_HOME="$RUNNER_TEMP/planeja-avds"
           export ANDROID_USER_HOME="$RUNNER_TEMP/planeja-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          # Generate the ephemeral runner key before AVD startup so the official
+          # user image can authorize its own host without disabling authentication.
+          umask 077
+          adb keygen "$ANDROID_EMULATOR_HOME/adbkey"
+          test -s "$ANDROID_EMULATOR_HOME/adbkey.pub"
+          export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+          echo "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" >> "$GITHUB_ENV"
+          echo "ADB_VENDOR_KEYS=$ADB_VENDOR_KEYS" >> "$GITHUB_ENV"
+          adb kill-server
+          adb start-server
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
           # Use the virtual image default hardware profile; the Pixel profile
@@ -103,13 +114,15 @@ jobs:
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
             sleep 3
           done
+          adb devices -l
+          test "$(adb get-state)" = device
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           # Use a release-signed user image: userdebug Android automatically enables WebView DevTools.
           build_type=$(adb shell getprop ro.build.type | tr -d '\r')
           debuggable=$(adb shell getprop ro.debuggable | tr -d '\r')
           out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
           printf 'build_type=%s\nro.debuggable=%s\n' "$build_type" "$debuggable" | tee "$out/android-image-security.txt"
-          test "$build_type" = user && test "$debuggable" = 0
+          [[ "$build_type" = user && "$debuggable" = 0 ]]
           adb shell input keyevent 82
           adb shell settings put system system_locales en-US
           adb shell wm size 900x1600
