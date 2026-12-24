@@ -23,6 +23,11 @@ test('Estúdio: kit offline, prévia, revisão, biblioteca e retorno',async({pag
   await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeEnabled();
   await page.getByLabel('Econômico em tinta').check();
   await expect(page.locator('.creative-print')).toHaveClass(/ink-saving/);
+  await page.emulateMedia({media:'print'});
+  await expect(page.locator('.creative-print')).toBeVisible();
+  await expect(page.locator('.creative-print .creative-sheet')).toHaveCount(6);
+  await expect(page.locator('.studio-sidebar')).toBeHidden();
+  await page.emulateMedia({media:'screen'});
   await page.getByRole('button',{name:'Minha biblioteca'}).click();
   await expect(page.getByText('Animais da floresta QA',{exact:true})).toBeVisible();
   await page.reload();await nav.getByRole('button',{name:'Estúdio Criativo',exact:true}).click();

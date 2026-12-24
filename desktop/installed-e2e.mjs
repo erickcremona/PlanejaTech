@@ -91,6 +91,7 @@ try{
  await page.getByRole('button',{name:'Salvar na biblioteca'}).click();await expect(page.locator('.creative-export [role=status]')).toContainText('Kit guardado');
  await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeDisabled();await page.getByLabel('Conferi os materiais para uso pedagógico').check();await page.getByRole('button',{name:'Confirmar revisão'}).click();
  await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeEnabled();await expect(page.locator('.creative-print')).toContainText('História Desktop QA.');
+ await page.emulateMedia({media:'print'});await expect(page.locator('.creative-print')).toBeVisible();await expect(page.locator('.creative-print .creative-sheet')).toHaveCount(6);await page.emulateMedia({media:'screen'});
  const creativePDF=await desktop.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.printToPDF({pageSize:'A4',printBackground:true})).toString('base64'));
  assert.equal(Buffer.from(creativePDF,'base64').subarray(0,4).toString(),'%PDF');await writeFile(join(out,'estudio-criativo-desktop.pdf'),Buffer.from(creativePDF,'base64'));
  await page.screenshot({path:join(out,'estudio-criativo-desktop.png')});mark('creative kit offline, edit, review, local library and A4 PDF');

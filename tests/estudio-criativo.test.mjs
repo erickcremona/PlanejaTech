@@ -70,3 +70,10 @@ test('migração v15 guarda banco íntegro e mantém os dados de perfil',async t
  assert.equal(copy.prepare('PRAGMA user_version').get().user_version,15);assert.equal(copy.prepare('PRAGMA quick_check').get().quick_check,'ok');
  assert.equal(copy.prepare('SELECT display_name FROM teacher_profile').get().display_name,'QA');
 });
+test('impressão criativa reexibe a seção e isola o formato de outras páginas',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const css=await readFile(new URL('../frontend/src/creative.css',import.meta.url),'utf8');
+ assert.match(css,/main>section\.creative-editor:not\(\.report-panel\)\{display:block!important/);
+ assert.match(css,/\.creative-print\{display:block!important;page:creative-a4\}/);
+ assert.match(css,/@page creative-a4\{size:A4 portrait/);
+});
