@@ -1,5 +1,14 @@
 # PlanejaTech
 
+## Estúdio de planejamento — versão web de desenvolvimento
+
+Planeje por turma e período, prepare aulas ou vivências, cadastre alunos, registre frequência, avaliações e observações, organize agenda e materiais, e gere documentos de apoio. O professor trabalha localmente, inclusive offline; a assistência de IA é opcional e exige configuração e autorização. Escola e turno são opcionais, e a lista **Buscar / adicionar** permite cadastrar opções sem sair do formulário.
+
+Para experimentar a versão Windows de homologação, obtenha o pacote portátil verificável do workflow correspondente, extraia-o em uma pasta e abra `Abrir-PlanejaTech.cmd`. O navegador é apenas a interface: o servidor e os dados ficam neste computador. Não é necessário instalar Node ou um banco separado. Não desative proteções do Windows. Use exclusivamente dados fictícios até concluir a homologação e os pareceres formais.
+
+A atualização V6.5 mantém a base local e o cofre separados; a migração v15 cria um backup SQLite privado antes de atualizar o banco anterior. Não abra o banco migrado com versões antigas. O protótipo aprovado, o histórico de desenvolvimento e os limites estão em [encerramento da evolução web](docs/planos/estudio-web-final/plan.md). O estado oficial do SDD e a liberação de produção permanecem separados.
+
+
 Produto em desenvolvimento com fábrica de engenharia dedicada ao seu contexto.
 
 [Relatório inicial de prontidão do toolkit](references/toolkit-readiness.md) e [recomendações de plugins, skills, agents e ferramentas](references/capability-recommendations.md) devem ser apresentados antes de iniciar trabalho de produto. Antes de apresentar recomendações como atuais, execute `capability-status`; se o relatório estiver obsoleto, faça nova pesquisa e atualize-o com `capability-report`.

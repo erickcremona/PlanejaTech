@@ -6,10 +6,24 @@ import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {openCurriculumStore} from '../modules/curriculo/store.mjs';
 import {openPlanningStore} from '../modules/planejamento/store.mjs';
+import {openChatGPTPlan} from '../modules/assistente-chatgpt/store.mjs';
+import {openModelCatalog} from '../modules/assistente-externo/model-catalog-store.mjs';
+import {openExternalStore} from '../modules/assistente-externo/store.mjs';
+import {openAssistantStore} from '../modules/assistente/store.mjs';
+import {openDashboardStore} from '../modules/acompanhamento/dashboard.mjs';
+import {openAgendaStore} from '../modules/acompanhamento/agenda.mjs';
+import {openMaterialsStore} from '../modules/acompanhamento/materials.mjs';
+import {openReportStore} from '../modules/documentos/reports.mjs';
+import {openAssessmentStore} from '../modules/acompanhamento/assessment.mjs';
+import {openFollowupStore} from '../modules/acompanhamento/followup.mjs';
+import {openStudentRecordStore} from '../modules/acompanhamento/student-record.mjs';
+import {openDiaryStore} from '../modules/acompanhamento/diary.mjs';
+import {openStudentStore} from '../modules/acompanhamento/students.mjs';
+import {openEssentialStore} from '../modules/curriculo/essential-store.mjs';
+import {openProfileStore} from '../modules/perfil/store.mjs';
 import {appMigrations} from './database.mjs';
 
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
-const COOKIE_PREFIX='planejatech_session';
 const MAX_BODY=64*1024;
 const token=()=>randomBytes(32).toString('base64url');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
@@ -24,11 +38,9 @@ function oneHeader(req,name){
  const n=req.rawHeaders.filter((_v,i)=>i%2===0).filter(k=>k.toLowerCase()===name).length;
  return n===1&&typeof req.headers[name]==='string'?req.headers[name]:null;
 }
-function cookie(req,name){
- const header=oneHeader(req,'cookie');
- if(!header)return null;
- const matches=header.split(';').map(v=>v.trim()).filter(v=>v.startsWith(name+'='));
- return matches.length===1?matches[0].slice(name.length+1):null;
+function sessionHeader(req){
+ const header=oneHeader(req,'authorization');
+ return typeof header==='string'&&/^Bearer [A-Za-z0-9_-]{43}$/.test(header)?header.slice(7):null;
 }
 function send(res,status,payload,extra={}){
  const body=Buffer.from(JSON.stringify(payload));
@@ -90,14 +102,18 @@ function snapshotAssets(root){
  return assets;
 }
 
-export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now(),requireAssets=false}={}){
- if(!Number.isInteger(port)||port<0||port>65535||typeof now!=='function'||typeof requireAssets!=='boolean')throw Error('invalid_runtime');
+export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now(),requireAssets=false,catalogOnly=false,modelCatalogAuthorization=null,planSampleAuthorization=null,planIntegrationAuthorization=null,integrationDirectory=null}={}){
+ if(!Number.isInteger(port)||port<0||port>65535||typeof now!=='function'||typeof requireAssets!=='boolean'||typeof catalogOnly!=='boolean'||(!catalogOnly&&(modelCatalogAuthorization!==null||planSampleAuthorization!==null))||(planSampleAuthorization!==null&&typeof planSampleAuthorization!=='function'))throw Error('invalid_runtime');
+ const integrated=planIntegrationAuthorization!==null;
+ if(integrated&&(catalogOnly||typeof planIntegrationAuthorization!=='function'||typeof integrationDirectory!=='string'||!isAbsolute(integrationDirectory)||resolve(integrationDirectory)===resolve(dataDirectory)||!relative(resolve(dataDirectory),resolve(integrationDirectory)).startsWith('..'+(process.platform==='win32'?'\\':'/'))||!relative(resolve(integrationDirectory),resolve(dataDirectory)).startsWith('..'+(process.platform==='win32'?'\\':'/')))||!integrated&&integrationDirectory!==null)throw Error('invalid_runtime');
+ if(integrated)assertDataOutsideAssets(integrationDirectory);
  assertDataOutsideAssets(dataDirectory);
  const assets=snapshotAssets(defaultAssets);
  if(requireAssets&&!assets.has('/'))throw Error('invalid_build');
- const store=openCurriculumStore(dataDirectory,{migrations:appMigrations});
- let planning;try{planning=openPlanningStore(dataDirectory)}catch(error){store.close();throw error;}
- const bootstrap=token(),deadline=now()+5*60*1000,cookieName=COOKIE_PREFIX+'_'+randomBytes(12).toString('hex');
+ const iaDir=integrated?integrationDirectory:dataDirectory,iaAuth=integrated?planIntegrationAuthorization:modelCatalogAuthorization;
+ const store=openCurriculumStore(dataDirectory,{migrations:appMigrations,enforceCatalog:true});
+ let planning,profile,options,students,diary,assessments,followup,studentRecord,reports,agenda,materials,dashboard,assistant,external,modelCatalog,chatGPTPlan;try{planning=openPlanningStore(dataDirectory,{enforceCatalog:true});profile=openProfileStore(dataDirectory);options=openEssentialStore(dataDirectory);students=openStudentStore(dataDirectory);diary=openDiaryStore(dataDirectory);assessments=openAssessmentStore(dataDirectory);followup=openFollowupStore(dataDirectory);studentRecord=openStudentRecordStore(dataDirectory);reports=openReportStore(dataDirectory);agenda=openAgendaStore(dataDirectory);materials=openMaterialsStore(dataDirectory);dashboard=openDashboardStore(dataDirectory);assistant=openAssistantStore(dataDirectory);external=openExternalStore(dataDirectory);modelCatalog=openModelCatalog(iaDir,iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth});chatGPTPlan=openChatGPTPlan(iaDir,{...(iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth}),authorizeGeneration:planSampleAuthorization??undefined,contextual:!catalogOnly})}catch(error){chatGPTPlan?.close();modelCatalog?.close();external?.close();assistant?.close();dashboard?.close();materials?.close();agenda?.close();reports?.close();studentRecord?.close();followup?.close();assessments?.close();diary?.close();students?.close();options?.close();profile?.close();planning?.close();store.close();throw error;}
+ const bootstrap=token(),deadline=now()+5*60*1000;
  let used=false,session=null,csrf=null,origin,closed=false;
  const server=createServer({requestTimeout:10000,headersTimeout:8000,maxHeaderSize:8192},async(req,res)=>{
   res.setHeader('Content-Security-Policy',CSP);res.setHeader('Referrer-Policy','no-referrer');
@@ -105,7 +121,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
   if(oneHeader(req,'host')!==new URL(origin).host){send(res,403,{error:'forbidden'});return;}
   const path=req.url;
   if(typeof path!=='string'||!path.startsWith('/')||path.startsWith('//')||/[\\%?#]/.test(path)||path.includes('/../')||path.endsWith('/..')){send(res,400,{error:'invalid_path'});return;}
-  const isSession=()=>session!==null&&same(cookie(req,cookieName),session);
+  const isSession=()=>session!==null&&same(sessionHeader(req),session);
   const correctOrigin=()=>oneHeader(req,'origin')===origin;
   try{
    if(path==='/session'&&req.method==='POST'){
@@ -114,14 +130,38 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
     if(used||now()>=deadline||!same(body.token,bootstrap)){send(res,403,{error:'forbidden'});return;}
     // No async work occurs between the validation and consuming the token.
     used=true;session=token();csrf=token();
-    send(res,200,{csrfToken:csrf},{'Set-Cookie':cookieName+'='+session+'; Path=/; HttpOnly; SameSite=Strict'});return;
+    // No browser cookie: cookies do not distinguish ports on loopback.
+    send(res,200,{sessionToken:session,csrfToken:csrf,...(catalogOnly?{catalogOnly:true}:{}),...(integrated?{planOnline:true}:{})});return;
    }
    if(path==='/session'&&req.method==='GET'){
     if(!isSession()){send(res,401,{error:'session_required'});return;}
-    send(res,200,{csrfToken:csrf});return;
+    send(res,200,{csrfToken:csrf,...(catalogOnly?{catalogOnly:true}:{}),...(integrated?{planOnline:true}:{})});return;
    }
    if(path.startsWith('/api/')){
     if(!isSession()){send(res,401,{error:'session_required'});return;}
+    if(req.method==='POST'&&(!correctOrigin()||!same(oneHeader(req,'x-csrf-token'),csrf))){send(res,403,{error:'forbidden'});return;}
+    if(catalogOnly){if(path==='/api/chatgptplan'&&req.method==='POST'){send(res,200,await chatGPTPlan.handle(await input(req)));return;}if(path==='/api/modelcatalog'&&req.method==='POST'){send(res,200,await modelCatalog.handle(await input(req)));return;}send(res,403,{error:'catalog_only'});return;}
+    if(path==='/api/profile'&&req.method==='GET'){send(res,200,profile.inspect());return;}
+    if(path==='/api/profile'&&req.method==='POST'){send(res,200,profile.save(await input(req)));return;}
+    if(profile.inspect().status!=='ready'){send(res,428,{error:'profile_required'});return;}
+    if(path==='/api/modelcatalog'&&req.method==='POST'){send(res,200,await modelCatalog.handle(await input(req)));return;}
+    if(path==='/api/chatgptplan'&&req.method==='POST'){send(res,200,await chatGPTPlan.handle(await input(req)));return;}
+    if(path==='/api/assistant-external'&&req.method==='POST'){send(res,200,await external.handle(await input(req)));return;}
+    if(path==='/api/assistant'&&req.method==='POST'){send(res,200,assistant.handle(await input(req)));return;}
+    if(path==='/api/dashboard'&&req.method==='POST'){send(res,200,dashboard.handle(await input(req)));return;}
+    if(path==='/api/agenda'&&req.method==='POST'){send(res,200,agenda.handle(await input(req)));return;}
+    if(path==='/api/materials'&&req.method==='POST'){send(res,200,materials.handle(await input(req)));return;}
+    if(path==='/api/reports'&&req.method==='POST'){send(res,200,reports.handle(await input(req)));return;}
+    if(path==='/api/assessments'&&req.method==='POST'){send(res,200,assessments.handle(await input(req)));return;}
+    if(path==='/api/followup'&&req.method==='POST'){send(res,200,followup.handle(await input(req)));return;}
+    if(path==='/api/studentrecord'&&req.method==='POST'){send(res,200,studentRecord.handle(await input(req)));return;}
+    if(path==='/api/diary'&&req.method==='POST'){send(res,200,diary.handle(await input(req)));return;}
+    if(path==='/api/students'&&req.method==='POST'){send(res,200,students.handle(await input(req)));return;}
+    if(path==='/api/options'&&req.method==='GET'){send(res,200,options.list());return;}
+    if(path==='/api/options'&&req.method==='POST'){send(res,200,options.save(await input(req)));return;}
+    if(path==='/api/preferences'&&req.method==='GET'){send(res,200,store.preferences());return;}
+    if(path==='/api/preferences'&&req.method==='POST'){send(res,200,store.savePreferences(await input(req)));return;}
+    if(path==='/api/classdetails'&&req.method==='POST'){send(res,200,store.saveClassDetails(await input(req)));return;}
     if(path==='/api/classes'&&req.method==='GET'){send(res,200,store.listClassesAndSubjects());return;}
     if(path==='/api/classes'&&req.method==='POST'){
      if(!correctOrigin()||!same(oneHeader(req,'x-csrf-token'),csrf)){send(res,403,{error:'forbidden'});return;}
@@ -152,10 +192,10 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.removeListener('error',reject);resolve();});});
   origin='http://127.0.0.1:'+server.address().port;
- }catch(error){planning.close();store.close();throw error;}
+ }catch(error){chatGPTPlan.close();modelCatalog.close();external.close();assistant.close();dashboard.close();materials.close();agenda.close();reports.close();studentRecord.close();followup.close();assessments.close();diary.close();students.close();options.close();profile.close();planning.close();store.close();throw error;}
  return {address:origin,launchUrl:origin+'/#'+bootstrap,async close(){
   if(closed)return;closed=true;session=null;csrf=null;
   await new Promise((resolve,reject)=>{server.close(error=>error?reject(error):resolve());server.closeAllConnections();});
-  planning.close();store.close();
+  chatGPTPlan.close();modelCatalog.close();external.close();assistant.close();dashboard.close();materials.close();agenda.close();reports.close();studentRecord.close();followup.close();assessments.close();diary.close();students.close();options.close();profile.close();planning.close();store.close();
  }};
 }

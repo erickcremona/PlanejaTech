@@ -30,6 +30,6 @@ WizardStyle=modern
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 [Files]
-Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\*"; DestDir: "{app}\payload"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{userprograms}\PlanejaTech - Homologacao"; Filename: "{app}\Abrir-PlanejaTech.cmd"; WorkingDir: "{app}"
+Name: "{userprograms}\PlanejaTech - Homologacao"; Filename: "{app}\payload\Abrir-PlanejaTech.cmd"; WorkingDir: "{app}\payload"

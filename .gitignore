@@ -31,3 +31,8 @@ TestResults/
 # Anexos de sessões locais não fazem parte do toolkit.
 .codex-attachments/
 .codex-remote-attachments/
+
+# Artefatos compilados; fonte e lockfile são rastreados.
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
