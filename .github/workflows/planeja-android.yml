@@ -80,6 +80,7 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/apk-signature.txt
           retention-days: 7
       - name: Start actual Android emulator
+        id: emulator
         run: |
           set -euo pipefail
           if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
@@ -105,14 +106,15 @@ jobs:
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
           adb shell settings put system system_locales en-US
-          adb shell wm size 1080x1920
-          adb shell wm density 440
+          adb shell wm size 900x1600
+          adb shell wm density 360
       - name: QA user journey on Android WebView and persistence
         run: node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-android-evidence"
       - name: Launch the non-debuggable homologation APK offline
-        if: steps.release_build.outcome == 'success'
+        if: always() && steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
         run: |
           set -euo pipefail
+          if [ "$(adb get-state 2>/dev/null || true)" != device ]; then adb reconnect offline; timeout 60 adb wait-for-device; fi
           pkg=br.com.planejatech.homologacao
           adb install -r "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk"
           adb shell am start -n "$pkg/.MainActivity"
@@ -151,5 +153,8 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/native-failure.xml
             ${{ runner.temp }}/emulator.log
             ${{ runner.temp }}/avd-create.log
+            ${{ runner.temp }}/planeja-android-evidence/device-state.txt
+            ${{ runner.temp }}/planeja-android-evidence/android-crash.log
+            ${{ runner.temp }}/planeja-android-evidence/release-window.xml
           if-no-files-found: ignore
           retention-days: 3
