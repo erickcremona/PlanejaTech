@@ -20,3 +20,5 @@ Skill do especialista de domínio registrada em references/domain-specialist.jso
 
 Arquitetura: evolução aditiva dentro das fronteiras já aprovadas (React/Node SQLite/servidor local e sessão existente, Android WebView/Electron), sem nova dependência runtime ou serviço neste primeiro incremento. Uma biblioteca própria com registros revisáveis, vínculo opcional à turma, nenhuma alteração dos registros anteriores. Migração privada e transacional preserva backup. Saídas de professor revisadas explicitamente.
 Revisões formais independentes anteriormente adiadas permanecem pendentes, não substituir por CI; avaliar cada nova etapa pelo toolkit antes de liberar. Novo escopo externo, credenciais, serviços pagos e dados reais fora da primeira etapa. O SDD ativo anterior não será substituído.
+
+O mockup aprovado do editor original tem SHA-256 3cf99e5c63c12c30f5f58a728fb5abc24be031d91821715006cd023d7d29b381 (conservado na entrega visual da conversa). A cópia no repositório e as ilustrações foram otimizadas proporcionalmente para caber no limite da varredura de arquivos, sem alterar composição, sem exceção de segurança.

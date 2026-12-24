@@ -97,6 +97,8 @@ try{
  await page.screenshot({path:join(out,'estudio-criativo-desktop.png')});mark('creative kit offline, edit, review, local library and A4 PDF');
  await page.getByRole('button',{name:'Minha biblioteca'}).click();await page.getByRole('button',{name:'Abrir Animais da floresta Desktop QA'}).click();await expect(page.locator('.creative-print')).toContainText('História Desktop QA.');
 
+ await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Meus planos',exact:true}).click();
+ await expect(page.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
  // A canceled native navigation can leave Playwright's pending-document
  // bookkeeping waiting for a commit that never occurs. Observe the actual
  // Electron webContents instead, and use a different loopback origin with
@@ -120,7 +122,7 @@ try{
   await expect.poll(()=>desktop.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.isLoadingMainFrame()),{timeout:15000}).toBe(false);
   const observed=await desktop.evaluate(async({BrowserWindow})=>{
    const wc=BrowserWindow.getAllWindows()[0].webContents;
-   return {...globalThis.__planejaNav,url:wc.getURL(),content:await wc.executeJavaScript("document.body.innerText.includes('Frações QA')"),windows:BrowserWindow.getAllWindows().length};
+   return {...globalThis.__planejaNav,url:wc.getURL(),content:await wc.executeJavaScript("document.body.innerText.includes('Aula Desktop QA')"),windows:BrowserWindow.getAllWindows().length};
   });
   assert.equal(observed.url,before);assert.equal(observed.content,true);assert.equal(observed.committed,0);assert.equal(observed.windows,1);assert.equal(requests,0);
   mark('unauthorized navigation observed and denied; original content, one window, zero requests to distinct loopback origin');

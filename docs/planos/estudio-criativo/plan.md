@@ -15,3 +15,5 @@
 - [x] Build Vite; E2E navegador/desktop/Android acrescentados ao CI. Chromium local indisponível: download oficial Playwright respondeu 403 e executável Chromium do sistema ausente; não declarar E2E local.
 - [ ] CI conjunto pendente, revisão sobre interface executável e distribuição.
 - [ ] IA de imagens real e expansão de rotina/portfólio: etapas posteriores, não incluídas nesta entrega inicial.
+
+CI 51688752584/51688752594: testes Web Linux e Windows passaram, Electron instalado passou criação/revisão/impressão do kit; depois o probe de navegação indevida esperava texto do relatório anterior, mas estava na tela criativa. Corrigido o cenário para abrir Meus planos, observar Aula Desktop QA antes e após a tentativa negada, manter zero requisições ao destino e uma janela. Toolkit 49 arquivos e 8 avaliações passaram, mas secret-scan bloqueou cinco PNGs acima do limite; reduzir proporcionalmente com conferência visual e novo hash, sem relaxar varredura.
