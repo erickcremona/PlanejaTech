@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {desktopRequired,desktopWindowOptions,localRequest,externalDestination,allowedDownload} from './policy.mjs';
 import {verifyPackageManifest} from '../packaging/homologacao/catalog-online-launcher.mjs';
 import {prepareHomologationBase,describeLaunchFailure} from '../packaging/homologacao/private-storage.mjs';
-import {startHomologation} from '../packaging/homologacao/launcher.mjs';
+import {startHomologation,runAutomaticIntegratedGate} from '../packaging/homologacao/launcher.mjs';
 import {verifyLiveCatalogEnvironment,verifyNativeVault} from '../packaging/homologacao/catalog-native-proof.mjs';
 import {acquireFrontendLease} from '../packaging/homologacao/session-lock.mjs';
 
@@ -38,15 +38,10 @@ async function start(){
  }catch(error){fail(error?.code==='session_in_use'?'session':'storage');return}
  // --offline can only reduce capability; it is useful for an ordinary offline
  // shortcut and for testing without any provider or native consent bypass.
- if(!app.commandLine.hasSwitch('offline')&&verifyLiveCatalogEnvironment()){
-  const result=await dialog.showMessageBox({type:'question',title:'Assistência de IA opcional',message:'Como deseja abrir o PlanejaTech?',detail:'Offline funciona sem conta, rede ou cobrança. A opção online apenas permite a configuração e consultas desta sessão; cada geração ainda exige confirmação.',buttons:['Abrir offline','Disponibilizar IA online'],defaultId:0,cancelId:0,noLink:true});
-  if(result.response===1){
-   online=verifyNativeVault(base.dir)?.status==='verified';
-   if(!online)await dialog.showMessageBox({type:'warning',message:'O cofre não pôde ser verificado. O PlanejaTech será aberto offline.',buttons:['Continuar']});
-  }
- }
+ online=await runAutomaticIntegratedGate({available:()=>!app.commandLine.hasSwitch('offline')&&verifyLiveCatalogEnvironment(),prove:()=>verifyNativeVault(base.dir),start:value=>value});
+ // Preparation is automatic; connecting an account and generating remain explicit user actions.
  if(online){
-  try{runtime=await startHomologation(base.dir,()=>online&&verifyLiveCatalogEnvironment())}catch{online=false;await dialog.showMessageBox({type:'warning',message:'A IA online não está disponível nesta sessão. Continuar offline.',buttons:['Continuar']})}
+  try{runtime=await startHomologation(base.dir,()=>online&&verifyLiveCatalogEnvironment())}catch{online=false;console.warn('PLANEJATECH_DESKTOP_AI_UNAVAILABLE')}
  }
  if(!runtime)runtime=await startHomologation(base.dir);
  const origin=runtime.address,partition=desktopWindowOptions().webPreferences.partition;

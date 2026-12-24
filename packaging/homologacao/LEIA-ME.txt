@@ -3,8 +3,8 @@ CANDIDATO ISOLADO DE HOMOLOGAÇÃO. NÃO É LIBERAÇÃO DE PRODUTO.
 
 1. Feche o PlanejaTech anterior (aba e janela de execução). Extraia TODO o ZIP V6.5 em uma pasta NOVA. As pastas de dados e cofre V6 permanecem as mesmas; não precisa recadastrar o perfil.
 2. Abra Abrir-PlanejaTech.cmd. Na preparação inicial, confirme a pasta privada.
-   Responda S à opção de disponibilizar IA online nesta sessão se desejar.
-   A prova DPAPI/ACL será refeita. Se negar ou falhar, o app abre offline.
+   A disponibilidade de IA é preparada automaticamente, sem pergunta de abertura.
+   Se a prova DPAPI/ACL falhar, o app abre offline. A conexão e cada uso de IA continuam opcionais.
 3. Cadastre o perfil fictício e entre em Assistente de IA e clique Configurar IA (ou use Configurações).
    Escolha Plano ChatGPT, entre pela página oficial, selecione o modelo e
    clique Ativar plano nos campos. O cofre V6 existente é reutilizado, se conectado.
