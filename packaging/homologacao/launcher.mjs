@@ -14,6 +14,7 @@ export function homologationDirectory(base) {
 }
 export function homologationVaultDirectory(base){return path.join(path.dirname(homologationDirectory(base)),'vault');}
 export async function runIntegratedGate({confirm,prove,start}){let online=false;if(await confirm()===true){try{online=(await prove())?.status==='verified'}catch{online=false}}return start(online)}
+export async function runAutomaticIntegratedGate({available,prove,start}){let online=false;try{if(await available()===true)online=(await prove())?.status==='verified'}catch{}return start(online)}
 export async function startHomologation(base=process.env.LOCALAPPDATA,liveAuthorization=null){
  if(process.platform!=='win32')throw Error('windows_required');
  const {startLocalApplication}=await import('../../src/runtime/local-app.mjs');
@@ -33,7 +34,7 @@ async function main(){
  if(privateBase.status==='cancelled'){console.log('Preparacao cancelada. Nenhum dado foi gravado.');return;}
  let lease;try{lease=acquireFrontendLease(privateBase.dir)}catch(error){console.error(describeLaunchFailure(error?.code==='session_in_use'?'session':'storage'));process.exitCode=1;return;}
  let app,onlineConsent=false;
- try{app=await runIntegratedGate({confirm:async()=>{if(!verifyLiveCatalogEnvironment())return false;const rl=createInterface({input:process.stdin,output:process.stdout});try{return /^s$/i.test((await rl.question('Disponibilizar IA online nesta sessao? [S/N] (N abre o app offline) ')).trim())}finally{rl.close()}},prove:()=>verifyNativeVault(privateBase.dir),start:async online=>{onlineConsent=online;if(online){try{console.log('Cofre verificado. IA online disponivel apos configuracao e confirmacao de cada pedido.');return await startHomologation(privateBase.dir,()=>onlineConsent&&verifyLiveCatalogEnvironment())}catch{onlineConsent=false;console.log('IA online indisponivel. O planejamento offline permanece disponivel; sem chamadas externas.')}}else console.log('Modo offline. Nenhuma chamada externa.');return startHomologation(privateBase.dir)}})}catch(error){lease.close();console.error(describeLaunchFailure(error?.message==='storage_error'||error?.code==='storage_error'?'storage':error?.message==='invalid_build'?'package':'startup'));process.exitCode=1;return;}
+ try{app=await runAutomaticIntegratedGate({available:()=>!process.argv.includes('--offline')&&verifyLiveCatalogEnvironment(),prove:()=>verifyNativeVault(privateBase.dir),start:async online=>{onlineConsent=online;if(online){try{console.log('Cofre verificado. IA online disponivel apos configuracao e confirmacao de cada pedido.');return await startHomologation(privateBase.dir,()=>onlineConsent&&verifyLiveCatalogEnvironment())}catch{onlineConsent=false;console.log('IA online indisponivel. O planejamento offline permanece disponivel; sem chamadas externas.')}}else console.log('Modo offline. Nenhuma chamada externa.');return startHomologation(privateBase.dir)}})}catch(error){lease.close();console.error(describeLaunchFailure(error?.message==='storage_error'||error?.code==='storage_error'?'storage':error?.message==='invalid_build'?'package':'startup'));process.exitCode=1;return;}
  try{
   const explorer=path.join(process.env.SystemRoot||'C:\\Windows','explorer.exe');
   const child=spawn(explorer,[app.launchUrl],{shell:false,stdio:'ignore',windowsHide:true});
