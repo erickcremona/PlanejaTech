@@ -108,14 +108,17 @@ jobs:
           adb shell settings put system system_locales en-US
           adb shell wm size 900x1600
           adb shell wm density 360
-      - name: QA user journey on Android WebView and persistence
-        run: node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-android-evidence"
       - name: Launch the non-debuggable homologation APK offline
-        if: always() && steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
+        id: release_smoke
+        continue-on-error: true
+        if: steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
         run: |
           set -euo pipefail
           if [ "$(adb get-state 2>/dev/null || true)" != device ]; then adb reconnect offline; timeout 60 adb wait-for-device; fi
           pkg=br.com.planejatech.homologacao
+          adb shell svc wifi disable
+          adb shell svc data disable
+          if adb shell pm path "$pkg.qa" | grep -q "^package:"; then echo "unexpected QA package present"; exit 1; fi
           adb install -r "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk"
           adb shell am start -n "$pkg/.MainActivity"
           for i in $(seq 1 45); do
@@ -130,21 +133,36 @@ jobs:
           if grep -q 'application-debuggable' "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"; then echo 'release manifest is debuggable'; exit 1; fi
           if adb shell run-as "$pkg" true >/dev/null 2>&1; then echo 'release run-as is permitted'; exit 1; fi
           pid=$(adb shell pidof "$pkg" | tr -d '\r'); [[ "$pid" =~ ^[0-9]+$ ]]
-          # A socket name alone can remain present or match a different process.
-          # Reject actual DevTools HTTP access for the exact, live release PID.
-          adb shell cat /proc/net/unix | grep -E "@?webview_devtools_remote_$pid$" > "$RUNNER_TEMP/planeja-android-evidence/release-devtools-socket.txt" || true
+          # Probe the exact release PID, before installing the debug QA package.
+          out="$RUNNER_TEMP/planeja-android-evidence"
+          adb shell ps -A | grep -F "$pkg" > "$out/release-process.txt"
+          adb shell cat /proc/net/unix | grep -E "@?webview_devtools_remote_$pid$" > "$out/release-devtools-socket.txt" || true
           forward=$(adb forward tcp:0 "localabstract:webview_devtools_remote_$pid"); [[ "$forward" =~ ^[0-9]+$ ]]
-          trap 'adb forward --remove "tcp:$forward" >/dev/null 2>&1 || true' EXIT
+          trap 'adb forward --remove "tcp:$forward" >/dev/null 2>&1 || true; adb shell am force-stop "$pkg" || true' EXIT
+          adb forward --list | grep -F "tcp:$forward localabstract:webview_devtools_remote_$pid" > "$out/release-forward.txt"
+          failure=0
           for endpoint in json/version json/list; do
-            if curl --noproxy '*' -sS --max-time 5 "http://127.0.0.1:$forward/$endpoint" -o "$RUNNER_TEMP/release-devtools-probe.json"; then echo 'release DevTools endpoint unexpectedly accessible'; exit 1; fi
+            dest="$RUNNER_TEMP/release-devtools-probe.json"
+            rm -f "$dest"
+            if status=$(curl --noproxy '*' -sS --max-time 5 -w '%{http_code}' "http://127.0.0.1:$forward/$endpoint" -o "$dest"); then
+              # Log classifications, never a launch URL or token.
+              ENDPOINT="$endpoint" STATUS="$status" RESPONSE="$dest" node --input-type=module -e 'import{readFileSync}from"node:fs";let b=readFileSync(process.env.RESPONSE);let details={endpoint:process.env.ENDPOINT,status:process.env.STATUS,bytes:b.length};try{let j=JSON.parse(b);details.type=Array.isArray(j)?"array":typeof j;if(Array.isArray(j)){details.targets=j.length;details.debuggerTargets=j.filter(t=>!!t?.webSocketDebuggerUrl).length}else if(j&&typeof j==="object"){details.hasBrowser=Object.hasOwn(j,"Browser");details.hasDebugger=Object.hasOwn(j,"webSocketDebuggerUrl")}}catch{details.type="non-json"};console.log(JSON.stringify(details))' >> "$out/release-devtools-probe.txt"
+              failure=1
+            else
+              printf '%s: no HTTP response\n' "$endpoint" >> "$out/release-devtools-probe.txt"
+            fi
+            rm -f "$dest"
           done
-          echo 'release manifest, run-as and DevTools endpoint checks passed' > "$RUNNER_TEMP/planeja-android-evidence/release-security.txt"
-          adb shell am force-stop "$pkg"
+          if [[ "$failure" != 0 ]]; then echo 'release DevTools endpoint unexpectedly accessible'; exit 1; fi
+          echo 'release manifest, run-as and DevTools endpoint checks passed' > "$out/release-security.txt"
+      - name: QA user journey on Android WebView and persistence
+        run: node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-android-evidence"
       - name: Require successful release packaging as well as E2E
         if: always()
         env:
           RELEASE_RESULT: ${{ steps.release_build.outcome }}
-        run: test "$RELEASE_RESULT" = success
+          SMOKE_RESULT: ${{ steps.release_smoke.outcome }}
+        run: test "$RELEASE_RESULT" = success && test "$SMOKE_RESULT" = success
       - name: Save APK and observed E2E evidence
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -170,5 +188,8 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/release-badging.txt
             ${{ runner.temp }}/planeja-android-evidence/release-devtools-socket.txt
             ${{ runner.temp }}/planeja-android-evidence/release-security.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-devtools-probe.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-process.txt
+            ${{ runner.temp }}/planeja-android-evidence/release-forward.txt
           if-no-files-found: ignore
           retention-days: 3
