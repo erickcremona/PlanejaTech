@@ -1,9 +1,0 @@
-{
-  "schema_version": 1,
-  "decision": "approved",
-  "context_sha256": "91cf9a97ed7a3217b783971f174c59de07c52f4fbce6fd5af9eeab58c42a62c7",
-  "plan_sha256": "e4e4c914fc510a363749311e849badd74c61efd2ce7b809ee6a719037a4c1d10",
-  "approved_by": "Responsável pelo produto (proprietário do repositório)",
-  "approved_at": "2026-12-23T02:10:47Z",
-  "source_reference": "docs/planos/planejamento-guiado/aceite-plano-revisado.md"
-}

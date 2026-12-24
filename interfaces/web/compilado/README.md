@@ -1,8 +1,11 @@
-# web — versão compilada
-**[Abrir download direto mais recente](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/web/compilado)**
+# Web — portátil para Windows x64 — compilado
 
-[Histórico de pré-versões e downloads](https://github.com/erickcremona/PlanejaTech/releases).
+[Baixar PlanejaTech-Homologacao-Portatil-x64.zip](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-b51be65ab6cbc6d9b802350db56bcd61f987e526/PlanejaTech-Homologacao-Portatil-x64.zip)
 
-Os arquivos binários são anexos da pré-versão de homologação, não arquivos grandes no histórico Git. O índice é atualizado automaticamente somente após a aprovação das três interfaces na mesma origem. Use dados fictícios.
+Extraia o ZIP inteiro e abra Abrir-PlanejaTech.cmd.
 
-Baixe o ZIP portátil completo, extraia e abra Abrir-PlanejaTech.cmd no Windows.
+Origem: `b51be65ab6cbc6d9b802350db56bcd61f987e526` · SHA-256: `93bb1301aa3ffaba0c6a92c313d9e59669a25654bd48ad2f11b43c66e69368f0` · 36538254 bytes.
+
+[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-b51be65ab6cbc6d9b802350db56bcd61f987e526)
+
+Somente homologação fictícia, não é produção.

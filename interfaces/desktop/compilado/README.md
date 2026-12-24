@@ -1,8 +1,11 @@
-# desktop — versão compilada
-**[Abrir download direto mais recente](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/desktop/compilado)**
+# Desktop — instalador Windows x64 — compilado
 
-[Histórico de pré-versões e downloads](https://github.com/erickcremona/PlanejaTech/releases).
+[Baixar PlanejaTech-Desktop-Homologacao-x64.exe](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-b51be65ab6cbc6d9b802350db56bcd61f987e526/PlanejaTech-Desktop-Homologacao-x64.exe)
 
-Os arquivos binários são anexos da pré-versão de homologação, não arquivos grandes no histórico Git. O índice é atualizado automaticamente somente após a aprovação das três interfaces na mesma origem. Use dados fictícios.
+Execute o instalador de homologação. Não desative as proteções do Windows.
 
-Baixe o instalador Windows x64. Não desative as proteções do computador.
+Origem: `b51be65ab6cbc6d9b802350db56bcd61f987e526` · SHA-256: `fbfbbb94c20b52e160299da3f3fd39b9b9d3b12eb11fbb7581d4ca90ddf74196` · 115943555 bytes.
+
+[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-b51be65ab6cbc6d9b802350db56bcd61f987e526)
+
+Somente homologação fictícia, não é produção.
