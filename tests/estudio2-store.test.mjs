@@ -173,3 +173,29 @@ test('reabrir acervo no limite preserva recibo, rejeita conflito e não consome 
  assert.throws(()=>store.handle(body(draft())),operationQuota);
  db=new DatabaseSync(join(dir,'planejatech.sqlite3'));assert.deepEqual(receipts(db),snapshot);assert.equal(historyCount(db),1);
 });
+
+// Validate nested-but-JSON-serializable scalar fields before canonicalizing
+// the receipt input. Unbounded invalid nesting must not become a 503.
+test('campos escalares aninhados inválidos retornam 422 sem mutação nem recibo',async t=>{
+ const f=await setup(t);await f.profile();const e='/api/studio2',original=body(draft()),saved=await good(f.r,e,original);
+ let nested=1;for(let i=0;i<4000;i++)nested={child:nested};
+ const db=new DatabaseSync(join(f.dir,'planejatech.sqlite3'));
+ try{
+  const snapshot=receipts(db),bad=[
+   ['save expectedRevision',{...body(draft()),expectedRevision:nested}],
+   ['approve expectedRevision',{action:'approve',operationId:id(),projectId:saved.id,expectedRevision:nested}],
+   ['duplicate sourceId',{action:'duplicate',operationId:id(),projectId:id(),sourceId:nested,sourceRevision:1}],
+   ['duplicate sourceRevision',{action:'duplicate',operationId:id(),projectId:id(),sourceId:saved.id,sourceRevision:nested}],
+   ['save unknown draft field',body(draft({unknown:nested}))],
+   ['save nested scene unknown field',body(draft({scenes:[{...draft().scenes[0],unknown:nested}]}))]
+  ];
+  const results=[];
+  for(const [label,input] of bad){const response=await f.r(e,input),payload=await response.json();results.push([label,response.status,payload.error]);}
+  assert.deepEqual(results,bad.map(([label])=>[label,422,'validation_error']));
+  assert.deepEqual(receipts(db),snapshot);assert.equal(historyCount(db),1);
+  assert.deepEqual(await good(f.r,e,{action:'get',projectId:saved.id}),saved);
+  assert.deepEqual(await good(f.r,e,{...original,operationId:original.operationId.toUpperCase()}),saved);
+  assert.equal((await f.r(e,{...original,expectedRevision:2})).status,409);
+  assert.deepEqual(receipts(db),snapshot);
+ }finally{db.close();}
+});

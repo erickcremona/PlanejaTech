@@ -184,3 +184,44 @@ test('erro de begin não consome recibo e excesso legado de bytes não deixa res
  assert.equal(db.prepare('SELECT count(*) n FROM studio_asset_chunks').get().n,0);
  assert.equal(media.abort(pending.id).aborted,true);assert.deepEqual(sharedReceipts(db),snapshot);
 });
+
+// R8 correction 2: malformed metadata must be rejected as an input problem,
+// not reported as storage unavailable or allowed to create durable reservations.
+test('metadados de mídia inválidos retornam 422 sem reserva nem recibo',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f),e='/api/studio2/assets',b=wave(),base=meta(p.id,b);
+ const db=new DatabaseSync(join(f.dir,'planejatech.sqlite3'));
+ try{
+  const original=sharedReceipts(db),bad=[
+   ['SHA em array',{sha256:[base.sha256]}],
+   ['tipo e MIME ausentes',{kind:undefined,mime:undefined}],
+   ['SHA objeto com conversão inválida',{sha256:{toString:null,valueOf:null}}],
+   ['SHA numérico',{sha256:123}],['SHA nulo',{sha256:null}],['SHA inválido',{sha256:'x'.repeat(64)}],
+   ['MIME incompatível',{mime:'image/png'}],['MIME não suportado',{mime:'audio/mp3'}],
+   ['tipo em array',{kind:['audio']}],['MIME em array',{mime:['audio/wav']}],
+   ['tipo nulo',{kind:null}],['byte_count string',{bytes:String(b.length)}],
+   ['byte_count zero',{bytes:0}],['byte_count fracionário',{bytes:1.5}],['byte_count excedente',{bytes:20*1024*1024+1}],
+   ['UUID operação array',{operationId:[base.operationId]}],['UUID projeto array',{projectId:[p.id]}],
+   ['autorização em array',{authorization:['own']}],['proveniência objeto',{provenance:{text:'Fictício'}}],['proveniência vazia',{provenance:' '}],
+   ['campo extra',{filePath:'arquivo.wav'}]
+  ];
+  const results=[];
+  for(const [label,change] of bad){
+   const response=await f.r(e,{...base,operationId:id(),...change}),payload=await response.json();
+   results.push([label,response.status,payload.error]);
+  }
+  assert.deepEqual(results,bad.map(([label])=>[label,422,'validation_error']));
+  assert.deepEqual(sharedReceipts(db),original);assert.equal(db.prepare('SELECT count(*) n FROM studio_assets').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_asset_chunks').get().n,0);
+  // A correct request after the rejected cases remains usable.
+  const goodAsset=await good(f.r,e,base);assert.equal(goodAsset.status,'uploading');
+  assert.equal(goodAsset.sha256,base.sha256);
+ }finally{db.close();}
+});
+test('início direto do upload aplica a mesma fronteira de campos do endpoint',async t=>{
+ const {media,db,project}=await sharedQuotaFixture(t,{}),base=meta(project.id,wave()),snapshot=sharedReceipts(db);
+ assert.throws(()=>media.beginUpload({...base,extra:{text:'Fictício'}}),{code:'validation_error'});
+ assert.throws(()=>media.beginUpload({...base,action:{nested:true}}),{code:'validation_error'});
+ assert.deepEqual(sharedReceipts(db),snapshot);
+ assert.deepEqual(media.handle({action:'list',projectId:project.id}),[]);
+ assert.equal(media.beginUpload(base).status,'uploading');
+});

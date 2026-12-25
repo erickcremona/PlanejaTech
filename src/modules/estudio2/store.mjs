@@ -37,16 +37,16 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
    case 'getRevision':shape(input,['action','projectId','revision']);return readTx(db,()=>historical(input.projectId,input.revision));
    case 'save':{
     shape(input,['action','operationId','projectId','expectedRevision','draft']);
-    const draft=validateDraft(input.draft),id=uuid(input.projectId,'projectId');
+    const draft=validateDraft(input.draft),id=uuid(input.projectId,'projectId');integer(input.expectedRevision,'expectedRevision',0,Number.MAX_SAFE_INTEGER-1);
     return mutateStudio('studio2.save',input,()=>{assertRevision(row(id),input.expectedRevision);return save(id,input.expectedRevision+1,draft);},replay);
    }
    case 'approve':{
-    shape(input,['action','operationId','projectId','expectedRevision']);const id=uuid(input.projectId,'projectId');
+    shape(input,['action','operationId','projectId','expectedRevision']);const id=uuid(input.projectId,'projectId');integer(input.expectedRevision,'expectedRevision',0,Number.MAX_SAFE_INTEGER-1);
     return mutateStudio('studio2.approve',input,()=>{const old=get(id);assertRevision(old,input.expectedRevision);verifyAssetReferences(db,old.draft,id);db.prepare('UPDATE studio_projects SET checked_revision=revision WHERE id=?').run(id);db.prepare('UPDATE studio_revisions SET reviewed=1 WHERE project_id=? AND revision=?').run(id,old.revision);return result(id);},replay);
    }
    case 'duplicate':{
-    shape(input,['action','operationId','projectId','sourceId','sourceRevision']);const id=uuid(input.projectId,'projectId');
-    return mutateStudio('studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(uuid(input.sourceId,'sourceId'),input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';return save(id,1,validateDraft({...source.draft,title}));},replay);
+    shape(input,['action','operationId','projectId','sourceId','sourceRevision']);const id=uuid(input.projectId,'projectId'),sourceId=uuid(input.sourceId,'sourceId');integer(input.sourceRevision,'revision',1,Number.MAX_SAFE_INTEGER);
+    return mutateStudio('studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(sourceId,input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';return save(id,1,validateDraft({...source.draft,title}));},replay);
    }
    default:invalid('action');
   }

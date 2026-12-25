@@ -98,8 +98,10 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
   if(next!==off+len)invalid('media');return Buffer.concat(parts,len);
  }
  function begin(input){
+  shape(input,['action','operationId','projectId','kind','mime','bytes','sha256','authorization','provenance']);
+  if(input.action!==undefined&&input.action!=='begin')invalid('action');
   const projectId=uuid(input.projectId,'projectId'),kind=input.kind,mime=input.mime;
-  if(formats.get(mime)!==kind||!authorizations.has(input.authorization)||!shaExpression.test(input.sha256??''))invalid('media');uuid(input.operationId,'operationId');
+  if(!formats.has(mime)||formats.get(mime)!==kind||!authorizations.has(input.authorization)||typeof input.sha256!=='string'||!shaExpression.test(input.sha256))invalid('media');uuid(input.operationId,'operationId');
   const bytes=integer(input.bytes,'bytes',1,limits[kind]),provenance=text(input.provenance,'provenance',{max:500,required:true});
   return mutateStudio('studio2.upload.begin',input,()=>{
    if(!db.prepare('SELECT 1 FROM studio_projects WHERE id=?').get(projectId))invalid('projectId');
@@ -138,7 +140,7 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
   read(id,offset,length){return readTx(db,()=>{const row=fetch(id);if(row.status!=='ready')invalid('assetId');if(!verifiedReady.has(row.id)){verifyChunks(row);verifiedReady.add(row.id);}integer(offset,'offset',0,row.byte_count-1);integer(length,'length',1,Math.min(row.byte_count-offset,limits.chunk));return {id:row.id,offset,length,mime:row.mime,sha256:row.sha256,data:range(row.id,offset,length).toString('base64')};});},
   handle(input){switch(input?.action){
    case 'list':shape(input,['action','projectId']);return readTx(db,()=>projectAssets(db,uuid(input.projectId,'projectId')).rows.map(map));
-   case 'begin':shape(input,['action','operationId','projectId','kind','mime','bytes','sha256','authorization','provenance']);return begin(input);
+   case 'begin':return begin(input);
    case 'append':shape(input,['action','assetId','offset','data']);return this.appendChunk(input.assetId,input.offset,canonicalBytes(input.data));
    case 'complete':shape(input,['action','assetId']);return complete(input.assetId);
    case 'abort':shape(input,['action','assetId']);return this.abort(input.assetId);
