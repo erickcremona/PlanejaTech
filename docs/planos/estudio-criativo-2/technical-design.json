@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "context_sha256": "259219cd624d90779eb224dae4039ff7d93605f11dda0fceb58aa5f4c3d54972",
+  "specification_sha256": "026b04946e650d2d29e003f81cac3e09ca12c3a25292f09678fe508ab5816eb4",
+  "architecture": [
+    "Monólito modular local, React/Vite e Node/SQLite existentes, adapters mínimos para browser, desktop Electron e Android WebView/Media3 quando provado; nenhum novo servidor obrigatório.",
+    "Módulos acervo, estúdio, composição e apresentação compartilham contratos versionados e não escrevem diretamente em módulos históricos. API de IA existente só expõe capacidades autorizadas."
+  ],
+  "decisions": [
+    "Migração aditiva v19: preservar animation_projects v18; revisão monotônica com compare-and-swap; aprovar revision exata, invalidar aceite em edição, duplicação mantém mídia imutável sem aceite.",
+    "Mídia privada em diretório de dados proprietário. Upload em blocos até 1 MiB com offset estrito, quota, hash, assinatura de conteúdo e validação de dimensões/duração. IDs opacos, rejeitar symlinks e path traversal, finalizar atomicamente e limpar rascunho cancelado; referenciar somente ativos validados. Backup e restauração consistentes DB + mídia.",
+    "Composer recebe snapshot aprovado imutável. Sinalização de progresso/cancelamento, uma tarefa pesada por vez, tempo/duração e limites de memória; preview não é cópia final. Verificar MIME e codecs reais, duração e faixas antes de entregar. Evitar carregar arquivo inteiro como base64 no bridge.",
+    "MediaRecorder + Web Audio é candidato para saída local; generic MP4 gerou VP9/Opus no Chromium de laboratório, por isso não garante H.264/AAC. FFmpeg GPL local é prova de laboratório, não decisão de redistribuição. Media3/TTS e alternativa encoder Windows dependem de prova técnica/licença; não prometer MP4 universal ou voz gravável.",
+    "Slides editáveis, apresentação offline, música global/por slide, parar e retomar sem sobreposição. PDF explicitamente estático; PPTX exportação com mídia apenas após abrir/reproduzir em leitor observado, sem solução simulada.",
+    "IA facultativa sem fallback pago; preservar catálogo dinâmico, checar capacidade, autorização e custo de cada proposta, referência de personagem autorizada e revisão humana. Sem enviar dados de crianças reais nem logs de segredos.",
+    "Manter identidade e certificado Android estáveis, versões monotônicas, atualização transacional e ordem dos artefatos nas três interfaces; validação downgrade/rollback conservadora, não remover dados sem consentimento."
+  ],
+  "validation_strategy": [
+    "Provas reais por superfície antes de anunciar recurso: mídia decodificada início/fim, faixa de áudio, energia e sincronia, codecs, duração e resolução; PPTX aberto no leitor real.",
+    "Novos testes red→green, regressão 248 testes históricos, E2E web/desktop instalado/Android emulador, atualização a partir do pacote publicado 6.5.100030, backup e recuperação.",
+    "Revisões independentes de arquitetura, segurança, dados, UX e risco de custo/credenciais, distinguir review consultivo de gate formal; CI e evidência de plataforma não equivalem a dispositivo físico."
+  ],
+  "system_design": {
+    "applicability": "required",
+    "decision": "included",
+    "rationale": "Persistência multimídia, composição assíncrona e exposição a custo exigem coordenação com falhas e limites explícitos.",
+    "signals": [
+      {
+        "requirement_id": "EC-01",
+        "kind": "resilience_requirement",
+        "evidence": "backup consistente de mídia"
+      },
+      {
+        "requirement_id": "EC-04",
+        "kind": "complex_async_workflow",
+        "evidence": "processamento assíncrono interrompível, cancelamento e retomada sem edição do original"
+      },
+      {
+        "requirement_id": "EC-06",
+        "kind": "payment_or_financial_flow",
+        "evidence": "reserva e limite de custo conhecido"
+      },
+      {
+        "requirement_id": "EC-07",
+        "kind": "resilience_requirement",
+        "evidence": "reabrir após interrupção sem perder última revisão íntegra"
+      }
+    ],
+    "components": [
+      "Renderer compartilhado React com controles acessíveis, editor e player offline.",
+      "Acervo local e SQLite: persistência, controle de revisão, hash e backup; exportação por snapshot.",
+      "Adaptadores de microfone, voz, composição e saída nativa sob capacidade; bridge de origem restrita.",
+      "Adaptador IA existente com catálogo, reserva e consentimento."
+    ],
+    "flows": [
+      "Criar projeto → descrição/ativo aprovado → edição → revisão explícita → snapshot → composição/validação → seletor de saída.",
+      "Upload: validar metadados, anexar partes ordenadas, validar bytes/sha/mídia e finalizar. Abortar sem modificar projeto anterior.",
+      "Slides: editar, aprovar, reproduzir em tela cheia, pausar/navegar; playlist global e por slide, parar áudio anterior ao sair; exportar apenas formato provado.",
+      "IA: professor pede → validar custo/capacidade → proposta separada → nova/recusar/aprovar → aplicar em revisão esperada."
+    ],
+    "data_boundaries": [
+      "Dados reais não entram no QA; nenhuma identificação de crianças é enviada à IA. Dados e credenciais não passam a renderer sem necessidade.",
+      "Originais imutáveis por hash, IDs opacos e armazenamento privado; revisões conservadas, backup com mídia íntegra."
+    ],
+    "integrations": [
+      "MediaRecorder, Web Audio, seletores locais e adaptadores nativos em prova; sem rede para composição básica. IA opcional com verificação e autorização."
+    ],
+    "failure_modes": [
+      "Quota, hash, formato ou offset incorreto: rejeitar sem alterar revisão ou arquivo original.",
+      "Codec/voz/microfone indisponível: informar alternativas honestas; manter edição e importação.",
+      "Disco cheio, interrupção ou cancelamento: remover saída parcial, retomar última revisão íntegra.",
+      "IA falha/resposta incerta: não repetir pago automaticamente; orçamento reservado conforme política."
+    ],
+    "quality_attributes": [
+      "Limites de mídia e concorrência, acessibilidade, movimento reduzido, uso offline, responsividade, preservação de dados e formatos reais."
+    ],
+    "security": [
+      "Session/Host/Origin/CSRF existentes; negar caminhos livres e conteúdo executável; validação de bytes, tamanho e faixa.",
+      "Credenciais apenas nos mecanismos existentes protegidos; sem segredos no CI, release ou logs; microfone só após ação explícita."
+    ],
+    "observability": [
+      "Progresso real, recibos de exportação com hash, formato, resolução, duração e tracks; logs opacos sem conteúdo ou credenciais."
+    ],
+    "ux_touchpoints": [
+      "Galeria/express, personagem livre, biblioteca, editor de áudio/timeline, slides com música, visualização e exportação; estados offline e falha acessíveis."
+    ],
+    "validation_strategy": [
+      "Testes por superfície com ficheiros reais verificados por decoder/reader; E2E em dados fictícios e atualização preservando dados; pareceres vinculados aos hashes."
+    ]
+  }
+}

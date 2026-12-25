@@ -25,11 +25,21 @@ jobs:
           C=docs/planos/estudio-criativo-2
           E="${RUNNER_TEMP}/estudio2-discovery"
           mkdir -p "$E"
-          npm run toolkit -- research-diagnose --context-file "$C/context-candidate.json" --preparation-file "$C/domain-preparation.draft.json" > "$E/diagnose.txt"
+          npm run toolkit -- research-diagnose --context-file "$C/context-candidate.json" --preparation-file "$C/domain-preparation.draft.json" > "$E/diagnose.txt" 2>&1 || { cat "$E/diagnose.txt"; exit 2; }
           npm run toolkit -- research-collect --context-file "$C/context-candidate.json" --preparation-file "$C/domain-preparation.draft.json" --output "$E/domain-preparation-with-receipts.json"
           npm run toolkit -- specialist-check --context-file "$C/context-candidate.json" --preparation-file "$E/domain-preparation-with-receipts.json" > "$E/specialist-check.txt"
           cp "$C/context-candidate.json" "$E/"
-          (cd "$E" && sha256sum context-candidate.json domain-preparation-with-receipts.json specialist-check.txt > SHA256SUMS.txt)
+          # Renew only an isolated copy. Historical project on branch remains unchanged.
+          R="${RUNNER_TEMP}/candidate"
+          mkdir -p "$R"
+          git archive HEAD | tar -x -C "$R"
+          cp "$C/context-candidate.json" "$R/references/business-context.json"
+          npm run toolkit -- specialist-prepare --repo "$R" --preparation-file "$E/domain-preparation-with-receipts.json" > "$E/specialist-prepare.txt"
+          npm run toolkit -- specialist-status --repo "$R" > "$E/specialist-status.json"
+          cp "$R/references/domain-specialist.json" "$E/"
+          cp "$R/tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md" "$E/SKILL.md"
+          cp "$R/.agents/skills/planejatech-especialista-dominio/SKILL.md" "$E/adapter-SKILL.md"
+          (cd "$E" && sha256sum context-candidate.json domain-preparation-with-receipts.json specialist-check.txt domain-specialist.json SKILL.md adapter-SKILL.md specialist-status.json specialist-prepare.txt > SHA256SUMS.txt)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

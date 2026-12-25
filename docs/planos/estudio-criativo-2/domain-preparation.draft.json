@@ -45,13 +45,13 @@
   "sources": [
     {
       "id": "bncc",
-      "url": "https://downloadbncc.mec.gov.br/",
-      "title": "Base Nacional Comum Curricular",
-      "publisher": "Ministério da Educação",
+      "url": "https://portal.mec.gov.br/docman/dezembro-2009-pdf/2296-cne-resolucao005-2009-pdf",
+      "title": "Resolução CNE/CEB 5/2009: Diretrizes Curriculares Nacionais para Educação Infantil",
+      "publisher": "MEC/CNE",
       "authority": "Documentação oficial da organização responsável",
       "relevance": "Adequação pedagógica do ateliê",
       "findings": [
-        "Educação Infantil trabalha direitos de aprendizagem e campos de experiências, incluindo escuta, fala, pensamento e imaginação; traços, sons, cores e formas."
+        "O currículo da Educação Infantil articula experiências das crianças com conhecimentos e tem interações e brincadeira como eixos das práticas pedagógicas."
       ],
       "required": true
     },
@@ -93,13 +93,13 @@
     },
     {
       "id": "tts",
-      "url": "https://developer.android.com/reference/android/speech/tts/TextToSpeech",
-      "title": "TextToSpeech",
-      "publisher": "Android Developers",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/main/core/java/android/speech/tts/TextToSpeech.java",
+      "title": "Android Open Source Project TextToSpeech.java",
+      "publisher": "Android Open Source Project",
       "authority": "Documentação oficial da organização responsável",
       "relevance": "Narração local com capacidade verificada",
       "findings": [
-        "synthesizeToFile permite produzir arquivo quando mecanismo de voz está disponível."
+        "TextToSpeech permite sintetizar texto para playback ou arquivo após inicialização do mecanismo, que deve ser liberado ao finalizar."
       ],
       "required": true
     },
@@ -130,8 +130,8 @@
   ],
   "synthesis": [
     {
-      "topic": "Base Nacional Comum Curricular",
-      "finding": "Educação Infantil trabalha direitos de aprendizagem e campos de experiências, incluindo escuta, fala, pensamento e imaginação; traços, sons, cores e formas.",
+      "topic": "Resolução CNE/CEB 5/2009: Diretrizes Curriculares Nacionais para Educação Infantil",
+      "finding": "O currículo da Educação Infantil articula experiências das crianças com conhecimentos e tem interações e brincadeira como eixos das práticas pedagógicas.",
       "source_ids": [
         "bncc"
       ],
@@ -162,8 +162,8 @@
       "kind": "external_finding"
     },
     {
-      "topic": "TextToSpeech",
-      "finding": "synthesizeToFile permite produzir arquivo quando mecanismo de voz está disponível.",
+      "topic": "Android Open Source Project TextToSpeech.java",
+      "finding": "TextToSpeech permite sintetizar texto para playback ou arquivo após inicialização do mecanismo, que deve ser liberado ao finalizar.",
       "source_ids": [
         "tts"
       ],

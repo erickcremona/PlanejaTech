@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "domain_complexity": "complex",
+  "modules": [
+    {
+      "name": "acervo",
+      "depends_on": [],
+      "context_refs": [
+        {
+          "pointer": "/scope/0",
+          "quote": "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia."
+        }
+      ]
+    },
+    {
+      "name": "estudio",
+      "depends_on": [
+        "acervo"
+      ],
+      "context_refs": [
+        {
+          "pointer": "/scope/1",
+          "quote": "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado."
+        },
+        {
+          "pointer": "/scope/2",
+          "quote": "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking."
+        }
+      ]
+    },
+    {
+      "name": "composicao",
+      "depends_on": [
+        "estudio",
+        "acervo"
+      ],
+      "context_refs": [
+        {
+          "pointer": "/scope/3",
+          "quote": "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original."
+        }
+      ]
+    },
+    {
+      "name": "apresentacao",
+      "depends_on": [
+        "estudio",
+        "acervo"
+      ],
+      "context_refs": [
+        {
+          "pointer": "/scope/4",
+          "quote": "Editor de slides com imagens, vídeo, texto, música global ou por slide, transições, apresentação em tela cheia e exportação PPTX editável e PDF estático."
+        }
+      ]
+    },
+    {
+      "name": "assistencia-ia",
+      "depends_on": [
+        "estudio"
+      ],
+      "context_refs": [
+        {
+          "pointer": "/scope/5",
+          "quote": "IA consultiva opcional de capacidades comprovadas por modelo, para roteiro, personagem livre e propostas multimodais; professor pode aprovar, rejeitar ou pedir nova proposta."
+        }
+      ]
+    }
+  ],
+  "drivers": [
+    {
+      "kind": "strict_domain_rules",
+      "pointer": "/known_rules/0",
+      "quote": "Professor controla, revisa e aprova cada proposta e revisão de material. Edição invalida aceite; duplicação não transfere aceite."
+    },
+    {
+      "kind": "async_processing",
+      "pointer": "/scope/3",
+      "quote": "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original."
+    }
+  ],
+  "unknowns": []
+}
