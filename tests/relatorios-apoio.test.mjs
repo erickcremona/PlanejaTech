@@ -50,3 +50,20 @@ test('escola e turno reais da turma aparecem no relatório e edição invalida p
  await good(r,'/api/classdetails',{operationId:id(),classId:a.classId,expectedRevision:row.detailsRevision,schoolId:school.id,shiftId:null});
  assert.equal((await r('/api/reports',{action:'export',...a,reportId:d.id,expectedRevision:approved.revision,format:'print'})).status,409);
 });
+
+test('portfólio infantil: somente registros do recorte confirmado e sem notas/classificação',async t=>{
+ const h=await setup(t);await h.profile();const a=await h.cls('Creche QA','infantil'),b=await h.cls('Outra creche QA','infantil'),r=h.r;
+ const x=await h.student(a,'Criança fictícia A'),y=await h.student(a,'Criança fictícia B',2),z=await h.student(b,'Criança fictícia C');
+ const opts=await good(r,'/api/options',undefined),cat=opts.find(o=>o.group==='observationKinds'&&o.label==='Produção e criação'),talk=opts.find(o=>o.group==='observationKinds'&&o.label==='Escuta e expressão');
+ assert.ok(cat&&talk,'categorias essenciais de portfólio');
+ const save=(student,scope,label,kind=cat)=>good(r,'/api/followup',{action:'saveObservation',...scope,operationId:id(),recordId:id(),expectedRevision:0,enrollmentId:student.enrollmentId,date:'2027-03-05',categoryId:kind.id,content:label});
+ await save(x,a,'Pintura feita pela criança A');await save(x,a,'Expressão observada A',talk);await save(y,a,'Pintura da criança B');await save(z,b,'Expressão de outra turma');
+ const ordinary=opts.find(o=>o.group==='observationKinds'&&o.label==='Aprendizagem');await save(x,a,'Observação geral fora do portfólio',ordinary);
+ const draft=await good(r,'/api/reports',prepare(a,x.enrollmentId,{type:'portfolio'}));
+ const content=JSON.stringify(draft.blocks);assert.match(content,/Pintura feita pela criança A/);assert.match(content,/Expressão observada A/);assert.doesNotMatch(content,/criança B|outra turma|fora do portfólio|Avaliações e tarefas|nota oficial/i);
+ assert.equal((await r('/api/reports',prepare(a,z.enrollmentId,{type:'portfolio'}))).status,422);
+ assert.equal((await r('/api/reports',{action:'export',...a,reportId:draft.id,expectedRevision:draft.revision,format:'print'})).status,409);
+ const reviewed=await good(r,'/api/reports',verify(draft,a));assert.equal(reviewed.status,'reviewed');
+ const family=await good(r,'/api/reports',prepare(a,x.enrollmentId,{type:'family_note'}));assert.match(JSON.stringify(family.blocks),/Prezada família/);assert.doesNotMatch(JSON.stringify(family.blocks),/criança B|outra turma|fora do portfólio/i);
+ await save(x,a,'Nova criação da criança A');assert.equal((await r('/api/reports',{action:'export',...a,reportId:draft.id,expectedRevision:reviewed.revision,format:'print'})).status,409);
+});

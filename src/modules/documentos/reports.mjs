@@ -1,12 +1,13 @@
 import {createHash} from 'node:crypto';
 import {openDatabase,appMigrations} from '../../runtime/database.mjs';
 import {shape,invalid,conflict,uuid,text,yearDate,scoped,enrolled,roster,readTx,mutate,assertRevision} from '../acompanhamento/common.mjs';
+import {isPortfolioObservation} from '../acompanhamento/portfolio-catalog.mjs';
 import {studentRecord} from '../acompanhamento/student-record.mjs';
 import {docx,csv} from './docx.mjs';
-const types=['individual','attendance','grades','journal','plan','attendance_blank','descriptive','agenda','materials'];
+const types=['individual','attendance','grades','journal','plan','attendance_blank','descriptive','portfolio','family_note','agenda','materials'];
 const labelStatus={present:'Presente',absent:'Falta',justified:'Justificada',pending:'Pendente',recorded:'Lançado',exempt:'Dispensado',delivered:'Entregue',not_delivered:'Não entregue',in_progress:'Em andamento'};
 const resultLabel=a=>a.result.status!=='recorded'?labelStatus[a.result.status]:a.kind==='numeric'?String(a.result.value/100).replace('.',',')+'/'+String(a.maxScoreUnits/100).replace('.',','):a.kind==='concept'?a.result.label:labelStatus[a.result.value];
-const heading={individual:'Relatório individual de acompanhamento',attendance:'Relatório de frequência',grades:'Relatório de avaliações',journal:'Registro de diário',plan:'Relatório de planejamento',attendance_blank:'Lista de chamada',descriptive:'Relatório descritivo',agenda:'Agenda docente',materials:'Materiais e atividades'};
+const heading={individual:'Relatório individual de acompanhamento',attendance:'Relatório de frequência',grades:'Relatório de avaliações',journal:'Registro de diário',plan:'Relatório de planejamento',attendance_blank:'Lista de chamada',descriptive:'Relatório descritivo',portfolio:'Portfólio pedagógico individual',family_note:'Comunicado à família — rascunho',agenda:'Agenda docente',materials:'Materiais e atividades'};
 const join=xs=>xs.length?xs.join('\n'):'Nenhum registro no recorte.';
 const block=(id,title,content)=>({id,title,text:content});
 function modelFor(input){if(input===undefined)return {version:1,name:"Padrão do professor",school:"",layout:"portrait"};shape(input,["version","name","school","layout"]);if(input.version!==1||!["portrait","landscape"].includes(input.layout))invalid("model");return {version:1,name:text(input.name,"name",{required:true,max:100,multiline:false}),school:text(input.school,"school",{max:160,multiline:false}),layout:input.layout};}
@@ -17,14 +18,21 @@ function snapshot(db,report){
  const model=modelFor(report.model);const header=block('header',heading[report.type],(model.school?model.school+' · ':'')+model.name+'\n'+teacherText+'\nTurma: '+s.className+' · '+s.subjectName+(s.schoolName?'\nEscola da turma: '+s.schoolName:'')+(s.shiftName?'\nTurno: '+s.shiftName:'')+'\nRecorte: '+from+' a '+to+'\nDocumento de apoio, sujeito à revisão docente e às regras da instituição.');
  const all=db.prepare('SELECT e.id AS enrollmentId,s.name,e.roll_no AS rollNo FROM class_enrollment e JOIN students s ON s.id=e.student_id WHERE e.class_id=? AND e.valid_from<=? AND (e.valid_to IS NULL OR e.valid_to>=?) ORDER BY COALESCE(e.roll_no,99999),s.name,e.id').all(s.classId,to,from);
  let blocks=[header];
- if(['individual','descriptive'].includes(report.type)){
+ if(['individual','descriptive','portfolio','family_note'].includes(report.type)){
   const e=enrolled(db,s.classId,uuid(report.enrollmentId,'enrollmentId'));if(e.validFrom>to||e.validTo&&e.validTo<from)invalid('enrollmentId');
   const rec=studentRecord(db,{classId:s.classId,subjectId:s.subjectId,enrollmentId:e.enrollmentId,from,to});
   blocks.push(block('student','Identificação do estudante',e.name+(e.rollNo===null?'':'\nNúmero de chamada: '+e.rollNo)));
+  if(['portfolio','family_note'].includes(report.type)){
+   const portfolio=rec.observations.filter(isPortfolioObservation).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+   if(report.type==='family_note')blocks.push(block('intro','Mensagem à família','Prezada família, compartilhamos registros das experiências observadas no período. Revise este rascunho e adeque-o à comunicação da escola.'));
+   blocks.push(block('portfolio','Produções, expressões e vivências',join(portfolio.map(o=>o.date+' · '+o.categoryLabel+': '+o.content))));
+   if(report.type==='family_note')blocks.push(block('closing','Próximos passos','Espaço para o professor acrescentar sugestões ou combinar próximos passos, sem inferir informações não registradas.'));
+  }else{
   blocks.push(block('frequency','Frequência registrada',join(rec.attendance.map(a=>a.date+' · Aula '+a.sequence+': '+labelStatus[a.status]))+'\nSomente chamadas fechadas; não equivale à frequência oficial.'));
   if(s.segment!=='infantil')blocks.push(block('assessment','Avaliações e tarefas',join(rec.assessments.map(a=>a.date+' · '+a.title+': '+resultLabel(a)))+'\nSem média oficial calculada.'));
   blocks.push(block('observations','Registros pedagógicos',join(rec.observations.filter(o=>o.kind==='observation').map(o=>o.date+' · '+o.categoryLabel+': '+o.content))));
   blocks.push(block('actions','Ações e próximos passos',join(rec.observations.filter(o=>o.kind==='action').map(o=>o.date+' · '+o.focus+': '+o.content+' · '+(o.status==='completed'?'Concluída: '+o.result:'Pendente até '+o.due)))));
+  }
  }else{
   if(report.enrollmentId!==null)invalid('enrollmentId');
   if(report.type==='attendance_blank'){blocks.push(block('roster','Alunos elegíveis em '+from,join(roster(db,s,from).map(r=>r.name))))}

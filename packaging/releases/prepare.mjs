@@ -22,8 +22,9 @@ function validatePackage(dir,kind,source,repository){
   if(kind==='android'){
     assert.equal(manifest.release,'homologation-only');assert.equal(manifest.physicalDevice,'not_run');
     assert.equal(receipt.status,'passed');assert.equal(receipt.platform,'Android emulator');assert.equal(receipt.provider,'fixture-only');assert.equal(receipt.modelReal,'not_run');assert.equal(receipt.production,'blocked');assert.equal(receipt.nativeVault?.vaultVerified,true);assert.equal(receipt.nativeVault?.live,false);
-    assert.ok(Array.isArray(receipt.scenarios)&&receipt.scenarios.length>=14);
+    assert.ok(Array.isArray(receipt.scenarios)&&receipt.scenarios.length>=15);
     assert.ok(receipt.scenarios.some(x=>x.name==='estudio criativo offline, revisão e impressão'&&x.status==='passed'));
+    assert.ok(receipt.scenarios.some(x=>x.name==='portfólio infantil e comunicado revisável'&&x.status==='passed'));
     assert.equal(new Set(receipt.scenarios.map(x=>x.name)).size,receipt.scenarios.length);
     assert.ok(receipt.scenarios.every(x=>typeof x.name==='string'&&x.name&&x.status==='passed'));
     assert.equal(plain(join(dir,'release-security.txt')),'release manifest, run-as and DevTools endpoint checks passed');

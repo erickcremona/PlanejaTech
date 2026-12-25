@@ -80,6 +80,11 @@ export const appMigrations=Object.freeze([...curriculumMigrations,Object.freeze(
  INSERT INTO ui_preferences VALUES(1,0,0);
  `}),Object.freeze({version:16,sql:`
  CREATE TABLE creative_kits(id TEXT PRIMARY KEY,class_id TEXT,subject_id TEXT,revision INTEGER NOT NULL CHECK(revision>=1),reviewed INTEGER NOT NULL CHECK(reviewed IN (0,1)),payload_json TEXT NOT NULL,CHECK((class_id IS NULL)=(subject_id IS NULL)),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id));
+ `}),Object.freeze({version:17,sql:`
+ INSERT OR IGNORE INTO essential_options(id,group_id,label,label_key,area,kind,active,revision,seed,seed_version) VALUES
+ ('seed-observationkinds-producao-e-criacao','observationKinds','Produção e criação','produção e criação','','',1,1,1,2),
+ ('seed-observationkinds-escuta-e-expressao','observationKinds','Escuta e expressão','escuta e expressão','','',1,1,1,2),
+ ('seed-observationkinds-vivencia-e-descoberta','observationKinds','Vivência e descoberta','vivência e descoberta','','',1,1,1,2);
  `})]);
 export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={}){
  if(!Array.isArray(migrations)||!migrations.length||migrations.some((m,i)=>m.version!==i+1||typeof m.sql!=='string'||!m.sql.trim()))throw storageProblem();

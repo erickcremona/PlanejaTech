@@ -1,9 +1,9 @@
 import {AiHelp} from './ai-contextual.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,scopeOf,scopeKey,yearRange,fmtDate,useScope,ScopeField,Field,PageTitle,Empty,FieldError,useRead,useAction,DownloadButton} from './acomp-common.jsx';
-const reportTypes=[['plan','Planejamentos'],['journal','Diário de classe'],['attendance','Frequência'],['attendance_blank','Lista de chamada em branco'],['grades','Avaliações e notas'],['individual','Relatório individual'],['descriptive','Relatório descritivo'],['agenda','Agenda'],['materials','Materiais e atividades']];
+const reportTypes=[['plan','Planejamentos'],['journal','Diário de classe'],['attendance','Frequência'],['attendance_blank','Lista de chamada em branco'],['grades','Avaliações e notas'],['individual','Relatório individual'],['descriptive','Relatório descritivo'],['portfolio','Portfólio pedagógico'],['family_note','Comunicado à família (rascunho)'],['agenda','Agenda'],['materials','Materiais e atividades']];
 const defaultModel={version:1,name:'Padrão do professor',school:'',layout:'portrait'};
-const individual=type=>['individual','descriptive'].includes(type);
+const individual=type=>['individual','descriptive','portfolio','family_note'].includes(type);
 export function ReportsPage({records,options=[],post,heading,onBusy,onDirty,dirty,initialScope}){
  const sc=useScope(records,initialScope),s=sc.selected,[type,setType]=useState('plan'),[range,setRange]=useState(()=>yearRange(s)),[enrollment,setEnrollment]=useState(''),[model,setModel]=useState(defaultModel),[request,setRequest]=useState(null);
  useEffect(()=>{setRange(yearRange(s));setEnrollment('');setRequest(null)},[sc.key]);
