@@ -1,0 +1,21 @@
+name: EC03 diagnostic - synthetic input
+on:
+  push:
+    branches: ['dot/estudio2-mic-probe']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix frontend run build
+      - run: npm --prefix frontend exec -- playwright install --with-deps chromium --only-shell
+      - run: npm --prefix frontend run test:browser -- tests/ec03-mic-probe.spec.mjs
