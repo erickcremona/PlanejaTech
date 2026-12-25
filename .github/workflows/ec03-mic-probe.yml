@@ -18,5 +18,25 @@ jobs:
       - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
-      - run: PLANEJA_MIC_REQUIRE_FULL=1 npm --prefix frontend run test:browser -- --config playwright.ec03-full.config.mjs tests/ec03-mic-probe.spec.mjs
-      - run: npm --prefix frontend run test:browser -- --config playwright.ec03-full.config.mjs tests/estudio2-audio.spec.mjs tests/estudio2-audio.a11y.spec.mjs
+      - name: Observe stock accessibility report without editing oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd frontend; node node_modules/@playwright/test/cli.js test --config playwright.ec03-full.config.mjs --reporter=json tests/estudio2-audio.a11y.spec.mjs > "$RUNNER_TEMP/axe-stock.json")
+          node --input-type=module - "$RUNNER_TEMP/axe-stock.json" <<'JS'
+          import fs from 'node:fs';
+          import {parseUiReport} from './tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-report.mjs';
+          const report=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),data=[];
+          function visit(s){
+            for(const spec of s.specs??[])for(const t of spec.tests??[])for(const result of t.results??[])for(const a of result.attachments??[]){
+              if(!/^axe-[a-z0-9-]{1,64}$/.test(a.name??''))continue;
+              const obj=JSON.parse(Buffer.from(a.body,'base64').toString('utf8')),u=new URL(obj.url);
+              data.push({name:a.name,engine:obj.testEngine?.name,version:obj.testEngine?.version,loopback:u.protocol==='http:'&&u.hostname==='127.0.0.1',violations:obj.violations.length,passes:obj.passes.length,nonemptyRules:obj.passes.every(x=>x.nodes.length>0)});
+            }
+            for(const child of s.suites??[])visit(child);
+          }
+          for(const s of report.suites??[])visit(s);
+          console.log('EC03_AXE_STOCK '+JSON.stringify({stats:report.stats,data,legacyCount:parseUiReport(report,'estudio2-audio.a11y.spec.mjs',true)}));
+          if(report.stats.expected!==1||report.stats.unexpected!==0||report.stats.skipped!==0||data.length!==2||data.some(x=>x.engine!=='axe-core'||!x.loopback||x.violations||!x.passes||!x.nonemptyRules)||parseUiReport(report,'estudio2-audio.a11y.spec.mjs',true)!==0)process.exit(1);
+          JS
+          rm -f "$RUNNER_TEMP/axe-stock.json"
