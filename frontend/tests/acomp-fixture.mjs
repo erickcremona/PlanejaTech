@@ -1,9 +1,0 @@
-import {expect} from '@playwright/test';import {mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';
-import {startLocalApplication} from '../../src/runtime/local-app.mjs';import {ensureProfile} from './profile-fixture.mjs';
-export async function fixture(page){const dir=await mkdtemp(join(tmpdir(),'planeja-acomp-ui-'));let app=await startLocalApplication({dataDirectory:dir,requireAssets:true});await page.goto(app.launchUrl);await ensureProfile(page);
- async function api(path,data){return page.evaluate(async({path,data})=>{const token=sessionStorage.getItem('planejatech.session.v2');const h={Authorization:'Bearer '+token},session=await(await fetch('/session',{headers:h})).json();const res=await fetch(path,{method:'POST',headers:{...h,'X-CSRF-Token':session.csrfToken,'Content-Type':'application/json'},body:JSON.stringify(data)});if(!res.ok)throw Error('Fixture API '+res.status+' '+await res.text());return res.json()},{path,data});}
- const a=await api('/api/classes',{operationId:crypto.randomUUID(),schoolYear:2027,segment:'fundamental',grade:5,className:'Turma A QA',subjectName:'Matemática'});
- const b=await api('/api/classes',{operationId:crypto.randomUUID(),schoolYear:2027,segment:'infantil',grade:2,className:'Turma B QA',subjectName:'Campos de experiências integrados'});
- await page.reload();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();
- return {a,b,api,async student(scope,name='Aluno QA',rollNo=1){return api('/api/students',{action:'save',...scope,operationId:crypto.randomUUID(),enrollmentId:crypto.randomUUID(),studentId:crypto.randomUUID(),expectedRevision:0,name,rollNo,validFrom:'2027-02-01',validTo:null})},async reopen(){await app.close();app=await startLocalApplication({dataDirectory:dir,requireAssets:true});await page.goto(app.launchUrl)},async close(){await app?.close();await rm(dir,{recursive:true,force:true})}};
-}
