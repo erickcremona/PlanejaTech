@@ -1,0 +1,2 @@
+Coleta oficial, verificação e renovação: workflow 51805066761, artifact 17856700460, ZIP SHA-256 0f5238a6fe18301135a1b987cd9336d14cdb951e77702fe52a137159848f34b0.
+Hash do contexto normalizado: 1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2. Preparação e especialista conferidos pelo toolkit, artefatos íntegros. Não é aceite de arquitetura. A rastreabilidade do clone temporário indicou decisão anterior vinculada a contexto anterior; renovar decisões e plano no clone candidato, sem fingir rastreabilidade.

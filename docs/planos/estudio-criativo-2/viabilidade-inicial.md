@@ -10,3 +10,7 @@ Fixture sintética não musical, 2 s, cores em movimento e sinal senoidal de tes
 * Windows instalado, Android, voz gravável, 180s/performance, PPTX com reprodução de áudio, direitos de redistribuição e orçamento ainda não comprovados. Não habilitar recurso sem evidência.
 ## Pesquisa
 Contexto e preparação de domínio candidatos conferidos no contrato. A coleta local oficial recusou proxy sem política de destinos públicos verificada. Coleta no executor GitHub Actions autorizado com permissões de leitura, sem credenciais persistentes, será executada separadamente. Não remover proxy nem inventar recibos.
+
+## Continuação: leitor de apresentação e pesquisa validados
+* Fixture PPTX com dois slides editáveis e arquivo H.264/AAC incorporado foi reaberta por python-pptx e convertida por LibreOffice Impress real; PDF de 2 páginas e textos conferidos. Bytes da mídia incorporada iguais ao MP4 original. Isso NÃO comprova reprodução do áudio no leitor externo, nem música contínua entre slides.
+* Coleta oficial e renovação por workflow 51805066761 com 7 fontes: specialist-check pronto; especialista instalado em clone isolado, consulta atual registrada e validada. Tentativas anteriores preservaram bloqueios verdadeiros (fontes indisponíveis e HTML variável). O relatório de capacidades será renovado pelo toolkit no executor HTTPS autorizado.

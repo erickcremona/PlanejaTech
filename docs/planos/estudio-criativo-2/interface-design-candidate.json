@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "status": "approved",
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "technology_sha256": "e536eac209095e4193e366b960cd0f742522ca27bbb0104dc7c622e2544e5515",
+  "profile_sha256": "12e53380084d61c9e548acce855eadec05950170eec33299765616691746b247",
+  "audience": "Professor individual, especialmente Educação Infantil; Crianças beneficiadas indiretamente por conteúdos revisados pelo professor; Coordenação pedagógica que recebe materiais para conferência",
+  "primary_tasks": [
+    "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia.",
+    "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado.",
+    "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking.",
+    "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original.",
+    "Editor de slides com imagens, vídeo, texto, música global ou por slide, transições, apresentação em tela cheia e exportação PPTX editável e PDF estático.",
+    "IA consultiva opcional de capacidades comprovadas por modelo, para roteiro, personagem livre e propostas multimodais; professor pode aprovar, rejeitar ou pedir nova proposta.",
+    "Três interfaces preservadas, versões sincronizadas e atualizáveis, número visível, QA fictício nas três e publicação conjunta de homologação."
+  ],
+  "experience_goals": [
+    "Criar materiais e apresentações rapidamente com direção criativa do professor.",
+    "Alternar criação expressa e edição completa, persistir e continuar, IA sugerindo sem determinar.",
+    "Controles compactos, alinhamento, leitura e navegação adequadas ao celular; apresentação em tela cheia claramente separada."
+  ],
+  "design_reference": {
+    "proposal_id": "estudio-criativo-2-2",
+    "origin": "toolkit",
+    "revision": "2.2",
+    "prototype_path": "docs/planos/estudio-criativo-2/visual/12-slides-com-musica.png",
+    "usage_rules": [
+      "Reproduzir fluxo visual aprovado, sem substituir design system existente, telas de personagem e slides coerentes.",
+      "Preservar componentes compactos, alinhados, navegação responsiva, opção de redução de animações.",
+      "Material/voz/música só sob escolha e autorização; não alegar geração ou exportação bem-sucedida antes de evidência."
+    ]
+  },
+  "references": [
+    {
+      "origin": "user",
+      "path": "docs/planos/estudio-criativo-2/visual/12-slides-com-musica.png",
+      "sha256": "5dca217d1fc6ce244bfdae352c5ea13cb6b2946f34c0ba59ddb9481a087360ae",
+      "accessed_at": "2026-12-25",
+      "analysis": "Protótipo 2.2 apresentado e aceito: slides, prévia e áudio.",
+      "application": "Ajustar interface real ao padrão; testar tela pequena e modo aula."
+    },
+    {
+      "origin": "user",
+      "path": "docs/planos/estudio-criativo-2/visual/10-personagem-livre.png",
+      "sha256": "eba23860666fa944064aec592728c2884ea7f589b229fb8b0007b7fffc94ce56",
+      "accessed_at": "2026-12-25",
+      "analysis": "Complemento de personagem informado livre pelo professor.",
+      "application": "Manter proposta editável, recusa e nova proposta sem troca automática."
+    }
+  ],
+  "visual_direction": {
+    "principles": [
+      "Clareza, controle humano e sinais de estado reais."
+    ],
+    "typography": [
+      "Manter família e escalas do PlanejaTech, títulos legíveis e rótulos sem abreviação técnica."
+    ],
+    "layout": [
+      "Galeria, painel de criação expressa, editor com prévia e abas de cena/áudio/slides; modo aula separado."
+    ],
+    "color": [
+      "Manter paleta existente de roxos, branco e acentos aprovados; contraste AA."
+    ],
+    "spacing": [
+      "Componentes slim, alinhados, controles com área de toque suficiente."
+    ],
+    "components": [
+      "Cards de criação, campos, opções, lista de cenas/slides, player, upload local e confirmação explícita."
+    ],
+    "motion": [
+      "Transições discretas e opção reduzir movimento; mídia pedagógica segue escolha do professor."
+    ]
+  },
+  "journeys": [
+    {
+      "task": "Criar kit e personagem",
+      "steps": [
+        "Entrar no estúdio",
+        "Escolher tema e faixa etária",
+        "Descrever personagem e conteúdo",
+        "Revisar e aceitar/recusar proposta",
+        "Salvar e continuar"
+      ],
+      "states": [
+        "Vazio",
+        "Proposta",
+        "Recusa",
+        "Revisão",
+        "Salvo",
+        "Erro"
+      ],
+      "acceptance": [
+        "Sem IA obrigatória",
+        "Recusa não altera revisão aceita"
+      ]
+    },
+    {
+      "task": "Compor vídeo e slides",
+      "steps": [
+        "Selecionar acervo",
+        "Editar cenas/slides e trilhas",
+        "Revisar prévia",
+        "Apresentar ou exportar"
+      ],
+      "states": [
+        "Rascunho",
+        "Processando",
+        "Cancelado",
+        "Formato indisponível",
+        "Exportado"
+      ],
+      "acceptance": [
+        "Áudio e vídeo reais verificados",
+        "Original preservado e navegação acessível"
+      ]
+    }
+  ],
+  "responsive_rules": [
+    "320 a 1440px com controles navegáveis e foco, zoom 200% e paisagem.",
+    "Sem rolagem horizontal; editor reflow e ações principais sem corte."
+  ],
+  "content_guidelines": [
+    "Texto claro, passo a passo, sem afirmar que IA produz arte ou voz quando só texto está disponível.",
+    "Avisos de custo e licença em linguagem leiga; formato e limites reais."
+  ],
+  "validation_plan": [
+    "E2E Web, Electron e Android; prova real de exportação/reabertura, áudio, codec e leitor.",
+    "Teste com teclado, axe, zoom, movimento reduzido, telas estreitas, perda de rede e retomada; UX técnico independente posterior."
+  ],
+  "prototypes": [
+    {
+      "path": "docs/planos/estudio-criativo-2/visual/12-slides-com-musica.png",
+      "sha256": "5dca217d1fc6ce244bfdae352c5ea13cb6b2946f34c0ba59ddb9481a087360ae",
+      "description": "Captura do protótipo 2.2 apresentado e aprovado: 12-slides-com-musica.png"
+    },
+    {
+      "path": "docs/planos/estudio-criativo-2/visual/10-personagem-livre.png",
+      "sha256": "eba23860666fa944064aec592728c2884ea7f589b229fb8b0007b7fffc94ce56",
+      "description": "Captura do protótipo 2.2 apresentado e aprovado: 10-personagem-livre.png"
+    },
+    {
+      "path": "docs/planos/estudio-criativo-2/visual/13-slides-mobile.png",
+      "sha256": "d4b68d2701e899a55acba74bee8759e390a1fb344a5ea3f195a2ea7388d43449",
+      "description": "Captura do protótipo 2.2 apresentado e aprovado: 13-slides-mobile.png"
+    }
+  ],
+  "approval_reference": "docs/planos/estudio-criativo-2/ux-approval.json"
+}

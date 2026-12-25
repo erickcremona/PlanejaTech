@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "drivers": [
+    "Preservar frontend compartilhado, custo e operação offline.",
+    "Composição de mídia e apresentações reais, privacidade e aprovação do professor.",
+    "Atualizar três interfaces sem perder dados."
+  ],
+  "options": [
+    {
+      "id": "preservar-superficies",
+      "stack": "React/Vite, Node.js/SQLite, Electron e Android WebView existentes; Web Audio/MediaRecorder e adaptadores nativos sob prova",
+      "presentation": "Três interfaces existentes web local, desktop Windows e Android, operação offline",
+      "technologies": [
+        "React 19 e Vite 8 (versões fixadas no repositório)",
+        "Node.js 24 e SQLite incorporado",
+        "Electron e Android WebView existentes",
+        "Web Audio e MediaRecorder; adaptador nativo só quando capacidade comprovada"
+      ],
+      "rationale": "Reusar stack e frontend já aprovados, evitando infraestrutura ou custo adicional obrigatório; composição sob detecção de recursos e teste real por plataforma.",
+      "consequences": [
+        "Não selecionar novo encoder redistribuível automaticamente. MP4 genérico pode conter VP9/Opus; validar codecs, faixas e duração e alternativa WebM/offline explícita se indisponível.",
+        "TTS local, formatos nativos e PPTX com música só habilitados quando comprovados; usar importação de áudio autorizada caso contrário.",
+        "Preservar atualização e identidade Android, armazenamento e controle humano."
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/mediarecorder/istypesupported_static/index.md",
+        "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md",
+        "https://raw.githubusercontent.com/androidx/media/release/libraries/transformer/src/main/java/androidx/media3/transformer/Composition.java",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/main/core/java/android/speech/tts/TextToSpeech.java",
+        "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/CHANGELOG.md",
+        "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/schemas/schemas_openxmlformats_org_presentationml_2006_main.json"
+      ],
+      "required_tools": [
+        {
+          "id": "node",
+          "minimum_version": "24.14.0",
+          "reason": "Desenvolvimento e testes compatíveis com a versão LTS do runtime."
+        },
+        {
+          "id": "npm",
+          "minimum_version": "11.0.0",
+          "reason": "Instalar dependências aprovadas e reproduzir a compilação do frontend."
+        }
+      ],
+      "interface": {
+        "platform": "web",
+        "framework": "react-vite",
+        "version": "19.3.1",
+        "rendering": "client",
+        "source_roots": [
+          "frontend"
+        ],
+        "component_library": "none",
+        "style_strategy": "css",
+        "design_system": "Protótipo Estúdio Criativo 2.2 aceito e design system PlanejaTech, controles compactos e responsivos",
+        "targets": [
+          "Web local Windows/Linux",
+          "Desktop Electron Windows 10/11 x64",
+          "Android WebView em emulador e dispositivo homologado"
+        ],
+        "accessibility": [
+          "Teclado, leitor de tela, contraste, foco e ampliação de fonte"
+        ],
+        "validation": [
+          "E2E real no navegador, Electron instalado e Android, modo offline, mídia de prova, acessibilidade e atualização sem perda de dados."
+        ],
+        "source_urls": [
+          "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/mediarecorder/istypesupported_static/index.md",
+          "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md"
+        ]
+      }
+    },
+    {
+      "id": "encoder-ou-servico-separado",
+      "stack": "Encoder externo ou serviço de mídia separado",
+      "presentation": "Dependência de ferramenta adicional ou rede",
+      "technologies": [
+        "Encoder local ou API remota a avaliar"
+      ],
+      "rationale": "Poderia ampliar formatos, mas exige autorização de instalação/redistribuição ou custo e prova de segurança.",
+      "consequences": [
+        "Não escolhido para a base; preservar privacidade, licenças, rede e orçamento."
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/androidx/media/release/libraries/transformer/src/main/java/androidx/media3/transformer/Composition.java",
+        "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/CHANGELOG.md"
+      ]
+    }
+  ],
+  "selected_option": "preservar-superficies",
+  "research": [
+    {
+      "url": "https://curriculo.sedu.es.gov.br/media/repositorio/2026/08/RESOLUCAO-CEE-ES-No-5.190-2018-EI-e-EF.pdf",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "Como referência contextual da implementação curricular, art. 20 organiza Educação Infantil por interações, brincadeiras e campos de experiências; art. 21 trata dos direitos de aprendizagem. Não é padrão universal de todas as redes."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/mediarecorder/istypesupported_static/index.md",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "A indicação de suporte MIME não garante gravação sob todos os recursos disponíveis; o conteúdo precisa ser validado."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "A saída de um grafo de áudio pode alimentar MediaStream para gravação."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/androidx/media/release/libraries/transformer/src/main/java/androidx/media3/transformer/Composition.java",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "Composition modela itens de mídia concatenados ou misturados e efeitos aplicáveis a itens individuais ou à composição. API instável exige fixar versão e provar runtime/dispositivo."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/main/core/java/android/speech/tts/TextToSpeech.java",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "TextToSpeech permite sintetizar texto para playback ou arquivo após inicialização do mecanismo, que deve ser liberado ao finalizar."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/CHANGELOG.md",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "O Open XML SDK 3.4.1 declara suporte a partes de vídeo MP4 em documentos e apresentações; isso não comprova reprodução ou codec no leitor."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/schemas/schemas_openxmlformats_org_presentationml_2006_main.json",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "PresentationML representa nós de tempo de áudio e vídeo, relação de áudio incorporado e indicador de narração. A abertura e reprodução entre slides exigem teste no leitor real."
+    }
+  ],
+  "validation": [
+    "Prova de conteúdo real por superfície, formatos, codecs, áudio, leitor e limites; sem alegar compatibilidade universal.",
+    "Regressão, E2E fictício e atualização real dos três pacotes."
+  ],
+  "approval": {
+    "status": "approved",
+    "source_reference": "docs/planos/estudio-criativo-2/aceite-revisado.md"
+  }
+}
