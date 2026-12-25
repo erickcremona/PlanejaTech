@@ -14,6 +14,13 @@ await mkdir(local,{recursive:true});await mkdir(out,{recursive:true});
 let desktop,browser,app,page,outside=0;
 try{
  if(kind==='desktop'){
+  // Like the established installed desktop E2E, explicitly prepare the
+  // disposable teacher storage through the installed package's own helper.
+  // First launch otherwise waits on a native preparation dialog, not a BrowserWindow.
+  const installedRoot=join(resolve(location,'..'),'resources','app');
+  const {prepareHomologationBase}=await import(pathToFileURL(join(installedRoot,'packaging','homologacao','private-storage.mjs')).href);
+  const prepared=await prepareHomologationBase(local,async()=>true);
+  assert.equal(prepared.status,'ready','isolated desktop data preparation not ready');
   desktop=await _electron.launch({executablePath:location,args:['--offline'],env:{...process.env,LOCALAPPDATA:local,ELECTRON_RUN_AS_NODE:'1'},timeout:120000});
   page=await desktop.firstWindow({timeout:120000});
  }else{
