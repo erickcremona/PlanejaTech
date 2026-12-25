@@ -1,6 +1,7 @@
 // End-to-end on the actual Android Debug APK via Android WebView DevTools.
 // Only the dedicated .qa package (never a user's app or data) may be reset.
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';import {join,resolve} from 'node:path';import {randomUUID} from 'node:crypto';import {expect} from '../frontend/node_modules/@playwright/test/index.mjs';import {_android} from '../frontend/node_modules/playwright/index.mjs';
+import {artFileMatch} from './qa-picker.mjs';
 const pkg='br.com.planejatech.homologacao.qa',apk=process.argv[2],out=resolve(process.argv[3]||'qa-artifacts/android');if(!apk)throw Error('usage: node android/qa-e2e.mjs DEBUG_APK EVIDENCE_DIR');mkdirSync(out,{recursive:true});
 const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:60000}).trim();const sleep=ms=>new Promise(r=>setTimeout(r,ms));async function poll(fn,ms=60000){const end=Date.now()+ms;for(;;){try{const r=await fn();if(r)return r}catch{}if(Date.now()>end)throw Error('Android wait timeout');await sleep(500)}};
 function capture(name){const png=execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000,maxBuffer:12*1024*1024});assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','native screenshot PNG signature');writeFileSync(join(out,name),png)}
@@ -53,7 +54,7 @@ try{
  }
  const indexed=await poll(()=>queryArt().split('\n').find(row=>row.includes('arte-ficticia-qa.png')&&row.includes('image/png')),30000);writeFileSync(join(out,'image-fixture-index.txt'),indexed);
  await click('Importar ilustração PNG ou JPEG');
- const fileMatch=/<node[^>]*(?:text|content-desc)="arte-ficticia-qa(?:\.png)?"[^>]*>/i;
+ const fileMatch=artFileMatch;
  const picker=await poll(async()=>{const x=await uiDump();return /documentsui/i.test(x)?x:false},30000);writeFileSync(join(out,'image-picker-initial.xml'),picker);
  if(!fileMatch.test(picker)){
    await nativeClick(/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);
