@@ -1,0 +1,38 @@
+name: Estudio criativo 2 - evidencia de descoberta
+on:
+  push:
+    branches: ['dot/estudio-criativo-2']
+    paths:
+      - 'docs/planos/estudio-criativo-2/**'
+      - '.github/workflows/estudio2-discovery.yml'
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Collect public sources without credentials
+        shell: bash
+        run: |
+          set -eu
+          C=docs/planos/estudio-criativo-2
+          E="${RUNNER_TEMP}/estudio2-discovery"
+          mkdir -p "$E"
+          npm run toolkit -- research-diagnose --context-file "$C/context-candidate.json" --preparation-file "$C/domain-preparation.draft.json" > "$E/diagnose.txt"
+          npm run toolkit -- research-collect --context-file "$C/context-candidate.json" --preparation-file "$C/domain-preparation.draft.json" --output "$E/domain-preparation-with-receipts.json"
+          npm run toolkit -- specialist-check --context-file "$C/context-candidate.json" --preparation-file "$E/domain-preparation-with-receipts.json" > "$E/specialist-check.txt"
+          cp "$C/context-candidate.json" "$E/"
+          (cd "$E" && sha256sum context-candidate.json domain-preparation-with-receipts.json specialist-check.txt > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: estudio2-discovery
+          path: ${{ runner.temp }}/estudio2-discovery
+          if-no-files-found: warn

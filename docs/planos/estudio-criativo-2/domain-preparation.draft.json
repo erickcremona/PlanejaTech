@@ -1,0 +1,415 @@
+{
+  "schema_version": 1,
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "assessment": {
+    "domain": "Criação pedagógica offline com mídia e apresentações para Educação Infantil",
+    "main_flow": "Professor cria kit ou projeto, revisa personagem e conteúdo, compõe áudio e vídeo/slides, apresenta offline e exporta; preserva a revisão e o acervo.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Professor dirige criação e revisão pedagógica; BNCC é referência, não inventar habilidades.",
+        "origin": "research",
+        "open_questions": [
+          "Conferir adequação prática com professor e faixa etária antes de uso real."
+        ]
+      },
+      {
+        "topic": "data",
+        "conclusion": "Mídia local autorizada e versionada, sem dados identificáveis de alunos em teste ou IA.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Composição local de áudio/vídeo; TTS e IA somente com capacidade comprovada, apresentação offline e leitor externo.",
+        "origin": "research",
+        "open_questions": [
+          "Provar codecs, licenciamento e leitor em cada superfície; não presumir compatibilidade."
+        ]
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Preservar os três frontends, limites de mídia, atualização e operação offline, sem custo automático.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Sem publicação em loja, dados reais de menores, serviços pagos não autorizados ou aprovação formal presumida.",
+        "origin": "user",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "bncc",
+      "url": "https://downloadbncc.mec.gov.br/",
+      "title": "Base Nacional Comum Curricular",
+      "publisher": "Ministério da Educação",
+      "authority": "Documentação oficial da organização responsável",
+      "relevance": "Adequação pedagógica do ateliê",
+      "findings": [
+        "Educação Infantil trabalha direitos de aprendizagem e campos de experiências, incluindo escuta, fala, pensamento e imaginação; traços, sons, cores e formas."
+      ],
+      "required": true
+    },
+    {
+      "id": "recorder",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static",
+      "title": "MediaRecorder isTypeSupported",
+      "publisher": "Mozilla MDN",
+      "authority": "Documentação oficial da organização responsável",
+      "relevance": "Viabilidade da captura audiovisual na web",
+      "findings": [
+        "A indicação de suporte MIME não garante gravação sob todos os recursos disponíveis; o conteúdo precisa ser validado."
+      ],
+      "required": true
+    },
+    {
+      "id": "webaudio",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/createMediaStreamDestination",
+      "title": "AudioContext.createMediaStreamDestination",
+      "publisher": "Mozilla MDN",
+      "authority": "Documentação oficial da organização responsável",
+      "relevance": "Mixagem local e evidência de áudio",
+      "findings": [
+        "A saída de um grafo de áudio pode alimentar MediaStream para gravação."
+      ],
+      "required": true
+    },
+    {
+      "id": "media3",
+      "url": "https://developer.android.com/media/media3/transformer/composition",
+      "title": "Define a Composition of media items",
+      "publisher": "Android Developers",
+      "authority": "Documentação oficial da organização responsável",
+      "relevance": "Alternativa de composição nativa Android",
+      "findings": [
+        "Composition organiza mídia para prévia e exportação, incluindo sequência de vídeo e áudio."
+      ],
+      "required": true
+    },
+    {
+      "id": "tts",
+      "url": "https://developer.android.com/reference/android/speech/tts/TextToSpeech",
+      "title": "TextToSpeech",
+      "publisher": "Android Developers",
+      "authority": "Documentação oficial da organização responsável",
+      "relevance": "Narração local com capacidade verificada",
+      "findings": [
+        "synthesizeToFile permite produzir arquivo quando mecanismo de voz está disponível."
+      ],
+      "required": true
+    },
+    {
+      "id": "powerpoint",
+      "url": "https://support.microsoft.com/en-us/powerpoint/video-and-audio-file-formats-supported-in-powerpoint",
+      "title": "Video and audio file formats supported in PowerPoint",
+      "publisher": "Microsoft",
+      "authority": "Documentação oficial da organização responsável",
+      "relevance": "Apresentação e mídia compatível com leitor alvo",
+      "findings": [
+        "MP4 com H.264 e AAC é recomendado para interoperabilidade; extensão MP4 sozinha não garante os codecs."
+      ],
+      "required": true
+    },
+    {
+      "id": "pptaudio",
+      "url": "https://support.microsoft.com/en-us/powerpoint/training/add-or-delete-audio-in-your-powerpoint-presentation",
+      "title": "Add or delete audio in your PowerPoint presentation",
+      "publisher": "Microsoft",
+      "authority": "Documentação oficial da organização responsável",
+      "relevance": "Música por slide e contínua",
+      "findings": [
+        "PowerPoint admite áudio e reprodução entre slides; comportamento deve ser comprovado no leitor."
+      ],
+      "required": true
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "Base Nacional Comum Curricular",
+      "finding": "Educação Infantil trabalha direitos de aprendizagem e campos de experiências, incluindo escuta, fala, pensamento e imaginação; traços, sons, cores e formas.",
+      "source_ids": [
+        "bncc"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "MediaRecorder isTypeSupported",
+      "finding": "A indicação de suporte MIME não garante gravação sob todos os recursos disponíveis; o conteúdo precisa ser validado.",
+      "source_ids": [
+        "recorder"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "AudioContext.createMediaStreamDestination",
+      "finding": "A saída de um grafo de áudio pode alimentar MediaStream para gravação.",
+      "source_ids": [
+        "webaudio"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "Define a Composition of media items",
+      "finding": "Composition organiza mídia para prévia e exportação, incluindo sequência de vídeo e áudio.",
+      "source_ids": [
+        "media3"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "TextToSpeech",
+      "finding": "synthesizeToFile permite produzir arquivo quando mecanismo de voz está disponível.",
+      "source_ids": [
+        "tts"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "Video and audio file formats supported in PowerPoint",
+      "finding": "MP4 com H.264 e AAC é recomendado para interoperabilidade; extensão MP4 sozinha não garante os codecs.",
+      "source_ids": [
+        "powerpoint"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "Add or delete audio in your PowerPoint presentation",
+      "finding": "PowerPoint admite áudio e reprodução entre slides; comportamento deve ser comprovado no leitor.",
+      "source_ids": [
+        "pptaudio"
+      ],
+      "kind": "external_finding"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "Pedagogia",
+      "rationale": "Adequação à Educação Infantil sem afirmar conformidade integral.",
+      "source_ids": [
+        "bncc"
+      ]
+    },
+    {
+      "topic": "Áudio e vídeo",
+      "rationale": "Capacidades de gravação e composição requerem prova por dispositivo.",
+      "source_ids": [
+        "recorder",
+        "webaudio",
+        "media3",
+        "tts"
+      ]
+    },
+    {
+      "topic": "Apresentação",
+      "rationale": "Compatibilidade de codecs e controle de áudio precisam ser validados em leitor.",
+      "source_ids": [
+        "powerpoint",
+        "pptaudio"
+      ]
+    }
+  ],
+  "risks": [
+    "Codec anunciado pode não existir no dispositivo; extensão não é evidência.",
+    "TTS não disponível offline; licença de encoder e custo de distribuição ainda exigem prova.",
+    "Mídia local pode carregar metadados pessoais; não enviar automaticamente.",
+    "Falha de exportação ou atualização pode afetar dados se não atômica."
+  ],
+  "assumptions": [
+    "Testes usam apenas dados fictícios e sinal técnico não musical."
+  ],
+  "action_plan": [
+    {
+      "id": "viabilidade",
+      "objective": "Demonstrar codecs e leitor com mídia real em três superfícies",
+      "depends_on": [],
+      "deliverables": [
+        "Provas multimídia e decisão técnica"
+      ],
+      "acceptance_criteria": [
+        "Codec, faixa, duração e reprodução verificados"
+      ],
+      "validation": [
+        "Inspeção independente de arquivo e reprodução"
+      ],
+      "risks": [
+        "Ausência de suporte local"
+      ]
+    },
+    {
+      "id": "coherence",
+      "objective": "Fechar coerência de contexto, desenho e plano",
+      "depends_on": [
+        "viabilidade"
+      ],
+      "deliverables": [
+        "Desenho, especificação, plano e limites de distribuição"
+      ],
+      "acceptance_criteria": [
+        "Contratos, vínculos e gates reais"
+      ],
+      "validation": [
+        "Toolkit e revisões proporcionais"
+      ],
+      "risks": [
+        "Pesquisa oficial indisponível ou revisão não demonstrada"
+      ]
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum plugin externo obrigatório; usar referência visual 2.2 aprovada e evidências locais; avaliar ferramenta de mídia contextual.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Usar planejamento, interface, QA e segurança existentes.",
+        "item_ids": [
+          "skill-plan",
+          "skill-ui",
+          "skill-qa",
+          "skill-sec"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Usar especialistas catalogados para análise e qualidade.",
+        "item_ids": [
+          "agent-arch",
+          "agent-ux"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "none",
+        "rationale": "Encoders e Media3 ainda em prova técnica; nenhuma instalação de produto nem redistribuição está autorizada por esta recomendação.",
+        "item_ids": []
+      }
+    ],
+    "items": [
+      {
+        "id": "skill-plan",
+        "category": "skills",
+        "name": "planejatech-planejamento",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Estruturar descoberta e evidências.",
+        "context_refs": [
+          "problem",
+          "scope"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "skill-ui",
+        "category": "skills",
+        "name": "planejatech-interface",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Jornadas usáveis e protótipos antes da implementação.",
+        "context_refs": [
+          "stakeholders",
+          "desired_outcomes"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "skill-qa",
+        "category": "skills",
+        "name": "planejatech-qa",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Verificar retomada e exportação.",
+        "context_refs": [
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "skill-sec",
+        "category": "skills",
+        "name": "planejatech-seguranca",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Limitar integração externa e proteger credenciais.",
+        "context_refs": [
+          "constraints",
+          "data",
+          "integrations"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "agent-arch",
+        "category": "agents",
+        "name": "architecture-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Selecionar fronteira mínima sem servidor distribuído.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "agent-ux",
+        "category": "agents",
+        "name": "ux-accessibility-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Avaliar experiência e acessibilidade com evidências.",
+        "context_refs": [
+          "stakeholders",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Executar o procedimento correspondente de modo sequencial se não houver superfície própria do especialista"
+        ],
+        "risks": [
+          "Capacidade documentada não comprova execução; validar no ambiente real."
+        ],
+        "source_ids": []
+      }
+    ]
+  }
+}
