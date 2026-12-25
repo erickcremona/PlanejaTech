@@ -24,6 +24,14 @@ export function allowedDownload(value,name,origin,mime){
  if(ext==='webm'||ext==='mp4')return typeof mime==='string'&&mime.toLowerCase().split(';')[0].trim()==='video/'+ext;
  return true;
 }
+// A consent decision comes only from the native main-process dialog; a
+// renderer-supplied token or boolean is never used as authorization.
+export function allowedAudioCapture({origin,requestingOrigin,isMainFrame,isMainWebContents,permission,mediaTypes,consentGranted}={}){
+ const u=url(origin);
+ return u?.protocol==='http:'&&u.hostname==='127.0.0.1'&&!!u.port&&origin===u.origin&&
+  requestingOrigin===origin&&isMainFrame===true&&isMainWebContents===true&&
+  permission==='media'&&Array.isArray(mediaTypes)&&mediaTypes.length===1&&mediaTypes[0]==='audio'&&consentGranted===true;
+}
 export function desktopWindowOptions(){
  return {width:1280,height:860,minWidth:390,minHeight:620,show:false,title:'PlanejaTech - Estúdio Desktop (Homologação)',backgroundColor:'#f4f6fb',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false,devTools:false,spellcheck:false,partition:'planeja-estudio-desktop'}};
 }

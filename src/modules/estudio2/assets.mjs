@@ -3,7 +3,7 @@ import {inflateSync} from 'node:zlib';
 import {statfsSync} from 'node:fs';
 import {openDatabase,studioMigrations,runTransaction} from '../../runtime/database.mjs';
 import {conflict,integer,invalid,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
-import {limits,projectAssets} from './validate.mjs';
+import {limits,projectAssets,inspectPcmWav,assetRangeReader} from './validate.mjs';
 import {studioMutation} from './operations.mjs';
 const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio']]);
 const authorizations=new Set(['own','original','authorized']);
@@ -62,27 +62,88 @@ function png(bytes){
  }catch{invalid('media');}
  return {width,height,durationMs:null};
 }
-function wav(range,n){
- if(n<44)invalid('media');const h=range(0,12);if(!h.subarray(0,4).equals(Buffer.from('RIFF'))||h.readUInt32LE(4)!==n-8||!h.subarray(8,12).equals(Buffer.from('WAVE')))invalid('media');
- let pos=12,fmt=null,dataSize=null,iterations=0;
- while(pos+8<=n){
-  if(++iterations>1024)invalid('media');const c=range(pos,8),typeBytes=c.subarray(0,4),type=typeBytes.toString('latin1'),length=c.readUInt32LE(4),next=pos+8+length+(length%2);if(next>n||!typeBytes.every(b=>b>=32&&b<=126)||length%2&&range(next-1,1)[0]!==0)invalid('media');
-  if(type==='fmt '){if(fmt||dataSize!==null||![16,18].includes(length)||length===18&&range(pos+24,2).readUInt16LE(0)!==0)invalid('media');const f=range(pos+8,16),channels=f.readUInt16LE(2),sampleRate=f.readUInt32LE(4),byteRate=f.readUInt32LE(8),block=f.readUInt16LE(12),bits=f.readUInt16LE(14);
-   if(f.readUInt16LE(0)!==1||![1,2].includes(channels)||sampleRate<8000||sampleRate>48000||![8,16,24].includes(bits)||block!==channels*bits/8||byteRate!==sampleRate*block)invalid('media');fmt={byteRate,block};
-  }
-  if(type==='data'){if(!fmt||dataSize!==null)invalid('media');dataSize=length;}
-  pos=next;
- }
- if(pos!==n||!fmt||!dataSize||dataSize%fmt.block)invalid('media');
- const durationMs=Math.round(dataSize/fmt.byteRate*1000);if(durationMs<1||durationMs>180000)invalid('media');return {width:null,height:null,durationMs};
+const assetMetadata=row=>({id:row.id,projectId:row.project_id,kind:row.kind,mime:row.mime,bytes:row.byte_count,sha256:row.sha256,authorization:row.authorization,provenance:row.provenance,status:row.status,received:row.received,durationMs:row.duration_ms,width:row.width,height:row.height});
+const audioProfiles=Object.freeze({
+ 'speech-mono-48k':Object.freeze({sampleRate:48000,channels:1}),
+ 'stereo-24k':Object.freeze({sampleRate:24000,channels:2})
+});
+const pcmBlockFrames=32768;
+function pcmHeader({sampleRate,channels},frames){
+ const dataBytes=frames*channels*2,b=Buffer.alloc(44);
+ b.write('RIFF',0);b.writeUInt32LE(36+dataBytes,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);
+ b.writeUInt16LE(1,20);b.writeUInt16LE(channels,22);b.writeUInt32LE(sampleRate,24);b.writeUInt32LE(sampleRate*channels*2,28);
+ b.writeUInt16LE(channels*2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(dataBytes,40);
+ return b;
 }
-const map=row=>({id:row.id,projectId:row.project_id,kind:row.kind,mime:row.mime,bytes:row.byte_count,sha256:row.sha256,authorization:row.authorization,provenance:row.provenance,status:row.status,received:row.received,durationMs:row.duration_ms,width:row.width,height:row.height});
+function pcmSample(bytes,off,bits){
+ if(bits===8)return (bytes[off]-128)*256;
+ if(bits===16)return bytes.readInt16LE(off);
+ return bytes.readIntLE(off,3)/256;
+}
+// Resample on a single global frame clock. Interpolate upsampling and average
+// source coverage when reducing rate. Process bounded blocks rather than
+// materializing the entire original and derivative together.
+function pcmBlock(read,info,target,start,count){
+ const {sampleRate:sourceRate,channels:sourceChannels,block,bits,dataOffset,frames}=info;
+ const {sampleRate:targetRate,channels:targetChannels}=target;
+ const first=Math.floor(start*sourceRate/targetRate);
+ const last=Math.min(frames-1,Math.ceil((start+count)*sourceRate/targetRate)+1);
+ const input=read(dataOffset+first*block,(last-first+1)*block);
+ if(sourceRate===targetRate&&sourceChannels===targetChannels&&bits===16)return input.subarray(0,count*block);
+ const out=Buffer.alloc(count*targetChannels*2);
+ const channelAt=(frame,channel)=>{
+  const offset=(Math.max(first,Math.min(frames-1,frame))-first)*block;
+  if(targetChannels===1&&sourceChannels===2)return (pcmSample(input,offset,bits)+pcmSample(input,offset+bits/8,bits))/2;
+  return pcmSample(input,offset+(sourceChannels===1?0:channel*bits/8),bits);
+ };
+ for(let index=0;index<count;index++){
+  const frame=start+index;
+  const left=frame*sourceRate/targetRate;
+  const right=Math.min(frames,(frame+1)*sourceRate/targetRate);
+  for(let channel=0;channel<targetChannels;channel++){
+   let value;
+   if(sourceRate>targetRate){
+    let sum=0,weight=0;
+    for(let n=Math.floor(left);n<Math.ceil(right)&&n<frames;n++){
+     const coverage=Math.min(right,n+1)-Math.max(left,n);
+     if(coverage>0){sum+=channelAt(n,channel)*coverage;weight+=coverage;}
+    }
+    value=weight?sum/weight:channelAt(Math.floor(left),channel);
+   }else{
+    const n=Math.floor(left),fraction=left-n;
+    value=channelAt(n,channel)*(1-fraction)+channelAt(n+1,channel)*fraction;
+   }
+   out.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(value))),(index*targetChannels+channel)*2);
+  }
+ }
+ return out;
+}
 export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskStats=statfsSync,operationLimitCount,operationLimitBytes}={}){
  if(!Number.isSafeInteger(libraryLimitBytes)||libraryLimitBytes<1||libraryLimitBytes>limits.libraryBytes||typeof diskStats!=='function')invalid('quota');
  const db=openDatabase(dir,{migrations:studioMigrations});
  let mutateStudio;try{mutateStudio=studioMutation(db,{operationLimitCount,operationLimitBytes});}catch(e){db.close();throw e;}
  const fetch=id=>{const r=db.prepare('SELECT * FROM studio_assets WHERE id=?').get(uuid(id,'assetId'));if(!r)invalid('assetId');return r;};
- const chunks=db.prepare('SELECT offset,bytes FROM studio_asset_chunks WHERE asset_id=? AND offset<? AND offset+length(bytes)>? ORDER BY offset');
+ const range=assetRangeReader(db);
+ const relation=db.prepare('SELECT original_asset_id,profile FROM studio_asset_derivations WHERE derived_asset_id=?');
+ function map(row){
+  const value=assetMetadata(row);
+  if(row.kind==='audio'&&row.status==='ready'){
+   // Parse validated header fields only. Read ahead just one bounded window
+   // to avoid one SQLite query per tiny auxiliary chunk when listing assets.
+   let start=-1,window=Buffer.alloc(0);
+   const read=(offset,length)=>{
+    if(start<0||offset<start||offset+length>start+window.length){
+     start=offset;window=range(row.id,offset,Math.min(row.byte_count-offset,Math.max(length,64*1024)));
+    }
+    return window.subarray(offset-start,offset-start+length);
+   };
+   const info=inspectPcmWav(read,row.byte_count,{historicalReady:true});
+   if(info.durationMs!==row.duration_ms)invalid('media');
+   Object.assign(value,{canonical:info.canonical,channels:info.channels,sampleRate:info.sampleRate,bits:info.bits,frames:info.frames});
+   const derived=relation.get(row.id);if(derived){value.originalAssetId=derived.original_asset_id;value.profile=derived.profile;}
+  }
+  return value;
+ }
  const verifiedReady=new Set();
  function reserved(){return db.prepare("SELECT coalesce(sum(byte_count),0) AS bytes,coalesce(sum(CASE WHEN status='uploading' THEN byte_count-received ELSE 0 END),0) AS pending FROM studio_assets").get();}
  function diskRoom(bytes){let available;try{const st=diskStats(dir,{bigint:true});available=BigInt(st.bavail)*BigInt(st.bsize);}catch{invalid('storage');}if(available<BigInt(limits.storageReserve)+BigInt(bytes))invalid('storage');}
@@ -92,11 +153,6 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
   if(next!==row.byte_count||hash.digest('hex')!==row.sha256)invalid('sha256');
  }
 
- function range(id,off,len){
-  const parts=[];let next=off;
-  for(const c of chunks.iterate(id,off+len,off)){const b=Buffer.from(c.bytes),from=Math.max(off-c.offset,0),to=Math.min(off+len-c.offset,b.length);if(c.offset+from!==next||to<=from)invalid('media');parts.push(b.subarray(from,to));next=c.offset+to;}
-  if(next!==off+len)invalid('media');return Buffer.concat(parts,len);
- }
  function begin(input){
   shape(input,['action','operationId','projectId','kind','mime','bytes','sha256','authorization','provenance']);
   if(input.action!==undefined&&input.action!=='begin')invalid('action');
@@ -119,10 +175,46 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    if(row.received!==row.byte_count)conflict();
    verifyChunks(row);
    const read=(off,len)=>range(row.id,off,len);
-   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):wav(read,row.byte_count);
+   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):inspectPcmWav(read,row.byte_count);
    db.prepare("UPDATE studio_assets SET status='ready',width=?,height=?,duration_ms=? WHERE id=?").run(metadata.width,metadata.height,metadata.durationMs,row.id);
    return map(fetch(row.id));
   });
+ }
+ function deriveAudio(input){
+  shape(input,['action','originalAssetId','profile','operationId']);
+  const sourceId=uuid(input.originalAssetId,'originalAssetId');uuid(input.operationId,'operationId');
+  if(typeof input.profile!=='string'||!Object.hasOwn(audioProfiles,input.profile))invalid('profile');
+  const target=audioProfiles[input.profile];
+  return mutateStudio('studio2.audio.derive',input,()=>{
+   const original=fetch(sourceId);
+   if(original.status!=='ready'||original.kind!=='audio'||!formats.has(original.mime)||formats.get(original.mime)!=='audio')invalid('originalAssetId');
+   verifyChunks(original);
+   const read=(off,len)=>range(original.id,off,len),info=inspectPcmWav(read,original.byte_count);
+   if(info.durationMs!==original.duration_ms)invalid('media');
+   const frames=Math.round(info.frames*target.sampleRate/info.sampleRate);
+   const header=pcmHeader(target,frames),byteCount=44+frames*target.channels*2;
+   integer(byteCount,'bytes',45,limits.audio);
+   if(!frames||frames>target.sampleRate*180)invalid('media');
+   const used=projectAssets(db,original.project_id);
+   if(used.bytes+byteCount>limits.project||used.rows.length>=limits.assetsPerProject)invalid('quota');
+   const total=reserved();if(total.bytes+byteCount>libraryLimitBytes)invalid('quota');
+   diskRoom(total.pending+byteCount);
+   const id=randomUUID();
+   // This row is transaction-private until all output chunks and its hash,
+   // validation and lineage exist; no failed/partial ready asset is exposed.
+   db.prepare("INSERT INTO studio_assets(id,project_id,kind,mime,byte_count,sha256,authorization,provenance,status,received) VALUES(?,?,'audio','audio/wav',?,?,?,?,'uploading',0)").run(id,original.project_id,byteCount,'0'.repeat(64),original.authorization,original.provenance);
+   const insert=db.prepare('INSERT INTO studio_asset_chunks(asset_id,offset,bytes) VALUES(?,?,?)');
+   const hash=createHash('sha256');let offset=0;
+   const append=b=>{insert.run(id,offset,b);hash.update(b);offset+=b.length;};
+   append(header);
+   for(let frame=0;frame<frames;frame+=pcmBlockFrames)append(pcmBlock(read,info,target,frame,Math.min(pcmBlockFrames,frames-frame)));
+   if(offset!==byteCount)invalid('media');
+   const actual=inspectPcmWav((off,len)=>range(id,off,len),byteCount);
+   if(!actual.canonical||actual.channels!==target.channels||actual.sampleRate!==target.sampleRate||actual.bits!==16||actual.frames!==frames)invalid('media');
+   db.prepare("UPDATE studio_assets SET status='ready',received=?,sha256=?,duration_ms=? WHERE id=?").run(byteCount,hash.digest('hex'),actual.durationMs,id);
+   db.prepare('INSERT INTO studio_asset_derivations(derived_asset_id,original_asset_id,profile) VALUES(?,?,?)').run(id,original.id,input.profile);
+   return {value:map(fetch(id)),receipt:{id}};
+  },receipt=>map(fetch(receipt.id)));
  }
  return {
   beginUpload(meta){return begin(meta);},
@@ -141,6 +233,7 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
   handle(input){switch(input?.action){
    case 'list':shape(input,['action','projectId']);return readTx(db,()=>projectAssets(db,uuid(input.projectId,'projectId')).rows.map(map));
    case 'begin':return begin(input);
+   case 'deriveAudio':return deriveAudio(input);
    case 'append':shape(input,['action','assetId','offset','data']);return this.appendChunk(input.assetId,input.offset,canonicalBytes(input.data));
    case 'complete':shape(input,['action','assetId']);return complete(input.assetId);
    case 'abort':shape(input,['action','assetId']);return this.abort(input.assetId);

@@ -11,7 +11,7 @@ export function CharacterPanel({post,projectId,busy,onBusy,characters,onUse,char
  const controller=useRef(null),proposalButton=useRef(null),fileInput=useRef(null),recoveryHeading=useRef(null),selection=useRef(0),alive=useRef(true),phaseRef=useRef(''),mutation=useRef(null);
  const [phase,setPhase]=useState(''),[resume,setResume]=useState(null),[reference,setReference]=useState('none');
  const assetList=useRead(post,'/api/studio2/assets',projectId?{action:'list',projectId}:null);
- const pending=(assetList.data??[]).filter(a=>a.status==='uploading'&&a.projectId===projectId),readyAssets=(assetList.data??[]).filter(a=>a.projectId===projectId&&a.status==='ready'&&a.kind==='image'&&a.mime==='image/png');
+ const pending=(assetList.data??[]).filter(a=>a.status==='uploading'&&a.projectId===projectId&&a.kind==='image'&&a.mime==='image/png'),readyAssets=(assetList.data??[]).filter(a=>a.projectId===projectId&&a.status==='ready'&&a.kind==='image'&&a.mime==='image/png');
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;selection.current++;controller.current?.abort();};},[]);
  useEffect(()=>{if(resume&&!uploading)fileInput.current?.focus();},[resume]);
  const disabled=busy||uploading;

@@ -100,6 +100,9 @@ export const studioMigrations=Object.freeze([...appMigrations,Object.freeze({ver
  CREATE INDEX studio_assets_project ON studio_assets(project_id,status);
  `}),Object.freeze({version:20,sql:`
  CREATE TABLE studio_character_versions(id TEXT PRIMARY KEY, revision INTEGER NOT NULL CHECK(revision>=1), payload_hash TEXT NOT NULL CHECK(length(payload_hash)=64), asset_id TEXT REFERENCES studio_assets(id), asset_sha256 TEXT CHECK(asset_sha256 IS NULL OR length(asset_sha256)=64), CHECK((asset_id IS NULL)=(asset_sha256 IS NULL)));
+ `}),Object.freeze({version:21,sql:`
+ CREATE TABLE studio_asset_derivations(derived_asset_id TEXT PRIMARY KEY REFERENCES studio_assets(id), original_asset_id TEXT NOT NULL REFERENCES studio_assets(id), profile TEXT NOT NULL CHECK(profile IN('speech-mono-48k','stereo-24k')), CHECK(derived_asset_id<>original_asset_id));
+ CREATE INDEX studio_asset_derivations_source ON studio_asset_derivations(original_asset_id);
  `})]);
 // Both backfill and normal writes use the same ordered identity digest. A
 // snapshot retains its original image ID and hash; no conflicting registration
@@ -146,7 +149,7 @@ export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={})
   // Preserve the exact earlier schema in a private, consistent SQLite snapshot
   // before a new additive schema migration; never overwrite a previous backup.
   const before=db.prepare('PRAGMA user_version').get().user_version;
-  if((before===19||before===20)&&migrations===appMigrations)migrations=studioMigrations.slice(0,before);
+  if(before>appMigrations.length&&before<=studioMigrations.at(-1).version&&migrations===appMigrations)migrations=studioMigrations.slice(0,before);
   if(before>0&&before<migrations.length&&migrations.length>=15){
    const backup=join(folder,'planejatech-before-v'+(before<15?15:migrations.length)+'-'+randomUUID()+'.sqlite3');
    let owned=false,copy;
@@ -165,7 +168,9 @@ export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={})
    if(!Number.isInteger(version)||version<0||version>migrations.length)throw storageProblem();
    for(const migration of migrations.slice(version)){
     db.exec(migration.sql);
-    if(migration.version===20&&migrations===studioMigrations)backfillStudioCharacters(db);
+    // A prefix of the authentic migration chain must execute its data hook,
+    // not just the DDL. Match migration contents, not array identity.
+    if(migration.version===20&&migrations.slice(0,20).every((m,i)=>m.version===studioMigrations[i].version&&m.sql===studioMigrations[i].sql))backfillStudioCharacters(db);
     db.exec('PRAGMA user_version='+migration.version);
    }
   });

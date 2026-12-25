@@ -22,7 +22,9 @@ import java.util.Arrays;
 import java.util.zip.*;
 
 public final class MainActivity extends Activity {
- private static final int SAVE=90, IMPORT_ART=91, SAVE_VIDEO=92, IMPORT_STUDIO_PNG=93;
+ private static final int SAVE=90, IMPORT_ART=91, SAVE_VIDEO=92, IMPORT_STUDIO_PNG=93, IMPORT_STUDIO_WAV=94, STUDIO_MIC_PERMISSION=95;
+ private static final int MAX_STUDIO_WAV=20*1024*1024, STUDIO_WAV_CHUNK=256*1024;
+ private static final long STUDIO_WAV_TIMEOUT_MS=30000;
  private static final int MAX_STUDIO_PNG=8*1024*1024, STUDIO_PNG_CHUNK=256*1024;
  private static final long STUDIO_PNG_TIMEOUT_MS=30000;
  private static final int MAX_ART_FILE=5*1024*1024, MAX_ART_SIDE=320;
@@ -30,11 +32,15 @@ public final class MainActivity extends Activity {
  private static final int MAX_VIDEO=16*1024*1024;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private WebView web; private String origin,exportId,artId,videoId; private byte[] exportBytes,videoBytes,studioPngBytes; private String studioPngId; private int studioPngOffset; private boolean studioPngPicking,studioPngReading; private StudioPngRequest studioPngRequest; private volatile boolean destroyed;
+ private String studioWavId; private File studioWavFile; private int studioWavLength,studioWavOffset; private boolean studioWavPicking;
+ private StudioWavRequest studioWavRequest; private Runnable studioWavExpiry;
+ private PermissionRequest studioMicRequest; private AlertDialog studioMicDialog; private boolean studioMicRuntimePending;
  static {System.loadLibrary("node");System.loadLibrary("planeja");}
  private static native int startNode(String script,String data,String handoff,String mode,String library,String home);
  @Override public void onCreate(Bundle state){super.onCreate(state);TextView loading=new TextView(this);loading.setText("PlanejaTech\nPreparando seu espaço de planejamento…");loading.setTextSize(19);loading.setGravity(Gravity.CENTER);setContentView(loading);new Thread(()->prepare(),"PlanejaTech-prepare").start();}
  private static void mkdir(File f)throws IOException{if(!f.isDirectory()&&!f.mkdirs())throw new IOException();if(!f.setReadable(false,false)||!f.setWritable(false,false)||!f.setExecutable(false,false)||!f.setReadable(true,true)||!f.setWritable(true,true)||!f.setExecutable(true,true))throw new IOException();}
  private void prepare(){try{
+  File[] stagedWav=getCacheDir().listFiles((dir,name)->name.matches("studio-wav-[0-9]+\\.pending"));if(stagedWav!=null)for(File f:stagedWav)if(f.isFile())f.delete();
   File base=getNoBackupFilesDir().getCanonicalFile();mkdir(base);File data=new File(base,"data");mkdir(data);File cache=new File(base,"runtime-65");mkdir(cache);
   // Assets are packaged in one bounded archive in the signed APK. The archive is
   // extracted into private storage; source and data never share directories.
@@ -47,19 +53,19 @@ public final class MainActivity extends Activity {
  private boolean local(Uri u){return u!=null&&"http".equals(u.getScheme())&&"127.0.0.1".equals(u.getHost())&&origin.equals("http://127.0.0.1:"+u.getPort())&&u.getUserInfo()==null;}
  private boolean external(Uri u){if(!"https".equals(u.getScheme())||u.getUserInfo()!=null||u.getPort()!=-1)return false;return "chatgpt.com".equals(u.getHost())&&"/settings/usage".equals(u.getPath())&&u.getQuery()==null&&u.getFragment()==null||"auth.openai.com".equals(u.getHost())&&"/api/accounts/authorize".equals(u.getPath())&&u.getFragment()==null&&u.getQueryParameter("redirect_uri")!=null&&u.getQueryParameter("redirect_uri").matches("http://127\\.0\\.0\\.1:[0-9]{1,5}/auth/callback")&&"code".equals(u.getQueryParameter("response_type"))&&"https://api.openai.com/v1".equals(u.getQueryParameter("resource"));}
  private WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
- private void open(String url){if(destroyed)return;WebView.setWebContentsDebuggingEnabled(BuildConfig.FIXTURE&&BuildConfig.DEBUG);web=new WebView(this);WebView.setWebContentsDebuggingEnabled(BuildConfig.FIXTURE&&BuildConfig.DEBUG);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setGeolocationEnabled(false);s.setMediaPlaybackRequiresUserGesture(true);s.setSaveFormData(false);CookieManager.getInstance().setAcceptCookie(false);web.setWebChromeClient(new WebChromeClient(){@Override public void onPermissionRequest(PermissionRequest request){request.deny();}@Override public void onGeolocationPermissionsShowPrompt(String o,GeolocationPermissions.Callback callback){callback.invoke(o,false,false);}});
+ private void open(String url){if(destroyed)return;WebView.setWebContentsDebuggingEnabled(BuildConfig.FIXTURE&&BuildConfig.DEBUG);web=new WebView(this);WebView.setWebContentsDebuggingEnabled(BuildConfig.FIXTURE&&BuildConfig.DEBUG);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setGeolocationEnabled(false);s.setMediaPlaybackRequiresUserGesture(true);s.setSaveFormData(false);CookieManager.getInstance().setAcceptCookie(false);web.setWebChromeClient(new WebChromeClient(){@Override public void onPermissionRequest(PermissionRequest request){runOnUiThread(()->askStudioMicrophone(request));}@Override public void onPermissionRequestCanceled(PermissionRequest request){runOnUiThread(()->{if(request==studioMicRequest){studioMicRequest=null;dismissStudioMicrophoneDialog();}});}@Override public void onGeolocationPermissionsShowPrompt(String o,GeolocationPermissions.Callback callback){callback.invoke(o,false,false);}});
  web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(r.isForMainFrame()&&local(u)&&"/".equals(u.getPath())&&u.getQuery()==null)return false;if(r.isForMainFrame()&&r.hasGesture()&&external(u)){try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){}}return true;}@Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return local(r.getUrl())?null:blocked();}@Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}});
  web.addJavascriptInterface(new Documents(),"PlanejaAndroid");
  FrameLayout frame=new FrameLayout(this);frame.addView(web,new FrameLayout.LayoutParams(-1,-1));frame.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(i.left,i.top,i.right,Math.max(i.bottom,ime.bottom));}return insets;});setContentView(frame);web.loadUrl(url);
  }
  private final class Documents {
-  @JavascriptInterface public void save(String id,String name,String mime,String content){runOnUiThread(()->{try{if(destroyed||studioPngPicking||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!name.matches("[A-Za-z0-9_ .-]{1,140}\\.(csv|docx)")||name.contains("..")||content==null||content.length()>MAX_DOC*2||!("text/csv;charset=utf-8".equalsIgnoreCase(mime)||"text/csv; charset=utf-8".equalsIgnoreCase(mime)||"text/csv".equals(mime)||"application/vnd.openxmlformats-officedocument.wordprocessingml.document".equals(mime)))throw new Exception();byte[] data=Base64.decode(content,Base64.DEFAULT);if(data.length==0||data.length>MAX_DOC)throw new Exception();exportId=id;exportBytes=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.split(";")[0]);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,SAVE);}catch(Exception e){if(id!=null&&id.equals(exportId)){exportId=null;clearBytes();}complete(id,false);}});}
+  @JavascriptInterface public void save(String id,String name,String mime,String content){runOnUiThread(()->{try{if(destroyed||studioWavBusy()||studioMicRequest!=null||studioMicRuntimePending||studioPngPicking||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!name.matches("[A-Za-z0-9_ .-]{1,140}\\.(csv|docx)")||name.contains("..")||content==null||content.length()>MAX_DOC*2||!("text/csv;charset=utf-8".equalsIgnoreCase(mime)||"text/csv; charset=utf-8".equalsIgnoreCase(mime)||"text/csv".equals(mime)||"application/vnd.openxmlformats-officedocument.wordprocessingml.document".equals(mime)))throw new Exception();byte[] data=Base64.decode(content,Base64.DEFAULT);if(data.length==0||data.length>MAX_DOC)throw new Exception();exportId=id;exportBytes=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.split(";")[0]);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,SAVE);}catch(Exception e){if(id!=null&&id.equals(exportId)){exportId=null;clearBytes();}complete(id,false);}});}
   // Dedicated video route: never broaden the CSV/DOCX bridge or allow
   // arbitrary paths, MIME types, external storage permission or background writes.
   @JavascriptInterface public void saveVideo(String id,String name,String mime,String content){runOnUiThread(()->{
    final boolean webm="video/webm".equals(mime),mp4="video/mp4".equals(mime);
    if(id!=null&&id.equals(videoId))return;
-   if(destroyed||studioPngPicking||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!(webm||mp4)||!name.matches("[A-Za-z0-9-]{1,120}\\."+(webm?"webm":"mp4"))||content==null||content.length()>4*((MAX_VIDEO+2)/3)||content.length()<24){completeVideo(id,false,true);return;}
+   if(destroyed||studioWavBusy()||studioMicRequest!=null||studioMicRuntimePending||studioPngPicking||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!(webm||mp4)||!name.matches("[A-Za-z0-9-]{1,120}\\."+(webm?"webm":"mp4"))||content==null||content.length()>4*((MAX_VIDEO+2)/3)||content.length()<24){completeVideo(id,false,true);return;}
    videoId=id;
    new Thread(()->{
     byte[] data=null;
@@ -77,14 +83,14 @@ public final class MainActivity extends Activity {
    },"PlanejaTech-video-validate").start();
   });}
   @JavascriptInterface public void importArt(String id){runOnUiThread(()->{try{
-   if(destroyed||studioPngPicking||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}"))throw new IOException();
+   if(destroyed||studioWavBusy()||studioMicRequest!=null||studioMicRuntimePending||studioPngPicking||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}"))throw new IOException();
    artId=id;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/png","image/jpeg"});startActivityForResult(i,IMPORT_ART);
   }catch(Exception e){if(id!=null&&id.equals(artId))artId=null;finishArt(id,null,false);}});}
   // Dedicated, gesture-driven PNG picker. Only the URI returned by the
   // system picker is read; no arbitrary path/URI enters this bridge.
   @JavascriptInterface public void chooseStudioPng(String id){runOnUiThread(()->{
    if(studioPngReading&&studioPngId==null){studioPngEvent(id,"busy",0,null);return;}
-   if(!studioPngOrigin()||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-f0-9-]{36}")){studioPngEvent(id,"error",0,null);return;}
+   if(!studioPngOrigin()||studioWavBusy()||studioMicRequest!=null||studioMicRuntimePending||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-f0-9-]{36}")){studioPngEvent(id,"error",0,null);return;}
    studioPngId=id;studioPngPicking=true;
    try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,IMPORT_STUDIO_PNG);}
    catch(Exception e){studioPngPicking=false;clearStudioPng();studioPngEvent(id,"error",0,null);}
@@ -96,6 +102,23 @@ public final class MainActivity extends Activity {
    if(end==studioPngBytes.length)clearStudioPng();
   });}
   @JavascriptInterface public void closeStudioPng(String id){runOnUiThread(()->{if(id!=null&&id.equals(studioPngId)){cancelStudioPngRead();clearStudioPng();}});}
+  // Audio import is a separate, bounded one-handle route. No path or URI
+  // from Javascript is accepted, and no arbitrary storage permission is needed.
+  @JavascriptInterface public void chooseStudioWav(String id){runOnUiThread(()->{
+   if(!studioPngOrigin()||studioWavBusy()||studioMicRequest!=null||studioMicRuntimePending||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||!validStudioWavId(id)){studioWavEvent(id,"error",0,null);return;}
+   studioWavId=id;studioWavPicking=true;
+   try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/wav","audio/x-wav","audio/wave","audio/vnd.wave"});i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,IMPORT_STUDIO_WAV);}
+   catch(Exception e){studioWavPicking=false;clearStudioWav();studioWavEvent(id,"error",0,null);}
+  });}
+  @JavascriptInterface public void readStudioWav(String id,int offset){runOnUiThread(()->{
+   if(!studioPngOrigin()||!validStudioWavId(id)||!id.equals(studioWavId)||studioWavFile==null||offset!=studioWavOffset||offset<0||offset>=studioWavLength){studioWavEvent(id,"error",0,null);return;}
+   int amount=Math.min(STUDIO_WAV_CHUNK,studioWavLength-offset);byte[] part=new byte[amount];
+   try(RandomAccessFile in=new RandomAccessFile(studioWavFile,"r")){
+    if(in.length()!=studioWavLength)throw new IOException();in.seek(offset);in.readFully(part);studioWavOffset+=amount;
+    studioWavEvent(id,"chunk",offset,Base64.encodeToString(part,Base64.NO_WRAP));if(studioWavOffset==studioWavLength)clearStudioWav();else refreshStudioWavExpiry(id);
+   }catch(Exception e){clearStudioWav();studioWavEvent(id,"error",0,null);}finally{Arrays.fill(part,(byte)0);}
+  });}
+  @JavascriptInterface public void closeStudioWav(String id){runOnUiThread(()->{if(validStudioWavId(id)&&id.equals(studioWavId)){cancelStudioWavRead();clearStudioWav();}});}
   @JavascriptInterface public void print(){runOnUiThread(()->{if(!destroyed&&web!=null){PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("PlanejaTech",web.createPrintDocumentAdapter("PlanejaTech"),null);}});}
  }
  private void complete(String id,boolean ok){if(web!=null&&!destroyed&&id!=null)web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-export',{detail:{id:"+JSONObject.quote(id)+",saved:"+ok+"}}))",null);}
@@ -192,7 +215,90 @@ public final class MainActivity extends Activity {
    }finally{request.stream=null;}
   }finally{request.descriptor=null;}
  }
+ // Pending provider I/O is bounded on disk, not a 20 MiB base64/blob
+ // duplicated in Java memory. Only one physical worker is allowed; timeout
+ // abandons its logical handle and requests cancellation asynchronously.
+ private static final class StudioWavRequest {
+  final String id;final CancellationSignal signal=new CancellationSignal();
+  volatile boolean cancelled;volatile InputStream stream;volatile AssetFileDescriptor descriptor;
+  Runnable timeout;boolean workerFinished,cancelFinished,closeFinished;
+  StudioWavRequest(String id){this.id=id;}
+ }
+ private boolean validStudioWavId(String id){return id!=null&&id.matches("[a-fA-F0-9-]{36}");}
+ private boolean studioWavBusy(){return studioWavPicking||studioWavRequest!=null||studioWavId!=null;}
+ private void clearStudioWav(){if(studioWavExpiry!=null)handler.removeCallbacks(studioWavExpiry);studioWavExpiry=null;if(studioWavFile!=null)studioWavFile.delete();studioWavFile=null;studioWavId=null;studioWavLength=0;studioWavOffset=0;}
+ private void refreshStudioWavExpiry(String id){if(studioWavExpiry!=null)handler.removeCallbacks(studioWavExpiry);studioWavExpiry=()->{if(id.equals(studioWavId)){clearStudioWav();studioWavEvent(id,"timeout",0,null);}};handler.postDelayed(studioWavExpiry,STUDIO_WAV_TIMEOUT_MS);}
+ private void studioWavEvent(String id,String state,int number,String payload){if(!validStudioWavId(id)||!studioPngOrigin())return;try{JSONObject d=new JSONObject();d.put("id",id);d.put("state",state);if("ready".equals(state))d.put("bytes",number);if("chunk".equals(state)){d.put("offset",number);d.put("data",payload);}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-studio-wav',{detail:"+d.toString()+"}))",null);}catch(Exception ignored){}}
+ private void releaseStudioWavWorker(StudioWavRequest r){if(studioWavRequest==r&&r.workerFinished&&(!r.cancelled||r.cancelFinished&&r.closeFinished))studioWavRequest=null;}
+ private void cancelStudioWavRead(){
+  StudioWavRequest r=studioWavRequest;if(r==null||r.cancelled)return;r.cancelled=true;if(r.timeout!=null)handler.removeCallbacks(r.timeout);
+  new Thread(()->{try{r.signal.cancel();}catch(Exception ignored){}finally{runOnUiThread(()->{r.cancelFinished=true;releaseStudioWavWorker(r);});}},"PlanejaTech-wav-cancel").start();
+  new Thread(()->{try{closePngResource(r.stream);closePngResource(r.descriptor);}finally{runOnUiThread(()->{r.closeFinished=true;releaseStudioWavWorker(r);});}},"PlanejaTech-wav-close").start();
+ }
+ private File readStudioWavOriginal(Uri uri,StudioWavRequest r)throws IOException{
+  if(r.cancelled||uri==null||!"content".equals(uri.getScheme()))throw new IOException();
+  File f=File.createTempFile("studio-wav-",".pending",getCacheDir());boolean ready=false;int length=0;byte[] buffer=new byte[16384];
+  try{
+   try(AssetFileDescriptor descriptor=getContentResolver().openAssetFileDescriptor(uri,"r",r.signal)){
+    r.descriptor=descriptor;if(descriptor==null||r.cancelled||descriptor.getLength()>MAX_STUDIO_WAV)throw new IOException();
+    try(InputStream in=descriptor.createInputStream();FileOutputStream out=new FileOutputStream(f)){
+     r.stream=in;if(r.cancelled)throw new IOException();int n;
+     while((n=in.read(buffer))!=-1){if(destroyed||r.cancelled||length+n>MAX_STUDIO_WAV)throw new IOException();out.write(buffer,0,n);length+=n;}
+     out.flush();
+    }finally{r.stream=null;}
+   }finally{r.descriptor=null;}
+   if(r.cancelled||destroyed||length<44)throw new IOException();
+   // Native bridge verifies a WAV signature and bound. Node validates all
+   // RIFF structure, PCM parameters, duration and the original SHA on upload.
+   try(RandomAccessFile in=new RandomAccessFile(f,"r")){
+    byte[] header=new byte[12];in.readFully(header);if(header[0]!='R'||header[1]!='I'||header[2]!='F'||header[3]!='F'||header[8]!='W'||header[9]!='A'||header[10]!='V'||header[11]!='E')throw new IOException();
+   }
+   ready=true;return f;
+  }finally{Arrays.fill(buffer,(byte)0);if(!ready)f.delete();}
+ }
+ private boolean studioMicOrigin(PermissionRequest request){
+  // WebView does not expose a frame id here. The trusted top URL is checked;
+  // the app has a default-src 'none' CSP (no embedded frames), blocks all
+  // nonlocal requests and navigation, and rejects all non-audio resources.
+  if(request==null||!studioPngOrigin())return false;
+  Uri u=request.getOrigin();return local(u)&&(u.getPath()==null||u.getPath().isEmpty()||"/".equals(u.getPath()))&&u.getQuery()==null&&u.getFragment()==null&&Arrays.equals(request.getResources(),new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+ }
+ private void dismissStudioMicrophoneDialog(){if(studioMicDialog!=null){AlertDialog d=studioMicDialog;studioMicDialog=null;d.setOnCancelListener(null);d.dismiss();}}
+ private void finishStudioMicrophone(PermissionRequest request,boolean grant){
+  if(studioMicRequest!=request)return;studioMicRequest=null;dismissStudioMicrophoneDialog();
+  if(grant&&studioMicOrigin(request)&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+  else request.deny();
+ }
+ private void askStudioMicrophone(PermissionRequest request){
+  if(!studioMicOrigin(request)||studioMicRequest!=null||studioMicRuntimePending||studioWavBusy()||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||!hasWindowFocus()){request.deny();return;}
+  studioMicRequest=request;
+  // OS dialog may no longer appear after a previous runtime grant. Always
+  // require an independent native confirmation for this specific request.
+  studioMicDialog=new AlertDialog.Builder(this).setTitle("Microfone do PlanejaTech").setMessage("Autorizar gravação de voz neste momento? Grave sua própria voz ou áudio autorizado. O arquivo permanece neste dispositivo.").setPositiveButton("Autorizar gravação",(d,w)->{
+   studioMicDialog=null;
+   if(studioMicRequest!=request||!studioMicOrigin(request)){finishStudioMicrophone(request,false);return;}
+   if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED){finishStudioMicrophone(request,true);return;}
+   studioMicRuntimePending=true;try{requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},STUDIO_MIC_PERMISSION);}catch(Exception e){studioMicRuntimePending=false;finishStudioMicrophone(request,false);}
+  }).setNegativeButton("Cancelar",(d,w)->finishStudioMicrophone(request,false)).setOnCancelListener(d->finishStudioMicrophone(request,false)).show();
+ }
+ @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(request,permissions,results);if(request!=STUDIO_MIC_PERMISSION)return;studioMicRuntimePending=false;PermissionRequest p=studioMicRequest;
+  if(p!=null)finishStudioMicrophone(p,permissions.length==1&&results.length==1&&android.Manifest.permission.RECORD_AUDIO.equals(permissions[0])&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED);
+ }
  @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);
+  if(request==IMPORT_STUDIO_WAV){studioWavPicking=false;String id=studioWavId;if(id==null)return;
+   if(result!=RESULT_OK||intent==null||intent.getData()==null){clearStudioWav();studioWavEvent(id,"cancelled",0,null);return;}
+   Uri uri=intent.getData();StudioWavRequest read=new StudioWavRequest(id);studioWavRequest=read;
+   read.timeout=()->{if(studioWavRequest==read&&!read.cancelled&&id.equals(studioWavId)){cancelStudioWavRead();clearStudioWav();studioWavEvent(id,"timeout",0,null);}};
+   handler.postDelayed(read.timeout,STUDIO_WAV_TIMEOUT_MS);
+   new Thread(()->{File file=null;try{file=readStudioWavOriginal(uri,read);}catch(Exception ignored){}final File ready=file;runOnUiThread(()->{
+    handler.removeCallbacks(read.timeout);if(studioWavRequest!=read){if(ready!=null)ready.delete();return;}
+    read.workerFinished=true;releaseStudioWavWorker(read);
+    if(read.cancelled||!studioPngOrigin()||!id.equals(studioWavId)){if(ready!=null)ready.delete();return;}
+    if(ready==null||ready.length()<44||ready.length()>MAX_STUDIO_WAV){if(ready!=null)ready.delete();clearStudioWav();studioWavEvent(id,"error",0,null);return;}
+    studioWavFile=ready;studioWavLength=(int)ready.length();studioWavOffset=0;refreshStudioWavExpiry(id);studioWavEvent(id,"ready",studioWavLength,null);
+   });},"PlanejaTech-studio-wav").start();return;
+  }
   if(request==IMPORT_STUDIO_PNG){studioPngPicking=false;String id=studioPngId;if(id==null)return;
    if(result!=RESULT_OK||intent==null||intent.getData()==null){clearStudioPng();studioPngEvent(id,"cancelled",0,null);return;}
    Uri uri=intent.getData();studioPngReading=true;StudioPngRequest read=new StudioPngRequest(id);studioPngRequest=read;
@@ -227,5 +333,5 @@ public final class MainActivity extends Activity {
   }
  if(request!=SAVE||exportId==null)return;String id=exportId;boolean saved=false;try{if(result==RESULT_OK&&intent!=null&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))try(OutputStream out=getContentResolver().openOutputStream(intent.getData(),"w")){if(out!=null){out.write(exportBytes);saved=true;}}}catch(Exception ignored){}finally{exportId=null;clearBytes();complete(id,saved);}}
  @Override public void onBackPressed(){moveTaskToBack(true);}
- @Override protected void onDestroy(){destroyed=true;clearBytes();clearVideo();cancelStudioPngRead();clearStudioPng();studioPngPicking=false;studioPngReading=false;videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
+ @Override protected void onDestroy(){destroyed=true;clearBytes();clearVideo();cancelStudioWavRead();clearStudioWav();studioWavPicking=false;if(studioMicRequest!=null)finishStudioMicrophone(studioMicRequest,false);dismissStudioMicrophoneDialog();studioMicRuntimePending=false;cancelStudioPngRead();clearStudioPng();studioPngPicking=false;studioPngReading=false;videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
 }

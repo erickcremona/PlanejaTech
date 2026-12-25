@@ -63,10 +63,53 @@ export function projectAssets(db,projectId,draft=null){
  const rows=[...refs].map(id=>{const a=get.get(id);if(!a)invalid('assetId');return a;});
  const bytes=rows.reduce((n,a)=>n+a.byte_count,0);if(bytes>limits.project)invalid('quota');return {rows,bytes};
 }
+
+// PCM original inspection and canonicality are shared by uploads, derivation
+// and draft reference validation. No filename/MIME alone authorizes playback.
+export function inspectPcmWav(range,n,{historicalReady=false}={}){
+ if(!Number.isSafeInteger(n)||n<44||n>limits.audio)invalid('media');const h=range(0,12);if(!h.subarray(0,4).equals(Buffer.from('RIFF'))||h.readUInt32LE(4)!==n-8||!h.subarray(8,12).equals(Buffer.from('WAVE')))invalid('media');
+ let pos=12,fmt=null,dataSize=null,dataOffset=null,iterations=0,fmtLength=0;
+ while(pos+8<=n){
+  if(++iterations>1024)invalid('media');const c=range(pos,8),typeBytes=c.subarray(0,4),type=typeBytes.toString('latin1'),length=c.readUInt32LE(4),next=pos+8+length+(length%2);if(next>n||!typeBytes.every(b=>b>=32&&b<=126)||length%2&&range(next-1,1)[0]!==0)invalid('media');
+  if(type==='fmt '){if(fmt||dataSize!==null||![16,18].includes(length)||length===18&&range(pos+24,2).readUInt16LE(0)!==0)invalid('media');const f=range(pos+8,16),channels=f.readUInt16LE(2),sampleRate=f.readUInt32LE(4),byteRate=f.readUInt32LE(8),block=f.readUInt16LE(12),bits=f.readUInt16LE(14);
+   if(f.readUInt16LE(0)!==1||![1,2].includes(channels)||sampleRate<8000||sampleRate>48000||![8,16,24].includes(bits)||block!==channels*bits/8||byteRate!==sampleRate*block)invalid('media');fmt={byteRate,block,channels,sampleRate,bits};fmtLength=length;
+  }
+  if(type==='data'){if(!fmt||dataSize!==null)invalid('media');dataSize=length;dataOffset=pos+8;}
+  pos=next;
+ }
+ if(pos!==n||!fmt||!dataSize||dataSize%fmt.block)invalid('media');
+ const frames=dataSize/fmt.block;
+ const withinLimit=frames<=180*fmt.sampleRate;
+ const durationMs=Math.round(frames/fmt.sampleRate*1000);
+ // Older ready originals were accepted by rounded milliseconds; still allow
+ // them to be inspected/preserved, but never mark oversize PCM playable or
+ // derive/save it with a silent truncation. All new input uses the exact cap.
+ if(durationMs<1||durationMs>180000||(!withinLimit&&!historicalReady))invalid('media');
+ return {...fmt,dataSize,dataOffset,frames,durationMs,width:null,height:null,canonical:withinLimit&&iterations===2&&fmtLength===16&&dataOffset===44};
+}
+export function assetRangeReader(db){
+ const chunks=db.prepare('SELECT offset,bytes FROM studio_asset_chunks WHERE asset_id=? AND offset<? AND offset+length(bytes)>? ORDER BY offset');
+ return (id,off,len)=>{
+  const parts=[];let next=off;
+  for(const c of chunks.iterate(id,off+len,off)){const b=Buffer.from(c.bytes),from=Math.max(off-c.offset,0),to=Math.min(off+len-c.offset,b.length);if(c.offset+from!==next||to<=from)invalid('media');parts.push(b.subarray(from,to));next=c.offset+to;}
+  if(next!==off+len)invalid('media');return Buffer.concat(parts,len);
+ };
+}
+export function canonicalAudio(row,range){
+ if(row.kind!=='audio'||row.status!=='ready'||!['audio/wav','audio/wave'].includes(row.mime)||row.byte_count<44||row.byte_count>limits.audio)return false;
+ const read=(off,len)=>range(row.id,off,len);
+ // Avoid scanning ancillary metadata on a library listing: a canonical file
+ // must place its sole fmt and data chunks at these exact offsets.
+ const h=read(0,44);
+ if(!h.subarray(12,16).equals(Buffer.from('fmt '))||h.readUInt32LE(16)!==16||!h.subarray(36,40).equals(Buffer.from('data'))||44+h.readUInt32LE(40)+(h.readUInt32LE(40)%2)!==row.byte_count)return false;
+ const info=inspectPcmWav(read,row.byte_count);
+ return info.canonical&&info.durationMs===row.duration_ms;
+}
 export function verifyAssetReferences(db,draft,projectId){
  const refs=assetReferences(draft);
- const find=db.prepare("SELECT kind,byte_count,duration_ms FROM studio_assets WHERE id=? AND status='ready'");
- for(const [id,kind] of refs){const row=find.get(id);if(!row||row.kind!==kind)invalid('assetId');}
+ const find=db.prepare("SELECT * FROM studio_assets WHERE id=? AND status='ready'");
+ const range=assetRangeReader(db);
+ for(const [id,kind] of refs){const row=find.get(id);if(!row||row.kind!==kind)invalid('assetId');if(kind==='audio'&&!canonicalAudio(row,range))invalid('assetId');}
  for(const t of draft.tracks){const row=find.get(t.assetId);if(!row||row.duration_ms!==null&&t.durationMs>row.duration_ms)invalid('track.duration');}
  projectAssets(db,projectId,draft);
 }

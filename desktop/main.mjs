@@ -1,7 +1,7 @@
 import {app,BrowserWindow,dialog,Menu,session,shell} from 'electron';
 import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {desktopRequired,desktopWindowOptions,localRequest,externalDestination,allowedDownload} from './policy.mjs';
+import {desktopRequired,desktopWindowOptions,localRequest,externalDestination,allowedDownload,allowedAudioCapture} from './policy.mjs';
 import {verifyPackageManifest} from '../packaging/homologacao/catalog-online-launcher.mjs';
 import {prepareHomologationBase,describeLaunchFailure} from '../packaging/homologacao/private-storage.mjs';
 import {startHomologation,runAutomaticIntegratedGate} from '../packaging/homologacao/launcher.mjs';
@@ -46,6 +46,8 @@ async function start(){
  if(!runtime)runtime=await startHomologation(base.dir);
  const origin=runtime.address,partition=desktopWindowOptions().webPreferences.partition;
  const ses=session.fromPartition(partition);
+ // All synchronous checks deny; every capture therefore requires a fresh
+ // request-specific native confirmation. Never cache an origin grant.
  ses.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
  ses.setPermissionCheckHandler(()=>false);
  ses.setDevicePermissionHandler(()=>false);
@@ -54,6 +56,22 @@ async function start(){
  mainWindow=new BrowserWindow({...desktopWindowOptions(),icon:join(root,'desktop/planejatech.ico')});
  const wc=mainWindow.webContents;
  const ownTop=value=>{try{const u=new URL(value);return u.origin===origin&&u.pathname==='/'&&!u.search}catch{return false}};
+ let pendingAudio=false,navigationEpoch=0;
+ wc.on('did-start-navigation',()=>{navigationEpoch++});
+ const audioScope=(sender,permission,details,consentGranted)=>{try{
+  const requestingOrigin=new URL(details.requestingUrl).origin;
+  if(details.securityOrigin!==undefined&&new URL(details.securityOrigin).origin!==requestingOrigin)return false;
+  return mainWindow!==null&&!mainWindow.isDestroyed()&&!wc.isDestroyed()&&ownTop(wc.getURL())&&ownTop(details.requestingUrl)&&
+   allowedAudioCapture({origin,requestingOrigin,isMainFrame:details.isMainFrame,isMainWebContents:sender===wc,permission,mediaTypes:details.mediaTypes,consentGranted});
+ }catch{return false}};
+ ses.setPermissionRequestHandler((sender,permission,callback,details)=>{
+  if(pendingAudio||!audioScope(sender,permission,details,true)||!mainWindow.isVisible()||!mainWindow.isFocused()){callback(false);return}
+  // A native modal interaction is the trusted gesture, not a value from JS.
+  pendingAudio=true;const epoch=navigationEpoch,window=mainWindow;
+  const complete=granted=>{pendingAudio=false;callback(granted)};
+  void dialog.showMessageBox(window,{type:'question',title:'Microfone do PlanejaTech',message:'Autorizar gravação de voz neste momento?',detail:'Somente o microfone. Grave sua própria voz ou áudio autorizado; o arquivo permanece no seu dispositivo.',buttons:['Autorizar gravação','Cancelar'],defaultId:1,cancelId:1,noLink:true})
+   .then(result=>complete(result.response===0&&epoch===navigationEpoch&&mainWindow===window&&audioScope(sender,permission,details,true)),()=>complete(false));
+ });
  wc.on('will-navigate',(event,value)=>{if(!ownTop(event.url??value))event.preventDefault()});
  wc.on('will-redirect',(event,value)=>{if(!ownTop(event.url??value))event.preventDefault()});
  wc.on('will-frame-navigate',details=>{if(!details.isMainFrame||!ownTop(details.url))details.preventDefault()});

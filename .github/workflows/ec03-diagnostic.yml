@@ -1,0 +1,15 @@
+name: Estúdio Criativo 2 - EC03 diagnostic candidate
+on:
+  push:
+    branches: ['dot/estudio2-plan-b']
+permissions:
+  contents: read
+jobs:
+  full-web-regression:
+    uses: ./.github/workflows/planeja-web.yml
+  desktop-native:
+    uses: ./.github/workflows/planeja-desktop.yml
+  android-native:
+    uses: ./.github/workflows/planeja-android.yml
+    with:
+      distribution: false

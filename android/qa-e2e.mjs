@@ -188,6 +188,84 @@ try{
   const restored=await api('/api/studio2/assets',{action:'read',assetId:asset.id,offset:0,length:asset.bytes});assert.deepEqual(Buffer.from(restored.data,'base64'),fixtureBytes);writeFileSync(join(out,'media-ec02-android-studio2-original.json'),JSON.stringify({bytes:fixtureBytes.length,sha256:hash,assetId:asset.id,characterVersionId:c.id,cancelledNoAsset:true,reopened:true},null,2));capture('android-studio2-reopened.png');
  });
 
+
+ // EC03: independent, actual Android WAV SAF picker and real PCM preview.
+ // The emulator is deliberately launched with -no-audio; never equate a
+ // successful runtime permission grant with a physical microphone recording.
+ let ec03AudioProof;
+ await scenario('Estúdio 2.2: Android WAV autorizado, mistura real e retomada do rascunho',async()=>{
+  assert.equal(adb('shell','getprop','ro.kernel.qemu'),'1','Audio QA only on isolated emulator');
+  await click('Voltar ao Estúdio');await click('Estúdio Criativo 2.2');await click('Criação rápida');await fill('Título do projeto','Áudio EC03 Android QA');await fill('Tema','Escuta fictícia');await fill('Objetivos pedagógicos','Imaginar');await select('Tipo de projeto','video');await click('Adicionar cena');await click('Guardar rascunho');await text('Rascunho guardado.');await click('Áudio');
+  const project=(await api('/api/studio2',{action:'list'})).find(x=>x.title==='Áudio EC03 Android QA');assert.ok(project);
+  const before=await api('/api/studio2',{action:'get',projectId:project.id}),assets=()=>api('/api/studio2/assets',{action:'list',projectId:project.id}),panel=()=>page.getByRole('region',{name:'Áudio do projeto',exact:true});
+  // Cancel the in-app consent before requesting the native device.
+  await click('Gravar minha voz');await panel().getByRole('dialog').getByRole('button',{name:'Cancelar',exact:true}).click();assert.deepEqual(await assets(),[]);
+  const microscope={device:'emulator - no physical microphone proof',nativeConfirmation:false,osPrompt:false,osGrant:false,captureObserved:false,deniedOrUnavailable:false};
+  async function micObservation(name){
+   return poll(async()=>{
+    if(await panel().getByRole('alert').isVisible())return 'alert';
+    if(await panel().getByRole('status').filter({hasText:/Gravando/}).isVisible())return 'recording';
+    if(await panel().getByText(/Gravação cancelada/).isVisible())return 'cancelled';
+    let x;try{x=await freshPickerDump();}catch{return false;}
+    if(/text="Microfone do PlanejaTech"/i.test(x)&&x.includes('package="'+pkg+'"')){writeFileSync(join(out,name+'.xml'),x);return 'native';}
+    if(/package="(?:com.android.permissioncontroller|com.google.android.permissioncontroller)"/.test(x)&&/microphone|microfone|record audio/i.test(x)){writeFileSync(join(out,name+'.xml'),x);return 'runtime';}
+    return false;
+   },30000);
+  }
+  await click('Gravar minha voz');await click('Autorizar e iniciar');let observed=await micObservation('media-ec03-native-mic-deny');
+  if(observed==='native'){
+   microscope.nativeConfirmation=true;capture('android-ec03-native-mic-deny.png');await nativeClick(/<node[^>]*text="(?:Cancelar|Cancel)"[^>]*>/i);
+   await expect(panel().getByRole('alert')).toContainText(/microfone.*(?:negad|indisponível)/i);microscope.deniedOrUnavailable=true;
+   // A second gesture authorizes this specific native request. Android may
+   // still deny or expose no capture hardware, which is recorded as such.
+   await click('Gravar minha voz');await click('Autorizar e iniciar');observed=await micObservation('media-ec03-native-mic-authorize');
+   if(observed==='native'){
+    capture('android-ec03-native-mic-authorize.png');await nativeClick(/<node[^>]*text="Autorizar gravação"[^>]*>/i);observed=await micObservation('media-ec03-runtime-mic');
+    if(observed==='runtime'){
+     microscope.osPrompt=true;capture('android-ec03-runtime-mic.png');await nativeClick(/<node[^>]*text="(?:While using the app|Only this time|Durante o uso do app|Durante o uso do aplicativo|Só desta vez)"[^>]*>/i);
+     microscope.osGrant=/android\.permission\.RECORD_AUDIO:\s+granted=true/.test(adb('shell','dumpsys','package',pkg));observed=await micObservation('media-ec03-after-runtime-mic');
+    }
+   }
+   if(observed==='recording'){microscope.captureObserved=true;await click('Cancelar gravação');await expect(panel().getByText(/Gravação cancelada/)).toBeVisible();}
+   else if(observed==='alert'){await expect(panel().getByRole('alert')).toContainText(/microfone.*(?:negad|indisponível)/i);}
+   else assert.equal(observed,'cancelled','No unnoticed or silently granted microphone request');
+  }else{
+   assert.equal(observed,'alert','No native consent may be bypassed');await expect(panel().getByRole('alert')).toContainText(/microfone.*(?:negad|indisponível)/i);microscope.deniedOrUnavailable=true;
+  }
+  assert.deepEqual(await assets(),[]);assert.deepEqual(await api('/api/studio2',{action:'get',projectId:project.id}),before);writeFileSync(join(out,'media-ec03-mic-capability.json'),JSON.stringify(microscope,null,2));
+  // A nonmusical, one-second QA calibration wave including JUNK requires
+  // canonical derivation; bytes never enter the app through adb or JS injection.
+  const waveform=Buffer.alloc(96056);waveform.write('RIFF');waveform.writeUInt32LE(waveform.length-8,4);waveform.write('WAVEfmt ',8);waveform.writeUInt32LE(16,16);waveform.writeUInt16LE(1,20);waveform.writeUInt16LE(1,22);waveform.writeUInt32LE(48000,24);waveform.writeUInt32LE(96000,28);waveform.writeUInt16LE(2,32);waveform.writeUInt16LE(16,34);waveform.write('JUNK',36);waveform.writeUInt32LE(4,40);waveform.write('QA!!',44);waveform.write('data',48);waveform.writeUInt32LE(96000,52);for(let i=0;i<48000;i++)waveform.writeInt16LE(i%32<16?5000:-5000,56+i*2);
+  const name='calibracao-ec03-'+randomUUID()+'.wav',path=join(out,name),sdPath='/sdcard/Music/'+name;writeFileSync(path,waveform);adb('shell','mkdir','-p','/sdcard/Music');adb('push',path,sdPath);adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+sdPath);
+  const query=()=>adb('shell','content','query','--uri','content://media/external/audio/media','--projection','_id:_display_name:mime_type');
+  try{await poll(()=>query().split('\n').find(row=>row.includes(name)&&/audio\/(?:x-)?wav|audio\/wave/.test(row)),15000)}catch{
+   const inserted=adb('shell','content','insert','--uri','content://media/external/audio/media','--bind','_display_name:s:'+name,'--bind','mime_type:s:audio/wav','--bind','relative_path:s:Music/PlanejaTechQA/','--bind','is_pending:i:1');const uri=inserted.match(/content:\/\/media\/external\/audio\/media\/\d+/)?.[0];assert.ok(uri);
+   execFileSync('adb',['shell','-T','content','write','--uri',uri],{input:waveform,timeout:30000});adb('shell','content','update','--uri',uri,'--bind','is_pending:i:0');
+  }
+  const indexed=await poll(()=>query().split('\n').find(row=>row.includes(name)&&/audio\/(?:x-)?wav|audio\/wave/.test(row)),30000);writeFileSync(join(out,'media-ec03-audio-index.txt'),indexed);
+  await select('Autorização do áudio','authorized');await fill('Proveniência do áudio','Sinal próprio autorizado QA');
+  await click('Importar WAV autorizado');await poll(async()=>classifyPickerWindow(await freshPickerDump(),pkg).kind==='documents',30000);capture('android-ec03-picker-cancel.png');
+  let backs=0,returned=false;
+  for(let i=0;i<=4;i++){
+   let xml;for(let tries=1;tries<=3;tries++){try{xml=await freshPickerDump();break;}catch(e){if(tries===3)throw e;await sleep(1000*tries);}}
+   writeFileSync(join(out,'media-ec03-picker-cancel-'+i+'.xml'),xml);const observedWindow=classifyPickerWindow(xml,pkg);
+   if(observedWindow.kind==='app'){returned=true;break;}assert.equal(observedWindow.kind,'documents');assert.ok(i<4);adb('shell','input','keyevent','4');backs++;await sleep(600);
+  }
+  assert.ok(returned&&backs>0);await expect(panel().getByText(/Importação cancelada/)).toBeVisible();assert.deepEqual(await assets(),[]);
+  await click('Importar WAV autorizado');const picker=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'?x:false},30000);writeFileSync(join(out,'media-ec03-picker.xml'),picker);
+  const escaped=name.slice(0,-4),match=new RegExp('<node[^>]*(?:text="'+escaped+'(?:\\.wav)?"|content-desc="'+escaped+'(?:\\.wav)?(?:, [^"]*)?")[^>]*>','i');
+  if(!match.test(picker)){await nativeClick(/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);await nativeClick(/<node[^>]*text="(?:Audio|Áudio)"[^>]*>/i);if(!match.test(await uiDump()))await nativeClick(/<node[^>]*text="(?:Music|PlanejaTechQA|Música)"[^>]*>/i);}
+  capture('android-ec03-picker-selected.png');await nativeClick(match);await text('Áudio pronto para revisão');
+  const originalHash=createHash('sha256').update(waveform).digest('hex'),all=await assets(),original=all.find(x=>x.sha256===originalHash),derived=all.find(x=>x.originalAssetId===original?.id&&x.canonical);
+  assert.ok(original&&derived);assert.notEqual(original.id,derived.id);assert.equal(original.bytes,waveform.length);const raw=await api('/api/studio2/assets',{action:'read',assetId:original.id,offset:0,length:waveform.length});assert.deepEqual(Buffer.from(raw.data,'base64'),waveform);
+  const observe=async()=>{const a=panel().locator('audio');await expect(a).toBeVisible();await expect.poll(()=>a.evaluate(el=>el.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);return a.evaluate(async el=>{const b=await(await fetch(el.currentSrc||el.src)).arrayBuffer(),ctx=new AudioContext();try{const pcm=await ctx.decodeAudioData(b),v=pcm.getChannelData(0);return {duration:pcm.duration,rms:Math.sqrt(v.reduce((n,s)=>n+s*s,0)/v.length),peak:v.reduce((n,s)=>Math.max(n,Math.abs(s)),0),hash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')}}finally{await ctx.close()}})};
+  const preview=await observe();assert.equal(preview.hash,derived.sha256);assert.ok(Math.abs(preview.duration-1)<.02&&preview.rms>.03);
+  await click('Usar áudio');await fill('Volume da trilha 1','40');await fill('Entrada gradual da trilha 1 (ms)','100');await fill('Saída gradual da trilha 1 (ms)','100');await click('Ouvir mistura local');await expect(panel().getByText(/Mistura de prévia pronta para ouvir/)).toBeVisible();const mix=await observe();assert.ok(Math.abs(mix.duration-1)<.02&&mix.rms>.001&&mix.rms<preview.rms&&mix.peak<1);assert.notEqual(mix.hash,preview.hash);
+  await click('Guardar rascunho');await text('Rascunho guardado.');const saved=await api('/api/studio2',{action:'get',projectId:project.id});assert.equal(saved.draft.tracks.length,1);assert.equal(saved.draft.tracks[0].assetId,derived.id);assert.equal(saved.draft.tracks[0].volume,40);capture('android-ec03-mix.png');
+  await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir Áudio EC03 Android QA');await click('Áudio');await expect(label('Volume da trilha 1')).toHaveValue('40');assert.deepEqual(await api('/api/studio2',{action:'get',projectId:project.id}),saved);
+  const reread=await api('/api/studio2/assets',{action:'read',assetId:original.id,offset:0,length:waveform.length});assert.deepEqual(Buffer.from(reread.data,'base64'),waveform);capture('android-ec03-reopened.png');ec03AudioProof={projectId:project.id,originalId:original.id,originalHash,bytes:waveform.length,saved};writeFileSync(join(out,'media-ec03-android-audio.json'),JSON.stringify({projectId:project.id,original:{id:original.id,sha256:originalHash,bytes:waveform.length},derived:{id:derived.id,sha256:derived.sha256},preview,mix,reopened:true,cancelledNoAsset:true,microphone:microscope},null,2));
+ });
+
  if(process.env.GITHUB_ACTIONS==='true'){
   // Three runs lost the host emulator during video playback after the long
   // native journey. Reopen the same device image at a planned persistence
@@ -221,6 +299,8 @@ try{
    await nav('Alunos');await select('Turma',key(classes.fundamental));await text('Estudante QA 06');await click('Ver ficha de Estudante QA 01');await click('Avaliações');await text('0/10');
    await nav('Estúdio Criativo');await click('Vídeos animados');await click('Abrir Filme Android QA');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');capture('android-upgrade-mass.png');
    results.massUpgrade={status:'passed',version:version(),previousVersion:before,plansPreserved:true,studentsPreserved:true,preferencesPreserved:true,creativePreserved:true};
+   assert.ok(ec03AudioProof);const afterAudio=await api('/api/studio2',{action:'get',projectId:ec03AudioProof.projectId});assert.deepEqual(afterAudio,ec03AudioProof.saved);
+   const afterOriginal=await api('/api/studio2/assets',{action:'read',assetId:ec03AudioProof.originalId,offset:0,length:ec03AudioProof.bytes});assert.equal(createHash('sha256').update(Buffer.from(afterOriginal.data,'base64')).digest('hex'),ec03AudioProof.originalHash);results.massUpgrade.ec03AudioPreserved=true;
   });
  }
  results.status='passed';

@@ -27,7 +27,7 @@ import {openStudioStore} from '../modules/estudio2/store.mjs';
 import {openMediaStore} from '../modules/estudio2/assets.mjs';
 import {appMigrations} from './database.mjs';
 
-const CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const CSP="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src blob:; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const MAX_BODY=64*1024;
 const token=()=>randomBytes(32).toString('base64url');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
@@ -121,6 +121,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  let used=false,session=null,csrf=null,origin,closed=false;
  const server=createServer({requestTimeout:10000,headersTimeout:8000,maxHeaderSize:8192},async(req,res)=>{
   res.setHeader('Content-Security-Policy',CSP);res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Permissions-Policy','microphone=(self), camera=(), display-capture=()');
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('X-Frame-Options','DENY');
   if(oneHeader(req,'host')!==new URL(origin).host){send(res,403,{error:'forbidden'});return;}
   const path=req.url;
