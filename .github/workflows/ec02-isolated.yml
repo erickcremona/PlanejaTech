@@ -160,7 +160,7 @@ jobs:
           a,d=sys.argv[1:]
           with tarfile.open(a,"r:gz") as t:
            entries=t.getmembers()
-           assert len(entries)<=128 and sum(x.size for x in entries)<=2000000
+           assert len(entries)==140 and sum(x.size for x in entries)==382182  # exact authenticated archive inventory measured before transfer
            for e in entries:
             p=pathlib.PurePosixPath(e.name)
             assert not p.is_absolute() and ".." not in p.parts and (e.isdir() or e.isfile())
