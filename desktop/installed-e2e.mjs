@@ -189,8 +189,9 @@ try{
    if(text.length>32768)throw Error('Native diagnostic exceeds limit');
    const x=JSON.parse(text.replace(/^\uFEFF/,''));
    const safeTitle=value=>typeof value==='string'&&value.length<=96&&!/[\\/@]|[A-Za-z0-9_-]{40,}/.test(value)?value:'[redacted]';
-   const windows=Array.isArray(x.nativeWindows)?x.nativeWindows.slice(0,20).map(w=>({title:safeTitle(w.title),uiaTitle:safeTitle(w.uiaTitle??''),owned:w.owned===true,visible:w.visible===true,enabled:w.enabled===true,buttons:Array.isArray(w.buttons)?w.buttons.slice(0,40).map(safeTitle):[]})):[];
-   native={state:x.diagnosticUnavailable===true?'partial':'observed',ownerValid:x.ownerValid===true,ownerPidMatch:x.ownerPidMatch===true,sameSession:x.sameSession===true,launchPidMatch:x.launchPidMatch===true,ownerEnabled:x.ownerEnabled===true,uiaAvailable:x.uiaAvailable===true,ownedPopupCount:Number.isInteger(x.ownedPopupCount)?x.ownedPopupCount:null,targetMainWindow:safeTitle(x.targetMainWindow??''),nativeWindows:windows,exactTitleObserved:x.exactTitleObserved===true,exactButtonObserved:x.exactButtonObserved===true};
+   const count=value=>Number.isInteger(value)?value:null;
+   const windows=Array.isArray(x.nativeWindows)?x.nativeWindows.slice(0,20).map(w=>({title:safeTitle(w.title),uiaTitle:safeTitle(w.uiaTitle??''),class:safeTitle(w.class??''),owned:w.owned===true,visible:w.visible===true,enabled:w.enabled===true,buttons:Array.isArray(w.buttons)?w.buttons.slice(0,40).map(safeTitle):[],nativeControls:Array.isArray(w.nativeControls)?w.nativeControls.slice(0,40).map(c=>({class:safeTitle(c.class),id:count(c.id),title:safeTitle(c.title),visible:c.visible===true,enabled:c.enabled===true})):[],msaaControls:Array.isArray(w.msaaControls)?w.msaaControls.slice(0,40).map(c=>({title:safeTitle(c.title),role:count(c.role),state:count(c.state),eligible:c.eligible===true})):[],nativeExactCount:count(w.nativeExactCount),uiaExactCount:count(w.uiaExactCount),msaaExactCount:count(w.msaaExactCount)})):[];
+   native={state:x.diagnosticUnavailable===true?'partial':'observed',ownerValid:x.ownerValid===true,ownerPidMatch:x.ownerPidMatch===true,sameSession:x.sameSession===true,launchPidMatch:x.launchPidMatch===true,ownerEnabled:x.ownerEnabled===true,uiaAvailable:x.uiaAvailable===true,ownedPopupCount:Number.isInteger(x.ownedPopupCount)?x.ownedPopupCount:null,targetMainWindow:safeTitle(x.targetMainWindow??''),nativeWindows:windows,exactTitleObserved:x.exactTitleObserved===true,exactButtonObserved:x.exactButtonObserved===true,method:['win32_button','uia_invoke','msaa_default_action'].includes(x.method)?x.method:'none'};
   }catch{}
   const nativeError={status:Number.isInteger(error?.status)?error.status:null,code:['ENOENT','ETIMEDOUT','EACCES','EPERM'].includes(error?.code)?error.code:null};
   microphoneFailure={step:imageName.includes('-deny')?'deny':imageName.includes('-authorize')?'authorize':'record',renderer,installed,native,nativeError,mainCategories:[...micMainCategories]};
@@ -211,12 +212,13 @@ try{
   assert.ok(Number.isInteger(identity.pid)&&identity.pid>0&&/^[1-9][0-9]{0,19}$/.test(identity.hwnd),'Native owner identity unavailable');
   const script=String.raw`
   $ErrorActionPreference='Stop'
-  Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing
-  Add-Type -TypeDefinition @'
+  Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing,Accessibility
+  Add-Type -ReferencedAssemblies @([Accessibility.IAccessible].Assembly.Location) -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Collections.Generic;
+using Accessibility;
 public static class PlanejaOwnedDialog {
  [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
@@ -228,6 +230,83 @@ public static class PlanejaOwnedDialog {
  delegate bool WindowVisitor(IntPtr h, IntPtr user);
  [DllImport("user32.dll")] static extern bool EnumWindows(WindowVisitor callback, IntPtr user);
  [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint thread, WindowVisitor callback, IntPtr user);
+ [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, WindowVisitor callback, IntPtr user);
+ [DllImport("user32.dll")] public static extern bool IsChild(IntPtr parent,IntPtr child);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder name,int max);
+ [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint msg,UIntPtr wp,StringBuilder lp,uint flags,uint millis,out UIntPtr result);
+ [DllImport("user32.dll",SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h,uint msg,UIntPtr wp,IntPtr lp,uint flags,uint millis,out UIntPtr result);
+ [StructLayout(LayoutKind.Sequential)] public struct ScreenRect { public int Left,Top,Right,Bottom; public int Width {get{return Right-Left;}} public int Height {get{return Bottom-Top;}} }
+ [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out ScreenRect rect);
+ [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr hwnd,uint id,ref Guid iid,[MarshalAs(UnmanagedType.Interface)] out IAccessible value);
+ [DllImport("oleacc.dll")] static extern int WindowFromAccessibleObject(IAccessible value,out IntPtr hwnd);
+ [DllImport("oleacc.dll")] static extern int AccessibleChildren(IAccessible value,int start,int count,[Out,MarshalAs(UnmanagedType.LPArray,SizeParamIndex=2,ArraySubType=UnmanagedType.Struct)] object[] children,out int got);
+ public static ScreenRect Bounds(IntPtr h){ScreenRect r;if(!GetWindowRect(h,out r))return new ScreenRect();return r;}
+ public static string ClassName(IntPtr h){var b=new StringBuilder(128);GetClassName(h,b,b.Capacity);return b.ToString();}
+ public static string ControlTitle(IntPtr popup,IntPtr child,uint pid){
+  if(!IsChild(popup,child)||Pid(child)!=pid||!String.Equals(ClassName(child),"Button",StringComparison.OrdinalIgnoreCase))return "";
+  string caption=Title(child);if(caption.Length>0)return caption;
+  // WM_GETTEXT is the bounded system query for a verified cross-process
+  // Button child; GetWindowText alone cannot reliably read its label.
+  var b=new StringBuilder(128);UIntPtr result;
+  if(SendMessageTimeout(child,0x000D,new UIntPtr((uint)b.Capacity),b,3,500,out result)==IntPtr.Zero)return "";
+  return b.ToString();
+ }
+ public static string NormalizeLabel(string title){string sentinel=((char)1).ToString();return (title??"").Replace("&&",sentinel).Replace("&","").Replace(sentinel,"&").Trim();}
+ public static IntPtr[] SameProcessChildren(IntPtr popup,uint pid){
+  var found=new List<IntPtr>();WindowVisitor visitor=(h,u)=>{if(Pid(h)==pid&&IsChild(popup,h)&&found.Count<96)found.Add(h);return found.Count<96;};
+  EnumChildWindows(popup,visitor,IntPtr.Zero);return found.ToArray();
+ }
+ static bool Inside(ScreenRect outer,ScreenRect inner){return inner.Width>0&&inner.Height>0&&inner.Left>=outer.Left&&inner.Top>=outer.Top&&inner.Right<=outer.Right&&inner.Bottom<=outer.Bottom;}
+ public static bool IsExactNativeButton(IntPtr popup,IntPtr child,uint pid,string expected){
+  return IsWindow(child)&&IsChild(popup,child)&&Pid(child)==pid&&IsWindowVisible(child)&&IsWindowEnabled(child)&&String.Equals(ClassName(child),"Button",StringComparison.OrdinalIgnoreCase)&&Inside(Bounds(popup),Bounds(child))&&String.Equals(NormalizeLabel(ControlTitle(popup,child,pid)),expected,StringComparison.Ordinal);
+ }
+ public static bool ClickExactNativeButton(IntPtr owner,IntPtr popup,IntPtr child,uint pid,string expected){
+  if(!Owns(popup,owner,pid)||!IsWindowVisible(popup)||!IsExactNativeButton(popup,child,pid,expected))return false;
+  // Real BM_CLICK on the verified native Button HWND, never WM_COMMAND or
+  // injection into an Electron callback. Actual UI result is checked later.
+  UIntPtr result;return SendMessageTimeout(child,0x00F5,UIntPtr.Zero,IntPtr.Zero,3,5000,out result)!=IntPtr.Zero;
+ }
+ public sealed class MsaaButton {
+  internal IAccessible Accessible;internal object Child;
+  public string Name {get;internal set;} public bool Eligible {get;internal set;} public int Role {get;internal set;} public int State {get;internal set;}
+ }
+ static bool WithinPopup(IAccessible value,IntPtr popup,uint pid){
+  IntPtr h;return WindowFromAccessibleObject(value,out h)==0&&h!=IntPtr.Zero&&Pid(h)==pid&&(h==popup||IsChild(popup,h));
+ }
+ static bool ObserveMsaaButton(IAccessible value,object child,IntPtr popup,uint pid,out MsaaButton item){
+  item=null;try{
+   if(!WithinPopup(value,popup,pid))return false;object role=value.get_accRole(child);if(!(role is int)||(int)role!=0x2b)return false; // ROLE_SYSTEM_PUSHBUTTON
+   object rawState=value.get_accState(child);int state=rawState is int?(int)rawState:-1;
+   var r=new ScreenRect();int width,height;
+   value.accLocation(out r.Left,out r.Top,out width,out height,child);if(width<=0||height<=0||width>4096||height>4096)return false;
+   r.Right=r.Left+width;r.Bottom=r.Top+height;
+   item=new MsaaButton{Accessible=value,Child=child,Name=value.get_accName(child)??"",Role=(int)role,State=state,Eligible=state>=0&&(state&0x18001)==0&&Inside(Bounds(popup),r)};return true; // unavailable/invisible/offscreen
+  }catch{return false;}
+ }
+ static void FindMsaa(IAccessible value,IntPtr popup,uint pid,int depth,ref int examined,List<MsaaButton> found){
+  if(depth>8||examined>=96||!WithinPopup(value,popup,pid))return;
+  examined++;MsaaButton self;if(ObserveMsaaButton(value,0,popup,pid,out self)){found.Add(self);return;}
+  int count;try{count=Math.Min(value.accChildCount,96-examined);}catch{return;}
+  if(count<=0)return;var children=new object[count];int got;
+  if(AccessibleChildren(value,0,count,children,out got)<0)return;
+  for(int i=0;i<got&&i<children.Length&&examined<96;i++){
+   var accessible=children[i] as IAccessible;
+   if(accessible!=null){FindMsaa(accessible,popup,pid,depth+1,ref examined,found);continue;}
+   if(children[i] is int){examined++;MsaaButton item;if(ObserveMsaaButton(value,children[i],popup,pid,out item))found.Add(item);}
+  }
+ }
+ public static MsaaButton[] MsaaButtons(IntPtr popup,uint pid){
+  var found=new List<MsaaButton>();if(Pid(popup)!=pid||!IsWindowVisible(popup))return found.ToArray();
+  Guid iid=typeof(IAccessible).GUID;IAccessible root;
+  try{if(AccessibleObjectFromWindow(popup,unchecked((uint)-4),ref iid,out root)==0&&root!=null){int examined=0;FindMsaa(root,popup,pid,0,ref examined,found);}}catch{}
+  return found.ToArray();
+ }
+ public static bool InvokeExactMsaa(IntPtr owner,IntPtr popup,uint pid,MsaaButton selected,string expected){
+  if(!Owns(popup,owner,pid)||!IsWindowVisible(popup)||selected==null)return false;
+  MsaaButton fresh;if(!ObserveMsaaButton(selected.Accessible,selected.Child,popup,pid,out fresh)||!fresh.Eligible||!String.Equals(NormalizeLabel(fresh.Name),expected,StringComparison.Ordinal))return false;
+  selected.Accessible.accDoDefaultAction(selected.Child);return true;
+ }
  public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h,out p); return p; }
  public static uint ThreadId(IntPtr h) { uint p; return GetWindowThreadProcessId(h,out p); }
  public static string Title(IntPtr h) { var b=new StringBuilder(256); GetWindowText(h,b,b.Capacity); return b.ToString(); }
@@ -267,7 +346,7 @@ public static class PlanejaOwnedDialog {
   $sameSession=$false
   try{$sameSession=(Get-Process -Id ([int]$appPid)).SessionId -eq (Get-Process -Id $PID).SessionId}catch{}
   $launchPidMatch=$appPid -eq [uint32]$env:PLANEJA_QA_MIC_LAUNCH_PID
-  $dialog=$null;$dialogHandle=[IntPtr]::Zero;$button=$null;$exactTitleObserved=$false;$exactButtonObserved=$false
+  $dialog=$null;$dialogHandle=[IntPtr]::Zero;$button=$null;$nativeButton=[IntPtr]::Zero;$msaaButton=$null;$method='none';$exactTitleObserved=$false;$exactButtonObserved=$false
   $records=@();$ownedCount=0;$uiaAvailable=$false
   if($ownerPidMatch -and $sameSession){
    $deadline=[DateTime]::UtcNow.AddSeconds(35)
@@ -278,46 +357,71 @@ public static class PlanejaOwnedDialog {
      if($owned){$ownedCount++}
      $visible=[PlanejaOwnedDialog]::IsWindowVisible($h)
      $title=[PlanejaOwnedDialog]::Title($h)
-     $controls=@();$uiaTitle='';$candidate=$null;$exact=@()
-     # Never inspect unrelated app windows or renderer descendants. Only an
-     # actual popup in the verified BrowserWindow ownership chain is eligible.
+     $controls=@();$nativeControls=@();$msaaControls=@();$uiaTitle='';$candidate=$null;$exact=@();$nativeExact=@();$msaaExact=@()
+     # Inspect controls only inside the exact owned, visible modal. The
+     # actual B6 runner returned its correct HWND/title but no UIA buttons.
      if($owned -and $visible){
       try{
        $candidate=[System.Windows.Automation.AutomationElement]::FromHandle($h)
-       if($candidate.Current.ProcessId -eq $appPid){
-        $uiaAvailable=$true;$uiaTitle=$candidate.Current.Name
-        foreach($control in $candidate.FindAll([System.Windows.Automation.TreeScope]::Descendants,$sameProcessButton)){
-         if($controls.Count -ge 40){break};$controls+=(Safe-Title $control.Current.Name)
-        }
-        if($title -ceq 'Microfone do PlanejaTech' -or $uiaTitle -ceq 'Microfone do PlanejaTech'){
-         $exactTitleObserved=$true;$dialog=$candidate;$dialogHandle=$h
-         foreach($control in $candidate.FindAll([System.Windows.Automation.TreeScope]::Descendants,$buttonFilter)){
-          if($control.Current.IsEnabled -and !$control.Current.IsOffscreen){$exact+=,$control}
-         }
-         if($exact.Count -eq 1){$button=$exact[0];$exactButtonObserved=$true}
-        }
-       }
+       if($candidate.Current.ProcessId -eq $appPid){$uiaAvailable=$true;$uiaTitle=$candidate.Current.Name}
       }catch{}
+      if($title -ceq 'Microfone do PlanejaTech' -or $uiaTitle -ceq 'Microfone do PlanejaTech'){
+       $exactTitleObserved=$true;$dialog=$candidate;$dialogHandle=$h
+       # Enumerate actual child controls in this HWND, including class and
+       # control ID for evidence. Read text only on the standard Button class.
+       foreach($child in [PlanejaOwnedDialog]::SameProcessChildren($h,$appPid)){
+        $class=[PlanejaOwnedDialog]::ClassName($child);$caption=''
+        if($class -ieq 'Button'){$caption=[PlanejaOwnedDialog]::ControlTitle($h,$child,$appPid)}
+        if($nativeControls.Count -lt 40){$nativeControls+=@{class=(Safe-Title $class);id=[PlanejaOwnedDialog]::GetDlgCtrlID($child);title=(Safe-Title $caption);visible=[PlanejaOwnedDialog]::IsWindowVisible($child);enabled=[PlanejaOwnedDialog]::IsWindowEnabled($child)}}
+        if([PlanejaOwnedDialog]::IsExactNativeButton($h,$child,$appPid,$env:PLANEJA_QA_MIC_BUTTON)){$nativeExact+=,$child}
+       }
+       if($nativeExact.Count -eq 1){$nativeButton=$nativeExact[0];$method='win32_button';$exactButtonObserved=$true}
+       # If standard native Button discovery is unavailable, use the exact
+       # popup's accessibility tree. No unrelated desktop UI or blind clicks.
+       if($nativeExact.Count -eq 0 -and !$exactButtonObserved -and $candidate -and $candidate.Current.ProcessId -eq $appPid){
+        try{
+         foreach($control in $candidate.FindAll([System.Windows.Automation.TreeScope]::Descendants,$sameProcessButton)){
+          if($controls.Count -lt 40){$controls+=(Safe-Title $control.Current.Name)}
+          if($control.Current.IsEnabled -and !$control.Current.IsOffscreen -and [PlanejaOwnedDialog]::NormalizeLabel($control.Current.Name) -ceq $env:PLANEJA_QA_MIC_BUTTON){$exact+=,$control}
+         }
+         if($exact.Count -eq 1){$button=$exact[0];$method='uia_invoke';$exactButtonObserved=$true}
+        }catch{}
+       }
+       if($nativeExact.Count -eq 0 -and $exact.Count -eq 0 -and !$exactButtonObserved){
+        foreach($item in [PlanejaOwnedDialog]::MsaaButtons($h,$appPid)){
+         if($msaaControls.Count -lt 40){$msaaControls+=@{title=(Safe-Title $item.Name);role=$item.Role;state=$item.State;eligible=$item.Eligible}}
+         if($item.Eligible -and [PlanejaOwnedDialog]::NormalizeLabel($item.Name) -ceq $env:PLANEJA_QA_MIC_BUTTON){$msaaExact+=,$item}
+        }
+        if($msaaExact.Count -eq 1){$msaaButton=$msaaExact[0];$method='msaa_default_action';$exactButtonObserved=$true}
+       }
+      }
      }
-     if($records.Count -lt 20){$records+=@{title=(Safe-Title $title);uiaTitle=(Safe-Title $uiaTitle);owned=$owned;visible=$visible;enabled=[PlanejaOwnedDialog]::IsWindowEnabled($h);buttons=$controls}}
+     if($records.Count -lt 20){$records+=@{title=(Safe-Title $title);uiaTitle=(Safe-Title $uiaTitle);class=(Safe-Title ([PlanejaOwnedDialog]::ClassName($h)));owned=$owned;visible=$visible;enabled=[PlanejaOwnedDialog]::IsWindowEnabled($h);buttons=$controls;nativeControls=$nativeControls;msaaControls=$msaaControls;nativeExactCount=$nativeExact.Count;uiaExactCount=$exact.Count;msaaExactCount=$msaaExact.Count}}
      if($exactButtonObserved){break}
     }
     if($exactButtonObserved){break}
     Start-Sleep -Milliseconds 300
    }while([DateTime]::UtcNow -lt $deadline)
   }
-  $diagnostic=@{ownerValid=$ownerValid;ownerPidMatch=$ownerPidMatch;sameSession=$sameSession;launchPidMatch=$launchPidMatch;ownerEnabled=($ownerPidMatch -and [PlanejaOwnedDialog]::IsWindowEnabled($owner));uiaAvailable=$uiaAvailable;ownedPopupCount=$ownedCount;nativeWindows=$records;targetMainWindow=$(if($ownerPidMatch){Safe-Title ([PlanejaOwnedDialog]::Title($owner))}else{''});exactTitleObserved=$exactTitleObserved;exactButtonObserved=$exactButtonObserved}
+  $diagnostic=@{ownerValid=$ownerValid;ownerPidMatch=$ownerPidMatch;sameSession=$sameSession;launchPidMatch=$launchPidMatch;ownerEnabled=($ownerPidMatch -and [PlanejaOwnedDialog]::IsWindowEnabled($owner));uiaAvailable=$uiaAvailable;ownedPopupCount=$ownedCount;nativeWindows=$records;targetMainWindow=$(if($ownerPidMatch){Safe-Title ([PlanejaOwnedDialog]::Title($owner))}else{''});exactTitleObserved=$exactTitleObserved;exactButtonObserved=$exactButtonObserved;method=$method}
   $diagnostic | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $env:PLANEJA_QA_MIC_DIAGNOSTIC
-  if($dialog -and [PlanejaOwnedDialog]::Owns($dialogHandle,$owner,$appPid) -and [PlanejaOwnedDialog]::IsWindowVisible($dialogHandle)){
-   $rect=$dialog.Current.BoundingRectangle
+  if($exactTitleObserved -and [PlanejaOwnedDialog]::Owns($dialogHandle,$owner,$appPid) -and [PlanejaOwnedDialog]::IsWindowVisible($dialogHandle)){
+   $rect=[PlanejaOwnedDialog]::Bounds($dialogHandle)
    if($rect.Width -gt 0 -and $rect.Height -gt 0){
     $bitmap=[System.Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height);$graphics=[System.Drawing.Graphics]::FromImage($bitmap)
-    try{$graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_QA_MIC_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)}finally{$graphics.Dispose();$bitmap.Dispose()}
+    try{$graphics.CopyFromScreen([int]$rect.Left,[int]$rect.Top,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_QA_MIC_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)}finally{$graphics.Dispose();$bitmap.Dispose()}
    }
   }
-  if(!$ownerPidMatch -or !$sameSession -or !$exactTitleObserved -or !$exactButtonObserved -or !$button -or ![PlanejaOwnedDialog]::Owns($dialogHandle,$owner,$appPid) -or ![PlanejaOwnedDialog]::IsWindowVisible($dialogHandle) -or $button.Current.ProcessId -ne $appPid -or $button.Current.Name -cne $env:PLANEJA_QA_MIC_BUTTON -or !$button.Current.IsEnabled -or $button.Current.IsOffscreen){throw 'Verified native microphone dialog/button not observed'}
+  if(!$ownerPidMatch -or !$sameSession -or !$exactTitleObserved -or !$exactButtonObserved -or ![PlanejaOwnedDialog]::Owns($dialogHandle,$owner,$appPid) -or ![PlanejaOwnedDialog]::IsWindowVisible($dialogHandle)){throw 'Verified native microphone dialog/button not observed'}
   if(!$rect -or $rect.Width -lt 1 -or $rect.Height -lt 1){throw 'Native microphone dialog not visible'}
-  $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  if($method -ceq 'win32_button'){
+   if(![PlanejaOwnedDialog]::ClickExactNativeButton($owner,$dialogHandle,$nativeButton,$appPid,$env:PLANEJA_QA_MIC_BUTTON)){throw 'Verified Win32 Button click failed'}
+  }elseif($method -ceq 'uia_invoke'){
+   if(!$button -or $button.Current.ProcessId -ne $appPid -or [PlanejaOwnedDialog]::NormalizeLabel($button.Current.Name) -cne $env:PLANEJA_QA_MIC_BUTTON -or !$button.Current.IsEnabled -or $button.Current.IsOffscreen){throw 'Verified UIA Button became unavailable'}
+   $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  }elseif($method -ceq 'msaa_default_action'){
+   if(![PlanejaOwnedDialog]::InvokeExactMsaa($owner,$dialogHandle,$appPid,$msaaButton,$env:PLANEJA_QA_MIC_BUTTON)){throw 'Verified MSAA button action failed'}
+  }else{throw 'Native button observation unavailable'}
   Write-Output 'native-dialog-observed-and-invoked'
   `;
   // Installed QA deliberately strips PATH; this is the OS-provided UI
