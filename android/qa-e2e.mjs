@@ -109,7 +109,13 @@ try{
   await fill('Título do projeto','Acervo EC02 Android QA');await fill('Tema','Bosque Android QA');await fill('Objetivos pedagógicos','Imaginar');await click('Guardar rascunho');await text('Rascunho guardado.');
   const initial=(await api('/api/studio2',{action:'list'})).find(x=>x.title==='Acervo EC02 Android QA');assert.ok(initial);
   await fill('Nome do personagem','Luna Android QA');await fill('Como você imagina o personagem?','Raposa fictícia');await click('Criar proposta de personagem');await select('Autorização da imagem','own');await fill('Proveniência da imagem','Desenho fictício QA');
-  await click('Importar desenho de referência');await poll(async()=>/documentsui/i.test(await uiDump()),30000);capture('android-studio2-picker-cancel.png');adb('shell','input','keyevent','4');await text('Importação cancelada.');
+  await click('Importar desenho de referência');await poll(async()=>/documentsui/i.test(await uiDump()),30000);capture('android-studio2-picker-cancel.png');
+  // BACK can first move up the DocumentsUI folder hierarchy, not cancel.
+  // Observe Android's actual foreground window before each bounded BACK.
+  const foreground=()=>{const line=adb('shell','dumpsys','window','windows').split('\n').find(x=>/mCurrentFocus=Window\{/.test(x));return line?.match(/ ([a-zA-Z0-9_.]+)\//)?.[1]??'';};
+  let cancelBacks=0;const cancelWindows=[];
+  for(let i=0;i<4;i++){const f=await poll(()=>foreground()||false,10000);cancelWindows.push(f);if(f===pkg)break;assert.match(f,/^(?:com\.android|com\.google\.android)\.documentsui$/i,'BACK must only act on foreground DocumentsUI');adb('shell','input','keyevent','4');cancelBacks++;await sleep(600);}
+  await poll(()=>foreground()===pkg,10000);assert.ok(cancelBacks>=1&&cancelBacks<=4);writeFileSync(join(out,'media-ec02-android-picker-cancel.json'),JSON.stringify({cancelBacks,cancelWindows,returnedToApp:true},null,2));await text('Importação cancelada.');
   assert.deepEqual(await api('/api/studio2/assets',{action:'list',projectId:initial.id}),[]);
   await click('Importar desenho de referência');
   const picker=await poll(async()=>{const x=await uiDump();return /documentsui/i.test(x)?x:false},30000);writeFileSync(join(out,'media-ec02-android-studio2-picker.xml'),picker);

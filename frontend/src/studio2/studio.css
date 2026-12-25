@@ -17,3 +17,18 @@
 .studio2-review{margin-top:18px;border-top:1px solid #d9cff0;padding-top:12px}
 @media(max-width:850px){.studio2-grid,.studio2-form{grid-template-columns:minmax(0,1fr)}.studio2-page .studio2-head button{width:100%}}
 @media(prefers-reduced-motion:reduce){.studio2-page *{animation:none!important;transition:none!important}}
+.studio2-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin-top:12px}
+.studio2-gallery .studio2-card{margin:0;display:flex;flex-direction:column;gap:4px}
+.studio2-gallery .studio2-card p{margin:3px 0;font-size:.9rem}
+.studio2-jump{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.studio2-jump button{flex:1 1 auto}
+.studio2-page h2[tabindex],.studio2-page h3[tabindex]{scroll-margin-top:96px}
+.studio2-page h2[tabindex]:focus,.studio2-page h3[tabindex]:focus{outline:2px solid #593a93;outline-offset:3px}
+.studio2-file{position:relative;display:grid;place-items:center;min-height:44px;background:#f0ebfb;border:1px solid #8d76b3;border-radius:8px;color:#301047;overflow:hidden}
+.studio2-file input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;width:100%}
+.studio2-file:has(input:focus-visible){outline:2px solid #593a93;outline-offset:3px}
+.studio2-file:has(input:disabled){opacity:.6;cursor:not-allowed}
+.studio2-review h3{flex-basis:100%;margin:0}
+@media(max-width:850px){.studio2-status{position:sticky;top:0;z-index:2;background:#faf8ff;border:1px solid #d9cff0;border-radius:8px;padding:6px}.studio2-jump{gap:4px}.studio2-jump button{font-size:.86rem;padding:.35rem .5rem}}
+.studio2-page summary{min-height:44px;box-sizing:border-box;padding:10px 6px;cursor:pointer;overflow-wrap:anywhere}
+.studio2-page summary:focus-visible{outline:2px solid #593a93;outline-offset:2px}
