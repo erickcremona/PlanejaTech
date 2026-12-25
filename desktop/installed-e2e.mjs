@@ -168,7 +168,11 @@ try{
   $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   Write-Output 'native-dialog-observed-and-invoked'
   `;
-  const output=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_QA_MIC_PID:String(desktop.process().pid),PLANEJA_QA_MIC_BUTTON:buttonName,PLANEJA_QA_MIC_IMAGE:join(out,imageName)}});
+  // Installed QA deliberately strips PATH; this is the OS-provided UI
+  // Automation host, not a PATH restoration or a product dependency.
+  assert.ok(process.env.SystemRoot,'Windows SystemRoot required for native dialog QA');
+  const systemPowerShell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+  const output=execFileSync(systemPowerShell,['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_QA_MIC_PID:String(desktop.process().pid),PLANEJA_QA_MIC_BUTTON:buttonName,PLANEJA_QA_MIC_IMAGE:join(out,imageName)}});
   assert.match(output,/native-dialog-observed-and-invoked/);
  }
  // Verify actual denial, then a fresh native grant and actual media track.

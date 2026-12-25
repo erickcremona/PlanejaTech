@@ -1,0 +1,2 @@
+1a755317f2d32ca555f9300f30d9377049b7e8f2eff2f3953510c9e774d60fbf  B5/tests/estudio2-audio.test.mjs
+a00c0d3a645be95dac7aff0f137d0aec1b0666fdfa6aaf4e4bb076f3f3497bfb  B6/tests/estudio2-audio.test.mjs

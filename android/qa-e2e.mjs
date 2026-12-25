@@ -254,8 +254,38 @@ try{
   assert.ok(returned&&backs>0);await expect(panel().getByText(/Importação cancelada/)).toBeVisible();assert.deepEqual(await assets(),[]);
   await click('Importar WAV autorizado');const picker=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'?x:false},30000);writeFileSync(join(out,'media-ec03-picker.xml'),picker);
   const escaped=name.slice(0,-4),match=new RegExp('<node[^>]*(?:text="'+escaped+'(?:\\.wav)?"|content-desc="'+escaped+'(?:\\.wav)?(?:, [^"]*)?")[^>]*>','i');
-  if(!match.test(picker)){await nativeClick(/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);await nativeClick(/<node[^>]*text="(?:Audio|Áudio)"[^>]*>/i);if(!match.test(await uiDump()))await nativeClick(/<node[^>]*text="(?:Music|PlanejaTechQA|Música)"[^>]*>/i);}
-  capture('android-ec03-picker-selected.png');await nativeClick(match);await text('Áudio pronto para revisão');
+  // Actual B5 device evidence: Audio DocumentsUI groups this tag-free
+  // calibration WAV under the "Unknown" artist (and possibly album), not
+  // its underlying Music filesystem folder. Navigate only fresh, exclusively
+  // DocumentsUI hierarchies and uniquely identified folder/file nodes.
+  const tapObserved=(xml,selector)=>{
+   assert.equal(classifyPickerWindow(xml,pkg).kind,'documents','Native tap requires current DocumentsUI hierarchy');
+   const nodes=xml.match(/<node\b[^>]*>/g)??[],matches=nodes.filter(node=>selector.test(node));
+   assert.equal(matches.length,1,'Native target must be unique: '+selector);
+   const bounds=matches[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(bounds);assert.ok(+bounds[3]>+bounds[1]&&+bounds[4]>+bounds[2],'Native target must have visible bounds');
+   adb('shell','input','tap',String((+bounds[1]+ +bounds[3])>>1),String((+bounds[2]+ +bounds[4])>>1));
+  };
+  const freshDocuments=async(previous=null)=>poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'&&x!==previous?x:false},30000);
+  let current=picker;
+  if(!match.test(current)){
+   tapObserved(current,/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);
+   current=await freshDocuments(current);writeFileSync(join(out,'media-ec03-picker-roots.xml'),current);
+   tapObserved(current,/<node[^>]*text="(?:Audio|Áudio)"[^>]*>/i);
+   current=await freshDocuments(current);writeFileSync(join(out,'media-ec03-picker-audio-root.xml'),current);
+   // No arbitrary first-item fallback: accept only the observed metadata
+   // group or known fixture directory and a bounded maximum of four opens.
+   const folder=/<node(?=[^>]*text="(?:Unknown|Desconhecido|Music|Música|PlanejaTechQA)")(?=[^>]*resource-id="android:id\/title")(?=[^>]*enabled="true")[^>]*>/i;
+   for(let depth=0;depth<4&&!match.test(current);depth++){
+    if(!folder.test(current))current=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'&&(match.test(x)||folder.test(x))?x:false},30000);
+    if(match.test(current))break;
+    writeFileSync(join(out,'media-ec03-picker-folder-'+depth+'.xml'),current);
+    tapObserved(current,folder);current=await freshDocuments(current);
+   }
+  }
+  // A delayed directory load may still be replacing its contents. Wait
+  // only for the exact fixture, never use an unrelated file.
+  if(!match.test(current))current=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'&&match.test(x)?x:false},30000);
+  writeFileSync(join(out,'media-ec03-picker-file.xml'),current);capture('android-ec03-picker-selected.png');tapObserved(current,match);await text('Áudio pronto para revisão');
   const originalHash=createHash('sha256').update(waveform).digest('hex'),all=await assets(),original=all.find(x=>x.sha256===originalHash),derived=all.find(x=>x.originalAssetId===original?.id&&x.canonical);
   assert.ok(original&&derived);assert.notEqual(original.id,derived.id);assert.equal(original.bytes,waveform.length);const raw=await api('/api/studio2/assets',{action:'read',assetId:original.id,offset:0,length:waveform.length});assert.deepEqual(Buffer.from(raw.data,'base64'),waveform);
   const observe=async()=>{const a=panel().locator('audio');await expect(a).toBeVisible();await expect.poll(()=>a.evaluate(el=>el.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);return a.evaluate(async el=>{const b=await(await fetch(el.currentSrc||el.src)).arrayBuffer(),ctx=new AudioContext();try{const pcm=await ctx.decodeAudioData(b),v=pcm.getChannelData(0);return {duration:pcm.duration,rms:Math.sqrt(v.reduce((n,s)=>n+s*s,0)/v.length),peak:v.reduce((n,s)=>Math.max(n,Math.abs(s)),0),hash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')}}finally{await ctx.close()}})};

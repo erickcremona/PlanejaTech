@@ -8,9 +8,12 @@ const approved=['own','original','authorized'];
 function Field({label,children}){return <label className="field studio2-field"><span>{label}</span>{React.cloneElement(children,{'aria-label':label})}</label>}
 function seconds(ms){return Math.floor(ms/60000).toString().padStart(2,'0')+':'+Math.floor(ms/1000%60).toString().padStart(2,'0')}
 function releaseRecording(r){
- if(!r)return;clearInterval(r.timer);if(r.processor){r.processor.onaudioprocess=null;try{r.processor.disconnect()}catch{}}
- for(const node of [r.input,r.silent])try{node?.disconnect()}catch{}
- r.stream?.getTracks().forEach(t=>t.stop());if(r.context&&r.context.state!=='closed')r.context.close().catch(()=>{});
+ if(!r)return;clearInterval(r.timer);
+ if(r.recorder){
+  r.recorder.ondataavailable=null;r.recorder.onstop=null;r.recorder.onerror=null;
+  if(r.recorder.state!=='inactive')try{r.recorder.stop();}catch{}
+ }
+ r.stream?.getTracks().forEach(t=>t.stop());
 }
 export function AudioPanel({post,projectId,busy,onBusy,tracks,onTracks,headingRef}){
  const [authorization,setAuthorization]=useState(''),[provenance,setProvenance]=useState(''),[kind,setKind]=useState('narration'),[notice,setNotice]=useState(''),[error,setError]=useState(''),[phase,setPhase]=useState(''),[elapsed,setElapsed]=useState(0),[preview,setPreview]=useState(null),[resume,setResume]=useState(null),[consent,setConsent]=useState(false);
@@ -93,33 +96,69 @@ export function AudioPanel({post,projectId,busy,onBusy,tracks,onTracks,headingRe
  }
  function cancelRecording(){const r=recording.current;if(!r)return;recording.current=null;r.controller.abort();releaseRecording(r);setElapsed(0);setNotice('Gravação cancelada. Nenhum áudio foi guardado.');finish(r.controller);}
  async function stopRecording(){
-  const r=recording.current;if(!r)return;recording.current=null;releaseRecording(r);
+  const r=recording.current;if(!r||!r.recorder)return;recording.current=null;clearInterval(r.timer);
+  setPhase('finishing-recording');
   try{
-   if(!r.frames)throw Error('Sem amostras.');
-   const combined=new Float32Array(r.frames);let offset=0;for(const c of r.parts){combined.set(c,offset);offset+=c.length;}
-   r.parts=[];const frameCount=Math.round(combined.length*48000/r.rate);
-   const pcm=r.rate===48000?combined:Float32Array.from({length:frameCount},(_,i)=>{const pos=i*r.rate/48000,j=Math.min(combined.length-1,Math.floor(pos)),f=pos-j;return Math.max(-1,Math.min(1,combined[j]*(1-f)+combined[Math.min(combined.length-1,j+1)]*f));});
+   // Wait for the native recorder's final dataavailable followed by stop,
+   // not a guessed elapsed time, and release the mic on every path.
+   await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error('Finalização de voz expirou.')),8000);
+    const settle=fn=>value=>{clearTimeout(timeout);fn(value);};
+    r.recorder.onstop=settle(resolve);r.recorder.onerror=()=>settle(reject)(Error('Falha na gravação.'));
+    try{if(r.recorder.state!=='recording')throw Error('Gravação interrompida.');r.recorder.stop();}catch(e){settle(reject)(e);}
+    finally{r.stream.getTracks().forEach(t=>t.stop());}
+   });
+   if(!r.byteCount||r.byteCount>20*1024*1024)throw Error('Gravação vazia ou acima do limite.');
+   const blob=new Blob(r.parts,{type:r.recorder.mimeType});r.parts=[];
+   if(r.controller.signal.aborted||!alive.current)return;
+   // The browser's decoder receives only bytes obtained from this explicitly
+   // authorized microphone capture. Offline context has no output device and
+   // no autoplay/resume dependence; the new archive original is canonical PCM.
+   const decoder=new OfflineAudioContext(1,1,48000),decoded=await decoder.decodeAudioData(await blob.arrayBuffer());
+   if(decoded.sampleRate!==48000||!decoded.length||decoded.length>48000*180||decoded.numberOfChannels<1||decoded.numberOfChannels>2)throw Error('Gravação fora do limite PCM.');
+   const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i));
+   const pcm=Float32Array.from({length:decoded.length},(_,i)=>Math.max(-1,Math.min(1,channels.reduce((n,c)=>n+c[i],0)/channels.length)));
+   if(r.controller.signal.aborted||!alive.current)return;
    setKind('narration');setPhase('import');await importWav(new File([pcmWav([pcm],48000)],'gravacao.wav',{type:'audio/wav'}),true,r.controller);
-  }catch{if(alive.current)setError('Não foi possível obter uma gravação PCM válida. Nenhum projeto foi alterado.');finish(r.controller);}
+  }catch{if(alive.current&&!r.controller.signal.aborted)setError('Não foi possível obter uma gravação PCM válida. Nenhum projeto foi alterado.');}
+  finally{releaseRecording(r);finish(r.controller);}
  }
  async function startRecording(){
   closeConsent();const controller=begin('request');if(!controller)return;
-  let r={controller,parts:[],frames:0};recording.current=r;
+  const r={controller,parts:[],byteCount:0};recording.current=r;
+  function fail(message){
+   if(recording.current!==r)return;
+   recording.current=null;releaseRecording(r);
+   if(alive.current&&!controller.signal.aborted)setError(message);
+   finish(controller);
+  }
   try{
-   if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext)throw Error('Microfone indisponível');
+   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder||!window.OfflineAudioContext)throw Error('Microfone indisponível');
    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
    r.stream=stream;if(controller.signal.aborted||!alive.current){releaseRecording(r);return;}
-   const context=new AudioContext({sampleRate:48000});r.context=context;r.rate=context.sampleRate;await context.resume();
-   if(controller.signal.aborted||!alive.current){releaseRecording(r);return;}
-   r.input=context.createMediaStreamSource(stream);r.processor=context.createScriptProcessor(2048,1,1);r.silent=context.createGain();r.silent.gain.value=0;
-   const limit=Math.floor(r.rate*180);
-   r.processor.onaudioprocess=e=>{if(recording.current!==r||controller.signal.aborted)return;
-    const samples=e.inputBuffer.getChannelData(0),remaining=limit-r.frames,count=Math.min(samples.length,remaining);if(count>0){r.parts.push(new Float32Array(samples.subarray(0,count)));r.frames+=count;}if(r.frames>=limit){setElapsed(180000);void stopRecording();}
+   if(stream.getAudioTracks().length!==1||stream.getVideoTracks().length)throw Error('Fluxo de voz incompatível.');
+   const supported=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(mime=>MediaRecorder.isTypeSupported(mime));
+   if(!supported)throw Error('Gravação de voz indisponível neste navegador.');
+   const recorder=new MediaRecorder(stream,{mimeType:supported,audioBitsPerSecond:128000});r.recorder=recorder;
+   recorder.ondataavailable=e=>{
+    if(controller.signal.aborted||!alive.current)return;
+    r.byteCount+=e.data.size;if(r.byteCount>20*1024*1024){fail('Gravação acima do limite. Nenhum áudio foi guardado.');return;}
+    if(e.data.size)r.parts.push(e.data);
    };
-   r.input.connect(r.processor);r.processor.connect(r.silent);r.silent.connect(context.destination);
-   for(const t of stream.getAudioTracks())t.addEventListener('ended',()=>{if(recording.current===r){cancelRecording();setError('Microfone interrompido. A gravação não foi guardada.');}});
-   r.timer=setInterval(()=>{if(recording.current===r)setElapsed(Math.floor(r.frames*1000/r.rate));},150);setElapsed(0);setPhase('recording');
-  }catch{if(recording.current===r)recording.current=null;releaseRecording(r);if(alive.current&&!controller.signal.aborted)setError('Microfone negado ou indisponível. Você pode importar um WAV autorizado.');finish(controller);}
+   recorder.onerror=()=>fail('Microfone interrompido ou indisponível. Nenhum áudio foi guardado.');
+   recorder.onstop=()=>fail('Microfone interrompido. Nenhum áudio foi guardado.');
+   for(const t of stream.getAudioTracks())t.addEventListener('ended',()=>fail('Microfone interrompido. Nenhum áudio foi guardado.'));
+   // MediaRecorder captures the authorized audio track directly. It does not
+   // depend on a running playback AudioContext, matching the native input
+   // sample rate, or routing microphone samples to an audio output device.
+   recorder.start(250);if(recorder.state!=='recording')throw Error('Captura não iniciada.');
+   r.started=performance.now();setElapsed(0);setPhase('recording');
+   r.timer=setInterval(()=>{
+    if(recording.current!==r)return;
+    const ms=Math.floor(performance.now()-r.started);
+    setElapsed(Math.min(ms,180000));if(ms>=180000)void stopRecording();
+   },100);
+  }catch{fail('Microfone negado ou indisponível. Você pode importar um WAV autorizado.');}
  }
  return <section className="studio2-audio" role="region" aria-label="Áudio do projeto">
  <h3 ref={headingRef} tabIndex={-1}>Áudio do projeto</h3>
@@ -137,6 +176,7 @@ export function AudioPanel({post,projectId,busy,onBusy,tracks,onTracks,headingRe
  <Field label="Proveniência do áudio"><input value={provenance} maxLength={500} disabled={disabled||!!resume} onChange={e=>setProvenance(e.target.value)}/></Field>
  {window.PlanejaAndroid?<button ref={fileInput} type="button" className="secondary" disabled={disabled||!projectId||typeof window.PlanejaAndroid.chooseStudioWav!=='function'} onClick={()=>importWav(pickNativeWav)}>Importar WAV autorizado</button>:<label className="field studio2-field"><span>Importar WAV autorizado</span><span className="studio2-file"><span aria-hidden="true">Escolher arquivo WAV</span><input ref={fileInput} type="file" accept="audio/wav,.wav" aria-label="Importar WAV autorizado" disabled={disabled||!projectId} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void importWav(f);}}/></span></label>}
  {phase==='import'&&<button type="button" className="secondary" onClick={()=>operation.current?.abort()}>Cancelar importação</button>}
+ {phase==='finishing-recording'&&<p role="status">Finalizando a gravação de voz local…</p>}
  {phase==='finalizing'&&<p role="status">Finalizando o original, sem alterar o projeto…</p>}
  {['preview','mix'].includes(phase)&&<p role="status">Preparando áudio local para revisão…</p>}{phase==='mix'&&<button type="button" className="secondary" onClick={()=>operation.current?.abort()}>Cancelar prévia</button>}
  {resume&&<p className="info">Retomando {resume.provenance}. Selecione o mesmo arquivo original. <button type="button" className="secondary" disabled={disabled} onClick={()=>{setResume(null);setAuthorization('');setProvenance('');}}>Sair da retomada</button></p>}
