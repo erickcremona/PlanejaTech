@@ -22,7 +22,7 @@ const root=join(resolve(exe,'..'),'resources','app');
 assert.equal(verifyPackageManifest(root,desktopRequired),true);
 const base=await prepareHomologationBase(local,async()=>true);assert.equal(base.status,'ready');
 const data=homologationDirectory(base.dir),dbPath=join(data,'planejatech.sqlite3');
-let desktop,web,lease,browser;const evidence=[];
+let desktop,web,lease,browser,microphoneFailure=null;const evidence=[];
 function mark(s){evidence.push(s);console.log('PASS '+s)}
 async function openDesktop({syntheticMic=false}={}){
  desktop=await _electron.launch({executablePath:exe,args:['--offline',...(syntheticMic?['--use-fake-device-for-media-stream']:[])],env:{...process.env,LOCALAPPDATA:local,ELECTRON_RUN_AS_NODE:'1'},timeout:120000});
@@ -165,22 +165,36 @@ try{
   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async options=>{
    const observed={audio:!!options?.audio,video:!!options?.video,state:'pending'};window.qaMicRequests.push(observed);
    try{const stream=await native(options);window.qaObservedStreams.push(stream);observed.state='resolved';observed.audioTracks=stream.getAudioTracks().length;observed.videoTracks=stream.getVideoTracks().length;return stream;}
-   catch(error){observed.state='rejected';observed.error=['NotAllowedError','NotFoundError','NotReadableError','AbortError','SecurityError','OverconstrainedError','TypeError'].includes(error?.name)?error.name:'other';throw error;}
+   catch(error){observed.state='rejected';observed.error=['NotAllowedError','NotFoundError','NotReadableError','AbortError','SecurityError','OverconstrainedError','NotSupportedError','TypeError'].includes(error?.name)?error.name:'other';throw error;}
   }});
  });
  const boundedDiagnostic=(promise,fallback)=>Promise.race([promise.catch(()=>fallback),new Promise(resolve=>{const timer=setTimeout(()=>resolve(fallback),8000);timer.unref()})]);
- async function collectMicDiagnostic(imageName){
+ async function collectMicDiagnostic(imageName,error){
   // Only categorical renderer state: no arbitrary DOM text, URL, device name
   // or account information. This is evidence on failure, not a fallback pass.
   const renderer=await boundedDiagnostic(page.evaluate(()=>{
    const panel=document.querySelector('[aria-label="Áudio do projeto"]');
    const classify=text=>/microfone.*(?:negad|indisponível)/i.test(text)?'denied_or_unavailable':/gravando/i.test(text)?'recording':/aguardando autorização/i.test(text)?'awaiting_authorization':/gravação cancelada/i.test(text)?'cancelled':/áudio pronto para revisão/i.test(text)?'preview_ready':'other';
-   return {secureContext:isSecureContext,visibility:document.visibilityState,hasFocus:document.hasFocus(),microphoneAPI:typeof navigator.mediaDevices?.getUserMedia==='function',microphonePolicy:(document.permissionsPolicy??document.featurePolicy)?.allowsFeature?.('microphone')??null,alerts:[...panel?.querySelectorAll('[role="alert"]')??[]].map(el=>classify(el.textContent??'')),statuses:[...panel?.querySelectorAll('[role="status"]')??[]].map(el=>classify(el.textContent??'')),requests:window.qaMicRequests??[]};
+   return {secureContext:isSecureContext,visibility:document.visibilityState,hasFocus:document.hasFocus(),microphoneAPI:typeof navigator.mediaDevices?.getUserMedia==='function',audioContext:typeof AudioContext==='function',mediaRecorder:typeof MediaRecorder==='function',microphonePolicy:(document.permissionsPolicy??document.featurePolicy)?.allowsFeature?.('microphone')??null,alerts:[...panel?.querySelectorAll('[role="alert"]')??[]].map(el=>classify(el.textContent??'')),statuses:[...panel?.querySelectorAll('[role="status"]')??[]].map(el=>classify(el.textContent??'')),requests:window.qaMicRequests??[]};
   }),{state:'unavailable'});
   const installed=await boundedDiagnostic(desktop.evaluate(({app,BrowserWindow})=>{
    const w=BrowserWindow.getAllWindows()[0];return {syntheticDeviceSwitch:app.commandLine.hasSwitch('use-fake-device-for-media-stream'),fakePermissionSwitch:app.commandLine.hasSwitch('use-fake-ui-for-media-stream'),visible:w?.isVisible()??false,focused:w?.isFocused()??false,windowCount:BrowserWindow.getAllWindows().length};
   }),{state:'unavailable'});
-  await writeFile(join(out,imageName.replace(/\.png$/,'-renderer-diagnostic.json')),JSON.stringify({renderer,installed,mainCategories:micMainCategories},null,2));
+  // The existing failure-artifact allowlist uploads desktop-failure.json
+  // and PNGs only. Preserve exact categorical observations in that existing
+  // record, not in an inaccessible auxiliary result or raw command trace.
+  let native={state:'not_written'};
+  try{
+   const text=await readFile(join(out,imageName.replace(/\.png$/,'-native-diagnostic.json')),'utf8');
+   if(text.length>32768)throw Error('Native diagnostic exceeds limit');
+   const x=JSON.parse(text.replace(/^\uFEFF/,''));
+   const safeTitle=value=>typeof value==='string'&&value.length<=96&&!/[\\/@]|[A-Za-z0-9_-]{40,}/.test(value)?value:'[redacted]';
+   const windows=Array.isArray(x.nativeWindows)?x.nativeWindows.slice(0,20).map(w=>({title:safeTitle(w.title),buttons:Array.isArray(w.buttons)?w.buttons.slice(0,40).map(safeTitle):[]})):[];
+   native={state:x.diagnosticUnavailable===true?'partial':'observed',targetMainWindow:safeTitle(x.targetMainWindow??''),nativeWindows:windows,exactTitleObserved:x.exactTitleObserved===true,exactButtonObserved:x.exactButtonObserved===true};
+  }catch{}
+  const nativeError={status:Number.isInteger(error?.status)?error.status:null,code:['ENOENT','ETIMEDOUT','EACCES','EPERM'].includes(error?.code)?error.code:null};
+  microphoneFailure={step:imageName.includes('-deny')?'deny':imageName.includes('-authorize')?'authorize':'record',renderer,installed,native,nativeError,mainCategories:[...micMainCategories]};
+  console.log('DESKTOP_MIC_DIAGNOSTIC '+JSON.stringify(microphoneFailure));
  }
 
  async function nativeMicrophoneButton(buttonName,imageName){
@@ -256,7 +270,10 @@ try{
   try{
    const output=execFileSync(systemPowerShell,['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_QA_MIC_PID:String(desktop.process().pid),PLANEJA_QA_MIC_BUTTON:buttonName,PLANEJA_QA_MIC_IMAGE:join(out,imageName),PLANEJA_QA_MIC_DIAGNOSTIC:join(out,imageName.replace(/\.png$/,'-native-diagnostic.json'))}});
    assert.match(output,/native-dialog-observed-and-invoked/);
-  }catch(error){await collectMicDiagnostic(imageName);throw error;}
+  }catch(error){
+   try{await collectMicDiagnostic(imageName,error);}catch{microphoneFailure={state:'diagnostic_unavailable'};console.log('DESKTOP_MIC_DIAGNOSTIC '+JSON.stringify(microphoneFailure));}
+   throw error;
+  }
  }
  // Verify actual denial, then a fresh native grant and actual media track.
  await audioClick('Gravar minha voz');await audioClick('Cancelar');assert.deepEqual(await assetList(),[]);
@@ -266,7 +283,7 @@ try{
  await audioClick('Cancelar gravação');await expect.poll(()=>page.evaluate(()=>window.qaObservedStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended')))).toBe(true);assert.deepEqual(await assetList(),[]);assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:audioProject.id}),audioBefore);
  async function observedAudio(){
   const a=audioPanel().locator('audio');await expect(a).toBeVisible();await expect.poll(()=>a.evaluate(el=>el.readyState)).toBeGreaterThanOrEqual(2);
-  return a.evaluate(async el=>{const bytes=await(await fetch(el.currentSrc||el.src)).arrayBuffer(),ctx=new AudioContext();try{const pcm=await ctx.decodeAudioData(bytes),v=pcm.getChannelData(0);return {duration:pcm.duration,rms:Math.sqrt(v.reduce((n,s)=>n+s*s,0)/v.length),hash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),peak:v.reduce((n,s)=>Math.max(n,Math.abs(s)),0)}}finally{await ctx.close()}});
+  return a.evaluate(async el=>{const bytes=await(await fetch(el.currentSrc||el.src)).arrayBuffer(),byteLength=bytes.byteLength;if(!byteLength)throw Error('Empty audio source');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),ctx=new AudioContext();try{const pcm=await ctx.decodeAudioData(bytes),v=pcm.getChannelData(0);return {byteLength,hash,duration:pcm.duration,rms:Math.sqrt(v.reduce((n,s)=>n+s*s,0)/v.length),peak:v.reduce((n,s)=>Math.max(n,Math.abs(s)),0)}}finally{await ctx.close()}});
  }
  await audioClick('Gravar minha voz');await audioClick('Autorizar e iniciar');await nativeMicrophoneButton('Autorizar gravação','desktop-ec03-native-record.png');await expect(audioPanel().getByText(/00:01/)).toBeVisible({timeout:20000});await audioClick('Parar gravação');await expect(audioPanel().getByText('Áudio pronto para revisão',{exact:true})).toBeVisible();const recordingProof=await observedAudio();assert.ok(recordingProof.duration>.5&&recordingProof.rms>0);assert.equal(await page.evaluate(()=>window.qaObservedStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))),true);
  // Real WAV file chosen via Chromium's actual installed filechooser.
@@ -277,7 +294,7 @@ try{
  const audioChooserPromise=page.waitForEvent('filechooser');await uiLabel('Importar WAV autorizado').click();const audioChooser=await audioChooserPromise;await audioChooser.setFiles(calibrationPath);await expect(audioPanel().getByText('Áudio pronto para revisão',{exact:true})).toBeVisible();
  const allAudio=await assetList(),audioOriginal=allAudio.find(x=>x.sha256===calibrationHash),audioDerived=allAudio.find(x=>x.originalAssetId===audioOriginal?.id&&x.canonical);assert.ok(audioOriginal&&audioDerived);assert.notEqual(audioOriginal.id,audioDerived.id);
  const audioRead=await studioApi('/api/studio2/assets',{action:'read',assetId:audioOriginal.id,offset:0,length:calibration.length});assert.deepEqual(Buffer.from(audioRead.data,'base64'),calibration);
- const previewProof=await observedAudio();assert.equal(previewProof.hash,audioDerived.sha256);assert.ok(Math.abs(previewProof.duration-1)<.02&&previewProof.rms>.03);
+ const previewProof=await observedAudio();assert.equal(previewProof.byteLength,audioDerived.bytes);assert.equal(previewProof.hash,audioDerived.sha256);assert.ok(Math.abs(previewProof.duration-1)<.02&&previewProof.rms>.03);
  await audioClick('Usar áudio');await uiLabel('Volume da trilha 1').fill('40');await uiLabel('Entrada gradual da trilha 1 (ms)').fill('100');await uiLabel('Saída gradual da trilha 1 (ms)').fill('100');await audioClick('Ouvir mistura local');
  await expect(audioPanel().getByText(/Mistura de prévia pronta para ouvir/)).toBeVisible();const mixProof=await observedAudio();assert.ok(Math.abs(mixProof.duration-1)<.02&&mixProof.rms>.001&&mixProof.rms<previewProof.rms&&mixProof.peak<1);assert.notEqual(mixProof.hash,previewProof.hash);
  await uiClick('Guardar rascunho');await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();const savedAudio=await studioApi('/api/studio2',{action:'get',projectId:audioProject.id});assert.equal(savedAudio.draft.tracks.length,1);assert.equal(savedAudio.draft.tracks[0].assetId,audioDerived.id);assert.equal(savedAudio.draft.tracks[0].volume,40);
@@ -328,5 +345,5 @@ try{
  try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,studioMigrations.at(-1).version);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
  mark('web reads the same data; SQLite intact and one lesson');
  await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked'},null,2));
-}catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:String(error?.message??error).slice(0,2000)},null,2));throw error}
+}catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:microphoneFailure?'Native microphone dialog observation failed':String(error?.message??error).slice(0,2000),...(microphoneFailure?{microphoneDiagnostic:microphoneFailure}:{})},null,2));throw error}
 finally{await desktop?.close();await browser?.close();await web?.close();lease?.close()}
