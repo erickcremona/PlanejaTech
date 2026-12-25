@@ -45,13 +45,13 @@
   "sources": [
     {
       "id": "bncc",
-      "url": "https://portal.mec.gov.br/docman/dezembro-2009-pdf/2296-cne-resolucao005-2009-pdf",
-      "title": "Resolução CNE/CEB 5/2009: Diretrizes Curriculares Nacionais para Educação Infantil",
-      "publisher": "MEC/CNE",
+      "url": "https://curriculo.sedu.es.gov.br/media/repositorio/2026/08/RESOLUCAO-CEE-ES-No-5.190-2018-EI-e-EF.pdf",
+      "title": "Resolução CEE/ES 5.190/2018 — currículo do Espírito Santo",
+      "publisher": "Conselho Estadual de Educação do Espírito Santo",
       "authority": "Documentação oficial da organização responsável",
-      "relevance": "Adequação pedagógica do ateliê",
+      "relevance": "Exemplo normativo oficial contextual que corrobora a adequação pedagógica, sem declarar conformidade nacional integral.",
       "findings": [
-        "O currículo da Educação Infantil articula experiências das crianças com conhecimentos e tem interações e brincadeira como eixos das práticas pedagógicas."
+        "Como referência contextual da implementação curricular, art. 20 organiza Educação Infantil por interações, brincadeiras e campos de experiências; art. 21 trata dos direitos de aprendizagem. Não é padrão universal de todas as redes."
       ],
       "required": true
     },
@@ -130,8 +130,8 @@
   ],
   "synthesis": [
     {
-      "topic": "Resolução CNE/CEB 5/2009: Diretrizes Curriculares Nacionais para Educação Infantil",
-      "finding": "O currículo da Educação Infantil articula experiências das crianças com conhecimentos e tem interações e brincadeira como eixos das práticas pedagógicas.",
+      "topic": "Resolução CEE/ES 5.190/2018 — currículo do Espírito Santo",
+      "finding": "Como referência contextual da implementação curricular, art. 20 organiza Educação Infantil por interações, brincadeiras e campos de experiências; art. 21 trata dos direitos de aprendizagem. Não é padrão universal de todas as redes.",
       "source_ids": [
         "bncc"
       ],
