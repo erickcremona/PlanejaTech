@@ -160,7 +160,7 @@ jobs:
           const p='tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs';
           let s=fs.readFileSync(p,'utf8');
           const old="}catch(error){if(error.message==='ui_cleanup_unconfirmed')started=true;return status(";
-          const extra="}catch(error){const code=String(error.code??'').replace(/[^A-Z0-9_]/g,'').slice(0,32);const site=String(error.stack??'').split('\n').find(x=>/ui-isolated-linux\.mjs:\d+/.test(x))?.match(/ui-isolated-linux\.mjs:(\d+):\d+/)?.[1]??'unknown';const known=/^ui_[a-z_]+$/.test(String(error.message??''))?error.message:'unclassified';console.error('ui_safe_diagnosis code='+code+' site='+site+' category='+known);if(error.message==='ui_cleanup_unconfirmed')started=true;return status(";
+          const extra=String.raw`}catch(error){const code=String(error.code??'').replace(/[^A-Z0-9_]/g,'').slice(0,32);const site=String(error.stack??'').split('\n').find(x=>/ui-isolated-linux\.mjs:\d+/.test(x))?.match(/ui-isolated-linux\.mjs:(\d+):\d+/)?.[1]??'unknown';const known=/^ui_[a-z_]+$/.test(String(error.message??''))?error.message:'unclassified';console.error('ui_safe_diagnosis code='+code+' site='+site+' category='+known);if(error.message==='ui_cleanup_unconfirmed')started=true;return status(`;
           if(!s.includes(old))throw Error('diagnostic hook absent');s=s.replace(old,extra);fs.writeFileSync(p,s);
           JS
           trap 'cp "$E/ui-controller-original.mjs" tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs' EXIT
