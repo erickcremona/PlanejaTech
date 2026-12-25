@@ -49,7 +49,7 @@ jobs:
           JS
           TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
           node "$TOOL" architecture-baseline --repo "$R" | tee "$E/architecture-baseline.json"
-          node -e 'if(require(process.argv[1]).source_sha256!=="0bd6b50542e503d33ee32cf362e997953d4d1b8d1975e6377d9c5b6a36d27982")process.exit(1)' "$E/architecture-baseline.json"
+          node -e 'if(require(process.argv[1]).source_sha256!=="0e5fe31e59f021e7f8fd4025a8b9196ebd8ca4051f97d44df177ef9c3aa1a98b")process.exit(1)' "$E/architecture-baseline.json"
           node "$TOOL" sdd-plan-check --repo "$R" --plan-file "$C/business-plan-v2.json" | tee "$E/sdd-plan-check.json"
           node -e 'if(require(process.argv[1]).status!=="valid")process.exit(1)' "$E/sdd-plan-check.json"
       - name: Prepare public lockfile and official browser, without executing product code
@@ -152,22 +152,7 @@ jobs:
           E="${RUNNER_TEMP}/estudio2-acervo"
           TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
           ID="$(cat "$E/run-id.txt")"
-          # Temporary diagnostics in the host controller only, after the immutable
-          # product candidate is frozen. No candidate code or isolation guard changes.
-          cp tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs "$E/ui-controller-original.mjs"
-          node --input-type=module - <<'JS'
-          import fs from 'node:fs';
-          const p='tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs';
-          let s=fs.readFileSync(p,'utf8');
-          const old="}catch(error){if(error.message==='ui_cleanup_unconfirmed')started=true;return status(";
-          const extra=String.raw`}catch(error){const code=String(error.code??'').replace(/[^A-Z0-9_]/g,'').slice(0,32);const site=String(error.stack??'').split('\n').find(x=>/ui-isolated-linux\.mjs:\d+/.test(x))?.match(/ui-isolated-linux\.mjs:(\d+):\d+/)?.[1]??'unknown';const known=/^ui_[a-z_]+$/.test(String(error.message??''))?error.message:'unclassified';const tail=v=>['package.json','package-lock.json'].find(n=>String(v??'').endsWith('/'+n))??'other';console.error('ui_safe_diagnosis code='+code+' site='+site+' category='+known+' source='+tail(error.path)+' dest='+tail(error.dest)+' src_exists='+Boolean(error.path&&existsSync(error.path))+' dest_parent_exists='+Boolean(error.dest&&existsSync(dirname(error.dest)))+' syscall='+String(error.syscall??'').replace(/[^a-z_]/g,'').slice(0,32));if(error.message==='ui_cleanup_unconfirmed')started=true;return status(`;
-          if(!s.includes(old))throw Error('diagnostic hook absent');s=s.replace(old,extra);
-          const cp="for(const path of ['package.json','package-lock.json'])copyFileSync(join(root,'frontend',path),join(pkgDir,path));";
-          const cpDebug="for(const path of ['package.json','package-lock.json']){console.error('ui_metadata_probe label='+label+' file='+path+' root_exists='+existsSync(root)+' frontend_exists='+existsSync(join(root,'frontend'))+' source_exists='+existsSync(join(root,'frontend',path))+' destination_exists='+existsSync(pkgDir));copyFileSync(join(root,'frontend',path),join(pkgDir,path));}";
-          if(!s.includes(cp))throw Error('metadata hook absent');s=s.replace(cp,cpDebug);fs.writeFileSync(p,s);
-          JS
-          trap 'cp "$E/ui-controller-original.mjs" tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs' EXIT
-          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 5 2> >(tee "$E/ui-controller-diagnostic.txt" >&2) | tee "$E/validation.json"
+          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 5 | tee "$E/validation.json"
           node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-full.json"
           node -e 'const x=require(process.argv[1]);if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
       - name: Preserve exact run state and oracles, and release quota

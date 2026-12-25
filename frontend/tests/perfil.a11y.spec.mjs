@@ -14,6 +14,9 @@ async function inspect(page,controls,desktop){
  if(!desktop&&measured.rects.length>1)expect(measured.rects[1].top).toBeGreaterThanOrEqual(measured.rects[0].bottom);
  const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
  expect(axe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
+ // Attach the first real axe output for the isolated validator; all viewports
+ // still execute and assert zero violations.
+ if(!test.info().attachments.some(item=>item.name==='axe-results'))await test.info().attach('axe-results',{body:JSON.stringify(axe),contentType:'application/json'});
 }
 test('perfil, painel e catálogos: reflow, alinhamento, teclado e axe em 4 larguras',async({page},testInfo)=>{
  test.setTimeout(120000);const dir=await mkdtemp(join(tmpdir(),'planeja-estudio-a11y-'));let app;

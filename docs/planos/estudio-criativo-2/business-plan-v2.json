@@ -28,7 +28,7 @@
   "specification_sha256": "026b04946e650d2d29e003f81cac3e09ca12c3a25292f09678fe508ab5816eb4",
   "design_path": "docs/planos/estudio-criativo-2/technical-design.json",
   "design_sha256": "3dba164a1b49a4726692354aab90efe38e3e49b8e24ce1f66becd308732a4a6d",
-  "architecture_sha256": "d512915ce1aa9a9fc7d977e9a8da9a4dca8b5a896cf57f52caae423af5da9361",
+  "architecture_sha256": "84e44cbd05c5733e0bb0e44326a77229d2a9e7553f109b83fe300d2e337b1f1e",
   "phases": [
     {
       "id": "estudio-criativo-2-v1",
@@ -61,12 +61,15 @@
           ],
           "owner": "application-engineer",
           "read_files": [
-            "src/runtime",
-            "src/modules/animacao",
-            "frontend/src",
+            "src",
+            "frontend",
+            "tests/acomp-fixture.mjs",
+            "tests/fixtures",
+            "packaging/releases/version.mjs",
             "references/project-state.json",
             "docs/planos/estudio-criativo-2",
-            "frontend/tests"
+            "references/propostas/estudio-acompanhamento-v1/visual",
+            "data/curriculo"
           ],
           "write_files": [
             "src/runtime/database.mjs",
@@ -80,7 +83,8 @@
           "deliverables": [
             "Acervo local versionado em partes, API, migração v19 e backup íntegro.",
             "QA browser: aguardar a tela inicial carregada após reabertura antes de acessar API; manter proteção de sessão intacta.",
-            "Corrigir achados consultivos de segurança e dados antes da homologação: imagens realmente validadas ou tipo bloqueado, limites de partes/metadata/histórico, paginação, retry idempotente, quota compartilhada, validação de áudio e restauração de backup observada."
+            "Corrigir achados consultivos de segurança e dados antes da homologação: imagens realmente validadas ou tipo bloqueado, limites de partes/metadata/histórico, paginação, retry idempotente, quota compartilhada, validação de áudio e restauração de backup observada.",
+            "Fechar leitura de dependências React/Vite e runtime/fixtures antes de preparar sandbox. Preservar todos os oráculos de frontend, inclusive perfil com anexo real de axe, sem retirar asserções."
           ],
           "validation_commands": [
             "node --test tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs",
@@ -132,11 +136,15 @@
           ],
           "owner": "application-engineer",
           "read_files": [
-            "src/runtime",
-            "src/modules/animacao",
-            "frontend/src",
+            "src",
+            "frontend",
+            "tests/acomp-fixture.mjs",
+            "tests/fixtures",
+            "packaging/releases/version.mjs",
             "references/project-state.json",
-            "docs/planos/estudio-criativo-2"
+            "docs/planos/estudio-criativo-2",
+            "references/propostas/estudio-acompanhamento-v1/visual",
+            "data/curriculo"
           ],
           "write_files": [
             "frontend/src/estudio.jsx",
@@ -198,11 +206,15 @@
           ],
           "owner": "application-engineer",
           "read_files": [
-            "src/runtime",
-            "src/modules/animacao",
-            "frontend/src",
+            "src",
+            "frontend",
+            "tests/acomp-fixture.mjs",
+            "tests/fixtures",
+            "packaging/releases/version.mjs",
             "references/project-state.json",
-            "docs/planos/estudio-criativo-2"
+            "docs/planos/estudio-criativo-2",
+            "references/propostas/estudio-acompanhamento-v1/visual",
+            "data/curriculo"
           ],
           "write_files": [
             "frontend/src/studio2",
@@ -264,11 +276,15 @@
           ],
           "owner": "application-engineer",
           "read_files": [
-            "src/runtime",
-            "src/modules/animacao",
-            "frontend/src",
+            "src",
+            "frontend",
+            "tests/acomp-fixture.mjs",
+            "tests/fixtures",
+            "packaging/releases/version.mjs",
             "references/project-state.json",
-            "docs/planos/estudio-criativo-2"
+            "docs/planos/estudio-criativo-2",
+            "references/propostas/estudio-acompanhamento-v1/visual",
+            "data/curriculo"
           ],
           "write_files": [
             "frontend/src/studio2",
@@ -332,11 +348,15 @@
           ],
           "owner": "application-engineer",
           "read_files": [
-            "src/runtime",
-            "src/modules/animacao",
-            "frontend/src",
+            "src",
+            "frontend",
+            "tests/acomp-fixture.mjs",
+            "tests/fixtures",
+            "packaging/releases/version.mjs",
             "references/project-state.json",
-            "docs/planos/estudio-criativo-2"
+            "docs/planos/estudio-criativo-2",
+            "references/propostas/estudio-acompanhamento-v1/visual",
+            "data/curriculo"
           ],
           "write_files": [
             "frontend/src/studio2",
@@ -396,11 +416,15 @@
           ],
           "owner": "application-engineer",
           "read_files": [
-            "src/runtime",
-            "src/modules/animacao",
-            "frontend/src",
+            "src",
+            "frontend",
+            "tests/acomp-fixture.mjs",
+            "tests/fixtures",
+            "packaging/releases/version.mjs",
             "references/project-state.json",
-            "docs/planos/estudio-criativo-2"
+            "docs/planos/estudio-criativo-2",
+            "references/propostas/estudio-acompanhamento-v1/visual",
+            "data/curriculo"
           ],
           "write_files": [
             "src/modules/estudio2/ai-proposals.mjs",
@@ -461,11 +485,21 @@
           ],
           "owner": "application-engineer",
           "read_files": [
-            "src/runtime",
-            "src/modules/animacao",
-            "frontend/src",
+            "src",
+            "frontend",
+            "tests/acomp-fixture.mjs",
+            "tests/fixtures",
+            "packaging/releases/version.mjs",
             "references/project-state.json",
-            "docs/planos/estudio-criativo-2"
+            "docs/planos/estudio-criativo-2",
+            "references/propostas/estudio-acompanhamento-v1/visual",
+            "data/curriculo",
+            "desktop",
+            "android",
+            "packaging/homologacao",
+            "packaging/releases",
+            ".github/workflows",
+            "tests"
           ],
           "write_files": [
             "frontend/tests",
