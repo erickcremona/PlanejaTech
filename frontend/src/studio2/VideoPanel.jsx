@@ -37,13 +37,14 @@ export function VideoPanel({post,saved,dirty,busy,onBusy,headingRef}){
   const controller=begin('compose');if(!controller)return;clearPreview();
   // Start the audio context during the explicit human gesture, before any
   // network/asset await. No microphone, no remote generation.
-  let context,composition,job,stagedBytes;
+  let context,composition,job,stagedBytes,reason='encoder_failed';
   try{
    if(!window.PlanejaAndroid){context=new AudioContext({sampleRate:48000});let timer;try{await Promise.race([context.resume(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Áudio indisponível.')),8000);})]);}finally{clearTimeout(timer);}}
    check(controller.signal);
    job=previous?await post(endpoint,{action:'resume',jobId:previous.id,operationId:newId()}):await post(endpoint,{action:'start',projectId:saved.id,expectedRevision:saved.revision,resolution:selectedRes,format:selected,operationId:newId()});
    jobRef.current=job;check(controller.signal);
    if(job.format!==selected||job.resolution!==selectedRes||!job.snapshot||job.projectId!==saved.id||!previous&&job.revision!==saved.revision||previous&&(job.id!==previous.id||job.revision!==previous.revision||job.snapshotHash!==previous.snapshotHash))throw Error('Revisão ou perfil divergente.');
+   if(await digest(new TextEncoder().encode(JSON.stringify(job.snapshot)))!==job.snapshotHash)throw Error('Snapshot divergente.');
    const [width,height]=sizes[selectedRes],expected={format:selected,width,height,durationMs:job.snapshot.durationMs,signal:controller.signal};
    composition=await prepareComposition({snapshot:job.snapshot,post,width,height,signal:controller.signal});
    const beginOutput=(bytes,sha256)=>post(endpoint,{action:'beginOutput',jobId:job.id,attempt:job.attempt,operationId:newId(),bytes,sha256});
@@ -57,7 +58,8 @@ export function VideoPanel({post,saved,dirty,busy,onBusy,headingRef}){
    }else{
     bytes=await encodeBrowserVideo({composition,format:selected,context,signal:controller.signal,onProgress:setProgress});
    }
-   check(controller.signal);await verifyVideo(bytes,{...expected,hasAudio:composition.hasAudio});
+   check(controller.signal);reason='decoder_failed';await verifyVideo(bytes,{...expected,hasAudio:composition.hasAudio});
+   reason='storage_failed';
    if(!window.PlanejaAndroid){
     await beginOutput(bytes.length,await digest(bytes));
     for(let offset=0;offset<bytes.length;offset+=chunk){check(controller.signal);await appendOutput(offset,bytes.subarray(offset,offset+chunk));setProgress(.85+.14*(offset+Math.min(chunk,bytes.length-offset))/bytes.length);}
@@ -67,7 +69,7 @@ export function VideoPanel({post,saved,dirty,busy,onBusy,headingRef}){
    setProgress(1);show(final,bytes);
   }catch(e){
    const cancelled=controller.signal.aborted||e?.name==='AbortError';
-   if(job)try{await post(endpoint,cancelled?{action:'cancel',jobId:job.id,operationId:newId()}:{action:'fail',jobId:job.id,attempt:job.attempt,operationId:newId(),reason:'encoder_failed'});}catch{}
+   if(job)try{await post(endpoint,cancelled?{action:'cancel',jobId:job.id,operationId:newId()}:{action:'fail',jobId:job.id,attempt:job.attempt,operationId:newId(),reason});}catch{}
    if(alive.current){if(cancelled)setNotice('Composição cancelada. O projeto e a revisão foram preservados.');else setError('Não foi possível concluir e verificar o vídeo. Confira a capacidade do dispositivo e tente retomar a revisão; nenhum original foi alterado.');}
   }finally{composition?.clear();if(context&&context.state!=='closed')await context.close().catch(()=>{});finish(controller);}
  }

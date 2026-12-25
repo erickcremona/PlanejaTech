@@ -16,6 +16,16 @@ jobs:
         with:
           node-version: '24.24.0'
       - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - name: Temporary diagnostic only, expose bounded stage errors without changing frozen tests
+        shell: bash
+        run: |
+          python - <<'PYDIAG'
+          from pathlib import Path
+          p=Path('frontend/src/studio2/VideoPanel.jsx');s=p.read_text();k='  }catch(e){\n   const cancelled=controller.signal.aborted';assert s.count(k)==1
+          s=s.replace(k,'  }catch(e){\n   console.warn("EC04_DIAG "+JSON.stringify({stage:reason,error:String(e?.message??e?.name??"unknown").replace(/[^a-zA-Z0-9À-ÿ ._:-]/g,"").slice(0,160)}));\n   const cancelled=controller.signal.aborted');p.write_text(s)
+          p=Path('frontend/tests/acomp-fixture.mjs');s=p.read_text();k='export async function fixture(page){';assert s.count(k)==1
+          s=s.replace(k,k+'page.on("console",m=>{if(m.text().startsWith("EC04_DIAG "))console.log(m.text());});');p.write_text(s)
+          PYDIAG
       - run: npm --prefix frontend run build
       - if: runner.os == 'Linux'
         run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
@@ -71,4 +81,11 @@ jobs:
           name: ec04-fictional-observed-visuals
           path: frontend/ec04-visual/*
           if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: ec04-browser-fictional-failure-context
+          path: frontend/test-results/**/error-context.md
+          if-no-files-found: warn
           retention-days: 3
