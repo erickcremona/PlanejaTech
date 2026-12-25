@@ -41,3 +41,8 @@ android/app/build/
 android/app/node-runtime/
 android/app/src/main/assets/generated/
 android/local.properties
+
+# Never commit Android signing material.
+*.jks
+*.keystore
+*.p12

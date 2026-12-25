@@ -1,7 +1,7 @@
 PLANEJATECH — IA INTEGRADA AO APLICATIVO V6.5 — FIDELIDADE AO ESTÚDIO
 CANDIDATO ISOLADO DE HOMOLOGAÇÃO. NÃO É LIBERAÇÃO DE PRODUTO.
 
-1. Feche o PlanejaTech anterior (aba e janela de execução). Extraia TODO o ZIP V6.5 em uma pasta NOVA. As pastas de dados e cofre V6 permanecem as mesmas; não precisa recadastrar o perfil.
+1. Feche o PlanejaTech anterior (aba e janela de execução). Extraia TODO o ZIP V6.5 em uma pasta NOVA. As pastas de dados e cofre V6 permanecem as mesmas; não precisa recadastrar o perfil. A versão está em Configurações e no rodapé.
 2. Abra Abrir-PlanejaTech.cmd. Na preparação inicial, confirme a pasta privada.
    A disponibilidade de IA é preparada automaticamente, sem pergunta de abertura.
    Se a prova DPAPI/ACL falhar, o app abre offline. A conexão e cada uso de IA continuam opcionais.

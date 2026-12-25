@@ -66,10 +66,21 @@ test('Ateliê de ideias: IA simulada pede nova proposta, não substitui e só ac
   await page.getByRole('button',{name:'Confirmar configuração simulada'}).click();
   await nav.getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
   await page.getByRole('button',{name:'Explorar ideias criativas'}).click();
+  // Hold application-scheduled animation frames while this creation opens. A
+  // delayed focus request must not steal focus from an already active editor.
+  await page.evaluate(()=>{
+   const original=window.requestAnimationFrame, pending=[];
+   window.requestAnimationFrame=callback=>{pending.push(callback);return -pending.length};
+   window.flushCreativeFocus=()=>{window.requestAnimationFrame=original;delete window.flushCreativeFocus;for(const callback of pending)callback(performance.now())};
+  });
   await page.getByRole('button',{name:'Começar do zero',exact:true}).click();
   await page.getByLabel('Título da criação').fill('História QA');
   const body=page.getByLabel('Conteúdo da criação');
+  await body.focus();
+  await page.evaluate(()=>window.flushCreativeFocus());
+  await expect(body).toBeFocused();
   await body.fill('Conteúdo independente QA.');
+  await expect(body).toHaveValue('Conteúdo independente QA.');
   await page.getByRole('button',{name:'Ajuda de IA para minha criação pedagógica'}).click();
   await page.getByRole('button',{name:'Gerar exemplo contextual'}).click();
   const suggestion=page.getByLabel('Sugestão contextual para minha criação pedagógica');

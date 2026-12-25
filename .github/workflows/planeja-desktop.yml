@@ -53,6 +53,9 @@ jobs:
           $app=Join-Path $stage 'resources/app'
           New-Item -ItemType Directory $app,(Join-Path $app 'desktop'),(Join-Path $app 'frontend'),(Join-Path $app 'packaging/homologacao') | Out-Null
           Copy-Item desktop/app-package.json (Join-Path $app 'package.json')
+          $version=node --input-type=module -e "import {releaseVersion} from './packaging/releases/version.mjs';console.log(releaseVersion(process.env.GITHUB_RUN_NUMBER).name)"
+          node -e "const fs=require('node:fs');const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[2];fs.writeFileSync(p,JSON.stringify(j,null,2))" (Join-Path $app 'package.json') $version
+          if($LASTEXITCODE){throw 'version metadata failed'}
           Copy-Item desktop/main.mjs,desktop/policy.mjs,desktop/planejatech.ico (Join-Path $app 'desktop')
           Copy-Item src (Join-Path $app 'src') -Recurse
           Copy-Item frontend/dist (Join-Path $app 'frontend/dist') -Recurse
@@ -64,11 +67,11 @@ jobs:
           if($LASTEXITCODE){throw 'desktop package manifest failed'}
           $iscc=Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
           if(-not (Test-Path $iscc)){throw 'Inno Setup 6 unavailable'}
-          & $iscc "/DStageDir=$stage" "/DOutputDir=$out" packaging/desktop/installer.iss
+          & $iscc "/DStageDir=$stage" "/DOutputDir=$out" "/DAppVersion=$version" packaging/desktop/installer.iss
           if($LASTEXITCODE){throw 'installer compile failed'}
           $setup=Join-Path $out 'PlanejaTech-Desktop-Homologacao-x64.exe'
           if(-not (Test-Path $setup -PathType Leaf)){throw 'setup missing'}
-          [ordered]@{source=$env:GITHUB_SHA;electron='45.8.2';electron_zip_sha256=$sha;setup_sha256=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant();setup_bytes=(Get-Item $setup).Length;runtime_own_certificate=$false;setup_signature=(Get-AuthenticodeSignature $setup).Status.ToString();windows=(Get-CimInstance Win32_OperatingSystem).Caption;release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'manifest.json')
+          [ordered]@{source=$env:GITHUB_SHA;version=$version;electron='45.8.2';electron_zip_sha256=$sha;setup_sha256=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant();setup_bytes=(Get-Item $setup).Length;runtime_own_certificate=$false;setup_signature=(Get-AuthenticodeSignature $setup).Status.ToString();windows=(Get-CimInstance Win32_OperatingSystem).Caption;release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'manifest.json')
       - name: Install native app, exercise UI, reopen in web, reinstall and uninstall
         shell: pwsh
         run: |
@@ -109,6 +112,42 @@ jobs:
           $p=Start-Process -FilePath $uninstall -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'uninstall or data preservation failed'}
           [ordered]@{install='passed';native_shortcut='passed';installed_e2e='passed';reinstall='passed';uninstall='passed';same_database='passed';database_sha256=$before.ToLowerInvariant();windows_client_10_11='not_run';standard_user='not_verified';native_save_print_dialog_manual='not_run';release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'result.json')
+      - name: Retrieve the verified previous desktop package
+        env:
+          PLANEJA_CATALOG_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          node packaging/releases/previous.mjs desktop (Join-Path $env:RUNNER_TEMP 'planeja-previous-desktop')
+          if($LASTEXITCODE){throw 'previous desktop artifact unavailable or invalid'}
+      - name: Update the previously published Windows installer without uninstalling
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'planeja-desktop-evidence'
+          $old=Join-Path $env:RUNNER_TEMP 'planeja-previous-desktop'
+          $previous=Get-Content (Join-Path $old 'previous.json') -Raw | ConvertFrom-Json
+          $setup=Join-Path $out 'PlanejaTech-Desktop-Homologacao-x64.exe'
+          $install=Join-Path $env:RUNNER_TEMP 'PlanejaTech Desktop Upgrade'
+          $local=Join-Path $env:RUNNER_TEMP 'PlanejaTech Upgrade Fake Local'
+          $arguments=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$install`"")
+          $node=(Get-Command node.exe).Source
+          $before=Start-Process -FilePath $previous.path -ArgumentList $arguments -Wait -PassThru
+          if($before.ExitCode -ne 0){throw 'previous installer failed'}
+          $exe=Join-Path $install 'payload/PlanejaTech.exe'
+          & $node packaging/releases/qa-windows-upgrade.mjs desktop seed $exe $local $out
+          if($LASTEXITCODE){throw 'previous desktop profile and lesson setup failed'}
+          $oldProgram=Join-Path $install 'payload/resources/app'
+          $oldManifest=Get-FileHash (Join-Path $oldProgram 'SHA256SUMS.json') -Algorithm SHA256
+          $after=Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
+          if($after.ExitCode -ne 0){throw 'in-place desktop update failed'}
+          $backups=@(Get-ChildItem (Split-Path $oldProgram) -Directory -Filter 'app.previous-*')
+          if($backups.Count -ne 1){throw 'previous sealed program backup missing'}
+          if((Get-FileHash (Join-Path $backups[0].FullName 'SHA256SUMS.json') -Algorithm SHA256).Hash -ne $oldManifest.Hash){throw 'previous program manifest changed'}
+          if((Get-FileHash (Join-Path $oldProgram 'SHA256SUMS.json') -Algorithm SHA256).Hash -eq $oldManifest.Hash){throw 'candidate did not replace program manifest'}
+          & $node packaging/releases/qa-windows-upgrade.mjs desktop verify $exe $local $out
+          if($LASTEXITCODE){throw 'desktop upgrade did not preserve teacher data'}
+          [ordered]@{status='passed';kind='desktop';baselineSource=$previous.source;source=$env:GITHUB_SHA;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'upgrade-result.json')
       - name: Save installable rehearsal and evidence
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

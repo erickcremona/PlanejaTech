@@ -5,6 +5,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {verifyBundle,makeIndex,notes} from './prepare.mjs';
+import {assertUpgrade,validateIdentity} from '../../android/release-identity.mjs';
 
 const repository=process.env.GITHUB_REPOSITORY,source=process.env.GITHUB_SHA;
 assert.equal(repository,'erickcremona/PlanejaTech');
@@ -13,6 +14,10 @@ assert.ok(['push','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME));
 assert.ok(process.env.GH_TOKEN,'GitHub token unavailable');
 const bundle=resolve(process.argv[2]||'');
 const proposed=verifyBundle(bundle,source,repository), tag=proposed.tag;
+const android=proposed.files.find(x=>x.interface==='android');
+assert.equal(android.signingMode,'permanent','temporary APK must never be published');
+validateIdentity(android.androidIdentity,{permanent:true});
+assert.ok(['bootstrap','published'].includes(android.upgradeMode),'verified Android update required');
 const api='repos/'+repository;
 const indexBranch='compilacoes';
 const assets=['manifest.json','SHA256SUMS.txt',...proposed.files.map(x=>x.file)].sort();
@@ -25,6 +30,22 @@ function request(method,path,body,missing=false){const args=['api',path,'--metho
 function view(){const r=gh(['release','view',tag,'--repo',repository,'--json','isDraft,isPrerelease,tagName,targetCommitish,assets,body'],{missing:true});return r===null?null:JSON.parse(r)}
 function current(){return request('GET',api+'/git/ref/heads/main').object.sha}
 function assertCurrent(){assert.equal(current(),source,'main avançou; não promover candidato antigo')}
+function assertPrevious(){
+ const previous=request('GET',api+'/contents/manifest.json?ref='+indexBranch,undefined,true);
+ assert.ok(previous,'previous public catalog unavailable');
+ const c=JSON.parse(Buffer.from(previous.content,'base64').toString('utf8'));
+ if(c.source===source)return; // immutable rerun; existing release is never overwritten
+ for(const entry of proposed.files)if(entry.interface!=='android')assert.equal(entry.upgradeBaseline,c.source,'Windows previous-source proof stale');
+ const old=c.files.find(x=>x.interface==='android');
+ if(old?.androidIdentity){
+  assertUpgrade(old.androidIdentity,android.androidIdentity,{permanent:true});
+  assert.equal(android.upgradeMode,'published','actual published APK must be used for update test');
+  assert.equal(android.upgradeBaseline,c.source,'Android previous-source proof stale');
+ }else{
+  assert.equal(c.source,'bda70d1d366840afa1ec3667464983d164637cfe','unknown legacy catalog');
+  assert.equal(android.upgradeMode,'bootstrap');
+ }
+}
 function publishedTag(){const r=request('GET',api+'/git/ref/tags/'+tag);assert.equal(r.object.type,'commit');assert.equal(r.object.sha,source,'release tag source mismatch')}
 function verifyRemote(release,dir){
   assert.equal(release.isPrerelease,true);assert.equal(release.tagName,tag);
@@ -47,7 +68,7 @@ function indexRelease(r){
 }
 const temporary=mkdtempSync(join(tmpdir(),'planeja-publicacao-'));
 try{
-  assertCurrent();let release=view();
+  assertCurrent();assertPrevious();let release=view();
   if(!release){
     const note=join(temporary,'release-notes.md');writeFileSync(note,notes(proposed));
     gh(['release','create',tag,...assets.map(x=>join(bundle,x)),'--repo',repository,'--target',source,'--draft','--prerelease','--title','PlanejaTech — homologação '+source.slice(0,12),'--notes-file',note]);

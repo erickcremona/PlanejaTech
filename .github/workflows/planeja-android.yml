@@ -1,6 +1,10 @@
 name: PlanejaTech Android development validation
 on:
   workflow_call:
+    inputs:
+      distribution:
+        type: boolean
+        default: false
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +14,7 @@ concurrency:
 jobs:
   android-installed:
     runs-on: ubuntu-24.04
+    environment: ${{ inputs.distribution && github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/main' && 'android-homologacao-assinatura' || 'android-qa-fixture' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -57,16 +62,31 @@ jobs:
               sleep 60
             else exit 1; fi
           done
-      - name: Assemble signed non-debuggable homologation APK
-        id: release_build
+      - name: Preserve QA baseline and compile the QA update
+        run: |
+          set -euo pipefail
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-debug-before.apk"
+          v=$((100000 + GITHUB_RUN_NUMBER))
+          PLANEJA_VERSION_CODE="$v" "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleDebug
+      - name: Assemble unsigned candidate and lower-version baseline
+        id: unsigned_build
         continue-on-error: true
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleRelease
-          out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
-          cp android/app/build/outputs/apk/release/app-release.apk "$out/PlanejaTech-Android-v6.5-Homologacao.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$out/PlanejaTech-Android-v6.5-Homologacao.apk" > "$out/apk-signature.txt"
-          SOURCE="$GITHUB_SHA" APK="$out/PlanejaTech-Android-v6.5-Homologacao.apk" node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import{createHash}from"node:crypto";let b=readFileSync(process.env.APK);writeFileSync(process.env.APK+".manifest.json",JSON.stringify({source:process.env.SOURCE,sha256:createHash("sha256").update(b).digest("hex"),bytes:b.length,release:"homologation-only",ownCertificate:false,arch:["arm64-v8a","x86_64"],physicalDevice:"not_run"},null,2))'
+          v=$((100000 + GITHUB_RUN_NUMBER))
+          gradle="$RUNNER_TEMP/gradle-8.11.1/bin/gradle"
+          PLANEJA_VERSION_CODE="$((v-1))" "$gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleRelease
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/planeja-baseline-unsigned.apk"
+          PLANEJA_VERSION_CODE="$v" "$gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleRelease
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/planeja-current-unsigned.apk"
+      - name: Sign APK with explicit permanent or PR-only identity
+        id: release_build
+        if: steps.unsigned_build.outcome == 'success'
+        continue-on-error: true
+        env:
+          SIGNING_MODE: ${{ inputs.distribution && github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'permanent' || 'fixture' }}
+          SIGNING_BUNDLE: ${{ inputs.distribution && github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.PLANEJA_ANDROID_SIGNING || '' }}
+        run: bash android/sign-homologation.sh
       - name: Retain signed build separately from E2E promotion
         if: steps.release_build.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -125,14 +145,24 @@ jobs:
           adb shell settings put system system_locales en-US
           adb shell wm size 900x1600
           adb shell wm density 360
+      - name: Select and verify the Android upgrade baseline
+        id: upgrade_base
+        if: steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
+        env:
+          PLANEJA_CATALOG_TOKEN: ${{ github.token }}
+        run: node android/select-upgrade-base.mjs "$RUNNER_TEMP"
+      - name: Verify installed APK update with preserved profile and package identity
+        id: upgrade
+        if: steps.upgrade_base.outcome == 'success'
+        run: node android/qa-upgrade.mjs "$RUNNER_TEMP"
       - name: Launch the non-debuggable homologation APK offline
         id: release_smoke
         continue-on-error: true
-        if: steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
+        if: steps.upgrade.outcome == 'success'
         run: |
           set -euo pipefail
           if [ "$(adb get-state 2>/dev/null || true)" != device ]; then adb reconnect offline; timeout 60 adb wait-for-device; fi
-          pkg=br.com.planejatech.homologacao
+          pkg=$(node -p "require('./android/release-identity.json').packageName")
           adb shell svc wifi disable
           adb shell svc data disable
           if adb shell pm path "$pkg.qa" | grep -q "^package:"; then echo "unexpected QA package present"; exit 1; fi
@@ -141,22 +171,22 @@ jobs:
           # A fresh emulator can return to its launcher immediately after install.
           # Retry only that observed infrastructure state; do not mask an app crash.
           for attempt in 1 2; do
-            adb shell am start -W -n "$pkg/.MainActivity" | tee "$out/release-launch-$attempt.txt"
+            adb shell am start -W -n "$pkg/br.com.planejatech.homologacao.MainActivity" | tee "$out/release-launch-$attempt.txt"
             for i in $(seq 1 20); do
               adb shell uiautomator dump /sdcard/planeja-release.xml >/dev/null || true
               adb shell cat /sdcard/planeja-release.xml > "$out/release-window.xml" || true
-              if grep -q 'Cadastre seu perfil' "$out/release-window.xml"; then break; fi
+              if grep -q 'QAAtualizacao' "$out/release-window.xml"; then break; fi
               sleep 2
             done
             adb exec-out screencap -p > "$out/release-window-$attempt.png" || true
             adb logcat -d -b crash -t 100 > "$out/release-crash.log" || true
             if grep -Fq "Process: $pkg," "$out/release-crash.log"; then echo 'release app crash'; exit 1; fi
-            if grep -q 'Cadastre seu perfil' "$out/release-window.xml"; then break; fi
+            if grep -q 'QAAtualizacao' "$out/release-window.xml"; then break; fi
             if [[ "$attempt" = 1 ]] && grep -q 'package="com.google.android.apps.nexuslauncher"' "$out/release-window.xml"; then
               echo 'launcher still foreground; retrying only opening the release app'
             else echo 'release profile UI not observed'; exit 1; fi
           done
-          grep -q 'Cadastre seu perfil' "$out/release-window.xml"
+          grep -q 'QAAtualizacao' "$out/release-window.xml"
           adb exec-out screencap -p > "$out/release-window.png"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk" > "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"
           if grep -q 'application-debuggable' "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"; then echo 'release manifest is debuggable'; exit 1; fi
@@ -187,13 +217,14 @@ jobs:
           if [[ "$failure" != 0 ]]; then echo 'release DevTools endpoint unexpectedly accessible'; exit 1; fi
           echo 'release manifest, run-as and DevTools endpoint checks passed' > "$out/release-security.txt"
       - name: QA user journey on Android WebView and persistence
-        run: node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-android-evidence"
+        run: node android/qa-e2e.mjs "$RUNNER_TEMP/planeja-debug-before.apk" "$RUNNER_TEMP/planeja-android-evidence" android/app/build/outputs/apk/debug/app-debug.apk
       - name: Require successful release packaging as well as E2E
         if: always()
         env:
           RELEASE_RESULT: ${{ steps.release_build.outcome }}
           SMOKE_RESULT: ${{ steps.release_smoke.outcome }}
-        run: test "$RELEASE_RESULT" = success && test "$SMOKE_RESULT" = success
+          UPGRADE_RESULT: ${{ steps.upgrade.outcome }}
+        run: test "$RELEASE_RESULT" = success && test "$SMOKE_RESULT" = success && test "$UPGRADE_RESULT" = success
       - name: Save APK and observed E2E evidence
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -227,5 +258,6 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/release-process.txt
             ${{ runner.temp }}/planeja-android-evidence/release-forward.txt
             ${{ runner.temp }}/planeja-android-evidence/android-image-security.txt
+            ${{ runner.temp }}/planeja-android-evidence/upgrade-*
           if-no-files-found: ignore
           retention-days: 3

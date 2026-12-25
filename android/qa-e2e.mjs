@@ -2,7 +2,9 @@
 // Only the dedicated .qa package (never a user's app or data) may be reset.
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';import {join,resolve} from 'node:path';import {randomUUID} from 'node:crypto';import {expect} from '../frontend/node_modules/@playwright/test/index.mjs';import {_android} from '../frontend/node_modules/playwright/index.mjs';
 import {artFileMatch} from './qa-picker.mjs';
-const pkg='br.com.planejatech.homologacao.qa',apk=process.argv[2],out=resolve(process.argv[3]||'qa-artifacts/android');if(!apk)throw Error('usage: node android/qa-e2e.mjs DEBUG_APK EVIDENCE_DIR');mkdirSync(out,{recursive:true});
+import {identity} from './release-identity.mjs';
+import {releaseVersion} from '../packaging/releases/version.mjs';
+const pkg=identity.packageName+'.qa',apk=process.argv[2],out=resolve(process.argv[3]||'qa-artifacts/android');if(!apk)throw Error('usage: node android/qa-e2e.mjs DEBUG_APK EVIDENCE_DIR');mkdirSync(out,{recursive:true});
 const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:60000}).trim();const sleep=ms=>new Promise(r=>setTimeout(r,ms));async function poll(fn,ms=60000){const end=Date.now()+ms;for(;;){try{const r=await fn();if(r)return r}catch{}if(Date.now()>end)throw Error('Android wait timeout');await sleep(500)}};
 function capture(name){const png=execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000,maxBuffer:12*1024*1024});assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','native screenshot PNG signature');writeFileSync(join(out,name),png)}
 let device,page;const results={platform:'Android emulator',provider:'fixture-only',scenarios:[],modelReal:'not_run',production:'blocked'};
@@ -86,5 +88,17 @@ try{
   await click('Preparar portfólio');await page.getByRole('button',{name:'Atualizar prévia',exact:true}).click();await expect(page.locator('.report-paper')).toContainText('Produção fictícia Android QA');await expect(page.locator('.report-paper')).not.toContainText('Estudante infantil QA 2');
   await label('Conferi o conteúdo do relatório').check();await click('Confirmar revisão');await expect(button('Baixar DOCX')).toBeEnabled();await click('Portfólio');await click('Preparar comunicado à família');await page.getByRole('button',{name:'Atualizar prévia',exact:true}).click();await expect(page.locator('.report-paper')).toContainText('Prezada família');capture('android-portfolio.png');
  });
+ if(process.argv[4]){
+  await scenario('atualização do APK QA preserva massa completa e preferências',async()=>{
+   const version=()=>Number(adb('shell','dumpsys','package',pkg).match(/\bversionCode=(\d+)/)?.[1]);
+   const before=version();await stop();assert.match(adb('install','-r',process.argv[4]),/Success/);assert.ok(version()>before);await start();
+   await expect(page.getByTestId('app-version')).toHaveText('Versão '+releaseVersion(process.env.GITHUB_RUN_NUMBER).name);
+   await nav('Meus planos');for(const title of ['Aula frações QA','Vivência de sons QA','Aula Física QA','Projeto Médio QA'])await text(title);
+   await nav('Configurações');await expect(label('Reduzir animações')).toBeChecked();await expect(label('Componentes confortáveis')).toBeChecked();
+   await nav('Alunos');await select('Turma',key(classes.fundamental));await text('Estudante QA 06');await click('Ver ficha de Estudante QA 01');await click('Avaliações');await text('0/10');
+   await nav('Estúdio Criativo');await click('Vídeos animados');await click('Abrir Filme Android QA');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');capture('android-upgrade-mass.png');
+   results.massUpgrade={status:'passed',version:version(),previousVersion:before,plansPreserved:true,studentsPreserved:true,preferencesPreserved:true,creativePreserved:true};
+  });
+ }
  results.status='passed';
 }catch(e){results.status='failed';console.error(String(e));throw e}finally{writeFileSync(join(out,'result.json'),JSON.stringify(results,null,2));try{adb('shell','run-as',pkg,'ls','-l','no_backup/data')}catch{}try{await stop()}catch{}}

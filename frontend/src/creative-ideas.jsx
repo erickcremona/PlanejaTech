@@ -1,4 +1,4 @@
-import React,{useContext,useId,useRef,useState} from 'react';
+import React,{useContext,useId,useLayoutEffect,useRef,useState} from 'react';
 import {creativeAges} from '../../src/modules/criativo/catalog.mjs';
 import {ideaCategories,ideaDraft,ideaProposal} from '../../src/modules/criativo/ideas.mjs';
 import {AiContext,AiHelp} from './ai-contextual.jsx';
@@ -8,13 +8,16 @@ import './creative-ideas.css';
 // Suggestions are separate from creations: asking for another never modifies
 // the editable project or a previously saved kit.
 export function CreativeIdeas({post,onBusy,onDirty,onBack,onOpenLibrary,onUse,heading,initialCategory='story',initialAge='infantil-3'}){
- const prefix=useId(),titleRef=useRef(null),kitId=useRef(null);
+ const prefix=useId(),titleRef=useRef(null),kitId=useRef(null),focusTitle=useRef(false);
  const [category,setCategory]=useState(ideaCategories.some(x=>x.id===initialCategory)?initialCategory:'story');
  const [age,setAge]=useState(creativeAges.infantil.some(([x])=>x===initialAge)?initialAge:'infantil-3');
  const [theme,setTheme]=useState('Natureza e amizade'),[variant,setVariant]=useState(0);
  const [proposal,setProposal]=useState(null),[draft,setDraft]=useState(null),[saved,setSaved]=useState(null);
  const [draftDirty,setDraftDirty]=useState(false),[confirmed,setConfirmed]=useState(false),[error,setError]=useState('');
  const act=useAction(post,onBusy),ai=useContext(AiContext),locked=act.busy||ai.busy;
+ // Focus in the commit that opens the editor, before a teacher can start typing.
+ // A deferred animation frame could steal focus from the content field.
+ useLayoutEffect(()=>{if(focusTitle.current&&titleRef.current){focusTitle.current=false;titleRef.current.focus()}},[draft]);
  const topicFor=category=>({story:'literacy',theater:'arts',game:'math',art:'arts',emotion:'general',play:'movement'}[category]||'general');
  const fieldId=x=>prefix+'-'+x;
  function markDirty(value){setDraftDirty(value);onDirty?.(value)}
@@ -23,8 +26,7 @@ export function CreativeIdeas({post,onBusy,onDirty,onBack,onOpenLibrary,onUse,he
  function nextProposal(){try{const next=ideaProposal({category,age,theme,variant});setProposal(next);setVariant(v=>v+1);setError('')}catch{setError('Informe um tema válido antes de pedir a proposta.')}}
  function begin(next){
   if(draftDirty&&!window.confirm('Começar uma nova criação? As alterações não guardadas da criação atual serão descartadas.'))return;
-  const newProject={...next};kitId.current=null;setSaved(null);setDraft(newProject);setProposal(null);setConfirmed(false);markDirty(true);setError('');act.setNotice('');
-  requestAnimationFrame(()=>titleRef.current?.focus());
+  const newProject={...next};focusTitle.current=true;kitId.current=null;setSaved(null);setDraft(newProject);setProposal(null);setConfirmed(false);markDirty(true);setError('');act.setNotice('');
  }
  function blank(){
   try{const seed=ideaProposal({category,age,theme,variant:0});begin({...seed,title:'',text:''})}

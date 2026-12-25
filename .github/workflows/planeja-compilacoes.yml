@@ -19,6 +19,8 @@ jobs:
     uses: ./.github/workflows/planeja-desktop.yml
   android:
     uses: ./.github/workflows/planeja-android.yml
+    with:
+      distribution: true
   bundle:
     needs: [web, web-portatil, desktop, android]
     runs-on: ubuntu-24.04
