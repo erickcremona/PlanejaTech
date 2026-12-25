@@ -137,8 +137,14 @@ jobs:
           $exe=Join-Path $install 'payload/PlanejaTech.exe'
           & $node packaging/releases/qa-windows-upgrade.mjs desktop seed $exe $local $out
           if($LASTEXITCODE){throw 'previous desktop profile and lesson setup failed'}
+          $oldProgram=Join-Path $install 'payload/resources/app'
+          $oldManifest=Get-FileHash (Join-Path $oldProgram 'SHA256SUMS.json') -Algorithm SHA256
           $after=Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
           if($after.ExitCode -ne 0){throw 'in-place desktop update failed'}
+          $backups=@(Get-ChildItem (Split-Path $oldProgram) -Directory -Filter 'app.previous-*')
+          if($backups.Count -ne 1){throw 'previous sealed program backup missing'}
+          if((Get-FileHash (Join-Path $backups[0].FullName 'SHA256SUMS.json') -Algorithm SHA256).Hash -ne $oldManifest.Hash){throw 'previous program manifest changed'}
+          if((Get-FileHash (Join-Path $oldProgram 'SHA256SUMS.json') -Algorithm SHA256).Hash -eq $oldManifest.Hash){throw 'candidate did not replace program manifest'}
           & $node packaging/releases/qa-windows-upgrade.mjs desktop verify $exe $local $out
           if($LASTEXITCODE){throw 'desktop upgrade did not preserve teacher data'}
           [ordered]@{status='passed';kind='desktop';baselineSource=$previous.source;source=$env:GITHUB_SHA;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'upgrade-result.json')

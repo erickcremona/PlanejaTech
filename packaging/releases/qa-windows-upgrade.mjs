@@ -18,6 +18,9 @@ try{
   // disposable teacher storage through the installed package's own helper.
   // First launch otherwise waits on a native preparation dialog, not a BrowserWindow.
   const installedRoot=join(resolve(location,'..'),'resources','app');
+  const {verifyPackageManifest}=await import(pathToFileURL(join(installedRoot,'packaging','homologacao','catalog-online-launcher.mjs')).href);
+  const {desktopRequired}=await import(pathToFileURL(join(installedRoot,'desktop','policy.mjs')).href);
+  assert.equal(verifyPackageManifest(installedRoot,desktopRequired),true,'installed package is not a clean, sealed release');
   const {prepareHomologationBase}=await import(pathToFileURL(join(installedRoot,'packaging','homologacao','private-storage.mjs')).href);
   const prepared=await prepareHomologationBase(local,async()=>true);
   assert.equal(prepared.status,'ready','isolated desktop data preparation not ready');

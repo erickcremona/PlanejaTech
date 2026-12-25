@@ -9,3 +9,5 @@ Este pacote de desenvolvimento é para dados fictícios. A opção web continua 
 Não há certificado de assinatura próprio neste ensaio. O Windows pode alertar ou bloquear
 o instalador de acordo com sua política. Não desative SmartScreen, antivírus ou outras
 proteções. O pacote não é uma versão de produção.
+
+Ao atualizar, o instalador preserva a pasta de programa anterior separadamente. Isso evita misturar arquivos de versoes diferentes; os dados do professor ficam em outra pasta.
