@@ -37,7 +37,8 @@ test('CI emulator media checkpoint keeps the same AVD data and revalidates the p
  assert.match(restart,/adb emu kill/);
  assert.match(restart,/setfacl -m "u:\$\(id -un\):rw" \/dev\/kvm/);
  assert.ok(restart.indexOf('setfacl -m')<restart.indexOf('emulator -avd planejaQA'));
- assert.match(restart,/emulator -avd planejaQA .* -no-snapshot/);
+ assert.match(restart,/emulator -avd planejaQA .* -gpu swangle -no-snapshot/);
+ assert.doesNotMatch(restart,/-gpu swiftshader_indirect/);
  assert.doesNotMatch(restart,/-wipe-data|pm clear|adb uninstall/);
  assert.match(runner,/qa-media-checkpoint\.sh/);
  assert.match(runner,/await start\(\);await nav\('Estúdio Criativo'\);await click\('Minha biblioteca'\);await click\('Abrir Animais da floresta Android QA'\)/);

@@ -41,7 +41,7 @@ done
 # Repeat the same per-runner per-user ACL preflight as the initial boot.
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
 [[ -r /dev/kvm && -w /dev/kvm ]]
-emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$out/media-emulator.log" 2>&1 </dev/null &
+emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swangle -no-snapshot > "$out/media-emulator.log" 2>&1 </dev/null &
 pid=$!
 printf '%s\n' "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
 for i in $(seq 1 120); do
