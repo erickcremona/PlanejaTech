@@ -22,7 +22,9 @@
     "Transferência de mídia por bridge pode extrapolar memória; usar blocos limitados e jobs com cancelamento.",
     "A base v19 só admite PNG/WAV PCM; novos tipos exigem parser comprovado e eventual migração aditiva, nunca MIME/codec fictício.",
     "Regressão Windows R8 original 283/284: o serializador do cliente de teste falhou antes do envio HTTP de objeto aninhado em 4000 níveis. Preservar a evidência original; corrigir a preparação da requisição QA sem reduzir profundidade, alterar o produto ou retirar asserção, validar bytes reais no runtime padrão em Windows e Linux.",
-    "EC01 formalmente concluído: checkpoint afcf5bd57a6e74f581f0eda11713d1fcdcfff14edb351abd1afc66e74f631e77, resultado original Windows 283/284 devido ao serializador de teste. Diagnóstico Windows 51823726842 confirmou seis HTTP 422 e 284/284 asserções com adaptação exclusiva do transporte em cópia separada. CI original não se torna verde; executar suíte oficial no novo candidato após corrigir fixture."
+    "EC01 formalmente concluído: checkpoint afcf5bd57a6e74f581f0eda11713d1fcdcfff14edb351abd1afc66e74f631e77, resultado original Windows 283/284 devido ao serializador de teste. Diagnóstico Windows 51823726842 confirmou seis HTTP 422 e 284/284 asserções com adaptação exclusiva do transporte em cópia separada. CI original não se torna verde; executar suíte oficial no novo candidato após corrigir fixture.",
+    "EC02 B3 preservado: execução sdd-5cc5dea1bd99-7082b645425af0dd22e3 rev22, 3 validações e 2 correções consumidas; código, segurança e arquitetura aprovados no candidato 4460f6a358cdd17ff703ee6604017420146f13089647a54efddf8dd70bcdb6d0, dados rejeitaram uma nova corrida de prévias assíncronas. Histórico e oráculos não são anulados, nenhum delivery_valid/checkpoint EC02 foi concedido. A nova base preserva o candidato e prepara oráculos RED antes de novo ciclo, com aceite explícito.",
+    "Regressão nativa legada Android: duas execuções chegaram à tela de erro de geração de filme antes do fluxo EC02. A causa ainda não está comprovada, e a última tentativa EC02 Android foi bloqueada antes da compilação por HTTP 503 de dependência. Executar jornada EC02 separadamente sem retirar o cenário legado e preservar o resultado global. A fase EC04 deverá corrigir composição/reprodução real se confirmado problema de produto, sem liberar main enquanto qualquer gate obrigatório falhar."
   ],
   "consultation_paths": [
     "docs/planos/estudio-criativo-2/pesquisa/consultation-estudio2.json"
@@ -31,7 +33,7 @@
   "specification_sha256": "683fc4ea071cf030ad74002b5abff2c56e30914dabdfbd1a444d336cbd4ca1d6",
   "design_path": "docs/planos/estudio-criativo-2-plan-b/technical-design.json",
   "design_sha256": "556c01fca22c4bb3b12791d19774094fb0bc77b0d2e92669517493dfa242d6ad",
-  "architecture_sha256": "7bc063fd4d9bacd69ba1ee06bb920df9cc681629f7cec456c5b4a3548dcd8087",
+  "architecture_sha256": "94b3af424cfd9ff586d21fce57d55bf550da3a288ea3797f69d81f4fa264718c",
   "phases": [
     {
       "id": "estudio-criativo-2-continuacao",
@@ -107,7 +109,8 @@
             "desktop/installed-e2e.mjs",
             "tests/estudio2-character-identity.test.mjs",
             "tests/estudio2-native-png.test.mjs",
-            "frontend/src/main.jsx"
+            "frontend/src/main.jsx",
+            "frontend/tests/estudio2-concurrency.spec.mjs"
           ],
           "deliverables": [
             "Galeria expressa, personagem livre revisável, biblioteca e visual 2.2.",
@@ -115,12 +118,16 @@
             "Portabilidade do executor: corrigir apenas o transporte do teste profundo de EC01 (preservar oráculo original no checkpoint histórico, profundidade 4000, todas as asserções), demonstrar HTTP 422 sem estado/recibo e suíte integral original Linux/Windows verde no candidato novo.",
             "Registro de personagem imutável v20, backfill/restore, material editável e reutilização identidade em outros projetos, revisão explícita, PNG original nas três superfícies sem privilégios ampliados; validação native selector diferenciada.",
             "Corrigir somente a allowlist existente do transporte autenticado para permitir literalmente /api/studio2 e /api/studio2/assets; preservar autenticação, CSRF, origem e restrições de caminhos/métodos; não generalizar expressão de caminhos nem criar transporte alternativo. Provar os dois fluxos reais e negação de caminhos indevidos em QA.",
-            "Preparação de baseline: testes RED novos e adaptação exclusivamente de teste (serialização profunda 4000 e prova histórica v18→v19 com as mesmas asserções, v19→v20 em teste novo) antes de iniciar nova execução. Oráculos anteriores e tentativa de congelamento rejeitada permanecem preservados; não alterar os novos congelados."
+            "Preparação de baseline: testes RED novos e adaptação exclusivamente de teste (serialização profunda 4000 e prova histórica v18→v19 com as mesmas asserções, v19→v20 em teste novo) antes de iniciar nova execução. Oráculos anteriores e tentativa de congelamento rejeitada permanecem preservados; não alterar os novos congelados.",
+            "Corrigir corrida de seleção/preview: contexto de projeto estável, invalidar consultas anteriores em todas as trocas de versão/projeto/original/retomada/seleção explícita, proteger callback/erro/finalização por token/contexto e só aplicar imagem conferida. Provar inversão real de respostas, último gesto preservado e approvedAssetId persistido, isolamento em projeto novo.",
+            "Preservar notas/materiais manuais ao sugerir novamente: proposta completa visível e editável separada, escolha clara para complementar ou substituir mediante confirmação específica, rejeição/edição sem alterar o rascunho e invalidar proposta se contexto pedagógico mudar. Identificar versões de mesmo nome pelo número e referência visual; seleção e reabertura por ID imutável.",
+            "Completar galeria expressa aprovada com cards compactos de kit, histórias, artes, jogos e personagem, cada entrada conduz a uma criação utilizável nesta etapa. Em telas pequenas, atalhos/seções, ação de guardar/revisar e status/foco disponíveis sem perder dados; mensagens honestas de transferência/preview/gravação, rótulos em português compreensíveis. Reutilizar design system e acessibilidade; não simular composição/exportação de EC03–05.",
+            "B4: preparar a base dos testes novos/adaptados em cópia isolada antes de abrir novo ciclo, demonstrar equivalência de verificações antigas (labels com identidade/versionamento em vez de nome ambíguo); preservar originais congelados de B3 e resultados anteriores. Nova execução somente com aprovação exata do plano/N4, orçamento próprio de 3 validações e 2 correções, sem mascarar o saldo anterior. Real revisão independente e prova nativa exigidas."
           ],
           "validation_commands": [
             "node --test tests/estudio2-proposals.test.mjs",
             "npm --prefix frontend run build",
-            "npm --prefix frontend run test:browser -- tests/estudio2-create.spec.mjs tests/estudio2-create.a11y.spec.mjs",
+            "npm --prefix frontend run test:browser -- tests/estudio2-create.spec.mjs tests/estudio2-create.a11y.spec.mjs tests/estudio2-concurrency.spec.mjs",
             "node --test tests/estudio2-store.test.mjs",
             "node --test tests/estudio2-character-identity.test.mjs tests/estudio2-native-png.test.mjs"
           ],
@@ -130,7 +137,8 @@
             "frontend/tests/estudio2-create.a11y.spec.mjs",
             "tests/estudio2-store.test.mjs",
             "tests/estudio2-character-identity.test.mjs",
-            "tests/estudio2-native-png.test.mjs"
+            "tests/estudio2-native-png.test.mjs",
+            "frontend/tests/estudio2-concurrency.spec.mjs"
           ],
           "experience_impact": {
             "classification": "direct",

@@ -156,11 +156,12 @@
     "Testes unitários frozen-oracles, prova da migração e rollback; UI/QA real por superfície, review code/security/architecture/data/UX aplicável.",
     "Validar codec, duração, energia de áudio, frames, saída e leitor; preservar atualização sem perda.",
     "Validar rejeição de alteração de versão imutável, backfill/rollback preservando originais, seletor nativo limitado e bytes idênticos, fluxo offline e estado de cancelamento em cada superfície.",
-    "Baseline de EC02 contém testes RED e atualização exclusivamente de fixture/oráculo V19 para preservar regressão Windows e preparar migração v20. Oráculos anteriores permanecem no checkpoint EC01; a transição automática não é suportada. Congelar toda a nova baseline antes de modificar código de produto."
+    "Baseline de EC02 contém testes RED e atualização exclusivamente de fixture/oráculo V19 para preservar regressão Windows e preparar migração v20. Oráculos anteriores permanecem no checkpoint EC01; a transição automática não é suportada. Congelar toda a nova baseline antes de modificar código de produto.",
+    "Preservar B3 encerrado sem delivery_valid; na base B4 validar seleção assíncrona e isolamento por projeto, preservação de rascunho ao aplicar propostas, versões distinguíveis, galeria expressa e navegação responsiva. Oráculos RED e equivalência dos testes legados devem estar na base antes do início; nenhuma flexibilização de gate."
   ],
   "migration": {
     "from_profile": "modular-monolith",
-    "baseline_sha256": "e8c06d927bd131cb93e1e252c063302c1b04b7d18f4d40b210501c20a6f780b0",
+    "baseline_sha256": "9775f899c7def446c24fb66a5429b33b46379e5fa0e32f215e95223a0e28cbd1",
     "phases": [
       "estudio-criativo-2-continuacao"
     ],
@@ -168,7 +169,8 @@
       "Migração aditiva v19 sem apagar tabelas antigas, preserva revisão v18 e rascunhos, dados e preferências.",
       "Preservar APIs antigas, assinatura Android e versões sincronizadas.",
       "Versão v19 e checkpoint EC-01 validado são a linha de base preservada; não reaplicar/acoplar recibo antigo. Evoluções de mídia, jobs e native bridge são versionadas e aditivas; manter leitura de dados e rotas anteriores.",
-      "EC02 v20 aditiva: índice de versões imutáveis de personagem com backfill v19 e bloqueio seguro de IDs conflitantes; nenhum original/revisão apagado. Nova entrada de PNG Android com bridge específico, sem permissão ampla. Conservar compatibilidade dos caminhos legado e v19."
+      "EC02 v20 aditiva: índice de versões imutáveis de personagem com backfill v19 e bloqueio seguro de IDs conflitantes; nenhum original/revisão apagado. Nova entrada de PNG Android com bridge específico, sem permissão ampla. Conservar compatibilidade dos caminhos legado e v19.",
+      "Candidato EC02 v20 já contém correções de acervo, versão imutável, cancelamento e recuperação. B4 não introduz migração adicional para EC02: revisão de interface/concorrência no mesmo modelo e rotas, não descartar histórico, original, dados ou aceites. Fases EC03–07 permanecem conforme aprovada evolução aditiva."
     ],
     "rollback": [
       "Backup íntegro de banco e mídias antes de migração; restaurar cópia anterior em ambiente isolado, não descartar alterações do professor.",
@@ -181,10 +183,10 @@
   },
   "approval": {
     "status": "approved",
-    "decision_sha256": "7bc063fd4d9bacd69ba1ee06bb920df9cc681629f7cec456c5b4a3548dcd8087",
+    "decision_sha256": "94b3af424cfd9ff586d21fce57d55bf550da3a288ea3797f69d81f4fa264718c",
     "approved_by": "Responsável pelo produto",
-    "approved_at": "2026-12-25T18:10:07Z",
-    "source_reference": "docs/planos/estudio-criativo-2-plan-b/aceite-baseline-b3.md",
-    "source_reference_sha256": "522ac0327ebedab60345e17898b75d18572442e38dd2ff433ad27ffa0d3562c5"
+    "approved_at": "2026-12-25T19:25:02Z",
+    "source_reference": "docs/planos/estudio-criativo-2-plan-b/aceite-baseline-b4.md",
+    "source_reference_sha256": "a5ae5d2dff937e18c7757a2dc25c29d3043bd0a43907dd114b39a390e6477047"
   }
 }

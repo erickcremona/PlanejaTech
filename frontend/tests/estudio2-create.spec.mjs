@@ -51,9 +51,11 @@ test('Estúdio 2.2: criação rápida e personagem livre offline, recusa, refer�
   expect(assets).toHaveLength(1);expect(assets[0].sha256).toBe(sha(png));expect(assets[0].status).toBe('ready');
   await character.getByRole('button',{name:'Usar personagem',exact:true}).click();
   await page.getByRole('button',{name:'Adicionar cena',exact:true}).click();
-  await page.getByLabel('Personagem da cena 1',{exact:true}).selectOption({label:'Luna fictícia'});
+  await expect(page.getByLabel('Personagem da cena 1',{exact:true}).getByRole('option',{name:'Luna fictícia · versão 1',exact:true})).toHaveCount(1);
+  await page.getByLabel('Personagem da cena 1',{exact:true}).selectOption({label:'Luna fictícia · versão 1'});
   await page.getByRole('button',{name:'Adicionar slide',exact:true}).click();
-  await page.getByLabel('Personagem do slide 1',{exact:true}).selectOption({label:'Luna fictícia'});
+  await expect(page.getByLabel('Personagem do slide 1',{exact:true}).getByRole('option',{name:'Luna fictícia · versão 1',exact:true})).toHaveCount(1);
+  await page.getByLabel('Personagem do slide 1',{exact:true}).selectOption({label:'Luna fictícia · versão 1'});
   await page.getByRole('button',{name:'Guardar rascunho',exact:true}).click();
   const saved=await h.api('/api/studio2',{action:'get',projectId}),c=saved.draft.characters[0];
   expect(c.approvedAssetId).toBe(assets[0].id);expect(saved.draft.scenes[0].characterVersionId).toBe(c.id);expect(saved.draft.slides[0].characterVersionId).toBe(c.id);expect(saved.reviewed).toBe(false);
