@@ -21,3 +21,27 @@ test('only an observed launcher without an app crash may retry a release launch'
  assert.equal(shouldRetryLaunch('<node package="'+identity.packageName+'"/>','',identity.packageName),false);
  assert.equal(shouldRetryLaunch('','',identity.packageName),false);
 });
+test('joint workflow passes only the named signing secret to the protected release environment',()=>{
+ const caller=readFileSync(new URL('../.github/workflows/planeja-compilacoes.yml',import.meta.url),'utf8');
+ const called=readFileSync(new URL('../.github/workflows/planeja-android.yml',import.meta.url),'utf8');
+ assert.match(caller,/android:\s+uses: \.\/\.github\/workflows\/planeja-android\.yml\s+with:\s+distribution: true\s+secrets:\s+PLANEJA_ANDROID_SIGNING: .*github\.ref == 'refs\/heads\/main'.*secrets\.PLANEJA_ANDROID_SIGNING/);
+ assert.match(called,/workflow_call:[\s\S]*?secrets:\s+PLANEJA_ANDROID_SIGNING:\s+required: false/);
+ assert.match(called,/environment: .*github\.ref == 'refs\/heads\/main'.*'android-homologacao-assinatura'.*'android-qa-fixture'/);
+ assert.doesNotMatch(caller,/secrets: inherit/);
+});
+test('CI emulator media checkpoint keeps the same AVD data and revalidates the persisted kit',()=>{
+ const runner=readFileSync(new URL('../android/qa-e2e.mjs',import.meta.url),'utf8');
+ const restart=readFileSync(new URL('../android/qa-media-checkpoint.sh',import.meta.url),'utf8');
+ assert.match(restart,/GITHUB_ACTIONS.*true/);
+ assert.match(restart,/ro\.kernel\.qemu/);
+ assert.match(restart,/adb emu kill/);
+ assert.match(restart,/setfacl -m "u:\$\(id -un\):rw" \/dev\/kvm/);
+ assert.ok(restart.indexOf('setfacl -m')<restart.indexOf('emulator -avd planejaQA'));
+ assert.match(restart,/emulator -avd planejaQA .* -gpu swangle -no-snapshot/);
+ assert.doesNotMatch(restart,/-gpu swiftshader_indirect/);
+ assert.doesNotMatch(restart,/-wipe-data|pm clear|adb uninstall/);
+ assert.match(runner,/qa-media-checkpoint\.sh/);
+ assert.match(runner,/await start\(\);await nav\('Estúdio Criativo'\);await click\('Minha biblioteca'\);await click\('Abrir Animais da floresta Android QA'\)/);
+ assert.match(runner,/await click\('Exportar vídeo'\)/);
+ assert.match(runner,/await click\('Salvar arquivo de vídeo'\)/);
+});

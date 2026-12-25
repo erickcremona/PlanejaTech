@@ -21,6 +21,8 @@ jobs:
     uses: ./.github/workflows/planeja-android.yml
     with:
       distribution: true
+    secrets:
+      PLANEJA_ANDROID_SIGNING: ${{ github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.PLANEJA_ANDROID_SIGNING || '' }}
   bundle:
     needs: [web, web-portatil, desktop, android]
     runs-on: ubuntu-24.04

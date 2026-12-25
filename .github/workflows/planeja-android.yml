@@ -5,6 +5,9 @@ on:
       distribution:
         type: boolean
         default: false
+    secrets:
+      PLANEJA_ANDROID_SIGNING:
+        required: false
   workflow_dispatch:
 permissions:
   contents: read
@@ -127,6 +130,7 @@ jobs:
           test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
           emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
+          printf "%s\n" "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
           for i in $(seq 1 120); do
             kill -0 "$pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
@@ -259,5 +263,6 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/release-forward.txt
             ${{ runner.temp }}/planeja-android-evidence/android-image-security.txt
             ${{ runner.temp }}/planeja-android-evidence/upgrade-*
+            ${{ runner.temp }}/planeja-android-evidence/media-*
           if-no-files-found: ignore
           retention-days: 3
