@@ -225,15 +225,16 @@ function inspectContainer(reader,n,format,resolution,snapshot){
   function block(el,time,duration){
    const id=vint(el.b,el.e),track=tracks.get(id.val),p=el.b+id.len;if(!track||p+4>el.e)bad();
    const h=read(p,3),stamp=(time+h.readInt16BE(0))*scale/1e6,off=p+3,len=el.e-off;
-   if(h[2]&6||len<1||stamp< -100||track.last!==null&&stamp<track.last||track.count>=20000)bad();
-   if(track.kind===1){const frame=read(off,Math.min(len,10));if(len<3)bad();if(!(frame[0]&1)){if(len<10||frame[3]!==0x9d||frame[4]!==1||frame[5]!==0x2a||(frame.readUInt16LE(6)&0x3fff)!==width||(frame.readUInt16LE(8)&0x3fff)!==height)bad();track.key=true}else if(!track.key)bad();duration=duration??1000/24}
+   if(h[2]&6||len<1||stamp< -100||track.last!==null&&stamp<=track.last||track.count>=20000)bad();
+   if(track.kind===1){if(track.first!==null&&Math.abs(stamp-track.first-track.count*1000/24)>85)bad();const frame=read(off,Math.min(len,10));if(len<3)bad();if(!(frame[0]&1)){if(len<10||frame[3]!==0x9d||frame[4]!==1||frame[5]!==0x2a||(frame.readUInt16LE(6)&0x3fff)!==width||(frame.readUInt16LE(8)&0x3fff)!==height)bad();track.key=true}else if(!track.key)bad();duration=duration??1000/24}
    else{const toc=read(off,Math.min(len,2)),cfg=toc[0]>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc[0]&3,k=code===0?1:code===3?(toc.length===2?toc[1]&63:0):2;if(!k||base*k>120)bad();const packetDuration=base*k;if(duration!==undefined&&Math.abs(duration-packetDuration)>scale/1e6)bad();duration=packetDuration}
    if(!Number.isFinite(duration)||duration<=0||duration>150)bad();
    track.count++;track.first??=stamp;track.last=stamp;track.end=Math.max(track.end,stamp+duration)
   }
   for(const cluster of segment.filter(x=>x.id===0x1f43b675)){const xs=child(cluster),time=uint(get(xs,0xe7));for(const x of xs){if(x.id===0xa3)block(x,time);if(x.id===0xa0){const g=child(x),d=get(g,0x9b,true);block(get(g,0xa1),time,d?uint(d)*scale/1e6:undefined)}}}
   const video=[...tracks.values()].find(t=>t.kind===1),audio=[...tracks.values()].find(t=>t.kind===2);
-  for(const t of tracks.values()){if(!t.count||Math.abs(t.first)>100)bad();t.durationMs=Math.round(t.end-t.first)}
+  for(const t of tracks.values()){if(!t.count||Math.abs(t.first)>85)bad();t.durationMs=Math.round(t.end-t.first)}
+  if(video&&audio&&(Math.abs(video.first-audio.first)>85||Math.abs(video.end-audio.end)>85))bad();
   return timing(video,audio)
  }
 }

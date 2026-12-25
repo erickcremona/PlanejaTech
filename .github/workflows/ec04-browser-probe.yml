@@ -47,6 +47,19 @@ jobs:
           JS
       - if: runner.os == 'Linux'
         run: npm --prefix frontend run test:browser -- --config playwright.ec04-full.config.mjs --timeout=30000 --reporter=line,./ec04-visual-reporter.mjs tests/estudio2-video.spec.mjs tests/estudio2-video.a11y.spec.mjs
+      - name: Prepare independent QA decoder on the CI runner only
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version > /tmp/ec04-ffmpeg-version.txt
+          ffprobe -version > /tmp/ec04-ffprobe-version.txt
+          sed -n '1p' /tmp/ec04-ffmpeg-version.txt
+          sed -n '1p' /tmp/ec04-ffprobe-version.txt
       - name: Independently decode actual audiovisual artifact and check marker synchronization
         if: runner.os == 'Linux'
         shell: bash
@@ -77,5 +90,15 @@ jobs:
         with:
           name: ec04-browser-fictional-failure-context
           path: frontend/test-results/**/error-context.md
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec04-fictional-media-diagnostic
+          path: |
+            frontend/test-results/**/ec04-exported-*
+            frontend/ec04-visual/*.png
+            frontend/ec04-visual/decoded-video.json
           if-no-files-found: warn
           retention-days: 3
