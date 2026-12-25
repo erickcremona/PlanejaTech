@@ -42,3 +42,9 @@ test('migração v19 preserva projeto v18, cria backup e permite leitura dos mó
  copy=new DatabaseSync(join(dir,name),{readOnly:true});assert.equal(copy.prepare('PRAGMA user_version').get().user_version,18);
  assert.equal(copy.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(copy.prepare('SELECT count(*) n FROM animation_projects').get().n,1);
 });
+test('biblioteca retorna sumários paginados, sem materializar os conteúdos de todos os projetos',async t=>{
+ const f=await setup(t);await f.profile();const e='/api/studio2';
+ for(let i=0;i<4;i++)await good(f.r,e,body(draft({title:'Projeto '+i})));
+ const first=await good(f.r,e,{action:'list',limit:2});assert.equal(first.length,2);assert.equal(first[0].title,'Projeto 3');assert.equal(first[0].draft,undefined);assert.ok(Number.isSafeInteger(first[0].cursor));
+ const next=await good(f.r,e,{action:'list',limit:2,before:first[1].cursor});assert.equal(next.length,2);assert.equal(next[0].title,'Projeto 1');
+});

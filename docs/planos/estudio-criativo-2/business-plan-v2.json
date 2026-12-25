@@ -79,7 +79,8 @@
           ],
           "deliverables": [
             "Acervo local versionado em partes, API, migração v19 e backup íntegro.",
-            "QA browser: aguardar a tela inicial carregada após reabertura antes de acessar API; manter proteção de sessão intacta."
+            "QA browser: aguardar a tela inicial carregada após reabertura antes de acessar API; manter proteção de sessão intacta.",
+            "Corrigir achados consultivos de segurança e dados antes da homologação: imagens realmente validadas ou tipo bloqueado, limites de partes/metadata/histórico, paginação, retry idempotente, quota compartilhada, validação de áudio e restauração de backup observada."
           ],
           "validation_commands": [
             "node --test tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs",

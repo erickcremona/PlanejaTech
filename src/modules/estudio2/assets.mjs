@@ -1,9 +1,9 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {inflateSync} from 'node:zlib';
 import {openDatabase,studioMigrations,runTransaction} from '../../runtime/database.mjs';
-import {conflict,integer,invalid,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
-import {limits} from './validate.mjs';
-const formats=new Map([['image/png','image'],['image/jpeg','image'],['audio/wav','audio'],['audio/wave','audio']]);
+import {conflict,integer,invalid,mutate,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
+import {limits,projectAssets} from './validate.mjs';
+const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio']]);
 const authorizations=new Set(['own','original','authorized']);
 const shaExpression=/^[a-f0-9]{64}$/;
 function canonicalBytes(value){
@@ -13,7 +13,7 @@ function canonicalBytes(value){
 function crc32(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
 function png(bytes){
  if(bytes.length<33||!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))invalid('media');
- let pos=8,width=0,height=0,depth=0,color=0,seenIhdr=false,ended=false;const data=[];
+ let pos=8,width=0,height=0,depth=0,color=0,seenIhdr=false,ended=false,seenPalette=false,seenData=false,dataEnded=false;const data=[];
  while(pos+12<=bytes.length){
   const n=bytes.readUInt32BE(pos),type=bytes.toString('ascii',pos+4,pos+8),next=pos+12+n;if(next>bytes.length||crc32(bytes.subarray(pos+4,pos+8+n))!==bytes.readUInt32BE(pos+8+n))invalid('media');
   if(!seenIhdr&&type!=='IHDR')invalid('media');
@@ -21,27 +21,16 @@ function png(bytes){
    if(seenIhdr||n!==13)invalid('media');seenIhdr=true;width=bytes.readUInt32BE(pos+8);height=bytes.readUInt32BE(pos+12);depth=bytes[pos+16];color=bytes[pos+17];
    if(!width||!height||width>4096||height>4096||width*height>12_000_000||depth!==8||![0,2,3,4,6].includes(color)||bytes[pos+18]!==0||bytes[pos+19]!==0||bytes[pos+20]!==0)invalid('media');
   }
-  if(type==='IDAT')data.push(bytes.subarray(pos+8,pos+8+n));
+  if(type==='PLTE'){if(seenPalette||seenData||![2,3,6].includes(color)||n<3||n>768||n%3)invalid('media');seenPalette=true;}
+  if(type==='IDAT'){if(dataEnded||color===3&&!seenPalette||n===0)invalid('media');seenData=true;data.push(bytes.subarray(pos+8,pos+8+n));}
+  else if(seenData&&type!=='IEND')dataEnded=true;
   if(type==='IEND'){if(n!==0||next!==bytes.length)invalid('media');ended=true;break;}
   if(!['IHDR','PLTE','IDAT','IEND'].includes(type)&&type[0]===type[0].toUpperCase())invalid('media');
   pos=next;
  }
- if(!seenIhdr||!ended||!data.length)invalid('media');
+ if(!seenIhdr||!ended||!data.length||color===3&&!seenPalette)invalid('media');
  const channels={0:1,2:3,3:1,4:2,6:4}[color];const stride=width*channels+1,expected=stride*height;
  try{const pixels=inflateSync(Buffer.concat(data),{maxOutputLength:expected});if(pixels.length!==expected)invalid('media');for(let i=0;i<pixels.length;i+=stride)if(pixels[i]>4)invalid('media');}catch{invalid('media');}
- return {width,height,durationMs:null};
-}
-function jpeg(b){
- if(b.length<16||b.readUInt16BE(0)!==0xffd8||b.readUInt16BE(b.length-2)!==0xffd9)invalid('media');
- let i=2,width=0,height=0,sawScan=false;
- while(i<b.length-2){
-  if(b[i++]!==255)invalid('media');while(b[i]===255)i++;const marker=b[i++];
-  if(marker===0xda){if(!width||!height||i+2>b.length||b.readUInt16BE(i)<2||i+b.readUInt16BE(i)>b.length-2)invalid('media');sawScan=true;break;}
-  if(i+2>b.length)invalid('media');const len=b.readUInt16BE(i);if(len<2||i+len>b.length-2)invalid('media');
-  if([0xc0,0xc1,0xc2].includes(marker)){if(len<8||b[i+2]!==8)invalid('media');height=b.readUInt16BE(i+3);width=b.readUInt16BE(i+5);}
-  i+=len;
- }
- if(!sawScan||!width||!height||width>4096||height>4096||width*height>12_000_000)invalid('media');
  return {width,height,durationMs:null};
 }
 function wav(range,n){
@@ -70,16 +59,16 @@ export function openMediaStore(dir){
  }
  function begin(input){
   const projectId=uuid(input.projectId,'projectId'),kind=input.kind,mime=input.mime;
-  if(formats.get(mime)!==kind||!authorizations.has(input.authorization)||!shaExpression.test(input.sha256??''))invalid('media');
+  if(formats.get(mime)!==kind||!authorizations.has(input.authorization)||!shaExpression.test(input.sha256??''))invalid('media');uuid(input.operationId,'operationId');
   const bytes=integer(input.bytes,'bytes',1,limits[kind]),provenance=text(input.provenance,'provenance',{max:500,required:true});
-  return runTransaction(db,()=>{
+  return mutate(db,'studio2.upload.begin',input,()=>{
    if(!db.prepare('SELECT 1 FROM studio_projects WHERE id=?').get(projectId))invalid('projectId');
-   const used=db.prepare('SELECT coalesce(sum(byte_count),0) n FROM studio_assets WHERE project_id=?').get(projectId).n;
-   if(used+bytes>limits.project)invalid('quota');
+   const used=projectAssets(db,projectId);
+   if(used.bytes+bytes>limits.project||used.rows.length>=limits.assetsPerProject)invalid('quota');
    const id=randomUUID();
    db.prepare("INSERT INTO studio_assets(id,project_id,kind,mime,byte_count,sha256,authorization,provenance,status,received) VALUES(?,?,?,?,?,?,?,?,'uploading',0)").run(id,projectId,kind,mime,bytes,input.sha256,input.authorization,provenance);
-   return map(fetch(id));
-  });
+   return {value:map(fetch(id)),receipt:{id}};
+  },receipt=>map(fetch(receipt.id)));
  }
  function complete(id){
   return runTransaction(db,()=>{
@@ -89,7 +78,7 @@ export function openMediaStore(dir){
    for(const c of db.prepare('SELECT offset,bytes FROM studio_asset_chunks WHERE asset_id=? ORDER BY offset').iterate(row.id)){const b=Buffer.from(c.bytes);if(c.offset!==next)invalid('media');hash.update(b);next+=b.length;}
    if(next!==row.byte_count||hash.digest('hex')!==row.sha256)invalid('sha256');
    const read=(off,len)=>range(row.id,off,len);
-   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):row.mime==='image/jpeg'?jpeg(read(0,row.byte_count)):wav(read,row.byte_count);
+   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):wav(read,row.byte_count);
    db.prepare("UPDATE studio_assets SET status='ready',width=?,height=?,duration_ms=? WHERE id=?").run(metadata.width,metadata.height,metadata.durationMs,row.id);
    return map(fetch(row.id));
   });
@@ -98,14 +87,18 @@ export function openMediaStore(dir){
   beginUpload(meta){return begin(meta);},
   appendChunk(id,offset,b){
    if(!Buffer.isBuffer(b)||!b.length||b.length>limits.chunk)invalid('data');
-   return runTransaction(db,()=>{const row=fetch(id);integer(offset,'offset',0,row.byte_count);if(row.status!=='uploading'||row.received!==offset)conflict();if(offset+b.length>row.byte_count)invalid('bytes');
+   return runTransaction(db,()=>{const row=fetch(id);integer(offset,'offset',0,row.byte_count);if(row.status!=='uploading')conflict();
+    if(offset<row.received){const existing=db.prepare('SELECT bytes FROM studio_asset_chunks WHERE asset_id=? AND offset=?').get(row.id,offset);if(!existing||!Buffer.from(existing.bytes).equals(b))conflict();return map(row);}
+    if(row.received!==offset)conflict();if(offset+b.length>row.byte_count)invalid('bytes');
+    const cap=Math.max(32,Math.ceil(row.byte_count/65536));
+    if(db.prepare('SELECT count(*) n FROM studio_asset_chunks WHERE asset_id=?').get(row.id).n>=cap)invalid('chunkQuota');
     db.prepare('INSERT INTO studio_asset_chunks(asset_id,offset,bytes) VALUES(?,?,?)').run(row.id,offset,b);db.prepare('UPDATE studio_assets SET received=? WHERE id=?').run(offset+b.length,row.id);return map(fetch(row.id));});
   },
   complete,abort(id){return runTransaction(db,()=>{const row=fetch(id);if(row.status!=='uploading')conflict();db.prepare('DELETE FROM studio_assets WHERE id=?').run(row.id);return {aborted:true,id:row.id};});},
   read(id,offset,length){return readTx(db,()=>{const row=fetch(id);if(row.status!=='ready')invalid('assetId');integer(offset,'offset',0,row.byte_count-1);integer(length,'length',1,Math.min(row.byte_count-offset,limits.chunk));return {id:row.id,offset,length,mime:row.mime,sha256:row.sha256,data:range(row.id,offset,length).toString('base64')};});},
   handle(input){switch(input?.action){
-   case 'list':shape(input,['action','projectId']);return readTx(db,()=>db.prepare('SELECT * FROM studio_assets WHERE project_id=? ORDER BY rowid DESC').all(uuid(input.projectId,'projectId')).map(map));
-   case 'begin':shape(input,['action','projectId','kind','mime','bytes','sha256','authorization','provenance']);return begin(input);
+   case 'list':shape(input,['action','projectId']);return readTx(db,()=>projectAssets(db,uuid(input.projectId,'projectId')).rows.map(map));
+   case 'begin':shape(input,['action','operationId','projectId','kind','mime','bytes','sha256','authorization','provenance']);return begin(input);
    case 'append':shape(input,['action','assetId','offset','data']);return this.appendChunk(input.assetId,input.offset,canonicalBytes(input.data));
    case 'complete':shape(input,['action','assetId']);return complete(input.assetId);
    case 'abort':shape(input,['action','assetId']);return this.abort(input.assetId);

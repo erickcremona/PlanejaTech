@@ -14,16 +14,21 @@ export function openStudioStore(dir){
  function result(id){const value=get(id);return {value,receipt:{id,revision:value.revision,reviewed:value.reviewed}};}
  function replay(r){const current=get(r.id);if(current.revision!==r.revision||current.reviewed!==r.reviewed)conflict();return current;}
  function save(id,rev,draft){
-  verifyAssetReferences(db,draft);
+  verifyAssetReferences(db,draft,id);
   if(rev===1&&db.prepare('SELECT count(*) n FROM studio_projects').get().n>=limits.projects)invalid('quota');
   const payload=JSON.stringify(draft);
+  const history=db.prepare('SELECT count(*) n,coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions WHERE project_id=?').get(id);
+  if(history.n>=limits.historyRevisions||history.bytes+Buffer.byteLength(payload)>limits.historyBytes)invalid('historyQuota');
   db.prepare('INSERT INTO studio_projects(id,revision,checked_revision,payload_json) VALUES(?,?,NULL,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,checked_revision=NULL,payload_json=excluded.payload_json').run(id,rev,payload);
   db.prepare('INSERT INTO studio_revisions(project_id,revision,reviewed,payload_json) VALUES(?,?,0,?)').run(id,rev,payload);
   return result(id);
  }
  return {handle(input){
   switch(input?.action){
-   case 'list':shape(input,['action']);return readTx(db,()=>db.prepare('SELECT id,revision,checked_revision,payload_json FROM studio_projects ORDER BY rowid DESC').all().map(map));
+   case 'list':{
+    shape(input,['action','limit','before']);const limit=integer(input.limit??50,'limit',1,50),before=integer(input.before??Number.MAX_SAFE_INTEGER,'before',1,Number.MAX_SAFE_INTEGER);
+    return readTx(db,()=>db.prepare("SELECT id,revision,checked_revision,rowid AS cursor,json_extract(payload_json,'$.title') AS title,json_extract(payload_json,'$.age') AS age,json_extract(payload_json,'$.kind') AS kind FROM studio_projects WHERE rowid<? ORDER BY rowid DESC LIMIT ?").all(before,limit).map(r=>({id:r.id,revision:r.revision,reviewed:r.checked_revision===r.revision,title:r.title,age:r.age,kind:r.kind,cursor:r.cursor})));
+   }
    case 'get':shape(input,['action','projectId']);return readTx(db,()=>get(input.projectId));
    case 'getRevision':shape(input,['action','projectId','revision']);return readTx(db,()=>historical(input.projectId,input.revision));
    case 'save':{
@@ -33,7 +38,7 @@ export function openStudioStore(dir){
    }
    case 'approve':{
     shape(input,['action','operationId','projectId','expectedRevision']);const id=uuid(input.projectId,'projectId');
-    return mutate(db,'studio2.approve',input,()=>{const old=get(id);assertRevision(old,input.expectedRevision);verifyAssetReferences(db,old.draft);db.prepare('UPDATE studio_projects SET checked_revision=revision WHERE id=?').run(id);db.prepare('UPDATE studio_revisions SET reviewed=1 WHERE project_id=? AND revision=?').run(id,old.revision);return result(id);},replay);
+    return mutate(db,'studio2.approve',input,()=>{const old=get(id);assertRevision(old,input.expectedRevision);verifyAssetReferences(db,old.draft,id);db.prepare('UPDATE studio_projects SET checked_revision=revision WHERE id=?').run(id);db.prepare('UPDATE studio_revisions SET reviewed=1 WHERE project_id=? AND revision=?').run(id,old.revision);return result(id);},replay);
    }
    case 'duplicate':{
     shape(input,['action','operationId','projectId','sourceId','sourceRevision']);const id=uuid(input.projectId,'projectId');

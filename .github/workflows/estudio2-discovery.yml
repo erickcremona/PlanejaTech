@@ -114,8 +114,14 @@ jobs:
           const p=R+'/qa-artifacts/ui-executor/evidence';fs.mkdirSync(p,{recursive:true});
           fs.writeFileSync(p+'/operator.json',JSON.stringify({manifest_sha256:x.sha256,scope:'product',source_type:'operator_verified_preparation',reference:'Public lockfile restored with ignore-scripts, official Playwright browser, runtime recipe from toolkit with base digest and labels measured by host; isolated GitHub Actions preparation, before candidate execution; workflow run '+process.env.GITHUB_RUN_ID,verified_by:'PlanejaTech authorized CI host preparation',verified_at:new Date().toISOString()},null,2));
           JS
-          MANIFEST=$(node -p 'require(process.argv[1]).sha256' "$E/ui-source-record.json")
-          node "$TOOL" ui-source-authorize --repo "$R" --manifest-sha256 "$MANIFEST" --source-reference evidence/operator.json --approved-by "PlanejaTech authorized CI host preparation" > "$E/ui-source-authorization.json"
+          # Current adopted CLI parser rejects digits in the announced --manifest-sha256 option.
+          # Invoke the same canonical checked routine used by its handler (no guard bypass).
+          node --input-type=module - "$R" "$E" <<'JS' > "$E/ui-source-authorization.json"
+          import fs from 'node:fs';
+          import {authorizeUiSource} from './tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs';
+          const [R,E]=process.argv.slice(2),x=JSON.parse(fs.readFileSync(E+'/ui-source-record.json'));
+          console.log(JSON.stringify(authorizeUiSource({repo:R,manifestSha256:x.sha256,sourceReference:'evidence/operator.json',approvedBy:'PlanejaTech authorized CI host preparation'}),null,2));
+          JS
       - name: Start proper SDD task and freeze declared oracles before replaying tested patch
         shell: bash
         run: |
