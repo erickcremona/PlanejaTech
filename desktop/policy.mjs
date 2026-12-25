@@ -16,9 +16,13 @@ export function externalDestination(value,online){
  }
  return null;
 }
-export function allowedDownload(value,name,origin){
+export function allowedDownload(value,name,origin,mime){
  const u=url(value);
- return u?.protocol==='blob:'&&u.origin===origin&&typeof name==='string'&&name.length<=160&&/^[\p{L}\p{N}][\p{L}\p{N} _.-]*\.(?:csv|html|pdf|docx|txt)$/iu.test(name)&&!name.includes('..')&&!/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\./i.test(name);
+ if(u?.protocol!=='blob:'||u.origin!==origin||typeof name!=='string'||name.length>160||!/^[\p{L}\p{N}][\p{L}\p{N} _.-]*\.(?:csv|html|pdf|docx|txt|webm|mp4)$/iu.test(name)||name.includes('..')||/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\./i.test(name))return false;
+ const ext=name.slice(name.lastIndexOf('.')+1).toLowerCase();
+ // Video has a dedicated extension/type pair, not an arbitrary download rule.
+ if(ext==='webm'||ext==='mp4')return typeof mime==='string'&&mime.toLowerCase().split(';')[0].trim()==='video/'+ext;
+ return true;
 }
 export function desktopWindowOptions(){
  return {width:1280,height:860,minWidth:390,minHeight:620,show:false,title:'PlanejaTech - Estúdio Desktop (Homologação)',backgroundColor:'#f4f6fb',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false,devTools:false,spellcheck:false,partition:'planeja-estudio-desktop'}};

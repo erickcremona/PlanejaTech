@@ -64,7 +64,7 @@ async function start(){
   return {action:'deny'};
  });
  ses.on('will-download',(event,item,sender)=>{
-  if(sender!==wc||item.getInitiatorOrigin()!==origin||!allowedDownload(item.getURL(),item.getFilename(),origin)){event.preventDefault();return}
+  if(sender!==wc||item.getInitiatorOrigin()!==origin||!allowedDownload(item.getURL(),item.getFilename(),origin,item.getMimeType())){event.preventDefault();return}
   // Keep Chromium's Save As dialog; never choose a filesystem path for the user.
   item.setSaveDialogOptions({title:'Salvar documento do PlanejaTech',defaultPath:join(app.getPath('documents'),item.getFilename())});
  });
