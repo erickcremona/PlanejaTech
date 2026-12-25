@@ -126,3 +126,50 @@ test('limite padrão de 16 MiB considera bytes já persistidos sem apagar histó
  assert.equal(db.prepare('SELECT length(CAST(result_json AS BLOB)) n FROM operations WHERE operation_id=?').get(legacyId).n,Buffer.byteLength(old));
  assert.equal(historyCount(db),0);
 });
+
+// R8 correction 1: Native review requires the same UUID and byte constraints
+// on historical reads and duplicates, plus an explicit quota restart proof.
+test('leitura histórica aceita UUID maiúsculo como leitura atual e duplicação',async t=>{
+ const {store}=await quotaFixture(t,{}),projectId='abcdefab-cdef-4abc-8abc-abcdefabcdef',first=body(draft(),{projectId}),saved=store.handle(first);
+ const uppercase=projectId.toUpperCase();
+ assert.deepEqual(store.handle({action:'get',projectId:uppercase}),saved);
+ assert.deepEqual(store.handle({action:'getRevision',projectId:uppercase,revision:1}),saved);
+ const copy=store.handle({action:'duplicate',operationId:id(),projectId:id(),sourceId:uppercase,sourceRevision:1});
+ assert.equal(copy.draft.title,saved.draft.title+' — cópia');assert.equal(copy.reviewed,false);
+});
+test('duplicar rascunho válido no limite de 192 KiB rejeita sufixo excedente, sem cópia nem recibo',async t=>{
+ const {store,db}=await quotaFixture(t,{});
+ const {validateDraft,limits}=await import('../src/modules/estudio2/validate.mjs');
+ const sourceDraft=draft({title:'A',kind:'slides',scenes:[],slides:Array.from({length:40},()=>({id:id(),title:'Slide',text:''}))});
+ // Derive the UTF-8 budget after normalization/default fields; fill it with
+ // fictitious multibyte text without exceeding each slide's character bound.
+ let remaining=limits.draftBytes-Buffer.byteLength(JSON.stringify(validateDraft(sourceDraft)));
+ for(const slide of sourceDraft.slides){
+  const emoji=Math.min(1400,Math.floor(remaining/4));
+  slide.text='🌳'.repeat(emoji);remaining-=emoji*4;
+  if(remaining>0&&remaining<4&&emoji+remaining<=1400){slide.text+='a'.repeat(remaining);remaining=0;}
+  if(!remaining)break;
+ }
+ assert.equal(remaining,0);
+ assert.equal(Buffer.byteLength(JSON.stringify(validateDraft(sourceDraft))),limits.draftBytes);
+ const saved=store.handle(body(sourceDraft)),snapshot=receipts(db),target=id(),copy={action:'duplicate',operationId:id(),projectId:target,sourceId:saved.id,sourceRevision:1};
+ assert.throws(()=>store.handle(copy),{code:'validation_error',field:'draftSize'});
+ assert.throws(()=>store.handle(copy),{code:'validation_error',field:'draftSize'});
+ assert.deepEqual(receipts(db),snapshot);assert.equal(historyCount(db),1);
+ assert.throws(()=>store.handle({action:'get',projectId:target}),{code:'validation_error',field:'projectId'});
+ assert.deepEqual(store.handle({action:'get',projectId:saved.id}),saved);
+});
+test('reabrir acervo no limite preserva recibo, rejeita conflito e não consome novo espaço',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'studio2-receipt-restart-'));
+ const {openStudioStore}=await import('../src/modules/estudio2/store.mjs');
+ let store,db;
+ t.after(async()=>{db?.close();store?.close();await rm(dir,{recursive:true,force:true});});
+ store=openStudioStore(dir,{operationLimitCount:1});const first=body(draft()),saved=store.handle(first);
+ store.close();store=null;
+ db=new DatabaseSync(join(dir,'planejatech.sqlite3'));const snapshot=receipts(db);db.close();db=null;
+ store=openStudioStore(dir,{operationLimitCount:1});
+ assert.deepEqual(store.handle(first),saved);
+ assert.throws(()=>store.handle({...first,draft:{...first.draft,title:'Outra versão'}}),{code:'operation_conflict'});
+ assert.throws(()=>store.handle(body(draft())),operationQuota);
+ db=new DatabaseSync(join(dir,'planejatech.sqlite3'));assert.deepEqual(receipts(db),snapshot);assert.equal(historyCount(db),1);
+});

@@ -10,7 +10,7 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
  const map=r=>({id:r.id,revision:r.revision,reviewed:r.checked_revision===r.revision,draft:JSON.parse(r.payload_json)});
  const get=id=>{const r=row(id);if(!r)invalid('projectId');return map(r);};
  function historical(id,rev){
-  uuid(id,'projectId');integer(rev,'revision',1,Number.MAX_SAFE_INTEGER);
+  id=uuid(id,'projectId');integer(rev,'revision',1,Number.MAX_SAFE_INTEGER);
   const r=db.prepare('SELECT project_id,revision,reviewed,payload_json FROM studio_revisions WHERE project_id=? AND revision=?').get(id,rev);if(!r)invalid('revision');
   return {id:r.project_id,revision:r.revision,reviewed:!!r.reviewed,draft:JSON.parse(r.payload_json)};
  }
@@ -46,7 +46,7 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
    }
    case 'duplicate':{
     shape(input,['action','operationId','projectId','sourceId','sourceRevision']);const id=uuid(input.projectId,'projectId');
-    return mutateStudio('studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(uuid(input.sourceId,'sourceId'),input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';return save(id,1,{...source.draft,title});},replay);
+    return mutateStudio('studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(uuid(input.sourceId,'sourceId'),input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';return save(id,1,validateDraft({...source.draft,title}));},replay);
    }
    default:invalid('action');
   }
