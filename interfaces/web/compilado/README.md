@@ -1,11 +1,11 @@
 # Web — portátil para Windows x64 — compilado
 
-[Baixar PlanejaTech-Homologacao-Portatil-x64.zip](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-bda70d1d366840afa1ec3667464983d164637cfe/PlanejaTech-Homologacao-Portatil-x64.zip)
+[Baixar PlanejaTech-Homologacao-Portatil-x64.zip](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-f49de17018570a6c99e8df5f32c069424724cde0/PlanejaTech-Homologacao-Portatil-x64.zip)
 
-Extraia o ZIP inteiro e abra Abrir-PlanejaTech.cmd.
+Feche o programa antigo, extraia o ZIP inteiro em uma pasta nova e abra Abrir-PlanejaTech.cmd. A pasta privada de dados é preservada.
 
-Origem: `bda70d1d366840afa1ec3667464983d164637cfe` · SHA-256: `c1e4be49f6797f2a529222dadabe84f9ffa6997a7734a3e87206b9e46158f205` · 41600608 bytes.
+Origem: `f49de17018570a6c99e8df5f32c069424724cde0` · SHA-256: `eb3002bc56f757ebfc5a73804d8be4d1c09f184593109609fb67b29538bcc613` · 41600690 bytes.
 
-[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-bda70d1d366840afa1ec3667464983d164637cfe)
+[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-f49de17018570a6c99e8df5f32c069424724cde0)
 
 Somente homologação fictícia, não é produção.

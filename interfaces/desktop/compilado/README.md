@@ -1,11 +1,11 @@
 # Desktop — instalador Windows x64 — compilado
 
-[Baixar PlanejaTech-Desktop-Homologacao-x64.exe](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-bda70d1d366840afa1ec3667464983d164637cfe/PlanejaTech-Desktop-Homologacao-x64.exe)
+[Baixar PlanejaTech-Desktop-Homologacao-x64.exe](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-f49de17018570a6c99e8df5f32c069424724cde0/PlanejaTech-Desktop-Homologacao-x64.exe)
 
-Execute o instalador de homologação. Não desative as proteções do Windows.
+Feche o programa, execute o novo instalador de homologação sobre a instalação anterior, sem desinstalar. Não desative as proteções do Windows.
 
-Origem: `bda70d1d366840afa1ec3667464983d164637cfe` · SHA-256: `7cdfbffa0fd0fa9983001ae0b1d35705d9e8bb93e5e5c4ae515378b659780bd8` · 121082330 bytes.
+Origem: `f49de17018570a6c99e8df5f32c069424724cde0` · SHA-256: `159d5abc83f7172262973e684d55504d51f078043049a276305d96c9b95d12a8` · 121083367 bytes.
 
-[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-bda70d1d366840afa1ec3667464983d164637cfe)
+[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-f49de17018570a6c99e8df5f32c069424724cde0)
 
 Somente homologação fictícia, não é produção.
