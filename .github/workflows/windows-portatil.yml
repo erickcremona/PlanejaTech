@@ -57,7 +57,8 @@ jobs:
           if($LASTEXITCODE){throw 'package manifest failed'}
           $zip = Join-Path $dist 'PlanejaTech-Homologacao-Portatil-x64.zip'
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
-          $manifest = [ordered]@{ source=$env:GITHUB_SHA; runtime='24.24.0'; runtime_zip_sha256=$expected; runtime_exe_sha256=(Get-FileHash (Join-Path $stage 'runtime/node.exe') -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_sha256=(Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_bytes=(Get-Item $zip).Length; os=(Get-CimInstance Win32_OperatingSystem).Caption; scope='technical rehearsal only'; product_installer=$false }
+          $version=node --input-type=module -e "import {releaseVersion} from './packaging/releases/version.mjs';console.log(releaseVersion(process.env.GITHUB_RUN_NUMBER).name)"
+          $manifest = [ordered]@{ source=$env:GITHUB_SHA; version=$version; runtime='24.24.0'; runtime_zip_sha256=$expected; runtime_exe_sha256=(Get-FileHash (Join-Path $stage 'runtime/node.exe') -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_sha256=(Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(); portable_zip_bytes=(Get-Item $zip).Length; os=(Get-CimInstance Win32_OperatingSystem).Caption; scope='technical rehearsal only'; product_installer=$false }
           $manifest | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dist 'manifest.json')
       - name: Extract the actual ZIP and exercise the bundled runtime
         shell: pwsh
@@ -86,6 +87,25 @@ jobs:
           Expand-Archive $zip -DestinationPath $second
           if((Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'extraction modified data'}
           [ordered]@{extraction='passed'; bundled_runtime='passed'; journey='passed'; reopen='passed'; extraction_preserves_data='passed'; database_sha256=$before.ToLowerInvariant(); client_windows_10_11='not_run'; standard_user='not_verified'; default_browser_double_click='not_verified'; release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dist 'result.json')
+      - name: Open the previous portable release, then the new ZIP with the same data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'planeja-evidence'
+          $old=Join-Path $env:RUNNER_TEMP 'planeja-previous-web'
+          node packaging/releases/previous.mjs web $old
+          if($LASTEXITCODE){throw 'previous portable artifact unavailable or invalid'}
+          $previous=Get-Content (Join-Path $old 'previous.json') -Raw | ConvertFrom-Json
+          $oldApp=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Previous'
+          $newApp=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Upgrade'
+          $local=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Upgrade Fake Local'
+          Expand-Archive $previous.path -DestinationPath $oldApp
+          Expand-Archive (Join-Path $out 'PlanejaTech-Homologacao-Portatil-x64.zip') -DestinationPath $newApp
+          & (Join-Path $oldApp 'runtime/node.exe') packaging/releases/qa-windows-upgrade.mjs web seed $oldApp $local $out
+          if($LASTEXITCODE){throw 'previous web profile and lesson setup failed'}
+          & (Join-Path $newApp 'runtime/node.exe') packaging/releases/qa-windows-upgrade.mjs web verify $newApp $local $out
+          if($LASTEXITCODE){throw 'web upgrade did not preserve teacher data'}
+          [ordered]@{status='passed';kind='web';baselineSource=$previous.source;source=$env:GITHUB_SHA;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'upgrade-result.json')
       - name: Save portable homologation artifacts only when tests passed
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

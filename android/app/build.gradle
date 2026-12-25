@@ -1,21 +1,24 @@
 plugins { id 'com.android.application' }
+def releaseIdentity = new groovy.json.JsonSlurper().parse(rootProject.file('release-identity.json'))
+def androidVersionCode = (System.getenv('PLANEJA_VERSION_CODE') ?: '66').toInteger()
+assert androidVersionCode > 0 && androidVersionCode <= 2100000000
 android {
  namespace 'br.com.planejatech.homologacao'
  compileSdk 35
  ndkVersion '27.2.12479018'
  defaultConfig {
-  applicationId 'br.com.planejatech.homologacao'
+  applicationId releaseIdentity.packageName
   minSdk 26
   targetSdk 35
-  versionCode 65
-  versionName '6.5-android-homologacao'
+  versionCode androidVersionCode
+  versionName "6.5.${androidVersionCode}"
   ndk { abiFilters 'arm64-v8a', 'x86_64' }
   externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared','-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
  }
  buildFeatures { buildConfig true }
  buildTypes {
   debug { applicationIdSuffix '.qa'; buildConfigField 'boolean','FIXTURE','true' }
-  release { debuggable false; minifyEnabled false; signingConfig signingConfigs.debug; buildConfigField 'boolean','FIXTURE','false' }
+  release { debuggable false; minifyEnabled false; buildConfigField 'boolean','FIXTURE','false' }
  }
  externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
  packaging { jniLibs { useLegacyPackaging true } }

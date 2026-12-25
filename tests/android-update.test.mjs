@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {identity,parseApkIdentity,assertUpgrade,validateUpgradeReceipt} from '../android/release-identity.mjs';
+const pin='773be03d4e351326b2ac3b5c6a887c43705fc7978ac486838e783798fc7f1256';
+const other='a'.repeat(64);
+const badging=(pkg=identity.packageName,v=1001)=>"package: name='"+pkg+"' versionCode='"+v+"' versionName='6.5'\n";
+const signing=(cert=pin)=>"Verifies\nVerified using v2 scheme (APK Signature Scheme v2): true\nNumber of signers: 1\nSigner #1 certificate SHA-256 digest: "+cert+"\n";
+const baseline={packageName:'br.com.planejatech.homologacao.atualizavel',versionCode:1001,certificateSha256:pin};
+const next={...baseline,versionCode:1002};
+test('canonical identity is different from the legacy package and pinned to a persistent certificate',()=>{assert.deepEqual(identity,{packageName:baseline.packageName,certificateSha256:pin});assert.notEqual(identity.packageName,'br.com.planejatech.homologacao')});
+test('read APK metadata from actual aapt and apksigner outputs only',()=>{assert.deepEqual(parseApkIdentity(badging(),signing()),baseline);assert.throws(()=>parseApkIdentity(badging(),'not verified'));assert.throws(()=>parseApkIdentity(badging(),signing().replace('Number of signers: 1','Number of signers: 2')));assert.throws(()=>parseApkIdentity(badging(identity.packageName,0),signing()));});
+test('update must retain same package and signer and strictly increase version',()=>{assert.doesNotThrow(()=>assertUpgrade(baseline,next,{permanent:true}));for(const x of [{...next,packageName:'br.com.planejatech.homologacao'},{...next,certificateSha256:other},{...next,versionCode:1001},{...next,versionCode:1000}])assert.throws(()=>assertUpgrade(baseline,x,{permanent:true}));assert.throws(()=>assertUpgrade({...baseline,certificateSha256:other},{...next,certificateSha256:other},{permanent:true}));assert.doesNotThrow(()=>assertUpgrade({...baseline,certificateSha256:other},{...next,certificateSha256:other},{permanent:false}));});
+test('receipt requires observed replacement and profile retention',()=>{const r={status:'passed',mode:'bootstrap',before:baseline,after:next,installedWithoutUninstall:true,firstInstallTimePreserved:true,profilePreserved:true,versionVisible:true};assert.doesNotThrow(()=>validateUpgradeReceipt(r,next,{permanent:true}));for(const key of ['installedWithoutUninstall','firstInstallTimePreserved','profilePreserved','versionVisible'])assert.throws(()=>validateUpgradeReceipt({...r,[key]:false},next,{permanent:true}));assert.throws(()=>validateUpgradeReceipt({...r,after:baseline},next,{permanent:true}));});
+test('Gradle release is unsigned until explicit signing, without debug fallback',()=>{const g=readFileSync(new URL('../android/app/build.gradle',import.meta.url),'utf8');assert.doesNotMatch(g,/signingConfig signingConfigs\.debug/);assert.match(g,/releaseIdentity\.packageName/);assert.match(g,/PLANEJA_VERSION_CODE/);});

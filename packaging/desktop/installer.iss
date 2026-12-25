@@ -4,10 +4,13 @@
 #ifndef OutputDir
 #error OutputDir required
 #endif
+#ifndef AppVersion
+#define AppVersion "6.5.66"
+#endif
 [Setup]
 AppId={{6F060291-B7E9-4CF8-BC52-8CA6E5887AE5}
 AppName=PlanejaTech - Estudio Desktop (Homologacao)
-AppVersion=6.5.0-test
+AppVersion={#AppVersion}
 AppPublisher=PlanejaTech
 DefaultDirName={localappdata}\Programs\PlanejaTech-Desktop-Homologacao
 DefaultGroupName=PlanejaTech - Desktop
