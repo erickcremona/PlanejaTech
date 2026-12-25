@@ -12,10 +12,11 @@ test('telas Estúdio: referência v5, geometria, capturas pareadas, axe, reflow 
   await page.reload();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();
   const origin=new URL(page.url()).origin;page.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)external++});
   const nav=page.getByRole('navigation',{name:'Menu principal'}),act=async a=>{await ref.locator('[data-action="'+a+'"]').first().click();await ref.waitForTimeout(130)};
+  const chooseNav=async label=>{if(!await nav.isVisible())await page.getByRole('button',{name:'Menu de navegação'}).click();await nav.getByRole('button',{name:label,exact:true}).click()};
   for(const comfort of [false,true]){
-   await nav.getByRole('button',{name:'Configurações',exact:true}).click();await page.getByLabel('Componentes confortáveis').setChecked(comfort);await page.getByLabel('Reduzir animações').check();await act('settings');const refComfort=ref.locator('#comfort');await refComfort.setChecked(comfort);
+   await chooseNav('Configurações');await page.getByLabel('Componentes confortáveis').setChecked(comfort);await page.getByLabel('Reduzir animações').check();await act('settings');const refComfort=ref.locator('#comfort');await refComfort.setChecked(comfort);
    for(const [action,label,name] of screens){
-    await nav.getByRole('button',{name:label,exact:true}).click();await act(action);
+    await chooseNav(label);await act(action);
     const selection=page.getByLabel('Turma',{exact:true});if(await selection.count())await selection.selectOption(cls.classId+'|'+cls.subjectId);
     if(action==='diary'){await page.getByLabel('Data da aula').fill('2027-02-10');if(!comfort)await page.getByRole('button',{name:'Iniciar chamada',exact:true}).click();await expect(page.getByText('Estudante fictício 01',{exact:true})).toBeVisible();await expect(page.getByLabel('Ocorrência do dia')).toBeVisible()}
     await page.waitForTimeout(170);

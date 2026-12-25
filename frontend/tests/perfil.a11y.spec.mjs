@@ -21,16 +21,17 @@ test('perfil, painel e catálogos: reflow, alinhamento, teclado e axe em 4 largu
   await expect(page.getByRole('heading',{name:'Cadastre seu perfil'})).toBeVisible();
   for(const [width,height] of sizes){await page.setViewportSize({width,height});await inspect(page,['profile-display','profile-role'],width>780);await page.screenshot({path:testInfo.outputPath('perfil-'+width+'.png'),fullPage:true,animations:'disabled'});}
   await page.keyboard.press('Tab');expect(await page.evaluate(()=>document.activeElement?.tagName)).not.toBe('BODY');
-  await ensureProfile(page);await page.getByRole('button',{name:'Configurações'}).click();await page.getByLabel('Reduzir animações').check();
+  const nav=page.getByRole('navigation',{name:'Menu principal'});const chooseNav=async label=>{if(!await nav.isVisible())await page.getByRole('button',{name:'Menu de navegação'}).click();await nav.getByRole('button',{name:label,exact:true}).click()};
+  await ensureProfile(page);await chooseNav('Configurações');await page.getByLabel('Reduzir animações').check();
   for(const comfortable of [false,true]){
-   await page.getByRole('button',{name:'Configurações'}).click();await page.getByLabel('Componentes confortáveis').setChecked(comfortable);
-   await page.getByRole('button',{name:'Início',exact:true}).click();
+   await chooseNav('Configurações');await page.getByLabel('Componentes confortáveis').setChecked(comfortable);
+   await chooseNav('Início');
    for(const [width,height] of sizes){await page.setViewportSize({width,height});await inspect(page,[],width>780);if(width>1120){const heights=await page.locator('.dashboard-columns').evaluateAll(rows=>rows.map(r=>[...r.children].map(c=>c.getBoundingClientRect().height)));for(const row of heights)expect(Math.max(...row)-Math.min(...row)).toBeLessThanOrEqual(1)}if(!comfortable)await page.screenshot({path:testInfo.outputPath('painel-'+width+'.png'),fullPage:true,animations:'disabled'});}
-   await page.getByRole('button',{name:'Cadastros',exact:true}).click();
+   await chooseNav('Cadastros');
    for(const [width,height] of sizes){await page.setViewportSize({width,height});await inspect(page,['catalog-group','catalog-search'],width>780);if(!comfortable)await page.screenshot({path:testInfo.outputPath('cadastros-'+width+'.png'),fullPage:true,animations:'disabled'});}
   }
   // Verify actual teacher form labels have aligned controls at the requested window sizes.
-  await page.getByRole('button',{name:'Início',exact:true}).click();await page.getByRole('button',{name:'Começar planejamento'}).click();
+  await chooseNav('Início');await page.getByRole('button',{name:'Começar planejamento'}).click();
   for(const [width,height] of sizes){await page.setViewportSize({width,height});await inspect(page,['schoolYear','segment','grade'],width>780);}
  }finally{await app?.close();await rm(dir,{recursive:true,force:true});}
 });

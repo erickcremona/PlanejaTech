@@ -20,3 +20,13 @@ test('janela não entrega privilégios de Node ou conteúdo remoto ao renderer',
  const p=desktopWindowOptions().webPreferences;
  assert.equal(p.sandbox,true);assert.equal(p.contextIsolation,true);assert.equal(p.nodeIntegration,false);assert.equal(p.webSecurity,true);assert.equal(p.webviewTag,false);assert.equal(p.devTools,false);assert.equal(p.preload,undefined);
 });
+test('vídeo local aceita somente extensões e MIME de vídeo coerentes, mantendo origem',()=>{
+ const blob='blob:'+origin+'/abc';
+ assert.equal(allowedDownload(blob,'floresta.webm',origin,'video/webm'),true);
+ assert.equal(allowedDownload(blob,'floresta.mp4',origin,'video/mp4'),true);
+ assert.equal(allowedDownload(blob,'floresta.mp4',origin,'video/webm'),false);
+ assert.equal(allowedDownload(blob,'floresta.webm',origin,'text/html'),false);
+ assert.equal(allowedDownload(blob,'floresta.webm',origin),false);
+ assert.equal(allowedDownload('blob:https://x.invalid/a','floresta.mp4',origin,'video/mp4'),false);
+ assert.equal(allowedDownload(blob,'../floresta.mp4',origin,'video/mp4'),false);
+});

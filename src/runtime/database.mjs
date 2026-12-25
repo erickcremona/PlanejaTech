@@ -85,6 +85,8 @@ export const appMigrations=Object.freeze([...curriculumMigrations,Object.freeze(
  ('seed-observationkinds-producao-e-criacao','observationKinds','Produção e criação','produção e criação','','',1,1,1,2),
  ('seed-observationkinds-escuta-e-expressao','observationKinds','Escuta e expressão','escuta e expressão','','',1,1,1,2),
  ('seed-observationkinds-vivencia-e-descoberta','observationKinds','Vivência e descoberta','vivência e descoberta','','',1,1,1,2);
+ `}),Object.freeze({version:18,sql:`
+ CREATE TABLE animation_projects(id TEXT PRIMARY KEY,revision INTEGER NOT NULL CHECK(revision>=1),reviewed INTEGER NOT NULL CHECK(reviewed IN (0,1)),payload_json TEXT NOT NULL);
  `})]);
 export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={}){
  if(!Array.isArray(migrations)||!migrations.length||migrations.some((m,i)=>m.version!==i+1||typeof m.sql!=='string'||!m.sql.trim()))throw storageProblem();

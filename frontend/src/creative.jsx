@@ -2,6 +2,8 @@ import React,{useEffect,useRef,useState} from 'react';
 import {creativeAges,creativeDurations,allowedKinds,creativeKinds,derivedAge,labelForKind,routineDefaults} from '../../src/modules/criativo/catalog.mjs';
 import {segments} from '../../src/modules/curriculo/segmentos.mjs';
 import {AiHelp} from './ai-contextual.jsx';
+import {AnimationPage} from './animation.jsx';
+import {CreativeIdeas} from './creative-ideas.jsx';
 import {ArtPromptPanel,ArtImport,ArtworkImage} from './creative-art.jsx';
 import {FieldError,scopeItems,scopeKey,scopeLabel,useRead,useAction,newId} from './acomp-common.jsx';
 import {Icon} from './estudio.jsx';
@@ -63,10 +65,13 @@ export function CreativePage({records,post,heading,onBusy,onDirty,dirty}){
  const ageLabel=creativeAges[config.segment]?.find(([id])=>id===config.age)?.[1];
  const field=(id,label,content)=><div className="field"><label htmlFor={id}>{label}</label>{content}</div>;
  useEffect(()=>{heading.current?.focus()},[view,heading]);
+ if(view==='films'||view==='film-ai')return <AnimationPage initialView={view==='film-ai'?'ideas':'library'} post={post} heading={heading} onBusy={onBusy} onDirty={onDirty} dirty={dirty} onBack={()=>{reset();setView('catalog')}}/>;
+ if(view==='ideas')return <CreativeIdeas post={post} heading={heading} onBusy={onBusy} onDirty={onDirty} onBack={()=>go('catalog')} onOpenLibrary={()=>go('library')} initialAge={config.age}/>;
  if(view==='catalog')return <section className="creative-catalog">
   <Heading heading={heading} title="Estúdio Criativo" description="Transforme ideias em experiências para sua turma."/>
   <div className="creative-art-launch"><button type="button" className="secondary" aria-expanded={artPromptOpen} onClick={()=>setArtPromptOpen(v=>!v)}><span aria-hidden="true">✦</span> Preparar arte com IA</button></div>{artPromptOpen&&<ArtPromptPanel age={config.age} onClose={()=>setArtPromptOpen(false)}/>}
   <div className="creative-hero"><div><span className="studio-badge">{segmentLabel}</span><h2>Crie um kit pedagógico completo</h2><p>Atividades, materiais e recursos para preparar vivências, explorar e aprender.</p><div className="creative-buttons"><button className="primary" onClick={()=>newKit()}><span aria-hidden="true">+</span> Criar kit pedagógico</button>{navLibrary}</div><small className="creative-offline">Modelos offline disponíveis · IA opcional</small></div><img src={hero} alt="Raposa de papel, livro e lápis coloridos"/></div>
+  {config.segment==='infantil'&&<section className="panel film-entry"><h2>Ateliê Criativo</h2><p>O que vamos criar hoje? Imagine personagens, histórias, brincadeiras e filmes.</p><div className="film-actions"><button className="primary" onClick={()=>go('film-ai')}><span aria-hidden="true">✦</span> Criar com IA</button><button className="secondary" onClick={()=>go('films')}>Vídeos animados</button><button className="secondary" onClick={()=>go('ideas')}>Explorar ideias criativas</button></div></section>}
   <div className="creative-filters">
    {field('creative-segment','Segmento de ensino',<select id="creative-segment" value={config.segment} onChange={e=>updateSegment(e.target.value)}>{segments.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>)}
    {field('creative-age','Faixa etária',<select id="creative-age" value={config.age} onChange={e=>setConfig(c=>({...c,age:e.target.value}))}>{creativeAges[config.segment].map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>)}
@@ -79,7 +84,7 @@ export function CreativePage({records,post,heading,onBusy,onDirty,dirty}){
  if(view==='library')return <section className="creative-library">
  <Heading heading={heading} title="Minha biblioteca" description="Kits guardados neste dispositivo. Reaproveite e adapte sem perder o original." action={navBack}/>
  <div className="section-tools"><h2>Meus kits</h2><button className="primary" onClick={()=>newKit()}><span aria-hidden="true">+</span> Criar kit pedagógico</button></div><FieldError error={listing.error||act.error}/>{act.notice&&<p role="status" className="info">{act.notice}</p>}
- {listing.loading?<p role="status">Consultando biblioteca…</p>:!listing.data?.length?<p>Nenhum kit guardado. Crie seu primeiro material.</p>:<ul className="option-list">{listing.data.map(row=><li key={row.id}><div><strong>{row.draft.theme}</strong><small>{creativeAges[row.draft.segment].find(([k])=>k===row.draft.age)?.[1]} · {row.draft.items.length} materiais · {row.reviewed?'Revisado':'Rascunho'}</small></div><div className="option-actions"><button className="primary" aria-label={'Abrir '+row.draft.theme} onClick={()=>act.execute(endpoint,{action:'get',kitId:row.id},{mutating:false,after:open})} disabled={act.busy}>Abrir</button><button className="secondary" aria-label={'Duplicar '+row.draft.theme} onClick={()=>duplicate(row)} disabled={act.busy}>Duplicar</button></div></li>)}</ul>}
+ {listing.loading?<p role="status">Consultando biblioteca…</p>:!listing.data?.length?<p>Nenhum kit guardado. Crie seu primeiro material.</p>:<ul className="option-list">{listing.data.map(row=><li key={row.id}><div><strong>{row.draft.theme}</strong>{row.draft.items.length===1&&<small>{row.draft.items[0].title}</small>}<small>{creativeAges[row.draft.segment].find(([k])=>k===row.draft.age)?.[1]} · {row.draft.items.length} materiais · {row.reviewed?'Revisado':'Rascunho'}</small></div><div className="option-actions"><button className="primary" aria-label={'Abrir '+row.draft.theme+(listing.data.filter(x=>x.draft.theme===row.draft.theme).length>1?' — '+row.draft.items[0].title:'')} onClick={()=>act.execute(endpoint,{action:'get',kitId:row.id},{mutating:false,after:open})} disabled={act.busy}>Abrir</button><button className="secondary" aria-label={'Duplicar '+row.draft.theme+(listing.data.filter(x=>x.draft.theme===row.draft.theme).length>1?' — '+row.draft.items[0].title:'')} onClick={()=>duplicate(row)} disabled={act.busy}>Duplicar</button></div></li>)}</ul>}
  </section>;
  if(view==='configure')return <section className="creative-configure"><Heading heading={heading} title="Personalizar kit" description="Combine modelos locais com o planejamento da sua turma." action={navBack}/>
  <form className="panel" onSubmit={compose}>

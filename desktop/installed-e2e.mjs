@@ -100,6 +100,21 @@ try{
  assert.equal(Buffer.from(creativePDF,'base64').subarray(0,4).toString(),'%PDF');await writeFile(join(out,'estudio-criativo-desktop.pdf'),Buffer.from(creativePDF,'base64'));
  await page.screenshot({path:join(out,'estudio-criativo-desktop.png')});mark('creative kit offline, edit, review, local library and A4 PDF');
  await page.getByRole('button',{name:'Minha biblioteca'}).click();await page.getByRole('button',{name:'Abrir Animais da floresta Desktop QA'}).click();await expect(page.locator('.creative-print')).toContainText('História Desktop QA.');await expect(page.locator('.creative-print-preview canvas')).toBeVisible();
+ // Animated film via the installed renderer, local encoder and native download policy.
+ await page.getByRole('button',{name:'Voltar ao Estúdio',exact:true}).click();
+ await page.getByRole('button',{name:'Vídeos animados',exact:true}).click();
+ await page.getByRole('button',{name:'Começar do zero',exact:true}).click();
+ await page.getByLabel('Título do filme').fill('Filme Desktop QA');await page.getByLabel('Texto da cena').fill('Amizade QA');await page.getByLabel('Duração').selectOption('1');
+ await page.getByRole('button',{name:'Adicionar cena',exact:true}).click();await page.getByLabel('Texto da cena').fill('Juntos na floresta QA');await page.getByLabel('Duração').selectOption('1');await page.getByRole('button',{name:'Mover cena para cima'}).click();
+ await page.getByRole('button',{name:'Salvar projeto',exact:true}).click();await expect(page.locator('.film-export [role=status]')).toContainText('Projeto guardado');
+ await page.getByLabel('Conferi o filme para uso pedagógico').check();await page.getByRole('button',{name:'Confirmar revisão',exact:true}).click();await expect(page.getByRole('button',{name:'Exportar vídeo'})).toBeEnabled();
+ await page.getByRole('button',{name:'Exportar vídeo'}).click();const film=page.locator('.film-export video');await expect(film).toBeVisible({timeout:30000});await expect.poll(()=>film.evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);
+ await desktop.evaluate(({BrowserWindow},destination)=>{globalThis.__planejaMovie='waiting';BrowserWindow.getAllWindows()[0].webContents.session.once('will-download',(_e,item)=>{const suffix=item.getFilename().endsWith('.mp4')?'.mp4':'.webm';globalThis.__planejaMovieFile=destination+suffix;item.setSavePath(globalThis.__planejaMovieFile);item.once('done',(_e,state)=>globalThis.__planejaMovie=state)})},join(out,'filme-desktop'));
+ await page.getByRole('button',{name:'Salvar arquivo de vídeo'}).click();await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaMovie),{timeout:30000}).toBe('completed');const movieBytes=await readFile(await desktop.evaluate(()=>globalThis.__planejaMovieFile));assert.ok(movieBytes.length>1024);assert.ok(movieBytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))||movieBytes.subarray(4,8).toString()==='ftyp');
+ await page.getByRole('button',{name:'Meus filmes',exact:true}).click();await page.getByRole('button',{name:'Abrir Filme Desktop QA'}).click();await expect(page.getByLabel('Texto da cena')).toHaveValue('Juntos na floresta QA');await page.screenshot({path:join(out,'filme-desktop.png')});mark('film edit, review, actual video export, local playback and reopen');
+ await page.getByRole('button',{name:'Voltar ao Estúdio',exact:true}).click();await page.getByRole('button',{name:'Explorar ideias criativas'}).click();await page.getByRole('button',{name:/Teatro de personagens/}).click();await page.getByRole('button',{name:'Começar do zero',exact:true}).click();await page.getByLabel('Título da criação').fill('Teatro Desktop QA');await page.getByLabel('Conteúdo da criação').fill('História fictícia para encenação.');await page.getByRole('button',{name:'Receber proposta offline'}).click();await page.getByRole('button',{name:'Pedir nova proposta',exact:true}).click();await expect(page.getByLabel('Conteúdo da criação')).toHaveValue('História fictícia para encenação.');await page.getByRole('button',{name:'Recusar proposta',exact:true}).click();await page.getByRole('button',{name:'Salvar rascunho'}).click();await expect(page.getByText('Rascunho guardado na biblioteca.',{exact:true})).toBeVisible();mark('creative idea, alternative rejected, own draft saved');
+
+
 
  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Alunos',exact:true}).click();
  await page.getByLabel('Nome do aluno').fill('Estudante Portfólio Desktop QA');await page.getByLabel('Ingresso na turma').fill('2027-02-01');await page.getByRole('button',{name:/Salvar aluno/}).click();
@@ -142,7 +157,7 @@ try{
  await bp.getByRole('button',{name:'Meus planos'}).click();await expect(bp.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
  await bp.screenshot({path:join(out,'web-mesma-base.png')});await browser.close();browser=null;await web.close();web=null;lease.close();lease=null;
  const db=new DatabaseSync(dbPath,{readOnly:true});
- try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,1)}finally{db.close()}
+ try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,18);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
  mark('web reads the same data; SQLite intact and one lesson');
  await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked'},null,2));
 }catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:String(error?.message??error).slice(0,2000)},null,2));throw error}

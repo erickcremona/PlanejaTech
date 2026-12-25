@@ -63,7 +63,7 @@ test('migração v15 guarda banco íntegro e mantém os dados de perfil',async t
  t.after(async()=>{copy?.close();db?.close();old?.close();await rm(dir,{recursive:true,force:true})});
  old=openDatabase(dir,{migrations:appMigrations.slice(0,15)});
  old.prepare('INSERT INTO teacher_profile VALUES(1,1,?,?,?,?,?)').run('QA Fictício','QA','Docente','',0);old.close();old=null;
- db=openDatabase(dir,{migrations:appMigrations});assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);
+ db=openDatabase(dir,{migrations:appMigrations.slice(0,17)});assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);
  assert.equal(db.prepare('SELECT display_name FROM teacher_profile').get().display_name,'QA');
  const backup=(await readdir(dir)).find(x=>/^planejatech-before-v17-.*\.sqlite3$/.test(x));assert.ok(backup);
  copy=new DatabaseSync(join(dir,backup),{readOnly:true});
@@ -96,7 +96,7 @@ test('migração v17 preserva kit v16 e opção personalizada equivalente',async
  const kit=id(),option=id(),draft=JSON.stringify({theme:'Kit histórico QA'});
  db.prepare('INSERT INTO creative_kits VALUES(?,NULL,NULL,1,0,?)').run(kit,draft);
  db.prepare('INSERT INTO essential_options VALUES(?,?,?,?,?,?,0,1,0,NULL)').run(option,'observationKinds','Produção e criação','produção e criação','','');db.close();db=null;
- db=openDatabase(dir,{migrations:appMigrations});assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);
+ db=openDatabase(dir,{migrations:appMigrations.slice(0,17)});assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);
  assert.equal(db.prepare('SELECT payload_json FROM creative_kits WHERE id=?').get(kit).payload_json,draft);
  const opts=db.prepare('SELECT id,active FROM essential_options WHERE group_id=? AND label_key=?').all('observationKinds','produção e criação');assert.equal(opts.length,1);assert.equal(opts[0].id,option);assert.equal(opts[0].active,0);
  assert.ok((await readdir(dir)).some(n=>/^planejatech-before-v17-.*\.sqlite3$/.test(n)));
