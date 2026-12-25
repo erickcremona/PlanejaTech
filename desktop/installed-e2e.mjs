@@ -36,6 +36,7 @@ async function openDesktop(){
 try{
  let page=await openDesktop();mark('installed native window, sandbox, renderer isolation, exclusive lease');
  await ensureProfile(page);
+ await expect(page.locator('.studio-sidebar .brand img')).toBeVisible();await expect.poll(()=>page.locator('.studio-sidebar .brand img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
  await page.getByRole('button',{name:'Começar planejamento'}).click();
  await page.getByLabel('Ano letivo').selectOption('2027');await page.getByLabel('Ano / série').selectOption('5');
  await page.getByLabel('Nome da turma').fill('Turma Desktop QA');

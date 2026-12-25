@@ -28,9 +28,11 @@ CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
 WizardStyle=modern
+SetupIconFile={#StageDir}\resources\app\desktop\planejatech.ico
+UninstallDisplayIcon={app}\payload\resources\app\desktop\planejatech.ico
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}\payload"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{userprograms}\PlanejaTech - Estudio Desktop"; Filename: "{app}\payload\PlanejaTech.exe"; WorkingDir: "{app}\payload"
+Name: "{userprograms}\PlanejaTech - Estudio Desktop"; Filename: "{app}\payload\PlanejaTech.exe"; WorkingDir: "{app}\payload"; IconFilename: "{app}\payload\resources\app\desktop\planejatech.ico"

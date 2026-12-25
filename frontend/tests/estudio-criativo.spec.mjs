@@ -3,6 +3,11 @@ import {test,expect} from '@playwright/test';
 import {fixture} from './acomp-fixture.mjs';
 test('Estúdio: kit offline, prévia, revisão, biblioteca e retorno',async({page})=>{
  const h=await fixture(page);try{
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href','/planejatech-icon.svg');
+  const brand=page.locator('.studio-sidebar .brand img');await expect(brand).toBeVisible();
+  await expect.poll(()=>brand.evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
+  const favicon=await page.request.get(new URL('/planejatech-icon.svg',page.url()).href);
+  expect(favicon.ok()).toBe(true);expect(await favicon.text()).toContain('#edaa39');
   const nav=page.getByRole('navigation',{name:'Menu principal'});
   await nav.getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Estúdio Criativo',exact:true})).toBeVisible();

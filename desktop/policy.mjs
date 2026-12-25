@@ -1,4 +1,4 @@
-export const desktopRequired=Object.freeze(['package.json','desktop/main.mjs','desktop/policy.mjs','src/runtime/local-app.mjs','frontend/dist/index.html','frontend/dist/.vite/manifest.json','packaging/homologacao/session-lock.mjs','packaging/homologacao/private-storage.mjs','packaging/homologacao/catalog-native-proof.mjs','packaging/homologacao/catalog-online-launcher.mjs','packaging/homologacao/launcher.mjs']);
+export const desktopRequired=Object.freeze(['package.json','desktop/main.mjs','desktop/policy.mjs','desktop/planejatech.ico','src/runtime/local-app.mjs','frontend/dist/index.html','frontend/dist/.vite/manifest.json','packaging/homologacao/session-lock.mjs','packaging/homologacao/private-storage.mjs','packaging/homologacao/catalog-native-proof.mjs','packaging/homologacao/catalog-online-launcher.mjs','packaging/homologacao/launcher.mjs']);
 const url=v=>{try{return new URL(v)}catch{return null}};
 export function localRequest(value,origin){
  const u=url(value);if(!u||u.username||u.password)return false;

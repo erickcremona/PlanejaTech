@@ -86,7 +86,7 @@ function snapshotAssets(root){
  };
  const manifest=JSON.parse(verifiedRead('.vite/manifest.json',1024*1024).toString('utf8'));
  if(!manifest||typeof manifest!=='object'||Array.isArray(manifest)||!manifest['index.html']?.isEntry)throw Error('invalid_build');
- const paths=new Set(['index.html','livro-logo.jpg','estudo.jpg','livros.jpg']);
+ const paths=new Set(['index.html','livro-logo.jpg','estudo.jpg','livros.jpg','planejatech-icon.svg']);
  for(const entry of Object.values(manifest)){
   for(const path of [entry?.file,...(entry?.css??[]),...(entry?.assets??[])]){
    if(typeof path!=='string'||!path.startsWith('assets/'))throw Error('invalid_build');

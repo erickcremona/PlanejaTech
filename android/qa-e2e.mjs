@@ -35,12 +35,34 @@ try{
  await scenario('IA opcional, catálogo e confirmação contextual simulados',async()=>{await nav('Configurações');await click('Configurar IA');await click('Simular entrada com ChatGPT');await expect(label('Modelo disponível no plano').locator('option')).toHaveCount(3);await select('Modelo disponível no plano','fixture-plan-a');await click('Ativar plano nos campos');await expect(button('Desativar plano nos campos')).toBeVisible();await nav('Assistente de IA');await click('Ajuda de IA para sugestão pedagógica');await select('Tema da ajuda','math');await click('Conferir solicitação pelo plano');const preview=label('Texto exato da ajuda contextual');await expect(preview).toHaveValue(/Matemática e raciocínio/);assert.doesNotMatch(await preview.inputValue(),/Estudante QA|Professora QA|Turma Fundamental QA/);const generate=button('Gerar ajuda pelo plano');await expect(generate).toBeDisabled();await label('Autorizo este pedido pelo plano ChatGPT').check();await expect(generate).toBeDisabled();await label('Conferi que os créditos adicionais estão desativados').check();await generate.click();await expect(label('Sugestão contextual para sugestão pedagógica')).toHaveValue(/Demonstração/);await click('Fechar ajuda');await click('Configurar IA');await expect(label('Modelo disponível no plano')).toHaveValue('fixture-plan-a');await click('Chave de API própria');await expect(label('Provedor do catálogo')).toBeVisible();await click('Preencher chave fictícia');await label('Autorizo a consulta de modelos').check();await click('Guardar chave e consultar modelos');await expect(label('Modelo do catálogo').locator('option')).toHaveCount(4);await click('Plano ChatGPT (recomendado)');await expect(label('Modelo disponível no plano')).toHaveValue('fixture-plan-a');await click('Desativar plano nos campos')});
  await scenario('reduzir animações, conforto e retomada após encerramento',async()=>{await nav('Configurações');await label('Reduzir animações').check();await label('Componentes confortáveis').check();await expect(label('Componentes confortáveis')).toBeEnabled();await stop();await start();await nav('Meus planos');for(const v of ['Aula frações QA','Vivência de sons QA','Aula Física QA','Projeto Médio QA'])await text(v);await nav('Configurações');await expect(label('Reduzir animações')).toBeChecked();await expect(label('Componentes confortáveis')).toBeChecked();await expect(page.locator('html')).toHaveAttribute('data-motion','reduce');await nav('Alunos');await select('Turma',key(a));await text('Estudante QA 06');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));capture('android-alunos.png')});
  await scenario('estudio criativo offline, revisão e impressão',async()=>{
+ await expect(page.locator('.studio-sidebar .brand img')).toBeVisible();await expect.poll(()=>page.locator('.studio-sidebar .brand img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
  await nav('Estúdio Criativo');await click('Preparar arte com IA');await select('Tema da arte','cores');await select('Estilo da arte','outline');await expect(label('Instrução para a IA de imagens')).toHaveValue(/Formas e cores.*Contorno para colorir/);await click('Copiar instrução de arte');await expect(page.getByRole('region',{name:'Preparar criação de arte'}).getByRole('status')).toContainText('Nenhuma solicitação foi enviada');await click('Fechar criação de arte');await click('Criar kit pedagógico');await fill('Tema','Animais da floresta Android QA');await click('Preparar kit offline');
  await expect(page.getByRole('heading',{name:'Kit pedagógico: Animais da floresta Android QA'})).toBeVisible();await click('Editar texto');await fill('Texto do material','História Android QA.');
- adb('shell','mkdir','-p','/sdcard/Download');adb('push',resolve('tests/fixtures/arte-ficticia-qa.png'),'/sdcard/Download/arte-ficticia-qa.png');
+ // A raw adb push into Downloads was not indexed: the actual DocumentsUI
+ // evidence showed Recent images / No items. Seed the disposable emulator's
+ // MediaStore before opening the *real* system picker; never inject an app URI.
+ const artFile='/sdcard/Pictures/arte-ficticia-qa.png';
+ adb('shell','mkdir','-p','/sdcard/Pictures');adb('push',resolve('tests/fixtures/arte-ficticia-qa.png'),artFile);
+ adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+artFile);
+ const queryArt=()=>adb('shell','content','query','--uri','content://media/external/images/media','--projection','_display_name:mime_type');
+ try{await poll(()=>queryArt().split('\n').find(row=>row.includes('arte-ficticia-qa.png')&&row.includes('image/png')),15000)}catch{
+  const inserted=adb('shell','content','insert','--uri','content://media/external/images/media','--bind','_display_name:s:arte-ficticia-qa.png','--bind','mime_type:s:image/png','--bind','relative_path:s:Pictures/PlanejaTechQA/','--bind','is_pending:i:1');
+  const uri=inserted.match(/content:\/\/media\/external\/images\/media\/\d+/)?.[0];assert.ok(uri,'MediaStore fixture insert URI');
+  execFileSync('adb',['shell','-T','content','write','--uri',uri],{input:readFileSync(resolve('tests/fixtures/arte-ficticia-qa.png')),timeout:30000});
+  adb('shell','content','update','--uri',uri,'--bind','is_pending:i:0');
+ }
+ const indexed=await poll(()=>queryArt().split('\n').find(row=>row.includes('arte-ficticia-qa.png')&&row.includes('image/png')),30000);writeFileSync(join(out,'image-fixture-index.txt'),indexed);
  await click('Importar ilustração PNG ou JPEG');
- const fileMatch=/<node[^>]*text="arte-ficticia-qa\.png"[^>]*>/i;
- const picker=await poll(async()=>{const x=await uiDump();return /documentsui/i.test(x)?x:false},30000);if(!fileMatch.test(picker)){await nativeClick(/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);await nativeClick(/<node[^>]*text="(?:Downloads|Transferências)"[^>]*>/i);}
+ const fileMatch=/<node[^>]*(?:text|content-desc)="arte-ficticia-qa(?:\.png)?"[^>]*>/i;
+ const picker=await poll(async()=>{const x=await uiDump();return /documentsui/i.test(x)?x:false},30000);writeFileSync(join(out,'image-picker-initial.xml'),picker);
+ if(!fileMatch.test(picker)){
+   await nativeClick(/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);
+   const roots=await uiDump();writeFileSync(join(out,'image-picker-roots.xml'),roots);
+   await nativeClick(/<node[^>]*text="(?:Images|Imagens)"[^>]*>/i);
+   // MediaDocumentsProvider groups items by folder, so open Pictures if needed.
+   const imageRoot=await uiDump();writeFileSync(join(out,'image-picker-root.xml'),imageRoot);
+   if(!fileMatch.test(imageRoot)){await nativeClick(/<node[^>]*text="(?:Pictures|PlanejaTechQA)"[^>]*>/i);}
+ }
  await nativeClick(fileMatch);await expect(page.locator('.creative-print-preview canvas')).toBeVisible({timeout:30000});
 
  await page.locator('.creative-tabs').getByRole('button',{name:'Rotina visual',exact:true}).click();await click('Mover cartão 1 para baixo');await fill('Nome do cartão 1','Roda Android QA');await expect(page.locator('.creative-print-preview .creative-routine-cards')).toContainText('Roda Android QA');await click('Salvar na biblioteca');await expect(page.locator('.creative-export [role=status]')).toContainText('Kit guardado');await expect(button('Imprimir / salvar PDF')).toBeDisabled();
