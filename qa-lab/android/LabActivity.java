@@ -10,7 +10,9 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 public final class LabActivity extends Activity {
- public final class Bridge {@JavascriptInterface public void result(String value){try{new JSONObject(value);save("receipt.json",value);}catch(Exception e){try{save("failure.json","{\"error\":\"invalid_lab_output\"}");}catch(Exception ignored){}}}}
+ public final class Bridge {
+ @JavascriptInterface public void progress(String value){if(value.matches("[a-z_0-9]{1,40}"))try{save("progress.json",new JSONObject().put("stage",value).toString());}catch(Exception ignored){}}
+ @JavascriptInterface public void result(String value){try{new JSONObject(value);save("receipt.json",value);}catch(Exception e){try{save("failure.json","{\"error\":\"invalid_lab_output\"}");}catch(Exception ignored){}}}}
  private WebView web;
  private TextToSpeech tts;
  private synchronized void save(String name,String data) throws Exception {
@@ -20,9 +22,15 @@ public final class LabActivity extends Activity {
  }
  @Override public void onCreate(Bundle b){super.onCreate(b);
   web=new WebView(this);setContentView(web);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMediaPlaybackRequiresUserGesture(true);
-  web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}});
+  web.setWebChromeClient(new WebChromeClient(){@Override public boolean onConsoleMessage(ConsoleMessage m){android.util.Log.i("MediaLab","console "+m.messageLevel()+" line "+m.lineNumber());return true;}});
+  web.setWebViewClient(new WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
+   @Override public void onPageFinished(WebView v,String url){v.evaluateJavascript("JSON.stringify({ready:!!document.getElementById('start'),media:typeof MediaRecorder,canvas:typeof HTMLCanvasElement.prototype.captureStream})",value->{try{save("page-ready.json",value);}catch(Exception ignored){}});}
+   @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())try{save("page-error.json",new JSONObject().put("code",e.getErrorCode()).toString());}catch(Exception ignored){}}
+  });
   web.addJavascriptInterface(new Bridge(),"Lab");
   web.loadUrl("file:///android_asset/index.html");
+  new Thread(()->NativeMediaFixture.run(getFilesDir())).start();
   try{
    JSONArray encoders=new JSONArray();for(MediaCodecInfo info:new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos())if(info.isEncoder())for(String type:info.getSupportedTypes())if(type.equalsIgnoreCase("video/avc")||type.equalsIgnoreCase("audio/mp4a-latm"))encoders.put(new JSONObject().put("name",info.getName()).put("type",type));
    save("native-codecs.json",encoders.toString());

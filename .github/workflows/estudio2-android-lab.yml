@@ -36,7 +36,7 @@ jobs:
           mkdir -p "$O/classes" "$O/dex"
           jar="$ANDROID_HOME/platforms/android-35/android.jar"
           "$B/aapt2" link --manifest "$D/AndroidManifest.xml" -I "$jar" --min-sdk-version 26 --target-sdk-version 35 -A "$D/assets" -o "$O/raw.apk"
-          javac -source 8 -target 8 -cp "$jar" -d "$O/classes" "$D/LabActivity.java"
+          javac -source 8 -target 8 -cp "$jar" -d "$O/classes" "$D/LabActivity.java" "$D/NativeMediaFixture.java"
           "$B/d8" --lib "$jar" --min-api 26 --output "$O/dex" $(find "$O/classes" -name '*.class')
           (cd "$O/dex"; zip -q "$O/raw.apk" classes.dex)
           "$B/zipalign" -f 4 "$O/raw.apk" "$O/aligned.apk"
@@ -70,21 +70,41 @@ jobs:
           adb shell wm size 900x1600
           adb install "$RUNNER_TEMP/media-apk/lab.apk"
           adb shell am start -n br.com.planejatech.medialab/.LabActivity
-          sleep 4; adb shell input tap 450 400
-          for i in $(seq 1 60); do if adb shell run-as br.com.planejatech.medialab test -f files/receipt.json; then break; fi; sleep 2; done
-          adb exec-out run-as br.com.planejatech.medialab cat files/receipt.json > "$out/receipt.json"
-          adb exec-out run-as br.com.planejatech.medialab cat files/native-codecs.json > "$out/native-codecs.json" || true
-          adb exec-out run-as br.com.planejatech.medialab cat files/native-voice.json > "$out/native-voice.json" || true
-          adb exec-out run-as br.com.planejatech.medialab cat files/narration.wav > "$out/narration.wav" || rm -f "$out/narration.wav"
+          for i in $(seq 1 20); do
+            if adb shell run-as br.com.planejatech.medialab test -s files/page-ready.json; then break; fi
+            sleep 2
+          done
+          adb exec-out screencap -p > "$out/before-click.png"
+          adb shell uiautomator dump /sdcard/media-lab-ui.xml || true
+          adb pull /sdcard/media-lab-ui.xml "$out/ui.xml" || true
+          coords="$(python - "$out/ui.xml" <<'PY'
+          import sys,xml.etree.ElementTree as E,re
+          try:
+           n=next(x for x in E.parse(sys.argv[1]).iter('node') if 'Iniciar ensaio' in x.attrib.get('text','') or 'Iniciar ensaio' in x.attrib.get('content-desc',''))
+           a,b,c,d=map(int,re.findall(r'\d+',n.attrib['bounds']));print((a+c)//2,(b+d)//2)
+          except Exception: print('450 400')
+          PY
+          )"
+          read -r x y <<< "$coords"; adb shell input tap "$x" "$y"
+          for i in $(seq 1 75); do
+            if adb shell run-as br.com.planejatech.medialab test -s files/receipt.json && adb shell run-as br.com.planejatech.medialab test -s files/native-video.json; then break; fi
+            sleep 2
+          done
+          adb exec-out screencap -p > "$out/after-click.png"
+          adb logcat -d -s MediaLab:I AndroidRuntime:E > "$out/debug.log" || true
+          for file in receipt.json page-ready.json page-error.json progress.json failure.json native-codecs.json native-voice.json native-video.json narration.wav native-720.mp4 native-1080.mp4; do
+            if adb shell run-as br.com.planejatech.medialab test -s "files/$file"; then adb exec-out run-as br.com.planejatech.medialab cat "files/$file" > "$out/$file"; fi
+          done
           python - "$out" <<'PY'
           import pathlib,sys,json,base64
-          d=pathlib.Path(sys.argv[1]);x=json.loads((d/'receipt.json').read_text())
+          d=pathlib.Path(sys.argv[1]);x=json.loads((d/'receipt.json').read_text()) if (d/'receipt.json').exists() else {'clips':[],'error':'missing WebView receipt'}
           for i,c in enumerate(x.get('clips',[])):
            if 'data' not in c:continue
            f='clip-%d-%d.%s'%(i,c['height'],'mp4' if 'mp4' in c['mimeActual'] else 'webm')
            (d/f).write_bytes(base64.b64decode(c.pop('data'),validate=True));c['file']=f
           (d/'receipt.json').write_text(json.dumps(x,indent=2))
-          if not any('file' in c for c in x.get('clips',[])):raise SystemExit('No real capture; capability unavailable')
+          native=json.loads((d/'native-video.json').read_text()) if (d/'native-video.json').exists() else []
+          if not any('file' in c for c in x.get('clips',[])) and not any('file' in c for c in native):raise SystemExit('No real capture; capability unavailable')
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

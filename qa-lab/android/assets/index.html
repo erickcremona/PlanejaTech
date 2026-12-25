@@ -1,24 +1,32 @@
 <!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}button{width:100vw;height:80vh;font-size:24px}</style><button id="start">Iniciar ensaio fictício</button><script>async function capture(){
  const formats=['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus'];
- const supported=Object.fromEntries(formats.map(m=>[m,MediaRecorder.isTypeSupported(m)]));
+ const report=(value)=>Lab.progress(value);
+ const wait=(promise,ms)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('bounded timeout')),ms))]);
+ report('capture_started');
+ const supported=Object.fromEntries(formats.map(m=>[m,typeof MediaRecorder==='function'&&MediaRecorder.isTypeSupported(m)]));
  const clips=[];
+ const ac=new AudioContext();await wait(ac.resume(),5000);report('audio_running');
+ if(ac.state!=='running')throw Error('audio blocked');
+ try{
  for(const [width,height] of [[1280,720],[1920,1080]])for(const mime of formats){
    if(!supported[mime])continue;
-   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
-   const ac=new AudioContext();await ac.resume();const mix=ac.createMediaStreamDestination();const tone=ac.createOscillator(),gain=ac.createGain();tone.frequency.value=440;gain.gain.value=.1;tone.connect(gain).connect(mix);tone.start();
+   report('clip_started_'+height);const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.style.cssText='position:fixed;bottom:0;left:0;width:110px;height:62px';document.body.appendChild(canvas);const ctx=canvas.getContext('2d');
+   const mix=ac.createMediaStreamDestination();const tone=ac.createOscillator(),gain=ac.createGain();tone.frequency.value=440;gain.gain.value=.1;tone.connect(gain).connect(mix);tone.start();
    const stream=canvas.captureStream(24);stream.addTrack(mix.stream.getAudioTracks()[0]);
    let tHandle,recorder;
    try{
     recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:96000});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error)});const started=performance.now();
     const draw=()=>{const t=performance.now()-started;ctx.fillStyle=t<1000?'#ba4455':'#387ea1';ctx.fillRect(0,0,width,height);ctx.fillStyle='#fff';ctx.fillRect(t/2,100,100,100);};
-    draw();tHandle=setInterval(draw,1000/24);recorder.start(200);await new Promise(r=>setTimeout(r,2200));recorder.stop();await stopped;
+    draw();tHandle=setInterval(draw,1000/24);recorder.start(200);await new Promise(r=>setTimeout(r,2200));recorder.stop();await wait(stopped,8000);
     const blob=new Blob(chunks,{type:recorder.mimeType});if(blob.size<1000||blob.size>8*1024*1024)throw Error('unexpected output size');
     const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.slice(r.result.lastIndexOf(',')+1));r.onerror=reject;r.readAsDataURL(blob)});
     clips.push({width,height,mimeRequested:mime,mimeActual:recorder.mimeType,bytes:blob.size,elapsedMs:Math.round(performance.now()-started),data});
    }catch(err){clips.push({width,height,mimeRequested:mime,error:String(err?.name??'Error')});}
-   finally{clearInterval(tHandle);if(recorder?.state==='recording')recorder.stop();stream.getTracks().forEach(t=>t.stop());tone.stop();await ac.close();}
+   finally{clearInterval(tHandle);if(recorder?.state==='recording')recorder.stop();stream.getTracks().forEach(t=>t.stop());tone.stop();canvas.remove();}
  }
+ }finally{await wait(ac.close(),3000);}
+ report('capture_finished');
  return {supported,clips,speechSynthesis:!!window.speechSynthesis,voices:window.speechSynthesis?.getVoices().length??0};
 }
- document.getElementById("start").addEventListener("click",async(e)=>{e.target.disabled=true;e.target.textContent="Teste em execução";try{const result=await capture();Lab.result(JSON.stringify(result));e.target.textContent="Teste concluído"}catch(error){Lab.result(JSON.stringify({error:String(error.name),clips:[]}));e.target.textContent="Teste indisponível"}});</script>
+ document.getElementById("start").addEventListener("click",async(e)=>{Lab.progress("button_clicked");e.target.disabled=true;e.target.textContent="Teste em execução";try{const result=await capture();Lab.result(JSON.stringify(result));e.target.textContent="Teste concluído"}catch(error){Lab.result(JSON.stringify({error:String(error.name),clips:[]}));e.target.textContent="Teste indisponível"}});</script>
