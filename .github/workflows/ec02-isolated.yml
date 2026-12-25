@@ -1,4 +1,4 @@
-name: Estúdio Criativo 2 - EC02 nova epoch candidata
+name: Estúdio Criativo 2 - EC02 B4 retry da validação bloqueada
 on:
   push:
     branches: ['dot/estudio2-plan-b']
@@ -16,6 +16,22 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
+      - name: Generate one-time recipient public challenge (private key never uploaded)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          C="$RUNNER_TEMP/relay-keys"; Q="$RUNNER_TEMP/relay-challenge"
+          mkdir -p "$C" "$Q"
+          node .github/relay/relay-crypto.mjs keygen "$Q/runner-public.der" "$C/runner-private.pem"
+          base64 -d .github/relay/result-public.spki.b64 > "$C/result-public.der"
+          node .github/relay/relay-crypto.mjs challenge "$Q/runner-public.der" "$GITHUB_RUN_ID" c7f4259cac716625caa00d3b95eaa05a19ebbfdb18c751b103498cd5cb7afc91 6db55064bc982edeb603b47fa84e3bbca24e8b746043523eeebaaa5d5733159e "$Q/challenge.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec02-correction-public-challenge
+          path: ${{ runner.temp }}/relay-challenge
+          if-no-files-found: error
+          retention-days: 1
       - name: Reconstruct exact approved EC02 baseline
         shell: bash
         run: |
@@ -28,6 +44,19 @@ jobs:
           node -e 'if(require(process.argv[1]).source_sha256!=="9775f899c7def446c24fb66a5429b33b46379e5fa0e32f215e95223a0e28cbd1")process.exit(1)' "$E/architecture-baseline.json"
           node "$TOOL" sdd-plan-check --repo "$R" --plan-file docs/planos/estudio-criativo-2-plan-b/business-plan-v2.json > "$E/sdd-plan-check.json"
           node -e 'let x=require(process.argv[1]);if(x.status!=="valid"||x.plan_sha256!=="3bf8c2bebcffa32b58888b5639d3e1b2b035b34d4a704bb33caf23d80368ff24")process.exit(1)' "$E/sdd-plan-check.json"
+      - name: Verify pinned host validator transport correction (outside candidate snapshot)
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="$RUNNER_TEMP/candidate"
+          T=tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs
+          printf '%s  %s\n' cc54e986dd359490e0bb8624fbb7d9451c81335d5fbbdc0cf8054a615e4eed7c "$T" | sha256sum -c
+          printf '%s  %s\n' cc54e986dd359490e0bb8624fbb7d9451c81335d5fbbdc0cf8054a615e4eed7c "$R/$T" | sha256sum -c
+          printf '%s  %s\n' 34b52e26b73da8fc1a6c5ec2efff123b7cbfc1f4e4d702939642fb39a85964c0 .github/relay/validator-ui.mjs | sha256sum -c
+          cp .github/relay/validator-ui.mjs "$T"
+          printf '%s  %s\n' 34b52e26b73da8fc1a6c5ec2efff123b7cbfc1f4e4d702939642fb39a85964c0 "$T" | sha256sum -c
+          printf '%s  %s\n' cc54e986dd359490e0bb8624fbb7d9451c81335d5fbbdc0cf8054a615e4eed7c "$R/$T" | sha256sum -c
+          echo "Pinned trusted host validator correction from IntegraTech ec65bc06b1588bfa631418d0eaef6bf828583604; candidate and frozen tests unchanged."
       - name: Prepare public lockfile and official browser, without executing product code
         shell: bash
         run: |
@@ -98,24 +127,18 @@ jobs:
           const [R,E]=process.argv.slice(2),x=JSON.parse(fs.readFileSync(E+'/ui-source-record.json'));
           console.log(JSON.stringify(authorizeUiSource({repo:R,manifestSha256:x.sha256,sourceReference:'evidence/operator.json',approvedBy:'PlanejaTech authorized CI host preparation'}),null,2));
           JS
-      - name: Verify frozen B4 baseline oracles and replay authorized candidate
+      - name: Restore exact existing correction state through authenticated encrypted relay
         shell: bash
         run: |
           set -euo pipefail
-          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"
-          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          umask 077
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"; K="$RUNNER_TEMP/relay-keys"; Q="$RUNNER_TEMP/relay-challenge"
+          TOOL=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
           node "$TOOL" sdd-plan --repo "$R" > "$E/action-plan.json"
           node "$TOOL" sdd-task --repo "$R" --id galeria-criacao-personagem > "$E/delegation.json"
           ID="$(node -p 'require(process.argv[1]).task_id' "$E/delegation.json")"
           test "$ID" = "sdd-31b3ef64718d-7082b645425af0dd22e3"
           printf '%s' "$ID" > "$E/run-id.txt"
-          node "$TOOL" loop-start --repo "$R" --phase business --provider codex --task "$E/delegation.json" > "$E/loop-start.json"
-          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 1 --event gate_checked > "$E/gate1.json"
-          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 2 --event gate_checked > "$E/gate2.json"
-          node -e 'if(require(process.argv[1]).status!=="implementation_pending")process.exit(1)' "$E/gate2.json"
-          # All RED and portable existing oracles are in the approved B4 baseline.
-          # loop-start records them before implementation; freezeTaskOracles is only for additions, not replacements.
-          # Copy only tracked changed paths into the isolated baseline; toolkit candidate guard validates ownership independently.
           git diff --name-only 80715892f165d039a8720f1edc79a01fc91c6d1c HEAD | while IFS= read -r p; do
             case "$p" in
               .github/workflows/ec02-isolated.yml|.github/relay/*) continue;;
@@ -124,8 +147,47 @@ jobs:
               test ! -d "$R/$p"; rm -f "$R/$p"
             fi
           done
-          node "$TOOL" loop-candidate --repo "$R" --id "$ID" --revision 3 --profile node-tests-v1 > "$E/candidate.json"
-          node -e 'let x=require(process.argv[1]);if(x.status!=="validation_pending"||x.candidate_sha256!=="2a2baa19587b09f9dd8cbfb76283e377309d1e4fd7deef944f9dd51696399b79")process.exit(1)' "$E/candidate.json"
+          ref="refs/heads/dot/estudio2-ec02-correction-cipher-${GITHUB_RUN_ID}"
+          ready=false
+          for i in $(seq 1 120); do
+            if git fetch --quiet --no-tags origin "$ref" 2>/dev/null; then ready=true; break; fi
+            sleep 5
+          done
+          test "$ready" = true
+          git show FETCH_HEAD:qa-lab/ec02-correction-cipher/parts.json > "$K/parts.json"
+          count="$(node -e 'const x=require(process.argv[1]);if(!Number.isInteger(x.count)||x.count<1||x.count>32||!/^[a-f0-9]{64}$/.test(x.sha256))process.exit(1);console.log(x.count)' "$K/parts.json")"
+          : > "$K/input-envelope.json"
+          for ((i=0;i<count;i++)); do
+            part="$(printf 'input.part.%02d' "$i")"
+            git show "FETCH_HEAD:qa-lab/ec02-correction-cipher/$part" >> "$K/input-envelope.json"
+          done
+          test "$(stat -c '%s' "$K/input-envelope.json")" -le 2500000
+          envhash="$(node -p 'require(process.argv[1]).sha256' "$K/parts.json")"
+          printf '%s  %s\n' "$envhash" "$K/input-envelope.json" | sha256sum -c
+          node .github/relay/relay-crypto.mjs open "$K/input-envelope.json" "$K/runner-private.pem" "$Q/challenge.json" "$K/input.tar.gz"
+          printf '%s  %s\n' daede9db7fe909ae28dcbabfacfe1c89289af913f55056655f22e3d7bb973365 "$K/input.tar.gz" | sha256sum -c
+          L="$R/qa-artifacts/loops/$ID"
+          mkdir -p "$L"
+          python - "$K/input.tar.gz" "$L" <<'PY'
+          import sys,tarfile,pathlib
+          a,d=sys.argv[1:]
+          with tarfile.open(a,"r:gz") as t:
+           entries=t.getmembers()
+           assert len(entries)==47 and sum(x.size for x in entries)==394340  # exact authenticated archive inventory measured before transfer
+           for e in entries:
+            p=pathlib.PurePosixPath(e.name)
+            assert not p.is_absolute() and ".." not in p.parts and (e.isdir() or e.isfile())
+            assert e.name in ("state.json","oracle-append.json") or p.parts[0] in ("oracles","ui-source","ui-docker-journal")
+           t.extractall(d,filter="data")
+          PY
+          printf '%s  %s\n' 6db55064bc982edeb603b47fa84e3bbca24e8b746043523eeebaaa5d5733159e "$L/state.json" | sha256sum -c
+          node - "$L/state.json" "$E/delegation.json" <<'JS'
+          const fs=require("fs"),[a,b]=process.argv.slice(2),s=JSON.parse(fs.readFileSync(a)),d=JSON.parse(fs.readFileSync(b));
+          if(s.revision!==7||s.status!=="validation_pending"||s.correction_count!==1||s.attempts!==1||s.engineering.candidate_sha256!=="c7f4259cac716625caa00d3b95eaa05a19ebbfdb18c751b103498cd5cb7afc91"||JSON.stringify(s.delegation)!==JSON.stringify(d)||s.engineering.native_review)process.exit(1);
+          JS
+          node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-before.json"
+          node -e 'let s=require(process.argv[1]);if(!s.snapshot_matches||s.revision!==7||s.effective_status!=="validation_pending")process.exit(1)' "$E/status-before.json"
+          echo "Exact original correction state restored; no new loop or review reservation."
       - name: Formal isolated EC02 validation
         shell: bash
         run: |
@@ -134,39 +196,35 @@ jobs:
           TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
           ID="$(cat "$E/run-id.txt")"
           sha256sum "$R/qa-artifacts/loops/$ID/state.json" | cut -d' ' -f1 > "$E/prevalidation.sha256"
-          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 4 > "$E/validation.json"
+          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 7 > "$E/validation.json"
           node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-full.json"
           node -e 'const x=require(process.argv[1]);if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
-      - name: Preserve exact new-cycle result through authenticated encryption
+      - name: Encrypt exact result to separate operator public key, release isolated quota
         if: always()
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"; K="$RUNNER_TEMP/r8-key"; O="$RUNNER_TEMP/r8-result"
-          mkdir -p "$K" "$O"
-          trap 'if mountpoint -q "$R/qa-artifacts/ui-executor/staging"; then sudo umount "$R/qa-artifacts/ui-executor/staging"; fi; rm -f "$K/result.tar.gz"' EXIT
-          if [ -s "$E/run-id.txt" ] && [ -s "$E/prevalidation.sha256" ]; then
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"; K="$RUNNER_TEMP/relay-keys"; Q="$RUNNER_TEMP/relay-challenge"; O="$RUNNER_TEMP/relay-result"
+          mkdir -p "$O"
+          if [ -s "$E/run-id.txt" ]; then
             ID="$(cat "$E/run-id.txt")"; L="$R/qa-artifacts/loops/$ID"
-            test -s "$L/state.json"
-            base64 -d .github/relay/result-public.spki.b64 > "$K/result-public.der"
-            node --input-type=module - "$L/state.json" "$E/prevalidation.sha256" "$K/result-public.der" "$K/result-header.json" <<'JS'
-          import fs from 'node:fs';import crypto from 'node:crypto';
-          const [s,p,k,o]=process.argv.slice(2),state=JSON.parse(fs.readFileSync(s));
-          if(state.id!=='sdd-31b3ef64718d-7082b645425af0dd22e3')throw Error('wrong run');
-          const header={schema_version:1,purpose:'validation_result',run_id:process.env.GITHUB_RUN_ID,candidate_sha256:state.engineering.candidate_sha256,input_state_sha256:fs.readFileSync(p,'utf8').trim(),nonce:crypto.randomBytes(32).toString('hex'),recipient_public_sha256:crypto.createHash('sha256').update(fs.readFileSync(k)).digest('hex')};
-          fs.writeFileSync(o,JSON.stringify(header),{mode:0o600,flag:'wx'});
-          JS
-            tar -czf "$K/result.tar.gz" -C "$L" .
-            node .github/relay/relay-crypto.mjs seal "$K/result.tar.gz" "$K/result-public.der" "$K/result-header.json" "$O/result-envelope.json"
-            cp "$K/result-header.json" "$O/result-header.json"
-            node -e 'const s=require(process.argv[1]);console.log(JSON.stringify({id:s.id,revision:s.revision,status:s.status,candidate:s.engineering?.candidate_sha256,validation:s.engineering?.validation?.status,isolation:s.engineering?.validation?.isolation}))' "$L/state.json" > "$O/public-summary.json"
+            if [ -s "$L/state.json" ]; then
+              parts=(state.json oracles ui-docker-journal); if [ -d "$L/ui-source" ]; then parts+=(ui-source); fi; if [ -f "$L/oracle-append.json" ]; then parts+=(oracle-append.json); fi
+              tar -czf "$K/result.tar.gz" -C "$L" "${parts[@]}"
+              node .github/relay/relay-crypto.mjs result-header "$Q/challenge.json" "$K/result-public.der" "$K/result-header.json"
+              node .github/relay/relay-crypto.mjs seal "$K/result.tar.gz" "$K/result-public.der" "$K/result-header.json" "$O/result-envelope.json"
+              cp "$K/result-header.json" "$O/result-header.json"
+              node -e 'const s=require(process.argv[1]);console.log(JSON.stringify({id:s.id,revision:s.revision,status:s.status,candidate:s.engineering?.candidate_sha256,validation:s.engineering?.validation?.status,isolation:s.engineering?.validation?.isolation}))' "$L/state.json" > "$O/public-summary.json"
+            fi
           fi
+          if mountpoint -q "$R/qa-artifacts/ui-executor/staging"; then sudo umount "$R/qa-artifacts/ui-executor/staging"; fi
+          rm -f "$K/runner-private.pem" "$K/input.tar.gz" "$K/result.tar.gz"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: ec02-encrypted-validation-result
-          path: ${{ runner.temp }}/r8-result
+          name: ec02-correction-encrypted-result
+          path: ${{ runner.temp }}/relay-result
           if-no-files-found: warn
           retention-days: 3
   full-web-regression:

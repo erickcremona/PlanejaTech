@@ -46,7 +46,44 @@ async function observeLegacyVideo(){
 const classes={};let students=[];
 async function newPlan(stage,grade,name,title,selectRef){await nav('Início');await click('Começar planejamento');await select('Ano letivo','2027');await select('Segmento de ensino',stage);const infant=stage==='infantil';await select(infant?'Grupo etário':'Ano / série',grade);await fill('Nome da turma',name);await selectRef();await click('Salvar e continuar');await select('Periodicidade',infant?'semanal':'bimestral');await fill('Data inicial','2027-03-01');await fill('Data final','2027-03-31');await fill(infant?'Objetivos de aprendizagem e desenvolvimento':'Objetivos do período','Objetivo QA: reconhecer e explorar');await fill(infant?'Propostas e rotina':'Conteúdos do período','Conteúdo fictício para prática e avaliação');await click('Salvar período');await click(infant?'Planejar vivência':'Planejar aula');await fill(infant?'Título da vivência':'Título da aula',title);await fill(infant?'Data da vivência':'Data da aula','2027-03-05');if(!infant)await fill('Duração (minutos)','50');for(const l of infant?['Mediação','Interações e brincadeiras','Espaços e materiais','Observação e registro pedagógico']:['Metodologia','Atividades','Recursos','Avaliação'])await fill(l,'Registro QA '+l);await click(infant?'Salvar vivência':'Salvar aula');await expect(page.getByRole('heading',{name:infant?'Plano de vivência salvo':'Plano de aula salvo'})).toBeVisible();const c=(await api('/api/classes')).find(x=>x.className===name);assert.ok(c);classes[stage+(name.includes('Itinerário')?'-ifa':'')]=c}
 const scope=c=>({classId:c.classId,subjectId:c.subjectId}),key=c=>c.classId+'|'+c.subjectId;
-async function uiDump(){adb('shell','uiautomator','dump','/sdcard/planeja-qa-window.xml');return adb('shell','cat','/sdcard/planeja-qa-window.xml')}
+async function uiDump(path='/sdcard/planeja-qa-window.xml'){adb('shell','uiautomator','dump',path);return adb('shell','cat',path)}
+// A unique QA path prevents a failed dump from returning earlier contents.
+async function freshPickerDump(){const path='/sdcard/planeja-qa-picker-'+randomUUID()+'.xml';try{return await uiDump(path);}finally{adb('shell','rm','-f',path);}}
+// uiDump is Android's actual visible window hierarchy. Match complete node
+// tags and package attributes, never text/resource-id descriptions.
+function classifyPickerWindow(xml,appPackage){
+ const packages=new Set();let nodeCount=0;
+ const result=(kind,reason)=>({kind,reason,packages:[...packages].sort(),nodeCount});
+ if(typeof xml!=='string')return result('indeterminate','not_xml');
+ const document=xml.trim().replace(/^<\?xml[^?]*\?>\s*/,'');
+ const hierarchy=/^<hierarchy(?:\s+[A-Za-z_][\w.-]*="[^"<]*")*\s*>([\s\S]*)<\/hierarchy>$/.exec(document);
+ if(!hierarchy)return result('indeterminate','invalid_hierarchy');
+ const body=hierarchy[1],tags=/<node\b(?:\s+[A-Za-z_][\w:.-]*="[^"<]*")+\s*\/?>|<\/node>/g;
+ let cursor=0,depth=0,roots=0;
+ for(const match of body.matchAll(tags)){
+  if(body.slice(cursor,match.index).trim())return result('indeterminate','unsupported_markup');
+  const tag=match[0];cursor=match.index+tag.length;
+  if(tag==='</node>'){if(depth===0)return result('indeterminate','unbalanced_nodes');depth--;continue;}
+  if(depth===0&&++roots!==1)return result('indeterminate','multiple_roots');
+  nodeCount++;
+  const attributes=new Map();
+  for(const [,name,value] of tag.matchAll(/\s+([A-Za-z_][\w:.-]*)="([^"<]*)"/g)){
+   if(attributes.has(name))return result('indeterminate','duplicate_attribute');
+   attributes.set(name,value);
+  }
+  const name=attributes.get('package');
+  if(!name||!(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/).test(name))return result('indeterminate','missing_or_invalid_package');
+  packages.add(name);if(!tag.endsWith('/>'))depth++;
+ }
+ if(body.slice(cursor).trim()||depth!==0||roots!==1||!nodeCount)return result('indeterminate','incomplete_hierarchy');
+ if(packages.size!==1)return result('indeterminate','mixed_packages');
+ const [name]=packages;
+ if(name===appPackage)return result('app','exclusive_app_package');
+ if(name==='com.android.documentsui'||name==='com.google.android.documentsui')return result('documents','exclusive_documentsui_package');
+ return result('indeterminate','unexpected_package');
+}
+// End of picker foreground classifier
+
 async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDump();return x.match(match)},25000);let b=xml[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b,'native bounds');adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));}
 try{
  adb('install','-r',apk);adb('shell','pm','clear',pkg);adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');await start();
@@ -110,12 +147,26 @@ try{
   const initial=(await api('/api/studio2',{action:'list'})).find(x=>x.title==='Acervo EC02 Android QA');assert.ok(initial);
   await fill('Nome do personagem','Luna Android QA');await fill('Como você imagina o personagem?','Raposa fictícia');await click('Criar proposta de personagem');await select('Autorização da imagem','own');await fill('Proveniência da imagem','Desenho fictício QA');
   await click('Importar desenho de referência');await poll(async()=>/documentsui/i.test(await uiDump()),30000);capture('android-studio2-picker-cancel.png');
-  // BACK can first move up the DocumentsUI folder hierarchy, not cancel.
-  // Observe Android's actual foreground window before each bounded BACK.
-  const foreground=()=>{const line=adb('shell','dumpsys','window','windows').split('\n').find(x=>/mCurrentFocus=Window\{/.test(x));return line?.match(/ ([a-zA-Z0-9_.]+)\//)?.[1]??'';};
-  let cancelBacks=0;const cancelWindows=[];
-  for(let i=0;i<4;i++){const f=await poll(()=>foreground()||false,10000);cancelWindows.push(f);if(f===pkg)break;assert.match(f,/^(?:com\.android|com\.google\.android)\.documentsui$/i,'BACK must only act on foreground DocumentsUI');adb('shell','input','keyevent','4');cancelBacks++;await sleep(600);}
-  await poll(()=>foreground()===pkg,10000);assert.ok(cancelBacks>=1&&cancelBacks<=4);writeFileSync(join(out,'media-ec02-android-picker-cancel.json'),JSON.stringify({cancelBacks,cancelWindows,returnedToApp:true},null,2));await text('Importação cancelada.');
+  // BACK may move up a DocumentsUI folder before cancelling. Inspect the
+  // actual visible XML immediately before each bounded BACK and after it.
+  // Ambiguous, mixed, missing or unexpected packages fail closed.
+  let cancelBacks=0,returnedToApp=false;const cancelWindows=[],steps=[];
+  const saveCancelEvidence=()=>writeFileSync(join(out,'media-ec02-android-picker-cancel.json'),JSON.stringify({cancelBacks,cancelWindows,returnedToApp,steps},null,2));
+  try{
+   for(let i=0;i<=4;i++){
+    const xmlFile='media-ec02-android-picker-cancel-step-'+i+'.xml';let xml;
+    try{xml=await freshPickerDump();}catch(e){steps.push({step:i,kind:'indeterminate',reason:'ui_dump_failed'});throw e;}
+    writeFileSync(join(out,xmlFile),xml);
+    const observed=classifyPickerWindow(xml,pkg),step={step:i,xmlFile,...observed,action:'none'};steps.push(step);cancelWindows.push(observed.packages);
+    saveCancelEvidence();
+    if(observed.kind==='app'){returnedToApp=true;step.action='stop';break;}
+    assert.equal(observed.kind,'documents','BACK denied: visible window is not exclusively DocumentsUI ('+observed.reason+')');
+    assert.ok(i<4,'DocumentsUI did not return to app after four bounded BACK presses');
+    step.action='back_requested';saveCancelEvidence();adb('shell','input','keyevent','4');cancelBacks++;step.action='back_sent';saveCancelEvidence();await sleep(600);
+   }
+   assert.ok(returnedToApp&&cancelBacks>=1&&cancelBacks<=4,'picker must return to app after one to four BACK presses');
+  }finally{saveCancelEvidence();}
+  await text('Importação cancelada.');
   assert.deepEqual(await api('/api/studio2/assets',{action:'list',projectId:initial.id}),[]);
   await click('Importar desenho de referência');
   const picker=await poll(async()=>{const x=await uiDump();return /documentsui/i.test(x)?x:false},30000);writeFileSync(join(out,'media-ec02-android-studio2-picker.xml'),picker);
