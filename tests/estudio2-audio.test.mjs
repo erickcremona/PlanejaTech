@@ -224,7 +224,7 @@ test('migração real v19→v20→v21, backup privado v20 restaurável e upgrade
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);assert.deepEqual(snapshot(db),expected);
  }
  function verifyRegistry(db){
-  assert.deepEqual(db.prepare('SELECT id,revision,payload_hash,asset_id,asset_sha256 FROM studio_character_versions WHERE id=?').get(character.id),expectedRegistry);
+  assert.deepEqual({...db.prepare('SELECT id,revision,payload_hash,asset_id,asset_sha256 FROM studio_character_versions WHERE id=?').get(character.id)},expectedRegistry);
   assert.equal(db.prepare('SELECT count(*) n FROM studio_character_versions').get().n,1);
  }
  async function backup(dir,target,prior,expected,{registry=false}={}){
