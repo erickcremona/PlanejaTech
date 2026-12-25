@@ -132,13 +132,18 @@ export function AudioPanel({post,projectId,busy,onBusy,tracks,onTracks,headingRe
    if(alive.current&&!controller.signal.aborted)setError(message);
    finish(controller);
   }
+  let stage='capabilities';
   try{
-   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder||!window.OfflineAudioContext)throw Error('Microfone indisponível');
+   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder||!window.OfflineAudioContext)throw Error();
+   stage='permission';
    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
    r.stream=stream;if(controller.signal.aborted||!alive.current){releaseRecording(r);return;}
-   if(stream.getAudioTracks().length!==1||stream.getVideoTracks().length)throw Error('Fluxo de voz incompatível.');
+   stage='stream';
+   if(stream.getAudioTracks().length!==1||stream.getVideoTracks().length)throw Error();
+   stage='codec';
    const supported=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(mime=>MediaRecorder.isTypeSupported(mime));
-   if(!supported)throw Error('Gravação de voz indisponível neste navegador.');
+   if(!supported)throw Error();
+   stage='recorder';
    const recorder=new MediaRecorder(stream,{mimeType:supported,audioBitsPerSecond:128000});r.recorder=recorder;
    recorder.ondataavailable=e=>{
     if(controller.signal.aborted||!alive.current)return;
@@ -158,7 +163,22 @@ export function AudioPanel({post,projectId,busy,onBusy,tracks,onTracks,headingRe
     const ms=Math.floor(performance.now()-r.started);
     setElapsed(Math.min(ms,180000));if(ms>=180000)void stopRecording();
    },100);
-  }catch{fail('Microfone negado ou indisponível. Você pode importar um WAV autorizado.');}
+  }catch(e){
+   // Do not expose host/device names or arbitrary native exception text.
+   // Distinguish observable causes so a teacher knows what can be changed.
+   let reason;
+   if(stage==='capabilities')reason='Microfone indisponível: o navegador não oferece captura e conversão local nesta sessão.';
+   else if(stage==='permission'){
+    if(e?.name==='NotAllowedError'||e?.name==='SecurityError')reason='Microfone negado: confira se o aplicativo tem permissão para captar sua voz.';
+    else if(e?.name==='NotFoundError')reason='Microfone indisponível: nenhum dispositivo de áudio foi encontrado.';
+    else if(e?.name==='NotReadableError'||e?.name==='AbortError')reason='Microfone indisponível: o dispositivo não pôde ser aberto. Confira a conexão e se outro aplicativo o está usando.';
+    else if(e?.name==='OverconstrainedError')reason='Microfone indisponível: o dispositivo não oferece o formato de captura solicitado.';
+    else reason='Microfone indisponível: não foi possível abrir a captura de voz.';
+   }else if(stage==='stream')reason='Microfone indisponível: a captura não forneceu uma única faixa de voz.';
+   else if(stage==='codec')reason='Microfone indisponível: este navegador não oferece um formato de gravação de voz compatível.';
+   else reason='Microfone indisponível: a gravação local não pôde ser iniciada.';
+   fail(reason+' Você pode importar um WAV autorizado.');
+  }
  }
  return <section className="studio2-audio" role="region" aria-label="Áudio do projeto">
  <h3 ref={headingRef} tabIndex={-1}>Áudio do projeto</h3>

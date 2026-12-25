@@ -1,0 +1,11 @@
+name: EC03 diagnostic - Android audio
+on:
+  push:
+    branches: ['dot/estudio2-android-audio-probe']
+permissions:
+  contents: read
+jobs:
+  android-native:
+    uses: ./.github/workflows/planeja-android.yml
+    with:
+      distribution: false
