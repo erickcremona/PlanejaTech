@@ -49,7 +49,10 @@ async function start(){
  // All synchronous checks deny; every capture therefore requires a fresh
  // request-specific native confirmation. Never cache an origin grant.
  ses.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
- ses.setPermissionCheckHandler(()=>false);
+ ses.setPermissionCheckHandler((_sender,permission)=>{
+  if(permission==='media')console.info('PLANEJA_DESKTOP_AUDIO_CHECK default_deny');
+  return false;
+ });
  ses.setDevicePermissionHandler(()=>false);
  ses.webRequest.onBeforeRequest({urls:['<all_urls>']},(details,callback)=>callback({cancel:!localRequest(details.url,origin)}));
  Menu.setApplicationMenu(null);
@@ -58,19 +61,33 @@ async function start(){
  const ownTop=value=>{try{const u=new URL(value);return u.origin===origin&&u.pathname==='/'&&!u.search}catch{return false}};
  let pendingAudio=false,navigationEpoch=0;
  wc.on('did-start-navigation',()=>{navigationEpoch++});
- const audioScope=(sender,permission,details,consentGranted)=>{try{
+ // Static diagnostic categories only (never origins, media names or user
+ // content). They distinguish policy rejection from native dialog failure.
+ const audioScopeFailure=(sender,permission,details)=>{try{
+  if(permission!=='media')return 'not_media';
+  if(mainWindow===null||mainWindow.isDestroyed()||wc.isDestroyed())return 'window_destroyed';
+  if(sender!==wc)return 'not_main_webcontents';
+  if(!details||details.isMainFrame!==true)return 'not_main_frame';
+  if(!ownTop(wc.getURL()))return 'invalid_top_url';
+  if(!ownTop(details.requestingUrl))return 'invalid_request_url';
   const requestingOrigin=new URL(details.requestingUrl).origin;
-  if(details.securityOrigin!==undefined&&new URL(details.securityOrigin).origin!==requestingOrigin)return false;
-  return mainWindow!==null&&!mainWindow.isDestroyed()&&!wc.isDestroyed()&&ownTop(wc.getURL())&&ownTop(details.requestingUrl)&&
-   allowedAudioCapture({origin,requestingOrigin,isMainFrame:details.isMainFrame,isMainWebContents:sender===wc,permission,mediaTypes:details.mediaTypes,consentGranted});
- }catch{return false}};
+  if(details.securityOrigin!==undefined&&new URL(details.securityOrigin).origin!==requestingOrigin)return 'security_origin_mismatch';
+  if(!Array.isArray(details.mediaTypes)||details.mediaTypes.length!==1||details.mediaTypes[0]!=='audio')return 'not_audio_only';
+  return allowedAudioCapture({origin,requestingOrigin,isMainFrame:details.isMainFrame,isMainWebContents:sender===wc,permission,mediaTypes:details.mediaTypes,consentGranted:true})?null:'policy_denied';
+ }catch{return 'invalid_details'}};
  ses.setPermissionRequestHandler((sender,permission,callback,details)=>{
-  if(pendingAudio||!audioScope(sender,permission,details,true)||!mainWindow.isVisible()||!mainWindow.isFocused()){callback(false);return}
+  const reason=pendingAudio?'concurrent_request':audioScopeFailure(sender,permission,details)??(!mainWindow.isVisible()?'window_not_visible':!mainWindow.isFocused()?'window_not_focused':null);
+  if(reason){if(permission==='media')console.info('PLANEJA_DESKTOP_AUDIO_REQUEST denied_'+reason);callback(false);return}
   // A native modal interaction is the trusted gesture, not a value from JS.
   pendingAudio=true;const epoch=navigationEpoch,window=mainWindow;
-  const complete=granted=>{pendingAudio=false;callback(granted)};
+  console.info('PLANEJA_DESKTOP_AUDIO_REQUEST dialog_requested');
+  const complete=(granted,category)=>{pendingAudio=false;console.info('PLANEJA_DESKTOP_AUDIO_REQUEST '+category);callback(granted)};
   void dialog.showMessageBox(window,{type:'question',title:'Microfone do PlanejaTech',message:'Autorizar gravação de voz neste momento?',detail:'Somente o microfone. Grave sua própria voz ou áudio autorizado; o arquivo permanece no seu dispositivo.',buttons:['Autorizar gravação','Cancelar'],defaultId:1,cancelId:1,noLink:true})
-   .then(result=>complete(result.response===0&&epoch===navigationEpoch&&mainWindow===window&&audioScope(sender,permission,details,true)),()=>complete(false));
+   .then(result=>{
+    if(result.response!==0){complete(false,'native_cancelled');return}
+    const changed=epoch!==navigationEpoch||mainWindow!==window||audioScopeFailure(sender,permission,details)!==null;
+    complete(!changed,changed?'dialog_scope_lost':'native_granted');
+   },()=>complete(false,'dialog_error'));
  });
  wc.on('will-navigate',(event,value)=>{if(!ownTop(event.url??value))event.preventDefault()});
  wc.on('will-redirect',(event,value)=>{if(!ownTop(event.url??value))event.preventDefault()});

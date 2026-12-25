@@ -1,0 +1,9 @@
+name: EC03 diagnostic - native desktop microphone
+on:
+  push:
+    branches: ['dot/estudio2-desktop-mic-probe']
+permissions:
+  contents: read
+jobs:
+  desktop-native:
+    uses: ./.github/workflows/planeja-desktop.yml

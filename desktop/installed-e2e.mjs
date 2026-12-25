@@ -142,6 +142,47 @@ try{
  const audioBefore=await studioApi('/api/studio2',{action:'get',projectId:audioProject.id}),audioPanel=()=>page.getByRole('region',{name:'Áudio do projeto',exact:true});
  const audioClick=name=>audioPanel().getByRole('button',{name,exact:true}).click();
  const assetList=()=>studioApi('/api/studio2/assets',{action:'list',projectId:audioProject.id});
+ // Observe actual main-process permission categories and actual Chromium
+ // outcomes, without replacing, resolving, or granting getUserMedia.
+ const micMainCategories=[];
+ const observeMainCategory=(line,source)=>{
+  const found=String(line).match(/\bPLANEJA_DESKTOP_AUDIO_(CHECK|REQUEST) ([a-z_]{1,64})\b/);
+  if(found&&micMainCategories.length<100)micMainCategories.push({kind:found[1],category:found[2],source});
+ };
+ desktop.on('console',message=>observeMainCategory(message.text(),'main_console'));
+ for(const stream of [desktop.process().stdout,desktop.process().stderr]){
+  let pending='';
+  stream?.on('data',chunk=>{
+   pending=(pending+String(chunk)).slice(-16384);
+   const lines=pending.split(/\r?\n/);pending=lines.pop()??'';
+   for(const line of lines)observeMainCategory(line,'process_stream');
+  });
+ }
+ await page.evaluate(()=>{
+  window.qaObservedStreams=[];window.qaMicRequests=[];
+  if(!navigator.mediaDevices?.getUserMedia)return;
+  const native=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async options=>{
+   const observed={audio:!!options?.audio,video:!!options?.video,state:'pending'};window.qaMicRequests.push(observed);
+   try{const stream=await native(options);window.qaObservedStreams.push(stream);observed.state='resolved';observed.audioTracks=stream.getAudioTracks().length;observed.videoTracks=stream.getVideoTracks().length;return stream;}
+   catch(error){observed.state='rejected';observed.error=['NotAllowedError','NotFoundError','NotReadableError','AbortError','SecurityError','OverconstrainedError','TypeError'].includes(error?.name)?error.name:'other';throw error;}
+  }});
+ });
+ const boundedDiagnostic=(promise,fallback)=>Promise.race([promise.catch(()=>fallback),new Promise(resolve=>{const timer=setTimeout(()=>resolve(fallback),8000);timer.unref()})]);
+ async function collectMicDiagnostic(imageName){
+  // Only categorical renderer state: no arbitrary DOM text, URL, device name
+  // or account information. This is evidence on failure, not a fallback pass.
+  const renderer=await boundedDiagnostic(page.evaluate(()=>{
+   const panel=document.querySelector('[aria-label="Áudio do projeto"]');
+   const classify=text=>/microfone.*(?:negad|indisponível)/i.test(text)?'denied_or_unavailable':/gravando/i.test(text)?'recording':/aguardando autorização/i.test(text)?'awaiting_authorization':/gravação cancelada/i.test(text)?'cancelled':/áudio pronto para revisão/i.test(text)?'preview_ready':'other';
+   return {secureContext:isSecureContext,visibility:document.visibilityState,hasFocus:document.hasFocus(),microphoneAPI:typeof navigator.mediaDevices?.getUserMedia==='function',microphonePolicy:(document.permissionsPolicy??document.featurePolicy)?.allowsFeature?.('microphone')??null,alerts:[...panel?.querySelectorAll('[role="alert"]')??[]].map(el=>classify(el.textContent??'')),statuses:[...panel?.querySelectorAll('[role="status"]')??[]].map(el=>classify(el.textContent??'')),requests:window.qaMicRequests??[]};
+  }),{state:'unavailable'});
+  const installed=await boundedDiagnostic(desktop.evaluate(({app,BrowserWindow})=>{
+   const w=BrowserWindow.getAllWindows()[0];return {syntheticDeviceSwitch:app.commandLine.hasSwitch('use-fake-device-for-media-stream'),fakePermissionSwitch:app.commandLine.hasSwitch('use-fake-ui-for-media-stream'),visible:w?.isVisible()??false,focused:w?.isFocused()??false,windowCount:BrowserWindow.getAllWindows().length};
+  }),{state:'unavailable'});
+  await writeFile(join(out,imageName.replace(/\.png$/,'-renderer-diagnostic.json')),JSON.stringify({renderer,installed,mainCategories:micMainCategories},null,2));
+ }
+
  async function nativeMicrophoneButton(buttonName,imageName){
   // Use Windows UI Automation against the installed Electron process only.
   // No API interception, no automatic permission grant and no arbitrary input.
@@ -159,7 +200,47 @@ try{
    if($dialog){$button=$dialog.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$buttonFilter);if($button -and $button.Current.IsEnabled){break}}
    Start-Sleep -Milliseconds 300
   }while([DateTime]::UtcNow -lt $deadline)
-  if(!$dialog -or !$button -or !$button.Current.IsEnabled){throw 'Native microphone dialog/button not observed'}
+  if(!$dialog -or !$button -or !$button.Current.IsEnabled){
+   # Record only native Window/Button titles owned by the exact process.
+   # Never dump renderer content or inspect other applications.
+   function Safe-Title([string]$name) {
+    if(!$name){return ''}
+    if($name.Length -gt 96 -or $name.Contains([string][char]92) -or $name -match '(https?://|/|[A-Za-z0-9_-]{40,}|@)'){return '[redacted]'}
+    return $name
+   }
+   $records=@()
+   try {
+    $windowType=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Window)
+    $sameProcessWindow=[System.Windows.Automation.AndCondition]::new($pidFilter,$windowType)
+    $buttonType=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+    $sameProcessButton=[System.Windows.Automation.AndCondition]::new($pidFilter,$buttonType)
+    foreach($w in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$sameProcessWindow)){
+     if($records.Count -ge 20){break}
+     if(!$w.Current.NativeWindowHandle){continue}
+     $controls=@()
+     foreach($control in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants,$sameProcessButton)){
+      if($controls.Count -ge 40){break}
+      # Exclude accessibility-only WebView controls; retain native HWNDs.
+      if($control.Current.NativeWindowHandle){$controls+=Safe-Title $control.Current.Name}
+     }
+     $records+=@{title=(Safe-Title $w.Current.Name);buttons=$controls}
+    }
+    $process=Get-Process -Id ([int]$env:PLANEJA_QA_MIC_PID)
+    @{targetMainWindow=(Safe-Title $process.MainWindowTitle);nativeWindows=$records;exactTitleObserved=[bool]$dialog;exactButtonObserved=[bool]$button} | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $env:PLANEJA_QA_MIC_DIAGNOSTIC
+   }catch {
+    @{diagnosticUnavailable=$true;nativeWindows=$records;exactTitleObserved=[bool]$dialog;exactButtonObserved=[bool]$button} | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $env:PLANEJA_QA_MIC_DIAGNOSTIC
+   }
+   if($dialog){
+    try {
+     $rect=$dialog.Current.BoundingRectangle
+     if($rect.Width -gt 0 -and $rect.Height -gt 0){
+      $bitmap=[System.Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height);$graphics=[System.Drawing.Graphics]::FromImage($bitmap)
+      try {$graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_QA_MIC_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)} finally {$graphics.Dispose();$bitmap.Dispose()}
+     }
+    }catch{}
+   }
+   throw 'Native microphone dialog/button not observed'
+  }
   $rect=$dialog.Current.BoundingRectangle
   if($rect.Width -lt 1 -or $rect.Height -lt 1){throw 'Native microphone dialog not visible'}
   $bitmap=[System.Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height)
@@ -172,13 +253,14 @@ try{
   // Automation host, not a PATH restoration or a product dependency.
   assert.ok(process.env.SystemRoot,'Windows SystemRoot required for native dialog QA');
   const systemPowerShell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
-  const output=execFileSync(systemPowerShell,['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_QA_MIC_PID:String(desktop.process().pid),PLANEJA_QA_MIC_BUTTON:buttonName,PLANEJA_QA_MIC_IMAGE:join(out,imageName)}});
-  assert.match(output,/native-dialog-observed-and-invoked/);
+  try{
+   const output=execFileSync(systemPowerShell,['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_QA_MIC_PID:String(desktop.process().pid),PLANEJA_QA_MIC_BUTTON:buttonName,PLANEJA_QA_MIC_IMAGE:join(out,imageName),PLANEJA_QA_MIC_DIAGNOSTIC:join(out,imageName.replace(/\.png$/,'-native-diagnostic.json'))}});
+   assert.match(output,/native-dialog-observed-and-invoked/);
+  }catch(error){await collectMicDiagnostic(imageName);throw error;}
  }
  // Verify actual denial, then a fresh native grant and actual media track.
  await audioClick('Gravar minha voz');await audioClick('Cancelar');assert.deepEqual(await assetList(),[]);
  await audioClick('Gravar minha voz');await audioClick('Autorizar e iniciar');await nativeMicrophoneButton('Cancelar','desktop-ec03-native-deny.png');await expect(audioPanel().getByRole('alert')).toContainText(/microfone.*(?:negad|indisponível)/i);assert.deepEqual(await assetList(),[]);
- await page.evaluate(()=>{const native=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);window.qaObservedStreams=[];Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async options=>{const stream=await native(options);window.qaObservedStreams.push(stream);return stream}});});
  await audioClick('Gravar minha voz');await audioClick('Autorizar e iniciar');await nativeMicrophoneButton('Autorizar gravação','desktop-ec03-native-authorize.png');await expect(audioPanel().getByRole('status').filter({hasText:/Gravando/})).toBeVisible({timeout:30000});
  await expect.poll(()=>page.evaluate(()=>window.qaObservedStreams.at(-1)?.getAudioTracks().length)).toBe(1);assert.equal(await page.evaluate(()=>window.qaObservedStreams.at(-1).getVideoTracks().length),0);
  await audioClick('Cancelar gravação');await expect.poll(()=>page.evaluate(()=>window.qaObservedStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended')))).toBe(true);assert.deepEqual(await assetList(),[]);assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:audioProject.id}),audioBefore);
@@ -201,7 +283,7 @@ try{
  await uiClick('Guardar rascunho');await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();const savedAudio=await studioApi('/api/studio2',{action:'get',projectId:audioProject.id});assert.equal(savedAudio.draft.tracks.length,1);assert.equal(savedAudio.draft.tracks[0].assetId,audioDerived.id);assert.equal(savedAudio.draft.tracks[0].volume,40);
  await page.screenshot({path:join(out,'desktop-ec03-mix.png')});await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await uiClick('Estúdio Criativo');await uiClick('Estúdio Criativo 2.2');await uiClick('Biblioteca de projetos');await uiClick('Abrir Áudio EC03 Desktop QA');await uiClick('Áudio');await expect(uiLabel('Volume da trilha 1')).toHaveValue('40');assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:audioProject.id}),savedAudio);
  const audioRestored=await studioApi('/api/studio2/assets',{action:'read',assetId:audioOriginal.id,offset:0,length:calibration.length});assert.deepEqual(Buffer.from(audioRestored.data,'base64'),calibration);
- await page.screenshot({path:join(out,'desktop-ec03-reopened.png')});await writeFile(join(out,'desktop-ec03-audio.json'),JSON.stringify({microphoneSource:'Chromium synthetic QA device, no physical microphone or human voice',nativeDialogsObserved:true,nativeDenialObserved:true,cancelledTracksReleased:true,recordingProof,original:{id:audioOriginal.id,sha256:calibrationHash,bytes:calibration.length},derived:{id:audioDerived.id,sha256:audioDerived.sha256},previewProof,mixProof,reopened:true},null,2));mark('Estúdio 2.2 installed Electron native microphone deny/grant with synthetic QA source, WAV original/derived, observed PCM mix and reopened draft');
+ await page.screenshot({path:join(out,'desktop-ec03-reopened.png')});await writeFile(join(out,'desktop-ec03-audio.json'),JSON.stringify({microphoneSource:'Chromium synthetic QA device, no physical microphone or human voice',nativeDialogsObserved:true,nativeDenialObserved:true,cancelledTracksReleased:true,mainPermissionCategories:micMainCategories,recordingProof,original:{id:audioOriginal.id,sha256:calibrationHash,bytes:calibration.length},derived:{id:audioDerived.id,sha256:audioDerived.sha256},previewProof,mixProof,reopened:true},null,2));mark('Estúdio 2.2 installed Electron native microphone deny/grant with synthetic QA source, WAV original/derived, observed PCM mix and reopened draft');
  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Alunos',exact:true}).click();
  await page.getByLabel('Nome do aluno').fill('Estudante Portfólio Desktop QA');await page.getByLabel('Ingresso na turma').fill('2027-02-01');await page.getByRole('button',{name:/Salvar aluno/}).click();
  await page.getByRole('button',{name:'Ver ficha de Estudante Portfólio Desktop QA'}).click();await page.getByRole('button',{name:'Portfólio',exact:true}).click();await page.getByLabel('Data da experiência').fill('2027-03-05');await page.getByLabel('Tipo de registro').selectOption({label:'Produção e criação'});await page.getByLabel('Descrição observada').fill('Produção Desktop QA');await page.getByRole('button',{name:'Guardar no portfólio'}).click();await expect(page.getByText('Produção Desktop QA',{exact:true})).toBeVisible();
