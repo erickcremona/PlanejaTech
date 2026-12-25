@@ -157,3 +157,30 @@ test('Ateliê legado 2×1 s reaberto: finalização, frames decodificados, arqui
   }
  }finally{await h.close()}
 });
+
+// Supplemental regression from real installed Windows QA: React sibling
+// identity must remain unique throughout project edits, approval and reopen.
+test('painéis de áudio e vídeo permanecem únicos ao editar, guardar, aprovar e reabrir',async({page})=>{
+ const h=await fixture(page);
+ const unique=async()=>{
+  await expect(page.locator('[aria-label="Áudio do projeto"]')).toHaveCount(1);
+  await expect(page.locator('[aria-label="Vídeo do projeto"]')).toHaveCount(1);
+  await expect(page.getByRole('region',{name:'Áudio do projeto',exact:true})).toHaveCount(1);
+  await expect(page.getByRole('region',{name:'Vídeo do projeto',exact:true})).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Gravar minha voz',exact:true})).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Compor vídeo',exact:true})).toHaveCount(1);
+ };
+ try{
+  const s=await seed(h);await open(page);await unique();
+  for(const text of ['Nota fictícia','Segunda nota fictícia','Terceira nota fictícia']){
+   await page.getByLabel('Notas do projeto',{exact:true}).fill(text);await unique();
+  }
+  await page.getByRole('button',{name:'Guardar rascunho',exact:true}).click();
+  await expect.poll(async()=> (await h.api(e,{action:'get',projectId:s.p.id})).draft.notes).toBe('Terceira nota fictícia');await unique();
+  await review(page,h,s.p);await unique();
+  await page.getByRole('button',{name:'Biblioteca de projetos',exact:true}).click();
+  await page.getByRole('button',{name:'Abrir '+s.p.draft.title,exact:true}).click();await unique();
+  await h.reopen();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();await open(page);await unique();
+  expect((await h.api(e,{action:'get',projectId:s.p.id})).reviewed).toBe(true);
+ }finally{await h.close();}
+});

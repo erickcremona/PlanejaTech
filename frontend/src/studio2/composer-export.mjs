@@ -9,34 +9,66 @@ export const mimeFor=format=>format==='mp4-avc-aac'?'video/mp4':'video/webm';
 export async function digest(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');}
 export function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);}
 export function unb64(data,length){if(typeof data!=='string'||data.length!==4*Math.ceil(length/3))throw Error('Bloco inválido.');const s=atob(data);if(s.length!==length||btoa(s)!==data)throw Error('Bloco inválido.');return Uint8Array.from(s,c=>c.charCodeAt(0));}
-function vint(b,p,id=false){let n=1,mask=128;while(n<=8&&!(b[p]&mask)){n++;mask>>=1;}if(n>8||p+n>b.length)throw Error('Contêiner truncado.');let x=BigInt(id?b[p]:b[p]&~mask);for(let i=1;i<n;i++)x=x*256n+BigInt(b[p+i]);const unknown=!id&&x===(1n<<BigInt(7*n))-1n;if(x>BigInt(Number.MAX_SAFE_INTEGER)&&!unknown)throw Error('Contêiner fora do limite.');return {n,x:Number(x),unknown};}
-function elements(b,from,to){const out=[];for(let p=from;p<to;){const id=vint(b,p,true),size=vint(b,p+id.n),start=p+id.n+size.n,end=size.unknown?to:start+size.x;if(end>to||end<start||end<=p)throw Error('Contêiner inválido.');out.push({id:id.x,p,start,end,idn:id.n,sizen:size.n,unknown:size.unknown});p=end;}return out;}
+const segmentLevel=new Set([0x114d9b74,0x1549a966,0x1654ae6b,0x1f43b675,0x1c53bb6b,0x1941a469,0x1043a770,0x1254c367]);
+const clusterChildren=new Set([0xe7,0x5854,0xa7,0xab,0xa3,0xa0,0xaf,0xec,0xbf]);
+function vint(b,p,to,id=false){if(p>=to)throw Error('Contêiner truncado.');let n=1,mask=128;while(n<=8&&!(b[p]&mask)){n++;mask>>=1;}if(n>8||p+n>to||id&&n>4)throw Error('Contêiner truncado.');let x=BigInt(id?b[p]:b[p]&~mask);for(let i=1;i<n;i++)x=x*256n+BigInt(b[p+i]);const unknown=!id&&x===(1n<<BigInt(7*n))-1n;if(x>BigInt(Number.MAX_SAFE_INTEGER)&&!unknown)throw Error('Contêiner fora do limite.');return {n,x:Number(x),unknown};}
 function numberBytes(n,size){const bytes=new Uint8Array(size);let x=BigInt(n);for(let i=size-1;i>=0;i--){bytes[i]=Number(x&255n);x>>=8n;}if(x)throw Error('Campo fora do limite.');return bytes;}
-function sizeBytes(n,len){if(BigInt(n)>=(1n<<BigInt(7*len))-1n)throw Error('Tamanho de contêiner fora do limite.');return numberBytes(BigInt(n)|(1n<<BigInt(7*len)),len);}
+function sizeBytes(n,len){while(len<8&&BigInt(n)>=(1n<<BigInt(7*len))-1n)len++;if(BigInt(n)>=(1n<<BigInt(7*len))-1n)throw Error('Tamanho de contêiner fora do limite.');return numberBytes(BigInt(n)|(1n<<BigInt(7*len)),len);}
 function concat(...pieces){const length=pieces.reduce((n,b)=>n+b.length,0);if(length>maxVideo)throw Error('Vídeo excede 64 MiB.');const result=new Uint8Array(length);let pos=0;for(const b of pieces){result.set(b,pos);pos+=b.length;}return result;}
-// MediaRecorder commonly emits a streaming WebM without finite Duration.
-// Inspect actual cluster timecodes and final block timestamp, then add Info
-// Duration only for simple streaming layout (no seek indexes to invalidate).
-function finalizeWebm(bytes,expectedMs){
- const top=elements(bytes,0,bytes.length),segment=top.find(e=>e.id===0x18538067);if(!segment)throw Error('WebM inválido.');
- const children=elements(bytes,segment.start,segment.end),info=children.find(e=>e.id===0x1549a966);if(!info)throw Error('WebM sem informações.');
- const entries=elements(bytes,info.start,info.end),duration=entries.find(e=>e.id===0x4489);
- if(duration)return bytes;
- if(!segment.unknown||children.some(e=>[0x114d9b74,0x1c53bb6b].includes(e.id)))throw Error('WebM sem duração verificável neste perfil.');
- const scale=entries.find(e=>e.id===0x2ad7b1),ns=scale?bytes.subarray(scale.start,scale.end).reduce((n,b)=>n*256+b,0):1000000;
- let last=-1;
- for(const c of children.filter(e=>e.id===0x1f43b675)){
-  const es=elements(bytes,c.start,c.end),clock=es.find(e=>e.id===0xe7);if(!clock)throw Error('Cluster sem tempo.');
-  const base=bytes.subarray(clock.start,clock.end).reduce((n,b)=>n*256+b,0);
-  for(const block of es.filter(e=>e.id===0xa3)){
-   const t=vint(bytes,block.start),p=block.start+t.n;if(p+2>block.end)throw Error('Bloco inválido.');
-   const relative=new DataView(bytes.buffer,bytes.byteOffset+p,2).getInt16(0,false);last=Math.max(last,base+relative);
-  }
+// Chromium MediaRecorder emits one unknown-sized Cluster per timeslice.
+// Resolve each Cluster by walking exact finite child boundaries; never search
+// for byte patterns inside encoded packets. Keep all packet bytes unchanged.
+export function finalizeWebm(bytes,expectedMs){
+ if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>maxVideo||!Number.isFinite(expectedMs)||expectedMs<=0||expectedMs>180000)throw Error('Contêiner inválido.');
+ let count=0;
+ function header(p,to){if(++count>100000)throw Error('Contêiner fora do limite.');const id=vint(bytes,p,to,true),size=vint(bytes,p+id.n,to),start=p+id.n+size.n,end=size.unknown?null:start+size.x;if(end!==null&&(end>to||end<start))throw Error('Contêiner inválido.');return {id:id.x,p,start,end,idn:id.n,sizen:size.n,unknown:size.unknown};}
+ function clusterEnd(from,to){for(let p=from;p<to;){const h=header(p,to);if(segmentLevel.has(h.id))return p;if(!clusterChildren.has(h.id)||h.unknown)throw Error('Cluster WebM fora do perfil.');p=h.end;}return to;}
+ function elements(from,to,level='child'){const list=[];for(let p=from;p<to;){const h=header(p,to);if(h.unknown){if(level==='root'&&h.id===0x18538067)h.end=to;else if(level==='segment'&&h.id===0x1f43b675)h.end=clusterEnd(h.start,to);else throw Error('Tamanho WebM desconhecido fora do perfil.');}if(h.end<=p)throw Error('Contêiner inválido.');list.push(h);p=h.end;}return list;}
+ const one=(list,id,optional=false)=>{const found=list.filter(e=>e.id===id);if(found.length>1||!optional&&!found.length)throw Error('Estrutura WebM inválida.');return found[0];};
+ const uint=e=>{if(!e||e.end-e.start<1||e.end-e.start>8)throw Error('Inteiro WebM inválido.');const result=bytes.subarray(e.start,e.end).reduce((n,b)=>n*256+b,0);if(!Number.isSafeInteger(result))throw Error('Inteiro WebM fora do limite.');return result;};
+ const children=e=>elements(e.start,e.end);
+ const top=elements(0,bytes.length,'root'),segment=one(top,0x18538067),items=elements(segment.start,segment.end,'segment'),info=one(items,0x1549a966),entries=children(info),duration=one(entries,0x4489,true),scale=one(entries,0x2ad7b1,true),ns=scale?uint(scale):1000000;
+ if(ns<1||ns>1e9)throw Error('Escala de tempo inválida.');
+ const trackEntries=children(one(items,0x1654ae6b)).filter(e=>e.id===0xae),tracks=new Map();
+ for(const e of trackEntries){
+  const detail=children(e),id=uint(one(detail,0xd7)),type=uint(one(detail,0x83)),codecEntry=one(detail,0x86);
+  const codec=String.fromCharCode(...bytes.subarray(codecEntry.start,codecEntry.end));
+  if(tracks.has(id)||[...tracks.values()].some(t=>t.type===type)||!(type===1&&codec==='V_VP8'||type===2&&codec==='A_OPUS'))throw Error('Codec WebM fora do perfil.');
+  tracks.set(id,{type,first:null,last:null,end:0,count:0});
  }
- const actualMs=last*ns/1000000+1000/24;
- if(last<0||Math.abs(actualMs-expectedMs)>125)throw Error('Duração real do vídeo divergente.');
+ if(tracks.size!==2)throw Error('Faixas audiovisual ausentes.');
+ const clusters=items.filter(e=>e.id===0x1f43b675);if(!clusters.length)throw Error('Vídeo sem clusters.');
+ function block(b,t,packetDuration){
+  const id=vint(bytes,b.start,b.end),track=tracks.get(id.x),p=b.start+id.n,payload=p+3;
+  if(id.unknown||!track||payload>=b.end||bytes[p+2]&6)throw Error('Bloco WebM fora do perfil.');
+  const stamp=(t+new DataView(bytes.buffer,bytes.byteOffset+p,2).getInt16(0,false))*ns/1000000;
+  if(stamp< -100||track.last!==null&&stamp<track.last||track.count>=20000)throw Error('Tempos WebM inválidos.');
+  if(packetDuration===undefined){
+   if(track.type===1)packetDuration=1000/24;
+   else{const toc=bytes[payload],cfg=toc>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc&3,n=code===0?1:code===3?(payload+1<b.end?bytes[payload+1]&63:0):2;if(!n||base*n>120)throw Error('Pacote Opus inválido.');packetDuration=base*n;}
+  }
+  if(!Number.isFinite(packetDuration)||packetDuration<=0||packetDuration>150)throw Error('Duração de pacote inválida.');
+  track.count++;track.first??=stamp;track.last=stamp;track.end=Math.max(track.end,stamp+packetDuration);
+ }
+ for(const c of clusters){const es=children(c),clock=uint(one(es,0xe7));for(const e of es){if(e.id===0xa3)block(e,clock);else if(e.id===0xa0){const group=children(e),d=one(group,0x9b,true);block(one(group,0xa1),clock,d?uint(d)*ns/1000000:undefined);}}}
+ const video=[...tracks.values()].find(t=>t.type===1),audio=[...tracks.values()].find(t=>t.type===2);
+ if([video,audio].some(t=>!t.count||Math.abs(t.first)>100)||Math.abs(video.count-expectedMs*24/1000)>1||Math.abs(video.end-video.first-expectedMs)>85||Math.abs(audio.end-audio.first-expectedMs)>90)throw Error('Duração real do vídeo ou áudio divergente.');
+ const actualMs=Math.max(video.end,audio.end);
+ if(!Number.isFinite(actualMs)||Math.abs(actualMs-expectedMs)>125)throw Error('Duração real do vídeo divergente.');
+ // Only normalize streaming layout where shifting offsets is safe. A valid
+ // finite cluster file with existing duration can pass through unchanged.
+ if(duration&&clusters.every(c=>!c.unknown))return bytes;
+ if(!segment.unknown||items.some(e=>[0x114d9b74,0x1c53bb6b,0xbf].includes(e.id))||entries.some(e=>e.id===0xbf))throw Error('WebM com índices fora do perfil de finalização.');
  const field=new Uint8Array(11);field.set([0x44,0x89,0x88]);new DataView(field.buffer).setFloat64(3,actualMs*1000000/ns,false);
- return concat(bytes.subarray(0,info.p+info.idn),sizeBytes(info.end-info.start+field.length,info.sizen),bytes.subarray(info.start,info.end),field,bytes.subarray(info.end));
+ const pieces=[bytes.subarray(0,segment.start)];let cursor=segment.start;
+ for(const e of items){
+  if(e.p!==cursor)throw Error('Contêiner inválido.');cursor=e.end;
+  if(e===info&&!duration)pieces.push(bytes.subarray(e.p,e.p+e.idn),sizeBytes(e.end-e.start+field.length,e.sizen),bytes.subarray(e.start,e.end),field);
+  else if(e.id===0x1f43b675&&e.unknown)pieces.push(bytes.subarray(e.p,e.p+e.idn),sizeBytes(e.end-e.start,e.sizen),bytes.subarray(e.start,e.end));
+  else pieces.push(bytes.subarray(e.p,e.end));
+ }
+ if(cursor!==segment.end)throw Error('Contêiner incompleto.');
+ pieces.push(bytes.subarray(segment.end));return concat(...pieces);
 }
 export async function encodeBrowserVideo({composition:c,format,context,signal,onProgress=()=>{}}){
  if(!formatSupported(format)||!context||context.state!=='running')throw Error('Codificador ou áudio indisponível neste navegador.');
