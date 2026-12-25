@@ -1,6 +1,6 @@
 import {shape,text,uuid,integer,invalid} from '../acompanhamento/common.mjs';
 export const MiB=1024*1024;
-export const limits=Object.freeze({image:8*MiB,audio:20*MiB,clip:50*MiB,project:250*MiB,chunk:MiB,projects:500,assetsPerProject:512,historyBytes:16*MiB,historyRevisions:500,draftBytes:192*1024});
+export const limits=Object.freeze({image:8*MiB,audio:20*MiB,clip:50*MiB,project:250*MiB,chunk:MiB,projects:500,assetsPerProject:512,historyBytes:16*MiB,libraryBytes:1024*MiB,libraryHistoryBytes:128*MiB,storageReserve:64*MiB,historyRevisions:500,draftBytes:192*1024});
 const ages=new Set(['infantil-1','infantil-2','infantil-3']);
 const kinds=new Set(['kit','video','slides']);
 const sounds=new Set(['narration','music','effect']);

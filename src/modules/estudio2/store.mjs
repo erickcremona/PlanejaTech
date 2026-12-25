@@ -1,7 +1,8 @@
 import {openDatabase,studioMigrations} from '../../runtime/database.mjs';
 import {assertRevision,conflict,integer,invalid,mutate,readTx,shape,uuid} from '../acompanhamento/common.mjs';
 import {limits,validateDraft,verifyAssetReferences} from './validate.mjs';
-export function openStudioStore(dir){
+export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHistoryBytes}={}){
+ if(!Number.isSafeInteger(libraryHistoryLimitBytes)||libraryHistoryLimitBytes<1||libraryHistoryLimitBytes>limits.libraryHistoryBytes)invalid('historyQuota');
  const db=openDatabase(dir,{migrations:studioMigrations});
  const row=id=>db.prepare('SELECT id,revision,checked_revision,payload_json FROM studio_projects WHERE id=?').get(uuid(id,'projectId'));
  const map=r=>({id:r.id,revision:r.revision,reviewed:r.checked_revision===r.revision,draft:JSON.parse(r.payload_json)});
@@ -19,6 +20,7 @@ export function openStudioStore(dir){
   const payload=JSON.stringify(draft);
   const history=db.prepare('SELECT count(*) n,coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions WHERE project_id=?').get(id);
   if(history.n>=limits.historyRevisions||history.bytes+Buffer.byteLength(payload)>limits.historyBytes)invalid('historyQuota');
+  const total=db.prepare('SELECT coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions').get().bytes;if(total+Buffer.byteLength(payload)>libraryHistoryLimitBytes)invalid('historyQuota');
   db.prepare('INSERT INTO studio_projects(id,revision,checked_revision,payload_json) VALUES(?,?,NULL,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,checked_revision=NULL,payload_json=excluded.payload_json').run(id,rev,payload);
   db.prepare('INSERT INTO studio_revisions(project_id,revision,reviewed,payload_json) VALUES(?,?,0,?)').run(id,rev,payload);
   return result(id);

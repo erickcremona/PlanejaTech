@@ -71,8 +71,70 @@ test('cópia reaproveita mídia original com referência visível e restauraçã
 
 // Native code/security findings: genuine PNG structure and palette semantics.
 function pngChunk(type,data){const t=Buffer.isBuffer(type)?type:Buffer.from(type,'ascii'),body=Buffer.concat([t,data]),out=Buffer.alloc(12+data.length);out.writeUInt32BE(data.length);body.copy(out,4);let c=0xffffffff;for(const b of body){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}out.writeUInt32BE((c^0xffffffff)>>>0,8+data.length);return out;}
-async function makePng(rows,{palette=Buffer.from([255,0,0]),end='IEND',width=1,height=1}={}){const {deflateSync}=await import('node:zlib');const ih=Buffer.alloc(13);ih.writeUInt32BE(width);ih.writeUInt32BE(height,4);ih[8]=8;ih[9]=3;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk('IHDR',ih),pngChunk('PLTE',palette),pngChunk('IDAT',deflateSync(Buffer.from(rows))),pngChunk(end,Buffer.alloc(0))]);}
+async function makePng(rows,{palette=Buffer.from([255,0,0]),end='IEND',width=1,height=1,tail=Buffer.alloc(0),extra=[]}={}){const {deflateSync}=await import('node:zlib');const ih=Buffer.alloc(13);ih.writeUInt32BE(width);ih.writeUInt32BE(height,4);ih[8]=8;ih[9]=3;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk('IHDR',ih),pngChunk('PLTE',palette),...extra,pngChunk('IDAT',Buffer.concat([deflateSync(Buffer.from(rows)),tail])),pngChunk(end,Buffer.alloc(0))]);}
 async function finishPng(f,p,b){const e='/api/studio2/assets',u=await good(f.r,e,meta(p.id,b,{kind:'image',mime:'image/png'}));await good(f.r,e,{action:'append',assetId:u.id,offset:0,data:b.toString('base64')});return {id:u.id,response:await f.r(e,{action:'complete',assetId:u.id})};}
 test('PNG válido indexado com filtro Sub e Up preserva dimensão e bytes',async t=>{const f=await setup(t);await f.profile();const p=await create(f),b=await makePng([1,0,1,2,1,255],{width:2,height:2,palette:Buffer.from([255,0,0,0,255,0])});const x=await finishPng(f,p,b);assert.equal(x.response.status,200);const read=await good(f.r,'/api/studio2/assets',{action:'read',assetId:x.id,offset:0,length:b.length});assert.deepEqual(Buffer.from(read.data,'base64'),b);});
 test('PNG rejeita tipo IEND com bit alto mesmo com CRC recalculado',async t=>{const f=await setup(t);await f.profile();const p=await create(f),b=await makePng([0,0],{end:Buffer.from([0xc9,0xc5,0xce,0xc4])});const x=await finishPng(f,p,b);assert.equal(x.response.status,422);});
 test('PNG indexado rejeita índice fora da paleta bruto ou após filtro Sub',async t=>{const f=await setup(t);await f.profile();const p=await create(f);for(const [rows,w] of [[[0,255],1],[[1,0,1],2]]){const b=await makePng(rows,{width:w});const x=await finishPng(f,p,b);assert.equal(x.response.status,422);}});
+
+// The same Buffer ASCII alias must not survive on the WAV path.
+for(const [label,offset] of [['RIFF',0],['WAVE',8],['fmt',12],['data',36]])test('WAV rejeita identificador '+label+' com bit alto, hash certo e leitura bloqueada',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f),b=wave(),e='/api/studio2/assets';b[offset]|=0x80;
+ const u=await good(f.r,e,meta(p.id,b));await good(f.r,e,{action:'append',assetId:u.id,offset:0,data:b.toString('base64')});assert.equal((await f.r(e,{action:'complete',assetId:u.id})).status,422);assert.equal((await f.r(e,{action:'read',assetId:u.id,offset:0,length:4})).status,422);
+});
+test('PNG rejeita dados adicionais após único fluxo zlib do IDAT',async t=>{const f=await setup(t);await f.profile();const p=await create(f),b=await makePng([0,0],{tail:Buffer.from([1,2,3])});const x=await finishPng(f,p,b);assert.equal(x.response.status,422);});
+test('PNG indexado aceita transparência válida e rejeita tRNS maior que a paleta',async t=>{const f=await setup(t);await f.profile();const p=await create(f);let v=await makePng([0,0],{extra:[pngChunk('tRNS',Buffer.from([40]))]});assert.equal((await finishPng(f,p,v)).response.status,200);let b=await makePng([0,0],{extra:[pngChunk('tRNS',Buffer.from([40,80]))]});assert.equal((await finishPng(f,p,b)).response.status,422);});
+test('WAV PCM exige fmt antes de data',async t=>{const f=await setup(t);await f.profile();const p=await create(f),a=wave(),b=Buffer.concat([a.subarray(0,12),a.subarray(36),a.subarray(12,36)]),e='/api/studio2/assets';const u=await good(f.r,e,meta(p.id,b));await good(f.r,e,{action:'append',assetId:u.id,offset:0,data:b.toString('base64')});assert.equal((await f.r(e,{action:'complete',assetId:u.id})).status,422);});
+test('WAV PCM WAVEFORMATEX de 18 bytes aceita extensão vazia e rejeita cbSize não zero',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f),e='/api/studio2/assets',a=wave();
+ for(const ext of [0,1]){const b=Buffer.concat([a.subarray(0,36),Buffer.from([ext,0]),a.subarray(36)]);b.writeUInt32LE(b.length-8,4);b.writeUInt32LE(18,16);const u=await good(f.r,e,meta(p.id,b));await good(f.r,e,{action:'append',assetId:u.id,offset:0,data:b.toString('base64')});assert.equal((await f.r(e,{action:'complete',assetId:u.id})).status,ext?422:200);}
+});
+
+// Last-candidate consultative review: bound parser work, total storage, and verify restored bytes.
+test('PNG limita quantidade de chunks vazios sem rejeitar divisão IDAT pequena legítima',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f);
+ const v=await makePng([0,0],{extra:[pngChunk('IDAT',Buffer.alloc(0))]});assert.equal((await finishPng(f,p,v)).response.status,200);
+ const b=await makePng([0,0],{extra:Array(10001).fill(pngChunk('IDAT',Buffer.alloc(0)))});const u=await good(f.r,'/api/studio2/assets',meta(p.id,b,{kind:'image',mime:'image/png'}));
+ for(let offset=0;offset<b.length;offset+=48000)await good(f.r,'/api/studio2/assets',{action:'append',assetId:u.id,offset,data:b.subarray(offset,offset+48000).toString('base64')});
+ assert.equal((await f.r('/api/studio2/assets',{action:'complete',assetId:u.id})).status,422);
+});
+test('PNG estático bloqueia animação e metadados comprimidos não inspecionados',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f);
+ const ph=Buffer.alloc(9);ph.writeUInt32BE(2835);ph.writeUInt32BE(2835,4);ph[8]=1;
+ assert.equal((await finishPng(f,p,await makePng([0,0],{extra:[pngChunk('pHYs',ph)]}))).response.status,200);
+ for(const name of ['acTL','fcTL','fdAT','iCCP','zTXt','iTXt']){const b=await makePng([0,0],{extra:[pngChunk(name,Buffer.from([1,2,3]))]});assert.equal((await finishPng(f,p,b)).response.status,422,name);}
+});
+test('quota global inclui reservas entre projetos e abortar incompleto libera espaço',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f),q=await create(f);const {openMediaStore}=await import('../src/modules/estudio2/assets.mjs');const media=openMediaStore(f.dir,{libraryLimitBytes:30,diskStats:()=>({bavail:10000000000n,bsize:1n})});try{
+  const b=Buffer.alloc(20),m=meta(p.id,b),n=meta(q.id,b);const one=media.beginUpload(m);assert.throws(()=>media.beginUpload(n),{code:'validation_error'});assert.equal(media.handle({action:'list',projectId:p.id}).length,1);assert.equal(media.handle({action:'list',projectId:q.id}).length,0);media.abort(one.id);assert.equal(media.beginUpload(n).projectId,q.id);
+ }finally{media.close();}
+});
+test('reserva de disco insuficiente impede início e escrita de bloco sem comprometer reserva anterior',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f);const {openMediaStore}=await import('../src/modules/estudio2/assets.mjs');let free=1n;const media=openMediaStore(f.dir,{diskStats:()=>({bavail:free,bsize:1n})});try{
+  const b=Buffer.alloc(20),m=meta(p.id,b);assert.throws(()=>media.beginUpload(m),{code:'validation_error'});assert.equal(media.handle({action:'list',projectId:p.id}).length,0);free=10000000000n;const one=media.beginUpload(m);free=1n;assert.throws(()=>media.appendChunk(one.id,0,b),{code:'validation_error'});assert.equal(media.handle({action:'list',projectId:p.id})[0].received,0);
+ }finally{media.close();}
+});
+test('backup SQLite íntegro estruturalmente com BLOB adulterado não entrega mídia restaurada',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f),b=wave(),e='/api/studio2/assets',u=await good(f.r,e,meta(p.id,b));await good(f.r,e,{action:'append',assetId:u.id,offset:0,data:b.toString('base64')});await good(f.r,e,{action:'complete',assetId:u.id});
+ const restore=await mkdtemp(join(tmpdir(),'studio-corruption-'));t.after(()=>rm(restore,{recursive:true,force:true}));const db=new DatabaseSync(join(f.dir,'planejatech.sqlite3'));try{db.prepare('VACUUM INTO ?').run(join(restore,'planejatech.sqlite3'))}finally{db.close()}
+ const {chmod}=await import('node:fs/promises');if(process.platform!=='win32')await chmod(join(restore,'planejatech.sqlite3'),0o600);
+ const copy=new DatabaseSync(join(restore,'planejatech.sqlite3'));try{const c=Buffer.from(copy.prepare('SELECT bytes FROM studio_asset_chunks WHERE asset_id=? AND offset=0').get(u.id).bytes);c[c.length-1]^=1;copy.prepare('UPDATE studio_asset_chunks SET bytes=? WHERE asset_id=? AND offset=0').run(c,u.id);assert.equal(copy.prepare('PRAGMA quick_check').get().quick_check,'ok')}finally{copy.close();}
+ const {openMediaStore}=await import('../src/modules/estudio2/assets.mjs');const media=openMediaStore(restore);try{assert.throws(()=>media.read(u.id,0,4),{code:'validation_error'});}finally{media.close();}
+ assert.deepEqual(Buffer.from((await good(f.r,e,{action:'read',assetId:u.id,offset:0,length:b.length})).data,'base64'),b);
+});
+test('quota histórica global não elimina revisões nem altera projeto anterior',async t=>{
+ const f=await setup(t);await f.profile();const a=await create(f);const {openStudioStore}=await import('../src/modules/estudio2/store.mjs');const limit=Buffer.byteLength(JSON.stringify(a.draft))+10,store=openStudioStore(f.dir,{libraryHistoryLimitBytes:limit});
+ try{assert.throws(()=>store.handle({action:'save',operationId:id(),projectId:id(),expectedRevision:0,draft:a.draft}),{code:'validation_error'});assert.deepEqual(store.handle({action:'get',projectId:a.id}),a);}finally{store.close();}
+});
+test('abortar upload interrompido é idempotente e não permite apagar mídia pronta',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f),b=wave(),e='/api/studio2/assets';
+ const u=await good(f.r,e,meta(p.id,b));assert.equal((await good(f.r,e,{action:'abort',assetId:u.id})).aborted,true);assert.equal((await good(f.r,e,{action:'abort',assetId:u.id})).aborted,true);
+ const v=await good(f.r,e,meta(p.id,b));await good(f.r,e,{action:'append',assetId:v.id,offset:0,data:b.toString('base64')});await good(f.r,e,{action:'complete',assetId:v.id});assert.equal((await f.r(e,{action:'abort',assetId:v.id})).status,409);
+});
+test('PNG estático aceita sRGB canônico e rejeita auxiliares não validados ou inválidos',async t=>{
+ const f=await setup(t);await f.profile();const p=await create(f);
+ const valid=await makePng([0,0]); // Indexed PNG already verified; put colour info before PLTE.
+ const ihEnd=8+25;const insert=(type,data)=>Buffer.concat([valid.subarray(0,ihEnd),pngChunk(type,data),valid.subarray(ihEnd)]);
+ assert.equal((await finishPng(f,p,insert('sRGB',Buffer.from([0])))).response.status,200);
+ for(const [type,data] of [['sRGB',Buffer.from([5])],['gAMA',Buffer.alloc(4)],['pHYs',Buffer.alloc(8)],['sBIT',Buffer.from([0,8,8])],['tEXt',Buffer.from('invalid uninspected metadata')]])assert.equal((await finishPng(f,p,insert(type,data))).response.status,422,type);
+});
