@@ -1,0 +1,42 @@
+import {openDatabase,appMigrations} from '../../runtime/database.mjs';
+import {assertRevision,conflict,invalid,mutate,readTx,scoped,shape,text,uuid} from '../acompanhamento/common.mjs';
+import {creativeAges,allowedKinds,creativeDurations,offlineItem} from './catalog.mjs';
+function metadata(input){
+ const {segment,age,duration}=input;
+ if(!Object.hasOwn(creativeAges,segment)||!creativeAges[segment].some(([k])=>k===age))invalid('age');
+ if(!creativeDurations.some(([k])=>k===duration))invalid('duration');
+ return {segment,age,theme:text(input.theme,'theme',{required:true,max:160,multiline:false}),duration};
+}
+function validateKinds(segment,kinds){
+ if(!Array.isArray(kinds)||!kinds.length||kinds.length>6||new Set(kinds).size!==kinds.length||kinds.some(k=>!allowedKinds(segment).some(([id])=>id===k)))invalid('kinds');
+}
+function validateDraft(draft){
+ shape(draft,['segment','age','theme','duration','origin','items']);
+ const meta=metadata(draft);if(draft.origin!=='offline'||!Array.isArray(draft.items))invalid('origin');
+ validateKinds(meta.segment,draft.items.map(x=>x?.kind));
+ return {...meta,origin:'offline',items:draft.items.map(item=>{shape(item,['kind','title','text','illustration']);if(item.illustration!==undefined&&(!Number.isInteger(item.illustration)||item.illustration<0||item.illustration>5))invalid('illustration');return {kind:item.kind,...(item.illustration!==undefined?{illustration:item.illustration}:{}),title:text(item.title,'title',{required:true,max:220,multiline:false}),text:text(item.text,'text',{required:true,max:2200})}})};
+}
+export function openCreativeStore(dir){
+ const db=openDatabase(dir,{migrations:appMigrations});
+ const select='SELECT id,class_id AS classId,subject_id AS subjectId,revision,reviewed,payload_json AS payload FROM creative_kits';
+ const mapped=r=>({id:r.id,scope:r.classId?{classId:r.classId,subjectId:r.subjectId}:null,revision:r.revision,reviewed:!!r.reviewed,draft:JSON.parse(r.payload)});
+ function get(id){const row=db.prepare(select+' WHERE id=?').get(uuid(id,'kitId'));if(!row)invalid('kitId');return mapped(row)}
+ function record(id){const value=get(id);return {value,receipt:{id,revision:value.revision}}}
+ function replay(r){const v=get(r.id);if(v.revision!==r.revision)conflict();return v}
+ function scope(input,draft){if(input===null)return null;shape(input,['classId','subjectId']);const s=scoped(db,input);if(s.segment!==draft.segment)invalid('scope');return {classId:s.classId,subjectId:s.subjectId}}
+ return {handle(input){
+  switch(input?.action){
+   case 'compose':{shape(input,['action','segment','age','theme','duration','kinds']);const m=metadata(input);validateKinds(m.segment,input.kinds);return {...m,origin:'offline',items:input.kinds.map(k=>offlineItem(k,m.theme,m.age))}}
+   case 'list':shape(input,['action']);return readTx(db,()=>db.prepare(select+' ORDER BY rowid DESC').all().map(mapped));
+   case 'save':{
+    shape(input,['action','operationId','kitId','expectedRevision','scope','draft','confirmed']);const draft=validateDraft(input.draft);if(typeof input.confirmed!=='boolean')invalid('confirmed');
+    return mutate(db,'creative.save',input,()=>{const id=uuid(input.kitId,'kitId'),s=scope(input.scope,draft),old=db.prepare(select+' WHERE id=?').get(id);assertRevision(old,input.expectedRevision);
+     db.prepare('INSERT INTO creative_kits VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET class_id=excluded.class_id,subject_id=excluded.subject_id,revision=excluded.revision,reviewed=excluded.reviewed,payload_json=excluded.payload_json').run(id,s?.classId??null,s?.subjectId??null,input.expectedRevision+1,Number(input.confirmed),JSON.stringify(draft));return record(id)},replay);
+   }
+   case 'duplicate':{
+    shape(input,['action','operationId','sourceId','sourceRevision','kitId']);return mutate(db,'creative.duplicate',input,()=>{const source=get(input.sourceId),id=uuid(input.kitId,'kitId');assertRevision(source,input.sourceRevision);if(db.prepare(select+' WHERE id=?').get(id))conflict();db.prepare('INSERT INTO creative_kits VALUES(?,?,?,?,?,?)').run(id,source.scope?.classId??null,source.scope?.subjectId??null,1,0,JSON.stringify(source.draft));return record(id)},replay);
+   }
+   default:invalid('action');
+  }
+ },close(){db.close()}};
+}

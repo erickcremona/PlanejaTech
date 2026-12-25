@@ -78,6 +78,8 @@ export const appMigrations=Object.freeze([...curriculumMigrations,Object.freeze(
  ALTER TABLE classes ADD COLUMN details_revision INTEGER NOT NULL DEFAULT 0 CHECK(details_revision>=0);
  CREATE TABLE ui_preferences(singleton INTEGER PRIMARY KEY CHECK(singleton=1),reduce_motion INTEGER NOT NULL CHECK(reduce_motion IN (0,1)),comfort INTEGER NOT NULL CHECK(comfort IN (0,1)));
  INSERT INTO ui_preferences VALUES(1,0,0);
+ `}),Object.freeze({version:16,sql:`
+ CREATE TABLE creative_kits(id TEXT PRIMARY KEY,class_id TEXT,subject_id TEXT,revision INTEGER NOT NULL CHECK(revision>=1),reviewed INTEGER NOT NULL CHECK(reviewed IN (0,1)),payload_json TEXT NOT NULL,CHECK((class_id IS NULL)=(subject_id IS NULL)),FOREIGN KEY(class_id,subject_id) REFERENCES class_subjects(class_id,subject_id));
  `})]);
 export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={}){
  if(!Array.isArray(migrations)||!migrations.length||migrations.some((m,i)=>m.version!==i+1||typeof m.sql!=='string'||!m.sql.trim()))throw storageProblem();
@@ -95,10 +97,10 @@ export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={})
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0;');
   if(db.prepare('PRAGMA foreign_keys').get().foreign_keys!==1)throw storageProblem();
   // Preserve the exact earlier schema in a private, consistent SQLite snapshot
-  // before the first v15 migration; never overwrite a previous backup.
+  // before a new additive schema migration; never overwrite a previous backup.
   const before=db.prepare('PRAGMA user_version').get().user_version;
-  if(before>0&&before<15&&migrations.length>=15){
-   const backup=join(folder,'planejatech-before-v15-'+randomUUID()+'.sqlite3');
+  if(before>0&&before<migrations.length&&migrations.length>=15){
+   const backup=join(folder,'planejatech-before-v'+(before<15?15:migrations.length)+'-'+randomUUID()+'.sqlite3');
    let owned=false,copy;
    try{
     const fd=openSync(backup,'wx',0o600);owned=true;closeSync(fd);

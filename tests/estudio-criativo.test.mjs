@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setup,id,good} from './acomp-fixture.mjs';
+const endpoint='/api/creative';
+const request=(extra={})=>({action:'compose',segment:'infantil',age:'infantil-3',theme:'Animais da floresta',duration:'week',kinds:['story','art','cards','routine','play','poster'],...extra});
+const payload=(draft,extra={})=>({action:'save',operationId:id(),kitId:id(),expectedRevision:0,scope:null,draft,confirmed:false,...extra});
+test('Estúdio offline protegido por sessão, perfil e CSRF',async t=>{
+ const f=await setup(t);
+ let r=await f.r(endpoint,request());assert.equal(r.status,428);
+ await f.profile();
+ r=await f.r(endpoint,request(),{'X-CSRF-Token':'bad'});assert.equal(r.status,403);
+ r=await f.r(endpoint,request());assert.equal(r.status,200);
+ const draft=await r.json();assert.equal(draft.origin,'offline');assert.equal(draft.items.length,6);
+ assert.ok(draft.items.every(x=>x.title&&x.text&&!x.text.includes('undefined')));
+ assert.equal(draft.theme,'Animais da floresta');
+});
+test('modelo por idade, sem notas ou códigos inventados e sem envio de cadastro',async t=>{
+ const f=await setup(t);await f.profile();
+ const baby=await good(f.r,endpoint,request({age:'infantil-1'}));
+ const older=await good(f.r,endpoint,request({age:'infantil-3'}));
+ assert.notEqual(baby.items[1].text,older.items[1].text);
+ assert.match(older.items[0].text,/raposinha/i);assert.match(older.items[0].text,/coruja/i);assert.notEqual(older.items[0].text,baby.items[0].text);
+ assert.match(baby.items[1].text,/adulto|supervisão/i);
+ for(const extra of [{age:'fundamental-1'},{kinds:['story','story']},{kinds:[]},{studentName:'Pessoa QA'},{theme:'x'.repeat(161)},{duration:'unknown'}]){
+  const r=await f.r(endpoint,request(extra));assert.equal(r.status,422,JSON.stringify(extra));
+ }
+});
+test('salvar, revisar, editar, retomar e duplicar sem alterar original',async t=>{
+ const f=await setup(t);await f.profile();const cl=await f.cls('Pré QA','infantil');
+ const scope={classId:cl.classId,subjectId:cl.subjectId};
+ const draft=await good(f.r,endpoint,request());const p=payload(draft,{scope});
+ const first=await good(f.r,endpoint,p);assert.equal(first.revision,1);assert.equal(first.reviewed,false);
+ assert.deepEqual(await good(f.r,endpoint,p),first);
+ const saved=await good(f.r,endpoint,{...p,operationId:id(),expectedRevision:1,confirmed:true});assert.equal(saved.reviewed,true);
+ const newDraft={...draft,items:draft.items.map((r,i)=>i===0?{...r,text:r.text+'\nPergunta revista.',illustration:3}:r)};
+ const changed=await good(f.r,endpoint,{...p,operationId:id(),expectedRevision:2,draft:newDraft});assert.equal(changed.reviewed,false);assert.equal(changed.revision,3);assert.equal(changed.draft.items[0].illustration,3);
+ const stale=await f.r(endpoint,{...p,operationId:id(),expectedRevision:2});assert.equal(stale.status,409);
+ const {r}=await f.restart();const all=await good(r,endpoint,{action:'list'});assert.equal(all.length,1);assert.deepEqual(all[0],changed);
+ const copied=await good(r,endpoint,{action:'duplicate',operationId:id(),sourceId:first.id,sourceRevision:3,kitId:id()});
+ assert.equal(copied.revision,1);assert.equal(copied.reviewed,false);assert.notEqual(copied.id,first.id);
+ assert.equal((await good(r,endpoint,{action:'list'})).length,2);
+});
+test('bloqueia vínculo fora de escopo, criação com payload adulterado e revisão obsoleta',async t=>{
+ const f=await setup(t);await f.profile();
+ const draft=await good(f.r,endpoint,request());
+ for(const x of [{scope:{classId:id(),subjectId:id()}},{draft:{...draft,origin:'ai'}},{draft:{...draft,items:[{kind:'story',title:'a',text:'x',html:'<script>'}]}},{confirmed:'sim'}]){
+  const r=await f.r(endpoint,payload(draft,x));assert.equal(r.status,422);
+ }
+ assert.deepEqual(await good(f.r,endpoint,{action:'list'}),[]);
+});
+test('kits de Fundamental e Médio têm instruções e faixa pertinentes',async t=>{
+ const f=await setup(t);await f.profile();
+ for(const [segment,age] of [['fundamental','fundamental-1'],['fundamental','fundamental-2'],['medio','medio']]){
+  const d=await good(f.r,endpoint,request({segment,age,kinds:['activity','presentation','assessment']}));
+  assert.equal(d.segment,segment);assert.equal(d.items.length,3);
+ }
+});
+
+test('migração v15 guarda banco íntegro e mantém os dados de perfil',async t=>{
+ const {mkdtemp,readdir,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const {openDatabase,appMigrations}=await import('../src/runtime/database.mjs');const {DatabaseSync}=await import('node:sqlite');
+ const dir=await mkdtemp(join(tmpdir(),'planeja-creative-migration-'));let old,db,copy;
+ t.after(async()=>{copy?.close();db?.close();old?.close();await rm(dir,{recursive:true,force:true})});
+ old=openDatabase(dir,{migrations:appMigrations.slice(0,15)});
+ old.prepare('INSERT INTO teacher_profile VALUES(1,1,?,?,?,?,?)').run('QA Fictício','QA','Docente','',0);old.close();old=null;
+ db=openDatabase(dir,{migrations:appMigrations});assert.equal(db.prepare('PRAGMA user_version').get().user_version,16);
+ assert.equal(db.prepare('SELECT display_name FROM teacher_profile').get().display_name,'QA');
+ const backup=(await readdir(dir)).find(x=>/^planejatech-before-v16-.*\.sqlite3$/.test(x));assert.ok(backup);
+ copy=new DatabaseSync(join(dir,backup),{readOnly:true});
+ assert.equal(copy.prepare('PRAGMA user_version').get().user_version,15);assert.equal(copy.prepare('PRAGMA quick_check').get().quick_check,'ok');
+ assert.equal(copy.prepare('SELECT display_name FROM teacher_profile').get().display_name,'QA');
+});
+test('impressão criativa reexibe a seção e isola o formato de outras páginas',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const css=await readFile(new URL('../frontend/src/creative.css',import.meta.url),'utf8');
+ assert.match(css,/main>section\.creative-editor:not\(\.report-panel\)\{display:block!important/);
+ assert.match(css,/\.creative-print\{display:block!important;page:creative-a4\}/);
+ assert.match(css,/@page creative-a4\{size:A4 portrait/);
+});
