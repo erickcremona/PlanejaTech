@@ -13,15 +13,15 @@ function canonicalBytes(value){
 function crc32(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
 function png(bytes){
  if(bytes.length<33||!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))invalid('media');
- let pos=8,width=0,height=0,depth=0,color=0,seenIhdr=false,ended=false,seenPalette=false,seenData=false,dataEnded=false;const data=[];
+ let pos=8,width=0,height=0,depth=0,color=0,seenIhdr=false,ended=false,seenPalette=false,paletteEntries=0,seenData=false,dataEnded=false;const data=[];
  while(pos+12<=bytes.length){
-  const n=bytes.readUInt32BE(pos),type=bytes.toString('ascii',pos+4,pos+8),next=pos+12+n;if(next>bytes.length||crc32(bytes.subarray(pos+4,pos+8+n))!==bytes.readUInt32BE(pos+8+n))invalid('media');
+  const n=bytes.readUInt32BE(pos),typeBytes=bytes.subarray(pos+4,pos+8),next=pos+12+n;if(next>bytes.length||!typeBytes.every(b=>(b>=65&&b<=90)||(b>=97&&b<=122))||typeBytes[2]>90||crc32(bytes.subarray(pos+4,pos+8+n))!==bytes.readUInt32BE(pos+8+n))invalid('media');const type=typeBytes.toString('ascii');
   if(!seenIhdr&&type!=='IHDR')invalid('media');
   if(type==='IHDR'){
    if(seenIhdr||n!==13)invalid('media');seenIhdr=true;width=bytes.readUInt32BE(pos+8);height=bytes.readUInt32BE(pos+12);depth=bytes[pos+16];color=bytes[pos+17];
    if(!width||!height||width>4096||height>4096||width*height>12_000_000||depth!==8||![0,2,3,4,6].includes(color)||bytes[pos+18]!==0||bytes[pos+19]!==0||bytes[pos+20]!==0)invalid('media');
   }
-  if(type==='PLTE'){if(seenPalette||seenData||![2,3,6].includes(color)||n<3||n>768||n%3)invalid('media');seenPalette=true;}
+  if(type==='PLTE'){if(seenPalette||seenData||![2,3,6].includes(color)||n<3||n>768||n%3)invalid('media');seenPalette=true;paletteEntries=n/3;}
   if(type==='IDAT'){if(dataEnded||color===3&&!seenPalette||n===0)invalid('media');seenData=true;data.push(bytes.subarray(pos+8,pos+8+n));}
   else if(seenData&&type!=='IEND')dataEnded=true;
   if(type==='IEND'){if(n!==0||next!==bytes.length)invalid('media');ended=true;break;}
@@ -30,7 +30,15 @@ function png(bytes){
  }
  if(!seenIhdr||!ended||!data.length||color===3&&!seenPalette)invalid('media');
  const channels={0:1,2:3,3:1,4:2,6:4}[color];const stride=width*channels+1,expected=stride*height;
- try{const pixels=inflateSync(Buffer.concat(data),{maxOutputLength:expected});if(pixels.length!==expected)invalid('media');for(let i=0;i<pixels.length;i+=stride)if(pixels[i]>4)invalid('media');}catch{invalid('media');}
+ try{const pixels=inflateSync(Buffer.concat(data),{maxOutputLength:expected});if(pixels.length!==expected)invalid('media');
+  let previous=color===3?Buffer.alloc(width):null,current=color===3?Buffer.alloc(width):null;
+  for(let i=0;i<pixels.length;i+=stride){const filter=pixels[i];if(filter>4)invalid('media');if(color!==3)continue;
+   for(let x=0;x<width;x++){const left=x?current[x-1]:0,up=previous[x],upperLeft=x?previous[x-1]:0;let predictor=0;
+    if(filter===1)predictor=left;else if(filter===2)predictor=up;else if(filter===3)predictor=(left+up)>>>1;else if(filter===4){const p=left+up-upperLeft,a=Math.abs(p-left),b=Math.abs(p-up),c=Math.abs(p-upperLeft);predictor=a<=b&&a<=c?left:b<=c?up:upperLeft;}
+    const index=(pixels[i+1+x]+predictor)&255;if(index>=paletteEntries)invalid('media');current[x]=index;
+   }[previous,current]=[current,previous];
+  }
+ }catch{invalid('media');}
  return {width,height,durationMs:null};
 }
 function wav(range,n){

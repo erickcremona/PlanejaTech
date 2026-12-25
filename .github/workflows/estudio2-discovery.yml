@@ -1,4 +1,4 @@
-name: Estudio criativo 2 - simulacao compatibilidade revisao nativa
+name: Estudio criativo 2 - revalidacao preservada da correcao R7
 on:
   push:
     branches: ['dot/estudio2-native-r7-sim']
@@ -16,6 +16,22 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
+      - name: Generate one-time recipient public challenge (private key never uploaded)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          C="$RUNNER_TEMP/relay-keys"; Q="$RUNNER_TEMP/relay-challenge"
+          mkdir -p "$C" "$Q"
+          node .github/relay/relay-crypto.mjs keygen "$Q/runner-public.der" "$C/runner-private.pem"
+          base64 -d .github/relay/result-public.spki.b64 > "$C/result-public.der"
+          node .github/relay/relay-crypto.mjs challenge "$Q/runner-public.der" "$GITHUB_RUN_ID" ca4176cb5e83c70627b1d39c3018c272605372655c22962560f1429a4fe3bd00 e4964dfe9ce0b910f9b185c0a506237889758c975bd192226e7a66ee55b2b17a "$Q/challenge.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r7-correction-public-challenge
+          path: ${{ runner.temp }}/relay-challenge
+          if-no-files-found: error
+          retention-days: 1
       - name: Reconstruct exact approved baseline and governance in isolated copy
         shell: bash
         run: |
@@ -26,6 +42,7 @@ jobs:
           mkdir -p "$R" "$E"
           git archive HEAD | tar -x -C "$R"
           rm "$R/.github/workflows/estudio2-discovery.yml"
+          rm -r "$R/.github/relay"
           git archive f49de17018570a6c99e8df5f32c069424724cde0 -- src/runtime/database.mjs src/runtime/local-app.mjs | tar -x -C "$R"
           rm -r "$R/src/modules/estudio2"
           rm "$R/tests/estudio2-store.test.mjs" "$R/tests/estudio2-assets.test.mjs" "$R/frontend/tests/estudio2-storage.spec.mjs" "$R/frontend/tests/estudio2-storage.a11y.spec.mjs"
@@ -122,52 +139,97 @@ jobs:
           const [R,E]=process.argv.slice(2),x=JSON.parse(fs.readFileSync(E+'/ui-source-record.json'));
           console.log(JSON.stringify(authorizeUiSource({repo:R,manifestSha256:x.sha256,sourceReference:'evidence/operator.json',approvedBy:'PlanejaTech authorized CI host preparation'}),null,2));
           JS
-      - name: Start proper SDD task and freeze declared oracles before replaying tested patch
+      - name: Restore exact existing correction state through authenticated encrypted relay
         shell: bash
         run: |
           set -euo pipefail
-          R="${RUNNER_TEMP}/candidate"
-          E="${RUNNER_TEMP}/estudio2-acervo"
-          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          umask 077
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"; K="$RUNNER_TEMP/relay-keys"; Q="$RUNNER_TEMP/relay-challenge"
+          TOOL=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
           node "$TOOL" sdd-plan --repo "$R" > "$E/action-plan.json"
           node "$TOOL" sdd-task --repo "$R" --id acervo-versionado > "$E/delegation.json"
           ID="$(node -p 'require(process.argv[1]).task_id' "$E/delegation.json")"
+          test "$ID" = sdd-9193e5e2ad3b-c90cf2cee33479e6d7a6
           printf '%s' "$ID" > "$E/run-id.txt"
-          node "$TOOL" loop-start --repo "$R" --phase business --provider codex --task "$E/delegation.json" > "$E/loop-start.json"
-          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 1 --event gate_checked > "$E/gate1.json"
-          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 2 --event gate_checked > "$E/gate2.json"
-          node -e 'if(require(process.argv[1]).status!=="implementation_pending")process.exit(1)' "$E/gate2.json"
           cp tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs "$R/tests/"
           cp frontend/tests/estudio2-storage.spec.mjs frontend/tests/estudio2-storage.a11y.spec.mjs "$R/frontend/tests/"
-          node "$TOOL" loop-freeze-oracles --repo "$R" --id "$ID" --revision 3 > "$E/frozen.json"
           cp src/runtime/database.mjs src/runtime/local-app.mjs "$R/src/runtime/"
           cp -r src/modules/estudio2 "$R/src/modules/"
-          node "$TOOL" loop-candidate --repo "$R" --id "$ID" --revision 4 --profile node-tests-v1 > "$E/candidate.json"
-          node -e 'if(require(process.argv[1]).status!=="validation_pending")process.exit(1)' "$E/candidate.json"
-      - name: Formal isolated validator of exact product candidate, no external model calls
+          ref="refs/heads/dot/estudio2-r7-correction-cipher-${GITHUB_RUN_ID}"
+          ready=false
+          for i in $(seq 1 120); do
+            if git fetch --quiet --no-tags origin "$ref" 2>/dev/null; then ready=true; break; fi
+            sleep 5
+          done
+          test "$ready" = true
+          git show FETCH_HEAD:qa-lab/r7-correction-cipher/parts.json > "$K/parts.json"
+          count="$(node -e 'const x=require(process.argv[1]);if(!Number.isInteger(x.count)||x.count<1||x.count>32||!/^[a-f0-9]{64}$/.test(x.sha256))process.exit(1);console.log(x.count)' "$K/parts.json")"
+          : > "$K/input-envelope.json"
+          for ((i=0;i<count;i++)); do
+            part="$(printf 'input.part.%02d' "$i")"
+            git show "FETCH_HEAD:qa-lab/r7-correction-cipher/$part" >> "$K/input-envelope.json"
+          done
+          test "$(stat -c '%s' "$K/input-envelope.json")" -le 2500000
+          envhash="$(node -p 'require(process.argv[1]).sha256' "$K/parts.json")"
+          printf '%s  %s\n' "$envhash" "$K/input-envelope.json" | sha256sum -c
+          node .github/relay/relay-crypto.mjs open "$K/input-envelope.json" "$K/runner-private.pem" "$Q/challenge.json" "$K/input.tar.gz"
+          printf '%s  %s\n' 446055f46cc17949c1e5f0590d6430c7113dd71aece950db50eee4d631759082 "$K/input.tar.gz" | sha256sum -c
+          L="$R/qa-artifacts/loops/$ID"
+          mkdir -p "$L"
+          python - "$K/input.tar.gz" "$L" <<'PY'
+          import sys,tarfile,pathlib
+          a,d=sys.argv[1:]
+          with tarfile.open(a,"r:gz") as t:
+           entries=t.getmembers()
+           assert len(entries)<=128 and sum(x.size for x in entries)<=2000000
+           for e in entries:
+            p=pathlib.PurePosixPath(e.name)
+            assert not p.is_absolute() and ".." not in p.parts and (e.isdir() or e.isfile())
+            assert e.name in ("state.json","oracle-append.json") or p.parts[0] in ("oracles","ui-source","ui-docker-journal")
+           t.extractall(d,filter="data")
+          PY
+          printf '%s  %s\n' e4964dfe9ce0b910f9b185c0a506237889758c975bd192226e7a66ee55b2b17a "$L/state.json" | sha256sum -c
+          node - "$L/state.json" "$E/delegation.json" <<'JS'
+          const fs=require("fs"),[a,b]=process.argv.slice(2),s=JSON.parse(fs.readFileSync(a)),d=JSON.parse(fs.readFileSync(b));
+          if(s.revision!==10||s.status!=="validation_pending"||s.correction_count!==1||s.attempts!==1||s.engineering.candidate_sha256!=="ca4176cb5e83c70627b1d39c3018c272605372655c22962560f1429a4fe3bd00"||JSON.stringify(s.delegation)!==JSON.stringify(d)||s.engineering.native_review)process.exit(1);
+          JS
+          node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-before.json"
+          node -e 'let s=require(process.argv[1]);if(!s.snapshot_matches||s.revision!==10||s.effective_status!=="validation_pending")process.exit(1)' "$E/status-before.json"
+          echo "Exact original correction state restored; no new loop or review reservation."
+      - name: Formal isolated validator of same corrected run, no external model calls
         shell: bash
         run: |
           set -euo pipefail
-          R="${RUNNER_TEMP}/candidate"
-          E="${RUNNER_TEMP}/estudio2-acervo"
-          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"
+          TOOL=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
           ID="$(cat "$E/run-id.txt")"
-          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 5 | tee "$E/validation.json"
+          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 10 > "$E/validation.json"
           node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-full.json"
-          node -e 'const x=require(process.argv[1]);if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
-      - name: Preserve exact run state and oracles, and release quota
+          node -e 'const x=require(process.argv[1]);console.log(JSON.stringify({status:x.status,revision:x.revision,validation:x.validation?.status,isolation:x.validation?.isolation}));if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
+      - name: Encrypt exact result to separate operator public key, release isolated quota
         if: always()
         shell: bash
         run: |
-          R="${RUNNER_TEMP}/candidate"; E="${RUNNER_TEMP}/estudio2-acervo"
+          set -euo pipefail
+          umask 077
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"; K="$RUNNER_TEMP/relay-keys"; Q="$RUNNER_TEMP/relay-challenge"; O="$RUNNER_TEMP/relay-result"
+          mkdir -p "$O"
           if [ -s "$E/run-id.txt" ]; then
-            ID="$(cat "$E/run-id.txt")"
-            if [ -d "$R/qa-artifacts/loops/$ID" ]; then mkdir -p "$E/loop"; cp -r "$R/qa-artifacts/loops/$ID" "$E/loop/"; fi
+            ID="$(cat "$E/run-id.txt")"; L="$R/qa-artifacts/loops/$ID"
+            if [ -s "$L/state.json" ]; then
+              tar -czf "$K/result.tar.gz" -C "$L" state.json oracle-append.json oracles ui-docker-journal ui-source
+              node .github/relay/relay-crypto.mjs result-header "$Q/challenge.json" "$K/result-public.der" "$K/result-header.json"
+              node .github/relay/relay-crypto.mjs seal "$K/result.tar.gz" "$K/result-public.der" "$K/result-header.json" "$O/result-envelope.json"
+              cp "$K/result-header.json" "$O/result-header.json"
+              node -e 'const s=require(process.argv[1]);console.log(JSON.stringify({id:s.id,revision:s.revision,status:s.status,candidate:s.engineering?.candidate_sha256,validation:s.engineering?.validation?.status,isolation:s.engineering?.validation?.isolation}))' "$L/state.json" > "$O/public-summary.json"
+            fi
           fi
           if mountpoint -q "$R/qa-artifacts/ui-executor/staging"; then sudo umount "$R/qa-artifacts/ui-executor/staging"; fi
+          rm -f "$K/runner-private.pem" "$K/input.tar.gz" "$K/result.tar.gz"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: estudio2-acervo-sdd
-          path: ${{ runner.temp }}/estudio2-acervo
+          name: r7-correction-encrypted-result
+          path: ${{ runner.temp }}/relay-result
           if-no-files-found: warn
+          retention-days: 3
