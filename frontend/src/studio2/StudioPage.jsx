@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {makeStudioProposal,makeCharacterProposal} from '../../../src/modules/estudio2/proposals.mjs';
 import {useAction,useRead,FieldError,newId} from '../acomp-common.jsx';
 import {CharacterPanel} from './CharacterPanel.jsx';
@@ -16,12 +16,69 @@ const gallery=[
  ['Vídeo','video',null,'Planeje as cenas; composição e exportação virão depois.'],
  ['Slides','slides',null,'Planeje os slides; apresentação e exportação virão depois.']
 ];
-function versionLabel(c,characters){const base=c.name+' · versão '+c.revision;return characters.some(other=>other.id!==c.id&&other.name===c.name&&other.revision===c.revision)?base+' · '+c.id:base;}
+// Description is the first distinction a teacher can recognize. If two
+// versions also share the short description, the same stable local card
+// reference appears everywhere. UUID remains solely the option value.
+function versionLabel(c,characters){
+ const base=c.name+' · versão '+c.revision,peers=characters.filter(other=>other.name===c.name&&other.revision===c.revision);
+ if(peers.length<=1)return base;
+ const brief=value=>{const points=[...value.trim().replace(/\s+/g,' ')];return points.length>44?points.slice(0,44).join('')+'…':points.join('');};
+ const desc=brief(c.description),similar=peers.filter(other=>brief(other.description)===desc);
+ if(similar.length===1)return base+' · '+desc;
+ const style=brief(c.style||''),same=similar.filter(other=>brief(other.style||'')===style);
+ const detail=base+' · '+desc+(style?' · '+style:'');
+ if(same.length===1)return detail;
+ // Fixed leading/trailing characters make the short card marker stable
+ // across reordering and additional versions. Extend only upon collision.
+ const code=other=>other.id.replace(/-/g,'').toUpperCase();
+ let size=8;while(size<32&&same.some(other=>other.id!==c.id&&code(other).slice(0,size)===code(c).slice(0,size)))size+=4;
+ return detail+' · ficha '+code(c).slice(0,size);
+}
+function useEditorChrome(pageRef,statusRef,view){
+ useLayoutEffect(()=>{
+  const page=pageRef.current,status=statusRef.current;if(!page||!status||view!=='editor')return;
+  const header=document.querySelector('.studio-sidebar'),viewport=window.visualViewport;
+  const update=()=>{
+   const mobile=window.matchMedia('(max-width:780px)').matches;
+   // Header's measured height already includes safe-area padding and wraps.
+   const head=mobile&&header?Math.ceil(header.getBoundingClientRect().height):0;
+   const bar=Math.ceil(status.getBoundingClientRect().height),height=Math.min(window.innerHeight,viewport?.height??window.innerHeight);
+   const compact=window.matchMedia('(max-width:850px)').matches;
+   // In an exceptionally short/zoomed viewport, allow the status to scroll
+   // normally instead of trapping the focused editor behind stacked bars.
+   const sticky=compact&&height-head-bar>=112;
+   page.style.setProperty('--studio2-header-height',head+'px');
+   page.style.setProperty('--studio2-sticky-height',sticky?bar+'px':'0px');
+   page.dataset.stickyStatus=sticky?'on':'off';
+  };
+  update();
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(update):null;
+  if(header)observer?.observe(header);observer?.observe(status);
+  window.addEventListener('resize',update);viewport?.addEventListener('resize',update);
+  return()=>{observer?.disconnect();window.removeEventListener('resize',update);viewport?.removeEventListener('resize',update);page.style.removeProperty('--studio2-header-height');page.style.removeProperty('--studio2-sticky-height');delete page.dataset.stickyStatus;};
+ },[view,pageRef,statusRef]);
+}
+function revealEditorFocus(target,status){
+ if(!window.matchMedia('(max-width:850px)').matches)return;
+ requestAnimationFrame(()=>{
+  if(document.activeElement!==target||!target.isConnected)return;
+  const header=document.querySelector('.studio-sidebar'),headerRect=header?.getBoundingClientRect();
+  const head=window.matchMedia('(max-width:780px)').matches?Math.max(0,headerRect?.bottom??0):0;
+  const rect=status?.getBoundingClientRect();
+  const pinned=status&&rect&&getComputedStyle(status).position==='sticky'&&rect.top<=head+2;
+  const top=Math.max(head,pinned&&!status.contains(target)?rect.bottom:0)+8;
+  const bottom=Math.min(window.innerHeight,window.visualViewport?.height??window.innerHeight)-8;
+  const focus=target.getBoundingClientRect();
+  if(focus.top<top)window.scrollBy({top:focus.top-top,behavior:'instant'});
+  else if(focus.bottom>bottom&&focus.height<=bottom-top)window.scrollBy({top:focus.bottom-bottom,behavior:'instant'});
+ });
+}
 const contextFields=new Set(['kind','age','theme','objectives']);
 function Field({label,children}){return <label className="field studio2-field"><span>{label}</span>{React.cloneElement(children,{'aria-label':label})}</label>;}
 export function StudioPage({post,heading,onBusy,onDirty,dirty,onBack}){
  const [view,setView]=useState('overview'),[draft,setDraft]=useState(blank),[saved,setSaved]=useState(null),[proposal,setProposal]=useState(null),[variant,setVariant]=useState(0),[error,setError]=useState(''),[confirmed,setConfirmed]=useState(false),[before,setBefore]=useState(null),[source,setSource]=useState(null);
- const projectId=useRef(newId()),proposalButton=useRef(null),descriptionHeading=useRef(null),materialsHeading=useRef(null),characterHeading=useRef(null),scenesHeading=useRef(null),reviewHeading=useRef(null),entryFocus=useRef(null);
+ const projectId=useRef(newId()),proposalButton=useRef(null),descriptionHeading=useRef(null),materialsHeading=useRef(null),characterHeading=useRef(null),scenesHeading=useRef(null),reviewHeading=useRef(null),entryFocus=useRef(null),pageRef=useRef(null),statusRef=useRef(null);
+ useEditorChrome(pageRef,statusRef,view);
  const act=useAction(post,onBusy),listing=useRead(post,endpoint,view==='library'||view==='editor'?{action:'list',limit:50,...(before?{before}:{})}:null);
  const [selectedSource,setSelectedSource]=useState(''),[mediaBusy,setMediaBusy]=useState(false);
  const locked=act.busy||mediaBusy;const mediaLock=value=>{setMediaBusy(value);onBusy?.(value)};
@@ -54,13 +111,13 @@ export function StudioPage({post,heading,onBusy,onDirty,dirty,onBack}){
  useEffect(()=>{heading.current?.focus();},[view,heading]);
  useEffect(()=>{if(view==='editor'&&entryFocus.current){entryFocus.current.current?.focus();entryFocus.current=null;}},[view,projectId.current]);
  const saveDisabled=locked||!draft.title.trim()||!draft.theme.trim();
- return <section className="studio2-page">
+ return <section ref={pageRef} className="studio2-page" onFocusCapture={event=>revealEditorFocus(event.target,statusRef.current)}>
  <div className="studio2-head"><div><small>Estúdio Criativo › 2.2</small><h1 tabIndex={-1} ref={heading}>{view==='library'?'Biblioteca de projetos':view==='editor'?'Seu projeto':'Estúdio Criativo 2.2'}</h1><p>Crie, revise e reaproveite seus materiais. IA é opcional; propostas locais não enviam dados.</p></div><button type="button" className="secondary" disabled={locked} onClick={onBack}>Voltar ao Estúdio</button></div>
  <nav aria-label="Seções do Estúdio 2.2" className="studio2-tabs"><button type="button" className="secondary" aria-pressed={view==='overview'} disabled={locked} onClick={()=>navigate('overview')}>Visão geral</button><button type="button" className="secondary" aria-pressed={view==='editor'} disabled={locked} onClick={()=>create()}>Criação rápida</button><button type="button" className="secondary" aria-pressed={view==='library'} disabled={locked} onClick={()=>navigate('library')}>Biblioteca de projetos</button></nav>
  <FieldError error={act.error||error||listing.error}/>{act.notice&&<p role="status" className="info">{act.notice}</p>}
  {view==='overview'&&<div className="studio2-hero panel"><span className="studio-badge">Offline disponível</span><h2>O que vamos criar hoje?</h2><p>Um kit, história, arte, jogo, personagem ou rascunho de vídeo e slides. Comece do zero ou use uma proposta de texto local.</p><button className="primary" disabled={locked} onClick={()=>create()}>Começar do zero</button><section className="studio2-gallery" aria-label="Criações disponíveis">{gallery.map(([name,kind,starter,help])=><div className="studio2-card" key={name}><button className="secondary" disabled={locked} onClick={()=>create(kind,starter)}>{name}</button><p>{help}</p></div>)}</section><p className="help">Neste momento, edição audiovisual avançada, geração por IA e exportação serão entregues em etapas posteriores. Seus vídeos e materiais antigos continuam disponíveis no Estúdio.</p></div>}
  {view==='library'&&<section className="panel"><h2>Meus projetos</h2>{listing.loading?<p role="status">Consultando biblioteca…</p>:listing.data?.length?<ul className="option-list">{listing.data.map(p=><li key={p.id}><div><strong>{p.title}</strong><small>{typeNames[p.kind]} · {p.reviewed?'Revisado':'Rascunho'}</small></div><div className="option-actions"><button className="primary" aria-label={'Abrir '+p.title} disabled={locked} onClick={()=>act.execute(endpoint,{action:'get',projectId:p.id},{mutating:false,after:open})}>Abrir</button><button className="secondary" aria-label={'Duplicar '+p.title} disabled={locked} onClick={()=>act.execute(endpoint,{action:'duplicate',sourceId:p.id,sourceRevision:p.revision,projectId:newId()},{after:open})}>Duplicar</button></div></li>)}</ul>:<p>Nenhum projeto neste recorte.</p>}{listing.data?.length===50&&<button className="secondary" disabled={locked} onClick={()=>setBefore(listing.data.at(-1).cursor)}>Mais projetos</button>}{before&&<button className="secondary" disabled={locked} onClick={()=>setBefore(null)}>Primeira página</button>}</section>}
- {view==='editor'&&<><div className="studio2-status"><span className="studio-badge" role="status">{act.busy?'Guardando ou conferindo…':mediaBusy?'Original em processamento…':saved?.reviewed&&!dirty?'Revisado':dirty?'Alterações não salvas · revisar antes de usar':'Rascunho · revisar antes de usar'}</span><button className="primary" disabled={saveDisabled} onClick={persist}>Guardar rascunho</button></div>
+ {view==='editor'&&<><div ref={statusRef} className="studio2-status"><span className="studio-badge" role="status">{act.busy?'Guardando ou conferindo…':mediaBusy?'Original em processamento…':saved?.reviewed&&!dirty?'Revisado':dirty?'Alterações não salvas · revisar antes de usar':'Rascunho · revisar antes de usar'}</span><button className="primary" disabled={saveDisabled} onClick={persist}>Guardar rascunho</button></div>
  <nav aria-label="Seções do projeto" className="studio2-jump">
  {[[descriptionHeading,'Descrição'],[materialsHeading,'Materiais'],[characterHeading,'Personagens'],[scenesHeading,'Cenas e slides'],[reviewHeading,'Revisão']].map(([ref,name])=><button key={name} className="secondary" type="button" onClick={()=>jump(ref)}>{name}</button>)}
  </nav><div className="studio2-grid">
@@ -85,10 +142,10 @@ export function StudioPage({post,heading,onBusy,onDirty,dirty,onBack}){
  <div className="studio2-review"><h3 ref={reviewHeading} tabIndex={-1}>Revisão</h3><label className="check-row"><input type="checkbox" disabled={!saved||dirty||locked} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Conferi o projeto para uso pedagógico</label><button className="secondary" disabled={!confirmed||!saved||dirty||locked} onClick={approval}>Confirmar revisão</button></div>
  </section>
  <aside className="panel studio2-characters"><CharacterPanel key={projectId.current} headingRef={characterHeading} characterLabel={c=>versionLabel(c,draft.characters)} post={post} projectId={saved?.id} busy={locked} onBusy={mediaLock} characters={draft.characters} onUse={addCharacter}/>
- <h3>Versões guardadas</h3>{draft.characters.map(c=><div key={c.id} className="studio2-card"><strong>{c.name}</strong><p>{c.description}</p><small>Versão {c.revision} {c.approvedAssetId?'· imagem autorizada':''}</small></div>)}
+ <h3>Versões guardadas</h3>{draft.characters.map(c=><div key={c.id} className="studio2-card"><strong>{versionLabel(c,draft.characters)}</strong><p>{c.description}</p><small>{c.approvedAssetId?'Imagem autorizada':'Sem imagem associada'}</small></div>)}
  <Field label="Reaproveitar personagem de projeto salvo"><select value={selectedSource} disabled={locked} onChange={e=>loadSource(e.target.value)}><option value="">Escolha um projeto</option>{listing.data?.filter(x=>x.id!==saved?.id).map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></Field>
  {listing.data?.length===50&&<button className="secondary" disabled={locked} onClick={()=>{setBefore(listing.data.at(-1).cursor);setSelectedSource('');setSource(null);}}>Mais projetos para reaproveitar</button>}{before&&<button className="secondary" disabled={locked} onClick={()=>{setBefore(null);setSelectedSource('');setSource(null);}}>Primeira página de projetos</button>}
- {source?.draft.characters.map(c=><div key={c.id} className="studio2-card"><strong>{c.name} · versão {c.revision}</strong><p>{c.description}</p><small>{c.approvedAssetId?'Imagem original autorizada':'Sem imagem associada'}</small><button className="secondary" disabled={locked||draft.characters.some(x=>x.id===c.id)||draft.characters.length>=24} onClick={()=>addCharacter(c)}>Usar {c.name} · versão {c.revision}</button></div>)}
+ {source?.draft.characters.map(c=><div key={c.id} className="studio2-card"><strong>{versionLabel(c,source.draft.characters)}</strong><p>{c.description}</p><small>{c.approvedAssetId?'Imagem original autorizada':'Sem imagem associada'}</small><button className="secondary" disabled={locked||draft.characters.some(x=>x.id===c.id)||draft.characters.length>=24} onClick={()=>addCharacter(c)}>Usar {versionLabel(c,source.draft.characters)}</button></div>)}
  </aside></div></>}
  </section>;
 }

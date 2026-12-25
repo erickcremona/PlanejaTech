@@ -155,9 +155,16 @@ try{
   try{
    for(let i=0;i<=4;i++){
     const xmlFile='media-ec02-android-picker-cancel-step-'+i+'.xml';let xml;
-    try{xml=await freshPickerDump();}catch(e){steps.push({step:i,kind:'indeterminate',reason:'ui_dump_failed'});throw e;}
+    const step={step:i,kind:'indeterminate',reason:'reading_window',action:'none',readAttempts:[]};steps.push(step);
+    // uiautomator can exit during a window transition. Retry only failed
+    // fresh reads, never ambiguity from a successful read and never BACK
+    // while an observation is missing. Each failure remains in evidence.
+    for(let read=1;read<=3;read++){
+     try{xml=await freshPickerDump();step.readAttempts.push({attempt:read,result:'read'});break;}
+     catch(e){step.reason='ui_dump_failed';step.readAttempts.push({attempt:read,result:'failed',status:Number.isInteger(e?.status)?e.status:null,signal:typeof e?.signal==='string'?e.signal:null});saveCancelEvidence();if(read===3)throw e;await sleep(1000*read);}
+    }
     writeFileSync(join(out,xmlFile),xml);
-    const observed=classifyPickerWindow(xml,pkg),step={step:i,xmlFile,...observed,action:'none'};steps.push(step);cancelWindows.push(observed.packages);
+    const observed=classifyPickerWindow(xml,pkg);Object.assign(step,{xmlFile,...observed});cancelWindows.push(observed.packages);
     saveCancelEvidence();
     if(observed.kind==='app'){returnedToApp=true;step.action='stop';break;}
     assert.equal(observed.kind,'documents','BACK denied: visible window is not exclusively DocumentsUI ('+observed.reason+')');

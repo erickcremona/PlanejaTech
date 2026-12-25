@@ -25,7 +25,7 @@ jobs:
           mkdir -p "$C" "$Q"
           node .github/relay/relay-crypto.mjs keygen "$Q/runner-public.der" "$C/runner-private.pem"
           base64 -d .github/relay/result-public.spki.b64 > "$C/result-public.der"
-          node .github/relay/relay-crypto.mjs challenge "$Q/runner-public.der" "$GITHUB_RUN_ID" c7f4259cac716625caa00d3b95eaa05a19ebbfdb18c751b103498cd5cb7afc91 6db55064bc982edeb603b47fa84e3bbca24e8b746043523eeebaaa5d5733159e "$Q/challenge.json"
+          node .github/relay/relay-crypto.mjs challenge "$Q/runner-public.der" "$GITHUB_RUN_ID" 75528b57fd629153032fc93b71968088840f488b65714a8d4c2d3d08b19493e6 9d92f9487ba764059df229bf60b4615555f6f10afcab7ff412bc0febc7b4f428 "$Q/challenge.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ec02-correction-public-challenge
@@ -165,7 +165,7 @@ jobs:
           envhash="$(node -p 'require(process.argv[1]).sha256' "$K/parts.json")"
           printf '%s  %s\n' "$envhash" "$K/input-envelope.json" | sha256sum -c
           node .github/relay/relay-crypto.mjs open "$K/input-envelope.json" "$K/runner-private.pem" "$Q/challenge.json" "$K/input.tar.gz"
-          printf '%s  %s\n' daede9db7fe909ae28dcbabfacfe1c89289af913f55056655f22e3d7bb973365 "$K/input.tar.gz" | sha256sum -c
+          printf '%s  %s\n' 968cbe1fba41c224be7ca881f4f8f437b8f2d633f36d23cfc94fe7cc85d2081f "$K/input.tar.gz" | sha256sum -c
           L="$R/qa-artifacts/loops/$ID"
           mkdir -p "$L"
           python - "$K/input.tar.gz" "$L" <<'PY'
@@ -173,20 +173,20 @@ jobs:
           a,d=sys.argv[1:]
           with tarfile.open(a,"r:gz") as t:
            entries=t.getmembers()
-           assert len(entries)==47 and sum(x.size for x in entries)==394340  # exact authenticated archive inventory measured before transfer
+           assert len(entries)==114 and sum(x.size for x in entries)==417983  # exact authenticated archive inventory measured before transfer
            for e in entries:
             p=pathlib.PurePosixPath(e.name)
             assert not p.is_absolute() and ".." not in p.parts and (e.isdir() or e.isfile())
             assert e.name in ("state.json","oracle-append.json") or p.parts[0] in ("oracles","ui-source","ui-docker-journal")
            t.extractall(d,filter="data")
           PY
-          printf '%s  %s\n' 6db55064bc982edeb603b47fa84e3bbca24e8b746043523eeebaaa5d5733159e "$L/state.json" | sha256sum -c
+          printf '%s  %s\n' 9d92f9487ba764059df229bf60b4615555f6f10afcab7ff412bc0febc7b4f428 "$L/state.json" | sha256sum -c
           node - "$L/state.json" "$E/delegation.json" <<'JS'
           const fs=require("fs"),[a,b]=process.argv.slice(2),s=JSON.parse(fs.readFileSync(a)),d=JSON.parse(fs.readFileSync(b));
-          if(s.revision!==7||s.status!=="validation_pending"||s.correction_count!==1||s.attempts!==1||s.engineering.candidate_sha256!=="c7f4259cac716625caa00d3b95eaa05a19ebbfdb18c751b103498cd5cb7afc91"||JSON.stringify(s.delegation)!==JSON.stringify(d)||s.engineering.native_review)process.exit(1);
+          if(s.revision!==16||s.status!=="validation_pending"||s.correction_count!==2||s.attempts!==2||s.engineering.candidate_sha256!=="75528b57fd629153032fc93b71968088840f488b65714a8d4c2d3d08b19493e6"||JSON.stringify(s.delegation)!==JSON.stringify(d)||s.engineering.native_review)process.exit(1);
           JS
           node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-before.json"
-          node -e 'let s=require(process.argv[1]);if(!s.snapshot_matches||s.revision!==7||s.effective_status!=="validation_pending")process.exit(1)' "$E/status-before.json"
+          node -e 'let s=require(process.argv[1]);if(!s.snapshot_matches||s.revision!==16||s.effective_status!=="validation_pending")process.exit(1)' "$E/status-before.json"
           echo "Exact original correction state restored; no new loop or review reservation."
       - name: Formal isolated EC02 validation
         shell: bash
@@ -196,7 +196,7 @@ jobs:
           TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
           ID="$(cat "$E/run-id.txt")"
           sha256sum "$R/qa-artifacts/loops/$ID/state.json" | cut -d' ' -f1 > "$E/prevalidation.sha256"
-          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 7 > "$E/validation.json"
+          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 16 > "$E/validation.json"
           node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-full.json"
           node -e 'const x=require(process.argv[1]);if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
       - name: Encrypt exact result to separate operator public key, release isolated quota
