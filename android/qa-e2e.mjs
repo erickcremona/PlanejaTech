@@ -45,8 +45,8 @@ try{
  await scenario('portfólio infantil e comunicado revisável',async()=>{
   await nav('Alunos');await select('Turma',key(classes.infantil));await click('Ver ficha de Estudante infantil QA 1');await click('Portfólio');
   await fill('Data da experiência','2027-03-05');await label('Tipo de registro').selectOption({label:'Produção e criação'});await fill('Descrição observada','Produção fictícia Android QA');await click('Guardar no portfólio');await text('Produção fictícia Android QA');
-  await click('Preparar portfólio');await click('Atualizar prévia');await expect(page.locator('.report-paper')).toContainText('Produção fictícia Android QA');await expect(page.locator('.report-paper')).not.toContainText('Estudante infantil QA 2');
-  await label('Conferi o conteúdo do relatório').check();await click('Confirmar revisão');await expect(button('Baixar DOCX')).toBeEnabled();await click('Portfólio');await click('Preparar comunicado à família');await click('Atualizar prévia');await expect(page.locator('.report-paper')).toContainText('Prezada família');capture('android-portfolio.png');
+  await click('Preparar portfólio');await page.getByRole('button',{name:'Atualizar prévia',exact:true}).click();await expect(page.locator('.report-paper')).toContainText('Produção fictícia Android QA');await expect(page.locator('.report-paper')).not.toContainText('Estudante infantil QA 2');
+  await label('Conferi o conteúdo do relatório').check();await click('Confirmar revisão');await expect(button('Baixar DOCX')).toBeEnabled();await click('Portfólio');await click('Preparar comunicado à família');await page.getByRole('button',{name:'Atualizar prévia',exact:true}).click();await expect(page.locator('.report-paper')).toContainText('Prezada família');capture('android-portfolio.png');
  });
  results.status='passed';
 }catch(e){results.status='failed';console.error(String(e));throw e}finally{writeFileSync(join(out,'result.json'),JSON.stringify(results,null,2));try{adb('shell','run-as',pkg,'ls','-l','no_backup/data')}catch{}try{await stop()}catch{}}
