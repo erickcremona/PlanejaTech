@@ -22,9 +22,9 @@ export function validateDraft(value){
  const characterRef=(v)=>{const ref=maybeUuid(v,'characterVersionId');if(ref&&!characters.some(x=>x.id===ref))invalid('characterVersionId');return ref;};
  let secs=0;
  const scenes=unique(list(value.scenes,'scenes',24).map(o=>{
-  shape(o,['id','text','duration','background','characterVersionId','imageAssetId','motion','clipAssetId','narrationAssetId']);
+  shape(o,['id','text','duration','background','characterVersionId','imageAssetId','motion','clipAssetId','narrationAssetId','transition']);
   const duration=integer(o.duration,'duration',1,30);secs+=duration;
-  return {id:uuid(o.id,'scene.id'),text:plain(o.text,'scene.text',600),duration,background:enumeration(o.background,backgrounds,'background'),characterVersionId:characterRef(o.characterVersionId),imageAssetId:maybeUuid(o.imageAssetId,'imageAssetId'),motion:enumeration(o.motion,motions,'motion'),...(o.clipAssetId!==undefined?{clipAssetId:maybeUuid(o.clipAssetId,'clipAssetId')}:{}),...(o.narrationAssetId!==undefined?{narrationAssetId:maybeUuid(o.narrationAssetId,'narrationAssetId')}:{})};
+  return {id:uuid(o.id,'scene.id'),text:plain(o.text,'scene.text',600),duration,background:enumeration(o.background,backgrounds,'background'),characterVersionId:characterRef(o.characterVersionId),imageAssetId:maybeUuid(o.imageAssetId,'imageAssetId'),motion:enumeration(o.motion,motions,'motion'),...(o.transition!==undefined?{transition:enumeration(o.transition,transitions,'scene.transition')}:{}),...(o.clipAssetId!==undefined?{clipAssetId:maybeUuid(o.clipAssetId,'clipAssetId')}:{}),...(o.narrationAssetId!==undefined?{narrationAssetId:maybeUuid(o.narrationAssetId,'narrationAssetId')}:{})};
  }),'scenes');if(secs>180)invalid('scenes');
  const slides=unique(list(value.slides,'slides',40).map(o=>{
   shape(o,['id','title','text','imageAssetId','videoAssetId','characterVersionId','transition','duration','audioAssetId','question']);

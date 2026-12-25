@@ -1,0 +1,103 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {newId,useRead} from '../acomp-common.jsx';
+import {prepareComposition} from './composer-render.mjs';
+import {encodeBrowserVideo,verifyVideo,digest,b64,unb64,formatSupported,mimeFor,maxVideo} from './composer-export.mjs';
+import {encodeNativeVideo,saveNativeVideo} from './video-native.mjs';
+const endpoint='/api/studio2',chunk=128*1024;
+const names={'mp4-avc-aac':'MP4 · AVC/AAC','webm-vp8-opus':'WebM · VP8/Opus'};
+const check=signal=>{if(signal?.aborted)throw Object.assign(Error('Composição cancelada.'),{name:'AbortError'});};
+const sizes={'720p':[1280,720],'1080p':[1920,1080]};
+export function VideoPanel({post,saved,dirty,busy,onBusy,headingRef}){
+ const [resolution,setResolution]=useState('720p'),[format,setFormat]=useState(''),[phase,setPhase]=useState(''),[progress,setProgress]=useState(0),[notice,setNotice]=useState(''),[error,setError]=useState(''),[preview,setPreview]=useState(null);
+ const operation=useRef(null),alive=useRef(true),url=useRef(''),player=useRef(null),jobRef=useRef(null);
+ const jobs=useRead(post,endpoint,saved?.id?{action:'jobs',projectId:saved.id}:null);
+ const candidates=Array.isArray(jobs.data)?jobs.data:jobs.data?.jobs??[];
+ const recover=candidates.find(j=>['cancelled','interrupted','failed'].includes(j.status));
+ const completed=candidates.find(j=>j.status==='completed');
+ const available=Object.keys(names).filter(formatSupported);
+ const chosen=format;
+ const disabled=busy||!!phase;
+ const allowed=saved?.reviewed&&!dirty&&saved.draft.kind==='video'&&saved.draft.scenes.length>0;
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;operation.current?.abort();player.current?.pause();if(url.current)URL.revokeObjectURL(url.current);};},[]);
+ useEffect(()=>{const hidden=()=>{if(document.hidden&&operation.current?.kind==='compose')operation.current.abort();};document.addEventListener('visibilitychange',hidden);return()=>document.removeEventListener('visibilitychange',hidden);},[]);
+ const clearPreview=()=>{player.current?.pause();if(url.current)URL.revokeObjectURL(url.current);url.current='';setPreview(null);};
+ function begin(kind){if(operation.current)return;const controller=new AbortController();controller.kind=kind;operation.current=controller;setPhase(kind);setProgress(0);setNotice('');setError('');onBusy?.(true);return controller;}
+ function finish(c){if(operation.current!==c)return;operation.current=null;jobRef.current=null;if(alive.current){setPhase('');onBusy?.(false);jobs.reload();}}
+ function show(job,bytes){if(!alive.current)return;clearPreview();url.current=URL.createObjectURL(new Blob([bytes],{type:mimeFor(job.format)}));setPreview({job,bytes,url:url.current});setNotice('Vídeo pronto para conferir');}
+ async function readResult(job,signal){
+  const result=job.result;if(!result||!Number.isInteger(result.bytes)||result.bytes<1||result.bytes>maxVideo)throw Error('Resultado inválido.');
+  const bytes=new Uint8Array(result.bytes);
+  for(let offset=0;offset<bytes.length;offset+=chunk){check(signal);const length=Math.min(chunk,bytes.length-offset),r=await post(endpoint,{action:'readOutput',jobId:job.id,attempt:job.attempt,offset,length});if(r.offset!==offset||r.length!==length||r.sha256!==result.sha256)throw Error('Resultado divergente.');bytes.set(unb64(r.data,length),offset);}
+  if(await digest(bytes)!==result.sha256)throw Error('Resultado divergente.');return bytes;
+ }
+ async function compose(previous=null){
+  if(disabled||(!previous&&!allowed))return;
+  const selected=previous?.format??chosen,selectedRes=previous?.resolution??resolution;
+  if(!available.includes(selected)||!sizes[selectedRes]){setError('Formato ou resolução indisponível neste dispositivo. Escolha outra opção; nenhuma substituição automática.');return;}
+  const controller=begin('compose');if(!controller)return;clearPreview();
+  // Start the audio context during the explicit human gesture, before any
+  // network/asset await. No microphone, no remote generation.
+  let context,composition,job,stagedBytes;
+  try{
+   if(!window.PlanejaAndroid){context=new AudioContext({sampleRate:48000});let timer;try{await Promise.race([context.resume(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Áudio indisponível.')),8000);})]);}finally{clearTimeout(timer);}}
+   check(controller.signal);
+   job=previous?await post(endpoint,{action:'resume',jobId:previous.id,operationId:newId()}):await post(endpoint,{action:'start',projectId:saved.id,expectedRevision:saved.revision,resolution:selectedRes,format:selected,operationId:newId()});
+   jobRef.current=job;check(controller.signal);
+   if(job.format!==selected||job.resolution!==selectedRes||!job.snapshot||job.projectId!==saved.id||!previous&&job.revision!==saved.revision||previous&&(job.id!==previous.id||job.revision!==previous.revision||job.snapshotHash!==previous.snapshotHash))throw Error('Revisão ou perfil divergente.');
+   const [width,height]=sizes[selectedRes],expected={format:selected,width,height,durationMs:job.snapshot.durationMs,signal:controller.signal};
+   composition=await prepareComposition({snapshot:job.snapshot,post,width,height,signal:controller.signal});
+   const beginOutput=(bytes,sha256)=>post(endpoint,{action:'beginOutput',jobId:job.id,attempt:job.attempt,operationId:newId(),bytes,sha256});
+   const appendOutput=(offset,bytes)=>post(endpoint,{action:'appendOutput',jobId:job.id,attempt:job.attempt,offset,data:b64(bytes)});
+   let bytes;
+   if(window.PlanejaAndroid){
+    let expectedHash;
+    const metadata={jobId:job.id,attemptId:newId(),snapshotHash:job.snapshotHash,width,height,fps:24,frameCount:composition.frameCount,sampleRate:48000,channels:composition.channels,audioFrames:composition.audioFrames,format:selected};
+    await encodeNativeVideo({metadata,getFrame:composition.getFrame,getAudio:composition.getAudio,signal:controller.signal,onProgress:setProgress,onEncoded:async result=>{expectedHash=result.sha256;stagedBytes=new Uint8Array(result.bytes);await beginOutput(result.bytes,result.sha256);},onChunk:async({offset,bytes})=>{check(controller.signal);stagedBytes.set(bytes,offset);await appendOutput(offset,bytes);}});
+    bytes=stagedBytes;if(await digest(bytes)!==expectedHash)throw Error('Codificação nativa divergente.');
+   }else{
+    bytes=await encodeBrowserVideo({composition,format:selected,context,signal:controller.signal,onProgress:setProgress});
+   }
+   check(controller.signal);await verifyVideo(bytes,{...expected,hasAudio:composition.hasAudio});
+   if(!window.PlanejaAndroid){
+    await beginOutput(bytes.length,await digest(bytes));
+    for(let offset=0;offset<bytes.length;offset+=chunk){check(controller.signal);await appendOutput(offset,bytes.subarray(offset,offset+chunk));setProgress(.85+.14*(offset+Math.min(chunk,bytes.length-offset))/bytes.length);}
+   }
+   check(controller.signal);const final=await post(endpoint,{action:'completeOutput',jobId:job.id,attempt:job.attempt,operationId:newId()});
+   if(final.status!=='completed'||final.result?.sha256!==await digest(bytes)||final.result?.bytes!==bytes.length)throw Error('Resultado não confirmado.');
+   setProgress(1);show(final,bytes);
+  }catch(e){
+   const cancelled=controller.signal.aborted||e?.name==='AbortError';
+   if(job)try{await post(endpoint,cancelled?{action:'cancel',jobId:job.id,operationId:newId()}:{action:'fail',jobId:job.id,attempt:job.attempt,operationId:newId(),reason:'encoder_failed'});}catch{}
+   if(alive.current){if(cancelled)setNotice('Composição cancelada. O projeto e a revisão foram preservados.');else setError('Não foi possível concluir e verificar o vídeo. Confira a capacidade do dispositivo e tente retomar a revisão; nenhum original foi alterado.');}
+  }finally{composition?.clear();if(context&&context.state!=='closed')await context.close().catch(()=>{});finish(controller);}
+ }
+ async function reopen(job){
+  if(disabled)return;const controller=begin('read');if(!controller)return;clearPreview();
+  try{job=await post(endpoint,{action:'status',jobId:job.id});const bytes=await readResult(job,controller.signal),[width,height]=sizes[job.resolution];await verifyVideo(bytes,{format:job.format,width,height,durationMs:job.snapshot.durationMs,signal:controller.signal,hasAudio:false});show(job,bytes);}
+  catch{if(alive.current)setError('Não foi possível verificar a cópia guardada.');}finally{finish(controller);}
+ }
+ async function save(){
+  if(disabled||!preview)return;
+  const controller=begin('save');if(!controller)return;
+  try{
+   const {job,bytes}=preview;
+   if(await digest(bytes)!==job.result.sha256)throw Error('Cópia divergente.');
+   if(window.PlanejaAndroid){const [width,height]=sizes[job.resolution];await saveNativeVideo({metadata:{jobId:job.id,format:job.format,bytes:bytes.length,sha256:job.result.sha256,width,height,frameCount:job.snapshot.durationMs*24/1000,durationMs:job.snapshot.durationMs},bytes,signal:controller.signal});setNotice('Cópia local salva.');}
+   else{const a=document.createElement('a');a.href=preview.url;a.download='planejatech-video-'+job.id.slice(0,8)+(job.format==='mp4-avc-aac'?'.mp4':'.webm');a.click();setNotice('Cópia solicitada. Confira o arquivo salvo.');}
+  }catch{if(alive.current)setError('A cópia não foi confirmada. O resultado guardado permanece disponível.');}finally{finish(controller);}
+ }
+ return <section className="studio2-video" role="region" aria-label="Vídeo do projeto">
+  <h3 ref={headingRef} tabIndex={-1}>Vídeo do projeto</h3><p className="help">Componha a revisão aceita em 16:9, com áudio local e cenas. Mantenha a tela aberta até verificar a cópia.</p>
+  {!allowed&&<p className="info">Guarde e confirme a revisão do projeto de vídeo antes de compor.</p>}
+  {saved?.draft.kind==='video'&&!saved.draft.tracks.length&&<p className="help">Sem trilhas neste projeto: a composição contém silêncio, sem narração criada automaticamente.</p>}
+  <div className="studio2-form"><label className="field studio2-field"><span>Formato do vídeo</span><select aria-label="Formato do vídeo" value={chosen} disabled={disabled} onChange={e=>setFormat(e.target.value)}><option value="" disabled>{available.length?'Escolha o formato':'Nenhum formato disponível'}</option>{Object.entries(names).map(([key,label])=><option key={key} value={key} disabled={!available.includes(key)}>{label}{!available.includes(key)?' (indisponível)':''}</option>)}</select></label>
+  <label className="field studio2-field"><span>Resolução do vídeo</span><select aria-label="Resolução do vídeo" value={resolution} disabled={disabled} onChange={e=>setResolution(e.target.value)}><option value="720p">720p · 1280 × 720</option><option value="1080p">1080p · 1920 × 1080 (sujeito à capacidade)</option></select></label></div>
+  <div className="studio2-actions"><button type="button" className="primary" disabled={disabled||!allowed||!available.includes(chosen)} onClick={()=>compose()}>Compor vídeo</button>
+  {recover&&<button type="button" className="secondary" disabled={disabled||!available.includes(recover.format)} onClick={()=>compose(recover)}>Retomar composição</button>}
+  {completed&&!preview&&<button type="button" className="secondary" disabled={disabled} onClick={()=>reopen(completed)}>Conferir vídeo guardado</button>}</div>
+  {recover&&!phase&&<p className="help">Há uma composição interrompida da revisão {recover.revision}. Retomar usa a mesma revisão, sem modificar o rascunho.</p>}
+  {phase==='compose'&&<><p role="status">Compondo e verificando… {Math.floor(progress*100)}%</p><progress aria-label="Progresso da composição" max="1" value={progress}/><button type="button" className="secondary" onClick={()=>operation.current?.abort()}>Cancelar composição</button></>}
+  {notice&&<p className="info" role="status">{notice}</p>}{error&&<p role="alert" className="error">{error}</p>}
+  {preview&&<><video ref={player} src={preview.url} controls preload="auto" aria-label="Prévia audiovisual local"/><div className="studio2-actions"><button type="button" className="secondary" disabled={disabled} onClick={()=>{const v=player.current;if(v.ended)v.currentTime=0;v.play().catch(()=>setError('Não foi possível reproduzir a prévia.'));}}>Reproduzir prévia</button><button type="button" className="primary" disabled={disabled} onClick={save}>Salvar cópia</button></div></>}
+ </section>;
+}

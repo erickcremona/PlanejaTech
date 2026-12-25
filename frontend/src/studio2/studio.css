@@ -48,3 +48,6 @@
 .studio2-audio-consent{box-sizing:border-box;width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:16px;border:1px solid #8d76b3;border-radius:12px;background:#faf8ff;color:#301047}
 .studio2-audio-consent::backdrop{background:#30104799}
 .studio2-audio-consent .studio2-actions button{flex:1 1 auto}
+.studio2-video{border-top:1px solid #d9cff0;margin-top:18px;padding-top:12px;min-width:0}
+.studio2-video video{display:block;width:100%;max-width:100%;background:#301047;border-radius:8px;aspect-ratio:16/9}
+.studio2-video progress{display:block;width:100%;max-width:100%;margin:10px 0}

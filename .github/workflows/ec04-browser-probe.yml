@@ -1,0 +1,74 @@
+name: Estúdio Criativo 2 - EC04 diagnóstico focado navegador
+on:
+  push:
+    branches: ['dot/estudio2-ec04-browser-probe']
+permissions:
+  contents: read
+jobs:
+  browser-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix frontend run build
+      - if: runner.os == 'Linux'
+        run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+      - name: Prepare complete Chromium diagnostic config without editing tests
+        shell: bash
+        run: |
+          printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-full.config.mjs
+      # The Windows runtime performs genuine native ACL checks on each opened
+      # store. Shard the complete suite and bound each test separately; do not
+      # bypass the ACL checks or skip the expensive journeys.
+      - name: Prepare minimal fictional visual attachment reporter
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cat > frontend/ec04-visual-reporter.mjs <<'JS'
+          import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
+          export default class {
+            onTestEnd(test,result){
+              if(result.status!=='passed'||!(/estudio2-video(?:\.a11y)?\.spec\.mjs$/.test(test.location.file)))return;
+              for(const a of result.attachments){
+                if(a.contentType!=='image/png'||!['video-mobile'].includes(a.name))continue;
+                const bytes=a.body??(a.path?readFileSync(a.path):null);
+                if(!bytes||bytes.length>5*1024*1024||!bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')))throw Error('invalid visual evidence');
+                mkdirSync('ec04-visual',{recursive:true});
+                writeFileSync('ec04-visual/'+a.name+'.png',bytes,{flag:'wx'});
+              }
+            }
+          }
+          JS
+      - if: runner.os == 'Linux'
+        run: npm --prefix frontend run test:browser -- --config playwright.ec04-full.config.mjs --timeout=30000 --reporter=line,./ec04-visual-reporter.mjs tests/estudio2-video.spec.mjs tests/estudio2-video.a11y.spec.mjs
+      - name: Independently decode actual audiovisual artifact and check marker synchronization
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ffmpeg >/dev/null
+          command -v ffprobe >/dev/null
+          printf '%s  %s\n' 05550cb55f9649a7f8fd0dad54552d290438bac0ec7a12cf641cfb82ea8330ba .github/relay/verify-media.py | sha256sum -c
+          mapfile -t files < <(find frontend/test-results -type f \( -name 'ec04-exported-*.mp4' -o -name 'ec04-exported-*.webm' \) | sort)
+          test "${#files[@]}" -eq 1
+          f="${files[0]}"; hash="$(basename "$f" | sed -E 's/^ec04-exported-([a-f0-9]{64})\.(mp4|webm)$/\1/')"
+          [[ "$hash" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "$hash" "$f" | sha256sum -c
+          case "$f" in *.mp4) fmt=mp4-avc-aac;; *.webm) fmt=webm-vp8-opus;; *) exit 2;; esac
+          mkdir -p frontend/ec04-visual
+          python .github/relay/verify-media.py "$f" --format "$fmt" --duration 4 --width 1280 --height 720 --marker 2 > frontend/ec04-visual/decoded-video.json
+          cat frontend/ec04-visual/decoded-video.json
+          cp "$f" frontend/ec04-visual/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: runner.os == 'Linux'
+        with:
+          name: ec04-fictional-observed-visuals
+          path: frontend/ec04-visual/*
+          if-no-files-found: error
+          retention-days: 3
