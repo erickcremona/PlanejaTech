@@ -7,7 +7,12 @@ import {test,expect} from '@playwright/test';
 import {fixture} from './acomp-fixture.mjs';
 import {open,readlink} from 'node:fs/promises';
 import {basename} from 'node:path';
-const switches=args=>({
+const distribution=executable=>{
+ const name=basename(executable??'').replace(/ \(deleted\)$/,'');
+ return ['chrome-headless-shell','headless_shell'].includes(name)?'headless-shell':['chrome','chromium','chromium-browser','chrome.exe','chromium.exe'].includes(name)?'full-chromium':'unknown';
+};
+const switches=(args,executable=args[0])=>({
+ distribution:distribution(executable),
  fakeDevice:args.some(x=>x==='--use-fake-device-for-media-stream'||x.startsWith('--use-fake-device-for-media-stream=')),
  fakeUI:args.includes('--use-fake-ui-for-media-stream'),
  headless:args.some(x=>x==='--headless'||x.startsWith('--headless=')),
@@ -38,7 +43,7 @@ async function observeBrowserChild(){
    // Renderer, GPU, zygote, crash handler and unrelated helper processes
    // cannot satisfy the unique top-level Playwright pipe-browser predicate.
    if(args.some(x=>x==='--type'||x.startsWith('--type='))||!args.includes('--remote-debugging-pipe'))continue;
-   matches.push(switches(args));
+   matches.push(switches(args,executable));
   }catch{}
  }
  // A truncated observation cannot prove uniqueness.
@@ -66,6 +71,7 @@ test('EC03 diagnostic: actual synthetic microphone boundary',async({page,context
    if(result.procCandidateCount===1)report.launchObservation='linux-worker-child';
   }
   if(report.fakeDevice!==true){report.outcome='fake_device_not_proven';throw Error('Synthetic microphone launch flag not observed');}
+  if(process.env.PLANEJA_MIC_REQUIRE_FULL==='1'&&report.distribution!=='full-chromium'){report.outcome='full_chromium_not_proven';throw Error('Full Chromium executable not observed');}
   await page.addInitScript(()=>{
    const events=[];window.qaMicProbeEvents=events;
    const names=new Set(['Error','TypeError','NotAllowedError','NotFoundError','NotReadableError','OverconstrainedError','AbortError','SecurityError','NotSupportedError','InvalidStateError','EncodingError','OperationError','TimeoutError']);
