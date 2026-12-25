@@ -1,11 +1,11 @@
 # Android — APK arm64/x86_64 — compilado
 
-[Baixar PlanejaTech-Android-v6.5-Homologacao.apk](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-9e85b4e58676d9d226317f84e3d07c038c137819/PlanejaTech-Android-v6.5-Homologacao.apk)
+[Baixar PlanejaTech-Android-v6.5-Homologacao.apk](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-997f0c15e3a1c0652f60afac65ad0011074252aa/PlanejaTech-Android-v6.5-Homologacao.apk)
 
 Baixe o APK diretamente no celular e abra o arquivo. Não desative o Play Protect. A assinatura é de teste; não há garantia de atualização preservando dados entre APKs assinados com chaves distintas.
 
-Origem: `9e85b4e58676d9d226317f84e3d07c038c137819` · SHA-256: `6956a9888362f5a6a3b014c22014490862453d311882d0e48951e19223ff75b7` · 52220739 bytes.
+Origem: `997f0c15e3a1c0652f60afac65ad0011074252aa` · SHA-256: `052561d8c857ba14bb068b3da950f96807df4b516d517b2ea5f90095461707b9` · 52223535 bytes.
 
-[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-9e85b4e58676d9d226317f84e3d07c038c137819)
+[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-997f0c15e3a1c0652f60afac65ad0011074252aa)
 
 Somente homologação fictícia, não é produção.

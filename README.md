@@ -1,16 +1,16 @@
 # PlanejaTech: índice automático de homologação
 
-Versão validada: `9e85b4e58676d9d226317f84e3d07c038c137819`
+Versão validada: `997f0c15e3a1c0652f60afac65ad0011074252aa`
 
-[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-9e85b4e58676d9d226317f84e3d07c038c137819)
+[Pré-versão e checksums](https://github.com/erickcremona/PlanejaTech/releases/tag/homologacao-997f0c15e3a1c0652f60afac65ad0011074252aa)
 
-- [Web — portátil para Windows x64](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-9e85b4e58676d9d226317f84e3d07c038c137819/PlanejaTech-Homologacao-Portatil-x64.zip)
-- [Desktop — instalador Windows x64](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-9e85b4e58676d9d226317f84e3d07c038c137819/PlanejaTech-Desktop-Homologacao-x64.exe)
-- [Android — APK arm64/x86_64](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-9e85b4e58676d9d226317f84e3d07c038c137819/PlanejaTech-Android-v6.5-Homologacao.apk)
+- [Web — portátil para Windows x64](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-997f0c15e3a1c0652f60afac65ad0011074252aa/PlanejaTech-Homologacao-Portatil-x64.zip)
+- [Desktop — instalador Windows x64](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-997f0c15e3a1c0652f60afac65ad0011074252aa/PlanejaTech-Desktop-Homologacao-x64.exe)
+- [Android — APK arm64/x86_64](https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-997f0c15e3a1c0652f60afac65ad0011074252aa/PlanejaTech-Android-v6.5-Homologacao.apk)
 
 PlanejaTech — pré-versão pública de homologação, não é liberação de produção.
 
-Origem única: `9e85b4e58676d9d226317f84e3d07c038c137819`.
+Origem única: `997f0c15e3a1c0652f60afac65ad0011074252aa`.
 
 As três interfaces passaram nas validações do mesmo CI. Use SOMENTE dados fictícios. Windows cliente, dispositivo físico Android, pareceres formais e consulta real de IA permanecem separados.
 
