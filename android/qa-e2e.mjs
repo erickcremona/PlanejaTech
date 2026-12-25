@@ -36,10 +36,10 @@ async function observeLegacyVideo(){
  return async passed=>{
   page.off('console',consoleMessage);let observed=null,readError=null;
   try{observed=await page.evaluate(()=>{const o=window.__planejaLegacyVideoObserve;delete window.__planejaLegacyVideoObserve;return o?.finish()??null;});}catch(e){readError=safe(e?.message??e);}
-  try{writeFileSync(join(out,'legacy-video-observation.json'),JSON.stringify({diagnosticOnly:true,passed,setupError,readError,observed,messages},null,2));}catch{}
+  try{writeFileSync(join(out,'media-legacy-video-observation.json'),JSON.stringify({diagnosticOnly:true,passed,setupError,readError,observed,messages},null,2));}catch{}
   if(!passed)try{
    const raw=adb('shell','logcat','-d','-t','3000','-s','MediaCodec','CCodec','Codec2Client','ACodec','OMXClient','MediaRecorder','VideoEncoder','SurfaceUtils');
-   writeFileSync(join(out,'legacy-video-codec-log.txt'),raw.split('\n').slice(-300).map(safe).join('\n'));
+   writeFileSync(join(out,'media-legacy-video-codec-log.txt'),raw.split('\n').slice(-300).map(safe).join('\n'));
   }catch{}
  };
 }
@@ -101,6 +101,29 @@ try{
  await stop();await start();await nav('Estúdio Criativo');await click('Minha biblioteca');await click('Abrir Animais da floresta Android QA');await expect(page.locator('.creative-print')).toContainText('História Android QA.');await expect(page.locator('.creative-print-preview canvas')).toBeVisible();await expect(button('Imprimir / salvar PDF')).toBeEnabled();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));});
 
+ // EC02's independent native PNG journey precedes the old media export.
+ // Keep the actual legacy video assertion and the pre-video emulator
+ // checkpoint unchanged; an old-film failure still fails the global job.
+ await scenario('Estúdio 2.2: seletor Android PNG original, cancelamento e acervo após restart',async()=>{
+  await click('Voltar ao Estúdio');await expect(page.getByRole('heading',{name:'Estúdio Criativo',exact:true})).toBeVisible();await click('Estúdio Criativo 2.2');await click('Criação rápida');
+  await fill('Título do projeto','Acervo EC02 Android QA');await fill('Tema','Bosque Android QA');await fill('Objetivos pedagógicos','Imaginar');await click('Guardar rascunho');await text('Rascunho guardado.');
+  const initial=(await api('/api/studio2',{action:'list'})).find(x=>x.title==='Acervo EC02 Android QA');assert.ok(initial);
+  await fill('Nome do personagem','Luna Android QA');await fill('Como você imagina o personagem?','Raposa fictícia');await click('Criar proposta de personagem');await select('Autorização da imagem','own');await fill('Proveniência da imagem','Desenho fictício QA');
+  await click('Importar desenho de referência');await poll(async()=>/documentsui/i.test(await uiDump()),30000);capture('android-studio2-picker-cancel.png');adb('shell','input','keyevent','4');await text('Importação cancelada.');
+  assert.deepEqual(await api('/api/studio2/assets',{action:'list',projectId:initial.id}),[]);
+  await click('Importar desenho de referência');
+  const picker=await poll(async()=>{const x=await uiDump();return /documentsui/i.test(x)?x:false},30000);writeFileSync(join(out,'media-ec02-android-studio2-picker.xml'),picker);
+  if(!artFileMatch.test(picker)){await nativeClick(/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);await nativeClick(/<node[^>]*text="(?:Images|Imagens)"[^>]*>/i);if(!artFileMatch.test(await uiDump()))await nativeClick(/<node[^>]*text="(?:Pictures|PlanejaTechQA)"[^>]*>/i);}
+  capture('android-studio2-picker.png');await nativeClick(artFileMatch);await text('Imagem pronta para revisão');
+  const fixtureBytes=readFileSync(resolve('tests/fixtures/arte-ficticia-qa.png')),hash=createHash('sha256').update(fixtureBytes).digest('hex'),assets=await api('/api/studio2/assets',{action:'list',projectId:initial.id});assert.equal(assets.length,1);const asset=assets[0];
+  assert.equal(asset.status,'ready');assert.equal(asset.sha256,hash);assert.equal(asset.bytes,fixtureBytes.length);
+  const read=await api('/api/studio2/assets',{action:'read',assetId:asset.id,offset:0,length:asset.bytes});assert.deepEqual(Buffer.from(read.data,'base64'),fixtureBytes);
+  await click('Usar personagem');await click('Adicionar cena');await label('Personagem da cena 1').selectOption({label:'Luna Android QA'});await click('Adicionar slide');await label('Personagem do slide 1').selectOption({label:'Luna Android QA'});await click('Guardar rascunho');await text('Rascunho guardado.');
+  const saved=await api('/api/studio2',{action:'get',projectId:initial.id}),c=saved.draft.characters[0];assert.equal(c.approvedAssetId,asset.id);assert.equal(saved.draft.scenes[0].characterVersionId,c.id);assert.equal(saved.draft.slides[0].characterVersionId,c.id);capture('android-studio2-character.png');
+  await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir Acervo EC02 Android QA');await expect(label('Personagem da cena 1')).toHaveValue(c.id);await expect(label('Personagem do slide 1')).toHaveValue(c.id);assert.deepEqual(await api('/api/studio2',{action:'get',projectId:initial.id}),saved);
+  const restored=await api('/api/studio2/assets',{action:'read',assetId:asset.id,offset:0,length:asset.bytes});assert.deepEqual(Buffer.from(restored.data,'base64'),fixtureBytes);writeFileSync(join(out,'media-ec02-android-studio2-original.json'),JSON.stringify({bytes:fixtureBytes.length,sha256:hash,assetId:asset.id,characterVersionId:c.id,cancelledNoAsset:true,reopened:true},null,2));capture('android-studio2-reopened.png');
+ });
+
  if(process.env.GITHUB_ACTIONS==='true'){
   // Three runs lost the host emulator during video playback after the long
   // native journey. Reopen the same device image at a planned persistence
@@ -118,25 +141,6 @@ try{
   await stop();await start();await nav('Estúdio Criativo');await click('Vídeos animados');await click('Abrir Filme Android QA');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  });
  await scenario('ateliê de ideias: criação e nova proposta independente',async()=>{await click('Voltar ao Estúdio');await click('Explorar ideias criativas');await page.getByRole('button',{name:/Teatro de personagens/}).click();await click('Começar do zero');await fill('Título da criação','Teatro Android QA');await fill('Conteúdo da criação','Roteiro fictício');await click('Receber proposta offline');await click('Pedir nova proposta');await expect(label('Conteúdo da criação')).toHaveValue('Roteiro fictício');await click('Recusar proposta');await click('Salvar rascunho');await text('Rascunho guardado na biblioteca.');capture('android-atelie-ideias.png');});
- await scenario('Estúdio 2.2: seletor Android PNG original, cancelamento e acervo após restart',async()=>{
-  await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Criação rápida');
-  await fill('Título do projeto','Acervo EC02 Android QA');await fill('Tema','Bosque Android QA');await fill('Objetivos pedagógicos','Imaginar');await click('Guardar rascunho');await text('Rascunho guardado.');
-  const initial=(await api('/api/studio2',{action:'list'})).find(x=>x.title==='Acervo EC02 Android QA');assert.ok(initial);
-  await fill('Nome do personagem','Luna Android QA');await fill('Como você imagina o personagem?','Raposa fictícia');await click('Criar proposta de personagem');await select('Autorização da imagem','own');await fill('Proveniência da imagem','Desenho fictício QA');
-  await click('Importar desenho de referência');await poll(async()=>/documentsui/i.test(await uiDump()),30000);capture('android-studio2-picker-cancel.png');adb('shell','input','keyevent','4');await text('Importação cancelada.');
-  assert.deepEqual(await api('/api/studio2/assets',{action:'list',projectId:initial.id}),[]);
-  await click('Importar desenho de referência');
-  const picker=await poll(async()=>{const x=await uiDump();return /documentsui/i.test(x)?x:false},30000);writeFileSync(join(out,'android-studio2-picker.xml'),picker);
-  if(!artFileMatch.test(picker)){await nativeClick(/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);await nativeClick(/<node[^>]*text="(?:Images|Imagens)"[^>]*>/i);if(!artFileMatch.test(await uiDump()))await nativeClick(/<node[^>]*text="(?:Pictures|PlanejaTechQA)"[^>]*>/i);}
-  capture('android-studio2-picker.png');await nativeClick(artFileMatch);await text('Imagem pronta para revisão');
-  const fixtureBytes=readFileSync(resolve('tests/fixtures/arte-ficticia-qa.png')),hash=createHash('sha256').update(fixtureBytes).digest('hex'),assets=await api('/api/studio2/assets',{action:'list',projectId:initial.id});assert.equal(assets.length,1);const asset=assets[0];
-  assert.equal(asset.status,'ready');assert.equal(asset.sha256,hash);assert.equal(asset.bytes,fixtureBytes.length);
-  const read=await api('/api/studio2/assets',{action:'read',assetId:asset.id,offset:0,length:asset.bytes});assert.deepEqual(Buffer.from(read.data,'base64'),fixtureBytes);
-  await click('Usar personagem');await click('Adicionar cena');await label('Personagem da cena 1').selectOption({label:'Luna Android QA'});await click('Adicionar slide');await label('Personagem do slide 1').selectOption({label:'Luna Android QA'});await click('Guardar rascunho');await text('Rascunho guardado.');
-  const saved=await api('/api/studio2',{action:'get',projectId:initial.id}),c=saved.draft.characters[0];assert.equal(c.approvedAssetId,asset.id);assert.equal(saved.draft.scenes[0].characterVersionId,c.id);assert.equal(saved.draft.slides[0].characterVersionId,c.id);capture('android-studio2-character.png');
-  await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir Acervo EC02 Android QA');await expect(label('Personagem da cena 1')).toHaveValue(c.id);await expect(label('Personagem do slide 1')).toHaveValue(c.id);assert.deepEqual(await api('/api/studio2',{action:'get',projectId:initial.id}),saved);
-  const restored=await api('/api/studio2/assets',{action:'read',assetId:asset.id,offset:0,length:asset.bytes});assert.deepEqual(Buffer.from(restored.data,'base64'),fixtureBytes);writeFileSync(join(out,'android-studio2-original.json'),JSON.stringify({bytes:fixtureBytes.length,sha256:hash,assetId:asset.id,characterVersionId:c.id,cancelledNoAsset:true,reopened:true},null,2));capture('android-studio2-reopened.png');
- });
  await scenario('portfólio infantil e comunicado revisável',async()=>{
   await nav('Alunos');await select('Turma',key(classes.infantil));await click('Ver ficha de Estudante infantil QA 1');await click('Portfólio');
   await fill('Data da experiência','2027-03-05');await label('Tipo de registro').selectOption({label:'Produção e criação'});await fill('Descrição observada','Produção fictícia Android QA');await click('Guardar no portfólio');await text('Produção fictícia Android QA');

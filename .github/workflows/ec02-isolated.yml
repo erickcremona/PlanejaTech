@@ -25,7 +25,7 @@ jobs:
           mkdir -p "$C" "$Q"
           node .github/relay/relay-crypto.mjs keygen "$Q/runner-public.der" "$C/runner-private.pem"
           base64 -d .github/relay/result-public.spki.b64 > "$C/result-public.der"
-          node .github/relay/relay-crypto.mjs challenge "$Q/runner-public.der" "$GITHUB_RUN_ID" 86b906feeec4210c372c76c07b797e35845282c36d721cbfa7cf575257f48f17 f6d84b5af6fd8c1520a2c6c9b2469000fd5635c6e811429cd4ba6b5170068352 "$Q/challenge.json"
+          node .github/relay/relay-crypto.mjs challenge "$Q/runner-public.der" "$GITHUB_RUN_ID" 4460f6a358cdd17ff703ee6604017420146f13089647a54efddf8dd70bcdb6d0 db542d85231a2cc80a079ddc8572721886ee22b0606662076b4b6c28290e8d6d "$Q/challenge.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ec02-correction-public-challenge
@@ -152,7 +152,7 @@ jobs:
           envhash="$(node -p 'require(process.argv[1]).sha256' "$K/parts.json")"
           printf '%s  %s\n' "$envhash" "$K/input-envelope.json" | sha256sum -c
           node .github/relay/relay-crypto.mjs open "$K/input-envelope.json" "$K/runner-private.pem" "$Q/challenge.json" "$K/input.tar.gz"
-          printf '%s  %s\n' b789b044dcaf79939f350fbfeea716e0a61e4b5fb29d48cc9199631ef54e7da0 "$K/input.tar.gz" | sha256sum -c
+          printf '%s  %s\n' 41a1c3c12b899858332599bccd6709c2d401f1c53c144a3ff4c3093cc287809d "$K/input.tar.gz" | sha256sum -c
           L="$R/qa-artifacts/loops/$ID"
           mkdir -p "$L"
           python - "$K/input.tar.gz" "$L" <<'PY'
@@ -167,13 +167,13 @@ jobs:
             assert e.name in ("state.json","oracle-append.json") or p.parts[0] in ("oracles","ui-source","ui-docker-journal")
            t.extractall(d,filter="data")
           PY
-          printf '%s  %s\n' f6d84b5af6fd8c1520a2c6c9b2469000fd5635c6e811429cd4ba6b5170068352 "$L/state.json" | sha256sum -c
+          printf '%s  %s\n' db542d85231a2cc80a079ddc8572721886ee22b0606662076b4b6c28290e8d6d "$L/state.json" | sha256sum -c
           node - "$L/state.json" "$E/delegation.json" <<'JS'
           const fs=require("fs"),[a,b]=process.argv.slice(2),s=JSON.parse(fs.readFileSync(a)),d=JSON.parse(fs.readFileSync(b));
-          if(s.revision!==9||s.status!=="validation_pending"||s.correction_count!==1||s.attempts!==1||s.engineering.candidate_sha256!=="86b906feeec4210c372c76c07b797e35845282c36d721cbfa7cf575257f48f17"||JSON.stringify(s.delegation)!==JSON.stringify(d)||s.engineering.native_review)process.exit(1);
+          if(s.revision!==16||s.status!=="validation_pending"||s.correction_count!==2||s.attempts!==2||s.engineering.candidate_sha256!=="4460f6a358cdd17ff703ee6604017420146f13089647a54efddf8dd70bcdb6d0"||JSON.stringify(s.delegation)!==JSON.stringify(d)||s.engineering.native_review)process.exit(1);
           JS
           node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-before.json"
-          node -e 'let s=require(process.argv[1]);if(!s.snapshot_matches||s.revision!==9||s.effective_status!=="validation_pending")process.exit(1)' "$E/status-before.json"
+          node -e 'let s=require(process.argv[1]);if(!s.snapshot_matches||s.revision!==16||s.effective_status!=="validation_pending")process.exit(1)' "$E/status-before.json"
           echo "Exact original correction state restored; no new loop or review reservation."
       - name: Formal isolated EC02 validation
         shell: bash
@@ -183,7 +183,7 @@ jobs:
           TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
           ID="$(cat "$E/run-id.txt")"
           sha256sum "$R/qa-artifacts/loops/$ID/state.json" | cut -d' ' -f1 > "$E/prevalidation.sha256"
-          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 9 > "$E/validation.json"
+          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 16 > "$E/validation.json"
           node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-full.json"
           node -e 'const x=require(process.argv[1]);if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
       - name: Encrypt exact result to separate operator public key, release isolated quota

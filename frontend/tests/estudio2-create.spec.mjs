@@ -105,3 +105,65 @@ test('gravação e aceite atrasados bloqueiam todos os controles mutantes até a
   const approved=await h.api('/api/studio2',{action:'get',projectId:summary.id});expect(approved.reviewed).toBe(true);expect(approved.draft).toEqual(saved.draft);
  }finally{release?.();await h.close();}
 });
+
+test('importação não promete cancelamento após iniciar confirmação dos bytes e prévia',async({page})=>{
+ const h=await fixture(page);let releaseComplete,releaseRead;
+ try{
+  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
+  const click=name=>page.getByRole('button',{name,exact:true}).click(),label=name=>page.getByLabel(name,{exact:true});
+  await click('Estúdio Criativo 2.2');await click('Criação rápida');await label('Título do projeto').fill('QA importação finalizando');await label('Tema').fill('Tema fictício');await click('Guardar rascunho');await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();
+  const saved=(await h.api('/api/studio2',{action:'list'}))[0];
+  await label('Autorização da imagem').selectOption('own');await label('Proveniência da imagem').fill('Original fictício finalizando');
+  let completeArrived,readArrived;
+  const completeStart=new Promise(r=>completeArrived=r),readStart=new Promise(r=>readArrived=r),holdComplete=new Promise(r=>releaseComplete=r),holdRead=new Promise(r=>releaseRead=r);
+  await page.route('**/api/studio2/assets',async route=>{const action=route.request().postDataJSON()?.action;if(action==='complete'){completeArrived();await holdComplete;}else if(action==='read'){readArrived();await holdRead;}await route.continue();});
+  await label('Importar desenho de referência').setInputFiles({name:'referencia.png',mimeType:'image/png',buffer:png});
+  await completeStart;
+  await expect(page.getByRole('button',{name:'Cancelar importação',exact:true})).toHaveCount(0);
+  await expect(page.getByText('Finalizando e guardando o original. Ele não será removido.',{exact:true})).toBeVisible();
+  await test.info().attach('finalizando-sem-cancelamento',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
+  releaseComplete();await readStart;
+  await expect(page.getByRole('button',{name:'Cancelar importação',exact:true})).toHaveCount(0);
+  await expect(page.getByText('Original guardado. Preparando a prévia para revisão.',{exact:true})).toBeVisible();
+  releaseRead();await expect(page.getByText('Imagem pronta para revisão',{exact:true})).toBeVisible();
+  const assets=await h.api('/api/studio2/assets',{action:'list',projectId:saved.id});expect(assets).toHaveLength(1);expect(assets[0].status).toBe('ready');expect(assets[0].sha256).toBe(sha(png));
+  await test.info().attach('original-guardado',{body:await page.screenshot(),contentType:'image/png'});
+ }finally{releaseComplete?.();releaseRead?.();await h.close();}
+});
+
+test('reabrir após transferência interrompida permite retomar original idêntico e descartar apenas pendência explicitamente',async({page})=>{
+ const h=await fixture(page),e='/api/studio2',assets='/api/studio2/assets',id=()=>crypto.randomUUID();
+ try{
+  const saved=await h.api(e,{action:'save',operationId:id(),projectId:id(),expectedRevision:0,draft:{title:'QA retomada original',age:'infantil-3',kind:'kit',theme:'Bosque fictício',objectives:'Imaginar',scenes:[],slides:[],tracks:[],characters:[]}});
+  const begin=provenance=>h.api(assets,{action:'begin',operationId:id(),projectId:saved.id,kind:'image',mime:'image/png',bytes:png.length,sha256:sha(png),authorization:'own',provenance});
+  const a=await begin('Retomar desenho QA'),b=await begin('Descartar desenho QA');
+  await h.api(assets,{action:'append',assetId:a.id,offset:0,data:png.subarray(0,20).toString('base64')});
+  await h.api(assets,{action:'append',assetId:b.id,offset:0,data:png.subarray(0,10).toString('base64')});
+  await h.reopen();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();
+  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
+  const click=name=>page.getByRole('button',{name,exact:true}).click(),label=name=>page.getByLabel(name,{exact:true});
+  await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir QA retomada original');
+  const pending=page.getByRole('region',{name:'Importações pendentes',exact:true});await expect(pending).toBeVisible();
+  const keep=pending.getByRole('group',{name:'Importação pendente Retomar desenho QA',exact:true}),drop=pending.getByRole('group',{name:'Importação pendente Descartar desenho QA',exact:true});
+  await expect(keep).toContainText('20 de '+png.length+' bytes');await expect(drop).toContainText('10 de '+png.length+' bytes');
+  await test.info().attach('pendencias-desktop',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await test.info().attach('pendencias-mobile',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});await page.setViewportSize({width:1280,height:900});
+  await keep.getByRole('button',{name:'Retomar importação',exact:true}).click();
+  const altered=Buffer.from(png);altered[altered.length-1]^=1;const calls=[];
+  page.on('request',r=>{if(r.url().endsWith(assets)&&r.method()==='POST')calls.push(r.postDataJSON()?.action);});
+  await label('Importar desenho de referência').setInputFiles({name:'diferente.png',mimeType:'image/png',buffer:altered});
+  await expect(page.getByRole('alert').getByText('Escolha o mesmo PNG original autorizado para retomar esta importação.',{exact:true})).toBeVisible();
+  expect((await h.api(assets,{action:'inspect',assetId:a.id})).received).toBe(20);
+  await label('Importar desenho de referência').setInputFiles({name:'original.png',mimeType:'image/png',buffer:png});
+  await expect(page.getByText('Imagem pronta para revisão',{exact:true})).toBeVisible();
+  const ready=await h.api(assets,{action:'inspect',assetId:a.id});expect(ready.status).toBe('ready');expect(ready.sha256).toBe(sha(png));expect(calls.filter(x=>x==='begin')).toEqual([]);
+  const original=await h.api(assets,{action:'read',assetId:a.id,offset:0,length:png.length});expect(Buffer.from(original.data,'base64')).toEqual(png);
+  page.once('dialog',dialog=>dialog.accept());await drop.getByRole('button',{name:'Descartar importação',exact:true}).click();
+  await expect(pending).toHaveCount(0);
+  const after=await h.api(assets,{action:'list',projectId:saved.id});expect(after).toHaveLength(1);expect(after[0]).toEqual(ready);
+  expect(await h.api(e,{action:'get',projectId:saved.id})).toEqual(saved);
+  await page.getByText('Originais guardados (1)',{exact:true}).click();
+  await page.getByRole('group',{name:'Original guardado Retomar desenho QA',exact:true}).getByRole('button',{name:'Usar original guardado',exact:true}).click();
+  await expect(page.getByText('Imagem pronta para revisão',{exact:true})).toBeVisible();expect((await h.api(assets,{action:'list',projectId:saved.id}))).toEqual([ready]);expect(calls.filter(x=>x==='begin')).toEqual([]);
+  await test.info().attach('original-retomado',{body:await page.screenshot(),contentType:'image/png'});
+ }finally{await h.close();}
+});

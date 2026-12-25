@@ -66,3 +66,37 @@ test('backfill v19 com identidade divergente bloqueia migração sem sobrescreve
  try{assert.equal(db.prepare('PRAGMA user_version').get().user_version,19);assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.deepEqual(db.prepare('SELECT * FROM studio_revisions ORDER BY project_id').all(),seed.rows);assert.deepEqual(receipts(db),[]);}
  finally{db.close();}
 });
+
+test('v19→v20 preserva PNG original autorizado, aprovação, histórico e backup v19 restaurável',async t=>{
+ const {createHash}=await import('node:crypto'),{copyFile,chmod}=await import('node:fs/promises');
+ const dir=await folder(t),restoredDir=await folder(t),projectId=id(),assetId=id(),assetBytes=Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63606060f80f00010401005fe5c34b0000000049454e44ae426082','hex'),assetHash=createHash('sha256').update(assetBytes).digest('hex');
+ // Validate the actual fixture through the unchanged EC01 PNG parser,
+ // then seed the historical v19 tables directly without prematurely migrating.
+ const validationDir=await folder(t),validationStore=openStudioStore(validationDir),{openMediaStore}=await import('../src/modules/estudio2/assets.mjs'),validationMedia=openMediaStore(validationDir);
+ try{const source=validationStore.handle(save({...draft(char()),characters:[],scenes:[]}));const pending=validationMedia.beginUpload({action:'begin',operationId:id(),projectId:source.id,kind:'image',mime:'image/png',bytes:assetBytes.length,sha256:assetHash,authorization:'authorized',provenance:'PNG fictício autorizado por professor'});validationMedia.appendChunk(pending.id,0,assetBytes);const valid=validationMedia.complete(pending.id);assert.equal(valid.status,'ready');assert.equal(valid.width,1);assert.equal(valid.height,1);assert.equal(valid.sha256,assetHash);}finally{validationMedia.close();validationStore.close();}
+ const character=char({approvedAssetId:assetId}),one=draft(character),two={...one,title:'Revisão posterior fictícia'};
+ let v19=openDatabase(dir,{migrations:studioMigrations.slice(0,19)}),sourceRows,sourceAsset;
+ try{
+  // Actual v19 schema, two historical revisions and the committed original.
+  v19.prepare('INSERT INTO studio_projects(id,revision,checked_revision,payload_json) VALUES(?,2,2,?)').run(projectId,JSON.stringify(two));
+  v19.prepare('INSERT INTO studio_revisions VALUES(?,1,1,?)').run(projectId,JSON.stringify(one));
+  v19.prepare('INSERT INTO studio_revisions VALUES(?,2,1,?)').run(projectId,JSON.stringify(two));
+  v19.prepare("INSERT INTO studio_assets(id,project_id,kind,mime,byte_count,sha256,authorization,provenance,status,received,width,height) VALUES(?,?,'image','image/png',?,?, 'authorized','PNG fictício autorizado por professor','ready',?,1,1)").run(assetId,projectId,assetBytes.length,assetHash,assetBytes.length);
+  v19.prepare('INSERT INTO studio_asset_chunks VALUES(?,0,?)').run(assetId,assetBytes.subarray(0,20));v19.prepare('INSERT INTO studio_asset_chunks VALUES(?,20,?)').run(assetId,assetBytes.subarray(20));
+  sourceRows=v19.prepare('SELECT * FROM studio_revisions ORDER BY revision').all();sourceAsset=v19.prepare('SELECT * FROM studio_assets WHERE id=?').get(assetId);
+ }finally{v19.close();}
+ const verify=async(folderName)=>{
+  const store=openStudioStore(folderName),{openMediaStore}=await import('../src/modules/estudio2/assets.mjs'),media=openMediaStore(folderName),db=new DatabaseSync(join(folderName,'planejatech.sqlite3'),{readOnly:true});
+  try{
+   assert.equal(db.prepare('PRAGMA user_version').get().user_version,20);assert.deepEqual(db.prepare('SELECT * FROM studio_revisions ORDER BY revision').all(),sourceRows);assert.deepEqual(db.prepare('SELECT * FROM studio_assets WHERE id=?').get(assetId),sourceAsset);
+   const current=store.handle({action:'get',projectId});assert.equal(current.reviewed,true);assert.equal(current.draft.characters[0].approvedAssetId,assetId);
+   const historical=store.handle({action:'getRevision',projectId,revision:1});assert.equal(historical.reviewed,true);assert.deepEqual(historical.draft,one);
+   assert.deepEqual(Buffer.from(media.read(assetId,0,assetBytes.length).data,'base64'),assetBytes);assert.equal(media.handle({action:'inspect',assetId}).sha256,assetHash);
+  }finally{db.close();media.close();store.close();}
+ };
+ await verify(dir);
+ const backup=(await readdir(dir)).find(x=>/^planejatech-before-v20-.*\.sqlite3$/.test(x));assert.ok(backup);
+ const copy=join(restoredDir,'planejatech.sqlite3');await copyFile(join(dir,backup),copy);if(process.platform!=='win32')await chmod(copy,0o600);
+ const historicalDb=new DatabaseSync(copy,{readOnly:true});try{assert.equal(historicalDb.prepare('PRAGMA user_version').get().user_version,19);assert.deepEqual(historicalDb.prepare('SELECT * FROM studio_revisions ORDER BY revision').all(),sourceRows);assert.deepEqual(historicalDb.prepare('SELECT * FROM studio_assets WHERE id=?').get(assetId),sourceAsset);assert.deepEqual(Buffer.concat(historicalDb.prepare('SELECT bytes FROM studio_asset_chunks WHERE asset_id=? ORDER BY offset').all(assetId).map(r=>Buffer.from(r.bytes))),assetBytes);}finally{historicalDb.close();}
+ await verify(restoredDir);
+});

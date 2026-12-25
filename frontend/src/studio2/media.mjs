@@ -3,23 +3,40 @@ const abortError=()=>Object.assign(new Error('Importação cancelada.'),{name:'A
 function check(signal){if(signal?.aborted)throw abortError();}
 function base64(bytes){let text='';for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(text);}
 const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
-export async function uploadOriginalPng({file,projectId,authorization,provenance,post,operationId,signal}){
+export async function uploadOriginalPng({file,projectId,authorization,provenance,post,operationId,signal,pendingAssetId,onPhase=()=>{}}){
  check(signal);
  if(!file||file.type!=='image/png'||!Number.isSafeInteger(file.size)||file.size<33||file.size>max||!['own','original','authorized'].includes(authorization)||typeof provenance!=='string'||!provenance.trim())throw Error('Escolha PNG próprio ou autorizado de até 8 MiB e informe a origem.');
  const bytes=new Uint8Array(await file.arrayBuffer());check(signal);
  if(bytes.length!==file.size||![137,80,78,71,13,10,26,10].every((v,i)=>v===bytes[i]))throw Error('O arquivo não é PNG.');
- let asset;
+ const digest=await hash(bytes);check(signal);
+ let asset,finalizing=false;
  try{
-  asset=await post(endpoint,{action:'begin',operationId,projectId,kind:'image',mime:'image/png',bytes:bytes.length,sha256:await hash(bytes),authorization,provenance});check(signal);
-  if(asset.status==='ready')return asset;
+  if(pendingAssetId){
+   const existing=await post(endpoint,{action:'inspect',assetId:pendingAssetId});check(signal);
+   // A resumed transfer is tied to the exact authorized original, not just
+   // the selected name. No new begin receipt or reservation is necessary.
+   if(existing.projectId!==projectId||existing.kind!=='image'||existing.mime!=='image/png'||existing.bytes!==bytes.length||existing.sha256!==digest||existing.authorization!==authorization||existing.provenance!==provenance||!['uploading','ready'].includes(existing.status))throw Object.assign(Error('Escolha o mesmo PNG original autorizado para retomar esta importação.'),{code:'resume_mismatch'});
+   asset=existing;
+  }else asset=await post(endpoint,{action:'begin',operationId,projectId,kind:'image',mime:'image/png',bytes:bytes.length,sha256:digest,authorization,provenance});
+  check(signal);
+  if(asset.status==='ready'){onPhase('finalizing');return asset;}
   let offset=asset.received;
   while(offset<bytes.length){check(signal);const length=Math.min(chunk,bytes.length-offset);
    asset=await post(endpoint,{action:'append',assetId:asset.id,offset,data:base64(bytes.subarray(offset,offset+length))});
    if(asset.received!==offset+length)throw Error('Importação incompleta.');offset=asset.received;
   }
-  check(signal);asset=await post(endpoint,{action:'complete',assetId:asset.id});if(asset.status!=='ready')throw Error('Imagem não validada.');
+  check(signal);finalizing=true;onPhase('finalizing');
+  // Once complete is sent, the original may be durable even if the response
+  // is lost. Never try to remove it or pretend cancellation can undo it.
+  asset=await post(endpoint,{action:'complete',assetId:asset.id});if(asset.status!=='ready')throw Error('Imagem não validada.');
   return asset;
- }catch(e){if(asset?.status==='uploading')try{await post(endpoint,{action:'abort',assetId:asset.id});}catch{}throw e;}
+ }catch(e){
+  // A fresh transfer explicitly cancelled by its author can release its
+  // uploading reservation. A resumed or uncertain transfer is preserved for
+  // explicit recovery; complete/ready data are never automatically deleted.
+  if(!finalizing&&!pendingAssetId&&signal?.aborted&&asset?.status==='uploading')try{await post(endpoint,{action:'abort',assetId:asset.id});}catch{}
+  throw e;
+ }
 }
 export async function readOriginalPreview(post,asset){
  if(asset?.status!=='ready'||asset.mime!=='image/png'||asset.bytes>max)throw Error('Imagem não validada.');

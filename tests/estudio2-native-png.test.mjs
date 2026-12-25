@@ -71,3 +71,21 @@ test('timeout nativo simulado encerra espera do renderer e evento atrasado não 
   function expectNoRead(){assert.deepEqual(calls,[['choose',ids[0]],['close',ids[0]],['choose',ids[1]]]);}
  }finally{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;}
 });
+
+test('retomada interrompida usa mesma reserva e recibo, preserva parcial ao cancelar e original pronto ao repetir',async t=>{
+ const {f,project}=await context(t),bytes=png(),endpoint='/api/studio2/assets',request={action:'begin',operationId:id(),projectId:project.id,kind:'image',mime:'image/png',bytes:bytes.length,sha256:digest(bytes),authorization:'authorized',provenance:'Original autorizado fictício'};
+ const pending=await good(f.r,endpoint,request);await good(f.r,endpoint,{action:'append',assetId:pending.id,offset:0,data:bytes.subarray(0,200).toString('base64')});
+ const {DatabaseSync}=await import('node:sqlite'),{join}=await import('node:path');
+ const receiptCount=()=>{const db=new DatabaseSync(join(f.dir,'planejatech.sqlite3'),{readOnly:true});try{return db.prepare("SELECT count(*) n FROM operations WHERE action='studio2.upload.begin'").get().n;}finally{db.close();}};
+ const before=receiptCount();assert.equal(before,1);
+ const restarted=await f.restart(),post=(path,payload)=>good(restarted.r,path,payload),cancel=new AbortController();
+ const common={file:new File([bytes],'referencia.png',{type:'image/png'}),projectId:project.id,authorization:request.authorization,provenance:request.provenance,pendingAssetId:pending.id,operationId:id()};
+ await assert.rejects(uploadOriginalPng({...common,post,authorization:'own'}),{code:'resume_mismatch'});
+ await assert.rejects(uploadOriginalPng({...common,post,provenance:'Outra origem'}),{code:'resume_mismatch'});
+ assert.equal((await post(endpoint,{action:'inspect',assetId:pending.id})).received,200);assert.equal(receiptCount(),before);
+ await assert.rejects(uploadOriginalPng({...common,signal:cancel.signal,post:async(path,payload)=>{const result=await post(path,payload);if(payload.action==='append')cancel.abort();return result;}}),{name:'AbortError'});
+ const partial=await post(endpoint,{action:'inspect',assetId:pending.id});assert.equal(partial.status,'uploading');assert.ok(partial.received>200);assert.equal(receiptCount(),before);
+ const ready=await uploadOriginalPng({...common,post});assert.equal(ready.id,pending.id);assert.equal(ready.status,'ready');assert.equal(ready.sha256,digest(bytes));assert.equal(receiptCount(),before);
+ const replay=await uploadOriginalPng({...common,post});assert.deepEqual(replay,ready);assert.equal(receiptCount(),before);
+ const read=await post(endpoint,{action:'read',assetId:ready.id,offset:0,length:bytes.length});assert.deepEqual(Buffer.from(read.data,'base64'),bytes);
+});
