@@ -1,0 +1,68 @@
+name: R8 Windows - diagnóstico de transporte do teste
+on:
+  push:
+    branches: ['dot/estudio2-r8-windows-transport-lab']
+permissions:
+  contents: read
+jobs:
+  windows-default-stack:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Reconstruct exact original candidate, without altering any program or test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = 'e87446c4f7d25845fa6c859d3fa7c1aef346b511'
+          $tree = (git rev-parse "$head^{tree}").Trim()
+          if ($tree -ne 'a4a517e8f0556a30aef0ca63662cc15042f7e955') { throw 'Candidate tree mismatch' }
+          $changes = git diff --name-only $head HEAD
+          $expected = @('.github/workflows/estudio2-r8-windows-transport.yml', 'qa-lab/r8-windows-transport/diagnostic-transport.mjs', 'qa-lab/r8-windows-transport/prepare-diagnostic-copy.mjs', 'qa-lab/r8-windows-transport/raw-deep-http.mjs', 'qa-lab/r8-windows-transport/verify-transport-encoding.mjs')
+          if (Compare-Object ($changes | Sort-Object) ($expected | Sort-Object)) { throw 'Unexpected diagnostic branch changes' }
+          $original = Join-Path $env:RUNNER_TEMP 'r8-exact-candidate'
+          git archive --format=zip -o (Join-Path $env:RUNNER_TEMP 'candidate.zip') $head
+          if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
+          Expand-Archive (Join-Path $env:RUNNER_TEMP 'candidate.zip') $original
+          echo "R8_ORIGINAL=$original" >> $env:GITHUB_ENV
+          npm --prefix "$original/frontend" ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed' }
+          npm --prefix "$original/frontend" run build
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' }
+      - name: Observe all six real raw HTTP cases on untouched code and default stack
+        shell: pwsh
+        run: |
+          node qa-lab/r8-windows-transport/raw-deep-http.mjs "$env:R8_ORIGINAL"
+          if ($LASTEXITCODE -ne 0) { throw 'Raw HTTP default-stack probe failed' }
+      - name: Copy exact candidate and adapt ONLY the disposable test transport
+        shell: pwsh
+        run: |
+          $copy = Join-Path $env:RUNNER_TEMP 'r8-windows-transport-copy'
+          robocopy "$env:R8_ORIGINAL" $copy /E /XD node_modules /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { throw 'Diagnostic copy failed' }
+          node qa-lab/r8-windows-transport/prepare-diagnostic-copy.mjs $copy "$env:R8_ORIGINAL"
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic transport preparation failed' }
+          echo "R8_DIAGNOSTIC_COPY=$copy" >> $env:GITHUB_ENV
+      - name: Full unchanged test assertions, default stack, diagnostic client transport only
+        shell: pwsh
+        run: |
+          Push-Location $env:R8_DIAGNOSTIC_COPY
+          try {
+            node --test --test-concurrency=4 --test-timeout=120000 tests/*.test.mjs packaging/homologacao/*.test.mjs
+            if ($LASTEXITCODE -ne 0) { throw 'Full diagnostic suite failed' }
+          } finally { Pop-Location }
+      - name: Verify original test and fixture hashes remained untouched
+        shell: pwsh
+        run: |
+          $fixture = (Get-FileHash "$env:R8_ORIGINAL/tests/acomp-fixture.mjs" -Algorithm SHA256).Hash.ToLower()
+          $test = (Get-FileHash "$env:R8_ORIGINAL/tests/estudio2-store.test.mjs" -Algorithm SHA256).Hash.ToLower()
+          $copytest = (Get-FileHash "$env:R8_DIAGNOSTIC_COPY/tests/estudio2-store.test.mjs" -Algorithm SHA256).Hash.ToLower()
+          if ($test -ne 'e294c972ac3ff995a9178c933be35748c8fc7ca20bdf77cff3a27967a329a577' -or $copytest -ne $test) { throw 'Oracle bytes changed' }
+          if ($fixture -ne '4a47c017cde461227636fb84f7e531b1d99e760ffdf4903a7b10ef1922e80911') { throw 'Original fixture bytes changed' }
+          Write-Output "Original fixture hash: $fixture; same oracle: $test; diagnostic supplement only."
