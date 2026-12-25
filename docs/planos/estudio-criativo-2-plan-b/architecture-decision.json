@@ -155,11 +155,12 @@
   "validation_strategy": [
     "Testes unitários frozen-oracles, prova da migração e rollback; UI/QA real por superfície, review code/security/architecture/data/UX aplicável.",
     "Validar codec, duração, energia de áudio, frames, saída e leitor; preservar atualização sem perda.",
-    "Validar rejeição de alteração de versão imutável, backfill/rollback preservando originais, seletor nativo limitado e bytes idênticos, fluxo offline e estado de cancelamento em cada superfície."
+    "Validar rejeição de alteração de versão imutável, backfill/rollback preservando originais, seletor nativo limitado e bytes idênticos, fluxo offline e estado de cancelamento em cada superfície.",
+    "Baseline de EC02 contém testes RED e atualização exclusivamente de fixture/oráculo V19 para preservar regressão Windows e preparar migração v20. Oráculos anteriores permanecem no checkpoint EC01; a transição automática não é suportada. Congelar toda a nova baseline antes de modificar código de produto."
   ],
   "migration": {
     "from_profile": "modular-monolith",
-    "baseline_sha256": "0b959540f8e09bf909427f82939cfb7480b1f01ae2624fd7bd4f13261b7f9c36",
+    "baseline_sha256": "e8c06d927bd131cb93e1e252c063302c1b04b7d18f4d40b210501c20a6f780b0",
     "phases": [
       "estudio-criativo-2-continuacao"
     ],
@@ -180,10 +181,10 @@
   },
   "approval": {
     "status": "approved",
-    "decision_sha256": "edd7966b002cde19ea688229ac3fdf5cbcd104b218127f11e8d99ab1c8987ab4",
+    "decision_sha256": "7bc063fd4d9bacd69ba1ee06bb920df9cc681629f7cec456c5b4a3548dcd8087",
     "approved_by": "Responsável pelo produto",
-    "approved_at": "2026-12-25T17:51:45Z",
-    "source_reference": "docs/planos/estudio-criativo-2-plan-b/aceite-plano-b.md",
-    "source_reference_sha256": "b0dee94e40e2166d936194dbde19540197ba9e377082cd7876ba47aef80a8b83"
+    "approved_at": "2026-12-25T18:10:07Z",
+    "source_reference": "docs/planos/estudio-criativo-2-plan-b/aceite-baseline-b3.md",
+    "source_reference_sha256": "522ac0327ebedab60345e17898b75d18572442e38dd2ff433ad27ffa0d3562c5"
   }
 }

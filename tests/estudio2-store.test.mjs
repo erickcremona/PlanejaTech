@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {appMigrations,openDatabase} from '../src/runtime/database.mjs';
+import {appMigrations,studioMigrations,openDatabase} from '../src/runtime/database.mjs';
 import {setup,good} from './acomp-fixture.mjs';
 const id=()=>randomUUID();
 const draft=(extra={})=>({title:'Floresta fictícia',age:'infantil-3',kind:'video',theme:'Animais',objectives:'Imaginação e interação',scenes:[{id:id(),text:'Uma amiga na floresta',duration:3,background:'forest',characterVersionId:null,imageAssetId:null,motion:'still'}],slides:[],tracks:[],characters:[],...extra});
@@ -34,9 +34,10 @@ test('migração v19 preserva projeto v18, cria backup e permite leitura dos mó
  t.after(async()=>{copy?.close();old?.close();db?.close();await rm(dir,{recursive:true,force:true})});
  db=openDatabase(dir,{migrations:appMigrations});assert.equal(db.prepare('PRAGMA user_version').get().user_version,18);
  db.prepare('INSERT INTO animation_projects VALUES(?,1,0,?)').run(id(),JSON.stringify({title:'legado'}));db.close();db=null;
- const {openStudioStore}=await import('../src/modules/estudio2/store.mjs');
- const s=openStudioStore(dir);s.close();
- old=openDatabase(dir,{migrations:appMigrations});assert.equal(old.prepare('PRAGMA user_version').get().user_version,19);
+ // Prove the historical v18→v19 migration itself even when the active
+ // studio store subsequently advances to v20. The untouched R8 oracle is archived.
+ const s=openDatabase(dir,{migrations:studioMigrations.slice(0,19)});s.close();
+ old=openDatabase(dir,{migrations:studioMigrations.slice(0,19)});assert.equal(old.prepare('PRAGMA user_version').get().user_version,19);
  assert.equal(old.prepare('SELECT count(*) n FROM animation_projects').get().n,1);
  const name=(await readdir(dir)).find(n=>/^planejatech-before-v19-.*\.sqlite3$/.test(n));assert.ok(name);
  copy=new DatabaseSync(join(dir,name),{readOnly:true});assert.equal(copy.prepare('PRAGMA user_version').get().user_version,18);
@@ -178,7 +179,10 @@ test('reabrir acervo no limite preserva recibo, rejeita conflito e não consome 
 // the receipt input. Unbounded invalid nesting must not become a 503.
 test('campos escalares aninhados inválidos retornam 422 sem mutação nem recibo',async t=>{
  const f=await setup(t);await f.profile();const e='/api/studio2',original=body(draft()),saved=await good(f.r,e,original);
- let nested=1;for(let i=0;i<4000;i++)nested={child:nested};
+ // Preserve exactly the 4000-child JSON payload without relying on platform
+ // stack depth in the test client's JSON.stringify. Raw transport is QA-only.
+ const nested='ec02-raw-depth-marker',marker=JSON.stringify(nested),literal='{"child":'.repeat(4000)+'1'+'}'.repeat(4000);
+ let parsed=JSON.parse(literal);for(let i=0;i<4000;i++){assert.deepEqual(Object.keys(parsed),['child']);parsed=parsed.child;}assert.equal(parsed,1);
  const db=new DatabaseSync(join(f.dir,'planejatech.sqlite3'));
  try{
   const snapshot=receipts(db),bad=[
@@ -190,7 +194,7 @@ test('campos escalares aninhados inválidos retornam 422 sem mutação nem recib
    ['save nested scene unknown field',body(draft({scenes:[{...draft().scenes[0],unknown:nested}]}))]
   ];
   const results=[];
-  for(const [label,input] of bad){const response=await f.r(e,input),payload=await response.json();results.push([label,response.status,payload.error]);}
+  for(const [label,input] of bad){const shallow=JSON.stringify(input);assert.equal(shallow.split(marker).length,2);const raw=shallow.replace(marker,literal);const response=await f.r(e,input,{},raw),payload=await response.json();results.push([label,response.status,payload.error]);}
   assert.deepEqual(results,bad.map(([label])=>[label,422,'validation_error']));
   assert.deepEqual(receipts(db),snapshot);assert.equal(historyCount(db),1);
   assert.deepEqual(await good(f.r,e,{action:'get',projectId:saved.id}),saved);

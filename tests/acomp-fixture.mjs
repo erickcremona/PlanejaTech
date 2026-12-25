@@ -7,7 +7,7 @@ export async function setup(t){
   app=await startLocalApplication({dataDirectory:dir});const base=app.address;
   const response=await fetch(base+'/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({token:new URL(app.launchUrl).hash.slice(1)})});
   const {sessionToken,csrfToken}=await response.json();const auth={Authorization:'Bearer '+sessionToken};
-  const r=(path,data,headers={})=>fetch(base+path,{method:data===undefined?'GET':'POST',headers:{...auth,...(data===undefined?{}:{Origin:base,'Content-Type':'application/json','X-CSRF-Token':csrfToken}),...headers},...(data===undefined?{}:{body:JSON.stringify(data)})});
+  const r=(path,data,headers={},rawJson)=>fetch(base+path,{method:data===undefined?'GET':'POST',headers:{...auth,...(data===undefined?{}:{Origin:base,'Content-Type':'application/json','X-CSRF-Token':csrfToken}),...headers},...(data===undefined?{}:{body:rawJson??JSON.stringify(data)})});
   return {r,base};
  }
  const first=await start();

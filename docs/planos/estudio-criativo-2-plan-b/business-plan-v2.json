@@ -31,7 +31,7 @@
   "specification_sha256": "683fc4ea071cf030ad74002b5abff2c56e30914dabdfbd1a444d336cbd4ca1d6",
   "design_path": "docs/planos/estudio-criativo-2-plan-b/technical-design.json",
   "design_sha256": "556c01fca22c4bb3b12791d19774094fb0bc77b0d2e92669517493dfa242d6ad",
-  "architecture_sha256": "edd7966b002cde19ea688229ac3fdf5cbcd104b218127f11e8d99ab1c8987ab4",
+  "architecture_sha256": "7bc063fd4d9bacd69ba1ee06bb920df9cc681629f7cec456c5b4a3548dcd8087",
   "phases": [
     {
       "id": "estudio-criativo-2-continuacao",
@@ -106,13 +106,16 @@
             "android/qa-picker.mjs",
             "desktop/installed-e2e.mjs",
             "tests/estudio2-character-identity.test.mjs",
-            "tests/estudio2-native-png.test.mjs"
+            "tests/estudio2-native-png.test.mjs",
+            "frontend/src/main.jsx"
           ],
           "deliverables": [
             "Galeria expressa, personagem livre revisável, biblioteca e visual 2.2.",
             "Criar projeto vazio ou kit fictício, explicar limites de ideias e mídia local, editar e revisar personagem autoral/autorizado com referência a ativo imutável, rejeitar ou pedir nova proposta sem modificar projeto, guardar/reabrir e duplicar sem aceite herdado; entrada CreativePage existente preserva rotas legadas.",
             "Portabilidade do executor: corrigir apenas o transporte do teste profundo de EC01 (preservar oráculo original no checkpoint histórico, profundidade 4000, todas as asserções), demonstrar HTTP 422 sem estado/recibo e suíte integral original Linux/Windows verde no candidato novo.",
-            "Registro de personagem imutável v20, backfill/restore, material editável e reutilização identidade em outros projetos, revisão explícita, PNG original nas três superfícies sem privilégios ampliados; validação native selector diferenciada."
+            "Registro de personagem imutável v20, backfill/restore, material editável e reutilização identidade em outros projetos, revisão explícita, PNG original nas três superfícies sem privilégios ampliados; validação native selector diferenciada.",
+            "Corrigir somente a allowlist existente do transporte autenticado para permitir literalmente /api/studio2 e /api/studio2/assets; preservar autenticação, CSRF, origem e restrições de caminhos/métodos; não generalizar expressão de caminhos nem criar transporte alternativo. Provar os dois fluxos reais e negação de caminhos indevidos em QA.",
+            "Preparação de baseline: testes RED novos e adaptação exclusivamente de teste (serialização profunda 4000 e prova histórica v18→v19 com as mesmas asserções, v19→v20 em teste novo) antes de iniciar nova execução. Oráculos anteriores e tentativa de congelamento rejeitada permanecem preservados; não alterar os novos congelados."
           ],
           "validation_commands": [
             "node --test tests/estudio2-proposals.test.mjs",
@@ -208,12 +211,14 @@
             "android/app/build.gradle",
             "android/qa-e2e.mjs",
             "android/qa-media-checkpoint.sh",
-            "tests/estudio2-native-audio.test.mjs"
+            "tests/estudio2-native-audio.test.mjs",
+            "desktop/installed-e2e.mjs"
           ],
           "deliverables": [
             "Gravação, importação e mixagem local, alternativa se permissão/voz ausente.",
             "Antes de qualquer reprodução/exportação WAV, validar ou derivar PCM canônico sem metadados auxiliares; preservar bytes, SHA e autorização do original; derivado com identidade, hash, vínculo e quota próprios.",
-            "Negar microfone/voz sem alternativa falsa, gravação explicitamente autorizada e normalização para WAV PCM suportado e validado pelo acervo; interromper, cancelar e reabrir sem perda. Validar duração, volume, fade, ducking, mistura e ausência de clipping por bytes e energia observados; sem chamada externa ou áudio de crianças reais."
+            "Negar microfone/voz sem alternativa falsa, gravação explicitamente autorizada e normalização para WAV PCM suportado e validado pelo acervo; interromper, cancelar e reabrir sem perda. Validar duração, volume, fade, ducking, mistura e ausência de clipping por bytes e energia observados; sem chamada externa ou áudio de crianças reais.",
+            "Acrescentar apenas cenários nativos de QA da jornada desta tarefa aos executores existentes desktop/installed-e2e.mjs e android/qa-e2e.mjs; executar janela instalada/emulador real, preservar testes legados e declarar limites."
           ],
           "validation_commands": [
             "node --test tests/estudio2-audio.test.mjs desktop/policy.test.mjs tests/estudio2-native-audio.test.mjs",
@@ -310,11 +315,13 @@
             "android/app/build.gradle",
             "android/qa-e2e.mjs",
             "android/qa-media-checkpoint.sh",
-            "tests/estudio2-native-video.test.mjs"
+            "tests/estudio2-native-video.test.mjs",
+            "desktop/installed-e2e.mjs"
           ],
           "deliverables": [
             "Compositor de vídeo real com áudio, preview, limite e cancelamento.",
-            "Compor snapshot aprovado imutável em tarefa local interrompível, com limite de duração, memória e concorrência; verificar vídeo 16:9 e áudio decodificados começo/fim, resolução, codecs, duração e sincronia; resultado parcial nunca vira sucesso. H.264/AAC MP4 somente quando comprovado e licenciado; alternativa identificada ou bloquear formato."
+            "Compor snapshot aprovado imutável em tarefa local interrompível, com limite de duração, memória e concorrência; verificar vídeo 16:9 e áudio decodificados começo/fim, resolução, codecs, duração e sincronia; resultado parcial nunca vira sucesso. H.264/AAC MP4 somente quando comprovado e licenciado; alternativa identificada ou bloquear formato.",
+            "Acrescentar apenas cenários nativos de QA da jornada desta tarefa aos executores existentes desktop/installed-e2e.mjs e android/qa-e2e.mjs; executar janela instalada/emulador real, preservar testes legados e declarar limites."
           ],
           "validation_commands": [
             "node --test tests/estudio2-compose.test.mjs desktop/policy.test.mjs tests/estudio2-native-video.test.mjs",
@@ -408,11 +415,14 @@
             "desktop/policy.test.mjs",
             "android/app/src/main",
             "android/app/build.gradle",
-            "tests/estudio2-native-slides.test.mjs"
+            "tests/estudio2-native-slides.test.mjs",
+            "desktop/installed-e2e.mjs",
+            "android/qa-e2e.mjs"
           ],
           "deliverables": [
             "Slides com música, modo aula offline, exportação PPTX/PDF e limite de leitor.",
-            "Editar slides, associar áudio global e por slide a ativos autorizados, avançar/voltar/pausar e parar áudio; PPTX editável e PDF estático, validar bytes e abertura em leitor real. Música/mídia no PPTX só anunciar se reproduzida efetivamente em leitor compatível."
+            "Editar slides, associar áudio global e por slide a ativos autorizados, avançar/voltar/pausar e parar áudio; PPTX editável e PDF estático, validar bytes e abertura em leitor real. Música/mídia no PPTX só anunciar se reproduzida efetivamente em leitor compatível.",
+            "Acrescentar apenas cenários nativos de QA da jornada desta tarefa aos executores existentes desktop/installed-e2e.mjs e android/qa-e2e.mjs; executar janela instalada/emulador real, preservar testes legados e declarar limites."
           ],
           "validation_commands": [
             "node --test tests/estudio2-presentations.test.mjs desktop/policy.test.mjs tests/estudio2-native-slides.test.mjs",
@@ -501,11 +511,14 @@
             "src/modules/assistente-externo/fixture-transport.mjs",
             "src/modules/assistente-externo/migrations.mjs",
             "src/runtime/database.mjs",
-            "src/modules/estudio2/store.mjs"
+            "src/modules/estudio2/store.mjs",
+            "desktop/installed-e2e.mjs",
+            "android/qa-e2e.mjs"
           ],
           "deliverables": [
             "IA opcional, capacidade e custo, personagem livre sob aprovação.",
-            "IA desligada não chama provedor. Catálogo/capacidade, reserva e limite de custo calculável, autorização específica antes de chamada; sem fallback pago ou retry incerto. Proposta separada, rejeição ou nova proposta não altera original, aprovação aplica somente à revisão esperada; testar provedor simulado por padrão e bloquear multimodal indisponível."
+            "IA desligada não chama provedor. Catálogo/capacidade, reserva e limite de custo calculável, autorização específica antes de chamada; sem fallback pago ou retry incerto. Proposta separada, rejeição ou nova proposta não altera original, aprovação aplica somente à revisão esperada; testar provedor simulado por padrão e bloquear multimodal indisponível.",
+            "Acrescentar apenas cenários nativos de QA da jornada desta tarefa aos executores existentes desktop/installed-e2e.mjs e android/qa-e2e.mjs; executar janela instalada/emulador real, preservar testes legados e declarar limites."
           ],
           "validation_commands": [
             "node --test tests/estudio2-ai.test.mjs",
