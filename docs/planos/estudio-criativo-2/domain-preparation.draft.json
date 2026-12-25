@@ -57,8 +57,8 @@
     },
     {
       "id": "recorder",
-      "url": "https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static",
-      "title": "MediaRecorder isTypeSupported",
+      "url": "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/mediarecorder/istypesupported_static/index.md",
+      "title": "MDN: MediaRecorder isTypeSupported (fonte)",
       "publisher": "Mozilla MDN",
       "authority": "Documentação oficial da organização responsável",
       "relevance": "Viabilidade da captura audiovisual na web",
@@ -69,8 +69,8 @@
     },
     {
       "id": "webaudio",
-      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/createMediaStreamDestination",
-      "title": "AudioContext.createMediaStreamDestination",
+      "url": "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md",
+      "title": "MDN: AudioContext createMediaStreamDestination (fonte)",
       "publisher": "Mozilla MDN",
       "authority": "Documentação oficial da organização responsável",
       "relevance": "Mixagem local e evidência de áudio",
@@ -105,25 +105,25 @@
     },
     {
       "id": "powerpoint",
-      "url": "https://support.microsoft.com/en-us/powerpoint/video-and-audio-file-formats-supported-in-powerpoint",
-      "title": "Video and audio file formats supported in PowerPoint",
-      "publisher": "Microsoft",
+      "url": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/CHANGELOG.md",
+      "title": "Microsoft Open XML SDK changelog",
+      "publisher": "Microsoft / Open XML SDK",
       "authority": "Documentação oficial da organização responsável",
-      "relevance": "Apresentação e mídia compatível com leitor alvo",
+      "relevance": "Viabilidade de empacotamento de MP4 no formato de apresentação; H.264/AAC é candidato a validar por reprodução.",
       "findings": [
-        "MP4 com H.264 e AAC é recomendado para interoperabilidade; extensão MP4 sozinha não garante os codecs."
+        "O Open XML SDK 3.4.1 declara suporte a partes de vídeo MP4 em documentos e apresentações; isso não comprova reprodução ou codec no leitor."
       ],
       "required": true
     },
     {
       "id": "pptaudio",
-      "url": "https://support.microsoft.com/en-us/powerpoint/training/add-or-delete-audio-in-your-powerpoint-presentation",
-      "title": "Add or delete audio in your PowerPoint presentation",
-      "publisher": "Microsoft",
+      "url": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/schemas/schemas_openxmlformats_org_presentationml_2006_main.json",
+      "title": "Microsoft Open XML SDK: esquema PresentationML",
+      "publisher": "Microsoft / Open XML SDK",
       "authority": "Documentação oficial da organização responsável",
-      "relevance": "Música por slide e contínua",
+      "relevance": "Modelo de relação de mídia e temporização; não comprova reprodução.",
       "findings": [
-        "PowerPoint admite áudio e reprodução entre slides; comportamento deve ser comprovado no leitor."
+        "PresentationML representa nós de tempo de áudio e vídeo, relação de áudio incorporado e indicador de narração. A abertura e reprodução entre slides exigem teste no leitor real."
       ],
       "required": true
     }
@@ -138,7 +138,7 @@
       "kind": "external_finding"
     },
     {
-      "topic": "MediaRecorder isTypeSupported",
+      "topic": "MDN: MediaRecorder isTypeSupported (fonte)",
       "finding": "A indicação de suporte MIME não garante gravação sob todos os recursos disponíveis; o conteúdo precisa ser validado.",
       "source_ids": [
         "recorder"
@@ -146,7 +146,7 @@
       "kind": "external_finding"
     },
     {
-      "topic": "AudioContext.createMediaStreamDestination",
+      "topic": "MDN: AudioContext createMediaStreamDestination (fonte)",
       "finding": "A saída de um grafo de áudio pode alimentar MediaStream para gravação.",
       "source_ids": [
         "webaudio"
@@ -170,16 +170,16 @@
       "kind": "external_finding"
     },
     {
-      "topic": "Video and audio file formats supported in PowerPoint",
-      "finding": "MP4 com H.264 e AAC é recomendado para interoperabilidade; extensão MP4 sozinha não garante os codecs.",
+      "topic": "Microsoft Open XML SDK changelog",
+      "finding": "O Open XML SDK 3.4.1 declara suporte a partes de vídeo MP4 em documentos e apresentações; isso não comprova reprodução ou codec no leitor.",
       "source_ids": [
         "powerpoint"
       ],
       "kind": "external_finding"
     },
     {
-      "topic": "Add or delete audio in your PowerPoint presentation",
-      "finding": "PowerPoint admite áudio e reprodução entre slides; comportamento deve ser comprovado no leitor.",
+      "topic": "Microsoft Open XML SDK: esquema PresentationML",
+      "finding": "PresentationML representa nós de tempo de áudio e vídeo, relação de áudio incorporado e indicador de narração. A abertura e reprodução entre slides exigem teste no leitor real.",
       "source_ids": [
         "pptaudio"
       ],
