@@ -17,5 +17,5 @@ jobs:
           node-version: '24.24.0'
       - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
       - run: npm --prefix frontend run build
-      - run: npm --prefix frontend exec -- playwright install --with-deps chromium --only-shell
-      - run: npm --prefix frontend run test:browser -- tests/ec03-mic-probe.spec.mjs
+      - run: npm --prefix frontend exec -- playwright install --with-deps chromium
+      - run: xvfb-run -a npm --prefix frontend run test:browser -- --headed tests/ec03-mic-probe.spec.mjs tests/estudio2-audio.spec.mjs tests/estudio2-audio.a11y.spec.mjs
