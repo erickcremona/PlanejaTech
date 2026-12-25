@@ -33,7 +33,7 @@ require(args.fps==24,'approved clock 24fps')
 cap=64*1024**2 if args.width==1280 else 128*1024**2
 require(args.artifact.is_file() and 0<args.artifact.stat().st_size<=cap,'size bound')
 # Decode BOTH streams, fail on any actual decoder or nonmonotonic mux output.
-run(['ffmpeg','-v','error','-xerror','-i',str(args.artifact),'-map','0:v:0','-map','0:a:0','-f','null','-'])
+run(['ffmpeg','-v','error','-xerror','-i',str(args.artifact),'-map','0:v:0','-map','0:a:0','-fps_mode','passthrough','-enc_time_base:v','1:1000','-f','null','-'])
 o=ffprobe('-count_frames','-count_packets','-show_streams','-show_format')
 streams=o['streams'];require(len(streams)==2,'exactly video and audio; no arbitrary tracks')
 v=next(s for s in streams if s['codec_type']=='video');a=next(s for s in streams if s['codec_type']=='audio')
@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix='ec04-proof-') as tmp:
   acoustic=next((i*window+at[0] for i in range(round((args.marker-.4)/window),round((args.marker+.4)/window)) if rms_region(i*window,(i+1)*window)>threshold),None)
   require(acoustic is not None,'acoustic marker absent')
   vp=pathlib.Path(tmp)/'pixels.rgb'
-  run(['ffmpeg','-v','error','-xerror','-i',str(args.artifact),'-map','0:v:0','-vf','scale=32:18','-pix_fmt','rgb24','-fps_mode','passthrough','-f','rawvideo',str(vp)])
+  run(['ffmpeg','-v','error','-xerror','-i',str(args.artifact),'-map','0:v:0','-vf','scale=32:18','-pix_fmt','rgb24','-fps_mode','passthrough','-enc_time_base:v','1:1000','-f','rawvideo',str(vp)])
   frame_size=32*18*3;buf=vp.read_bytes();require(len(buf)==len(vt)*frame_size,'independent decoded frame count mismatch')
   def frame(i):return buf[i*frame_size:(i+1)*frame_size]
   def idx(when):return min(range(len(vt)),key=lambda i:abs(vt[i]-vt[0]-when))

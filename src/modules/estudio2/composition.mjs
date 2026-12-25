@@ -181,12 +181,37 @@ function inspectContainer(reader,n,format,resolution,snapshot){
  function parseWebm(){
   let entries=0;
   function vint(o,end,id=false){if(o>=end)bad();const first=read(o,1)[0];let mask=128,len=1;while(!(first&mask)&&len<8){mask>>=1;len++}if(!(first&mask)||o+len>end||id&&len>4)bad();let val=id?first:first&(mask-1),unknown=!id&&val===mask-1;for(let i=1;i<len;i++){const x=read(o+i,1)[0];val=val*256+x;unknown=unknown&&x===255}if(!Number.isSafeInteger(val)&&!unknown)bad();return {val,len,unknown}}
-  function elements(start,end,allowUnknownSegment=false){const out=[];for(let p=start;p<end;){if(++entries>100000)bad();const id=vint(p,end,true),size=vint(p+id.len,end),b=p+id.len+size.len,e=size.unknown?(allowUnknownSegment&&id.val===0x18538067?end:NaN):b+size.val;if(!Number.isSafeInteger(e)||e>end||e<b)bad();out.push({id:id.val,b,e});p=e}return out}
+  const segmentSiblings=new Set([0x1f43b675,0x1549a966,0x1654ae6b,0x114d9b74,0x1c53bb6b,0x1254c367,0x1043a770,0x1941a469]);
+  const clusterChildren=new Set([0xe7,0xa3,0xa0,0xa7,0xab,0x5854,0xec,0xbf]);
+  // A streaming cluster may have unknown size. Find its end only by walking
+  // complete, finite-sized EBML children (never searching payload bytes for a
+  // Cluster magic sequence); the next parsed Segment-level sibling ends it.
+  function unknownClusterEnd(start,end){
+   let p=start;
+   while(p<end){
+    if(++entries>100000)bad();const id=vint(p,end,true);
+    if(segmentSiblings.has(id.val))break;
+    if(!clusterChildren.has(id.val))bad();
+    const size=vint(p+id.len,end),b=p+id.len+size.len,e=b+size.val;
+    if(size.unknown||!Number.isSafeInteger(e)||e>end||e<b||e<=p)bad();p=e;
+   }
+   if(p===start)bad();return p;
+  }
+  function elements(start,end,scope='child'){
+   const out=[];for(let p=start;p<end;){if(++entries>100000)bad();const id=vint(p,end,true),size=vint(p+id.len,end),b=p+id.len+size.len;
+    let e;
+    if(!size.unknown)e=b+size.val;
+    else if(scope==='top'&&id.val===0x18538067)e=end;
+    else if(scope==='segment'&&id.val===0x1f43b675)e=unknownClusterEnd(b,end);
+    else bad();
+    if(!Number.isSafeInteger(e)||e>end||e<b||e<=p)bad();out.push({id:id.val,b,e});p=e;
+   }return out;
+  }
   function uint(e){if(!e||e.e-e.b<1||e.e-e.b>8)bad();let v=0;for(const x of read(e.b,e.e-e.b))v=v*256+x;if(!Number.isSafeInteger(v))bad();return v}
   const child=(x)=>elements(x.b,x.e),get=(xs,id,opt=false)=>{const a=xs.filter(x=>x.id===id);if(a.length>1||!opt&&!a.length)bad();return a[0]};
   const str=x=>{if(!x||x.e-x.b<1||x.e-x.b>32)bad();return ascii(x.b,x.e-x.b)};
-  const top=elements(0,n,true),header=child(get(top,0x1a45dfa3));if(str(get(header,0x4282))!=='webm')bad();
-  const segment=child(get(top,0x18538067)),info=child(get(segment,0x1549a966)),scale=uint(get(info,0x2ad7b1));if(scale<1||scale>1e9)bad();
+  const top=elements(0,n,'top'),header=child(get(top,0x1a45dfa3));if(str(get(header,0x4282))!=='webm')bad();
+  const segmentRoot=get(top,0x18538067),segment=elements(segmentRoot.b,segmentRoot.e,'segment'),info=child(get(segment,0x1549a966)),scale=uint(get(info,0x2ad7b1));if(scale<1||scale>1e9)bad();
   const tracks=new Map();
   for(const entry of child(get(segment,0x1654ae6b)).filter(x=>x.id===0xae)){
    const xs=child(entry),id=uint(get(xs,0xd7)),kind=uint(get(xs,0x83)),codec=str(get(xs,0x86));
@@ -202,7 +227,7 @@ function inspectContainer(reader,n,format,resolution,snapshot){
    const h=read(p,3),stamp=(time+h.readInt16BE(0))*scale/1e6,off=p+3,len=el.e-off;
    if(h[2]&6||len<1||stamp< -100||track.last!==null&&stamp<track.last||track.count>=20000)bad();
    if(track.kind===1){const frame=read(off,Math.min(len,10));if(len<3)bad();if(!(frame[0]&1)){if(len<10||frame[3]!==0x9d||frame[4]!==1||frame[5]!==0x2a||(frame.readUInt16LE(6)&0x3fff)!==width||(frame.readUInt16LE(8)&0x3fff)!==height)bad();track.key=true}else if(!track.key)bad();duration=duration??1000/24}
-   else{const toc=read(off,Math.min(len,2)),cfg=toc[0]>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc[0]&3,k=code===0?1:code===3?(toc.length===2?toc[1]&63:0):2;if(!k||base*k>120)bad();duration=duration??base*k}
+   else{const toc=read(off,Math.min(len,2)),cfg=toc[0]>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc[0]&3,k=code===0?1:code===3?(toc.length===2?toc[1]&63:0):2;if(!k||base*k>120)bad();const packetDuration=base*k;if(duration!==undefined&&Math.abs(duration-packetDuration)>scale/1e6)bad();duration=packetDuration}
    if(!Number.isFinite(duration)||duration<=0||duration>150)bad();
    track.count++;track.first??=stamp;track.last=stamp;track.end=Math.max(track.end,stamp+duration)
   }

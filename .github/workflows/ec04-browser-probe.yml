@@ -16,21 +16,6 @@ jobs:
         with:
           node-version: '24.24.0'
       - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
-      - name: Temporary diagnostic only, expose bounded stage errors without changing frozen tests
-        shell: bash
-        run: |
-          python - <<'PYDIAG'
-          from pathlib import Path
-          p=Path('frontend/src/studio2/VideoPanel.jsx');s=p.read_text();k='  }catch(e){\n   const cancelled=controller.signal.aborted';assert s.count(k)==1
-          s=s.replace(k,'  }catch(e){\n   console.warn("EC04_DIAG "+JSON.stringify({stage:reason,error:String(e?.message??e?.name??"unknown").replace(/[^a-zA-Z0-9À-ÿ ._:-]/g,"").slice(0,160)}));\n   const cancelled=controller.signal.aborted');p.write_text(s)
-          p=Path('frontend/tests/acomp-fixture.mjs');s=p.read_text();k='export async function fixture(page){';assert s.count(k)==1
-          s=s.replace(k,k+'page.on("console",m=>{if(m.text().startsWith("EC04_DIAG "))console.log(m.text());});');p.write_text(s)
-          p=Path('frontend/src/studio2/composer-export.mjs');s=p.read_text();k="const bytes=new Uint8Array(await blob.arrayBuffer());return format==='webm-vp8-opus'?finalizeWebm(bytes,c.durationMs):bytes;";assert s.count(k)==1
-          s=s.replace(k,"const bytes=new Uint8Array(await blob.arrayBuffer());if(window.__ec04RawProbe&&bytes.length<=8*1024*1024){const uid=crypto.randomUUID();await window.__ec04RawProbe({kind:'start',uid,format,length:bytes.length,expectedMs:c.durationMs,hash:await digest(bytes)});for(let offset=0;offset<bytes.length;offset+=65536)await window.__ec04RawProbe({kind:'chunk',uid,offset,data:b64(bytes.subarray(offset,offset+65536))});await window.__ec04RawProbe({kind:'end',uid});}return format==='webm-vp8-opus'?finalizeWebm(bytes,c.durationMs):bytes;");k="if(last<0||Math.abs(actualMs-expectedMs)>125)throw Error('Duração real do vídeo divergente.');";assert s.count(k)==1;s=s.replace(k,"console.warn('EC04_DIAG '+JSON.stringify({stage:'webm-timeline',last,ns,actualMs,expectedMs,clusters:children.filter(e=>e.id===0x1f43b675).length,unknownClusters:children.filter(e=>e.id===0x1f43b675&&e.unknown).length}));"+k);p.write_text(s)
-          p=Path('frontend/tests/acomp-fixture.mjs');s=p.read_text();prefix="import {createHash} from 'node:crypto';import {mkdir,writeFile} from 'node:fs/promises';";k='export async function fixture(page){';assert s.count(k)==1
-          probe="const qaRaw=new Map();await page.exposeBinding('__ec04RawProbe',async(_source,x)=>{if(!/^[0-9a-f-]{36}$/.test(x.uid))throw Error('qa id');if(x.kind==='start'){if(!['mp4-avc-aac','webm-vp8-opus'].includes(x.format)||!Number.isInteger(x.length)||x.length<1||x.length>8*1024*1024||!/^[a-f0-9]{64}$/.test(x.hash))throw Error('qa raw metadata');qaRaw.set(x.uid,{...x,bytes:Buffer.alloc(x.length),offset:0});return;}const a=qaRaw.get(x.uid);if(!a)throw Error('qa raw state');if(x.kind==='chunk'){const b=Buffer.from(x.data,'base64');if(b.length>65536||b.toString('base64')!==x.data||x.offset!==a.offset||a.offset+b.length>a.length)throw Error('qa raw chunk');b.copy(a.bytes,a.offset);a.offset+=b.length;return;}if(x.kind==='end'){if(a.offset!==a.length||createHash('sha256').update(a.bytes).digest('hex')!==a.hash)throw Error('qa raw hash');await mkdir('test-results',{recursive:true});const name='ec04-raw-'+a.hash+(a.format==='webm-vp8-opus'?'.webm':'.mp4');await writeFile('test-results/'+name,a.bytes);await writeFile('test-results/'+name+'.json',JSON.stringify({format:a.format,expectedMs:a.expectedMs,bytes:a.length,sha256:a.hash}));qaRaw.delete(x.uid);return;}throw Error('qa raw op')});"
-          s=s.replace(k,k+probe);p.write_text(prefix+s)
-          PYDIAG
       - run: npm --prefix frontend run build
       - if: runner.os == 'Linux'
         run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
@@ -69,7 +54,7 @@ jobs:
           set -euo pipefail
           command -v ffmpeg >/dev/null
           command -v ffprobe >/dev/null
-          printf '%s  %s\n' 05550cb55f9649a7f8fd0dad54552d290438bac0ec7a12cf641cfb82ea8330ba .github/relay/verify-media.py | sha256sum -c
+          printf '%s  %s\n' 32d7d4530705143934faeb2413aecd7be8045a2269928bd69fc8d12dd4c807e6 .github/relay/verify-media.py | sha256sum -c
           mapfile -t files < <(find frontend/test-results -type f \( -name 'ec04-exported-*.mp4' -o -name 'ec04-exported-*.webm' \) | sort)
           test "${#files[@]}" -eq 1
           f="${files[0]}"; hash="$(basename "$f" | sed -E 's/^ec04-exported-([a-f0-9]{64})\.(mp4|webm)$/\1/')"
@@ -91,8 +76,6 @@ jobs:
         if: failure()
         with:
           name: ec04-browser-fictional-failure-context
-          path: |
-            frontend/test-results/**/error-context.md
-            frontend/test-results/ec04-raw-*
+          path: frontend/test-results/**/error-context.md
           if-no-files-found: warn
           retention-days: 3
