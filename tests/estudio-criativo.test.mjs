@@ -63,9 +63,9 @@ test('migração v15 guarda banco íntegro e mantém os dados de perfil',async t
  t.after(async()=>{copy?.close();db?.close();old?.close();await rm(dir,{recursive:true,force:true})});
  old=openDatabase(dir,{migrations:appMigrations.slice(0,15)});
  old.prepare('INSERT INTO teacher_profile VALUES(1,1,?,?,?,?,?)').run('QA Fictício','QA','Docente','',0);old.close();old=null;
- db=openDatabase(dir,{migrations:appMigrations});assert.equal(db.prepare('PRAGMA user_version').get().user_version,16);
+ db=openDatabase(dir,{migrations:appMigrations});assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);
  assert.equal(db.prepare('SELECT display_name FROM teacher_profile').get().display_name,'QA');
- const backup=(await readdir(dir)).find(x=>/^planejatech-before-v16-.*\.sqlite3$/.test(x));assert.ok(backup);
+ const backup=(await readdir(dir)).find(x=>/^planejatech-before-v17-.*\.sqlite3$/.test(x));assert.ok(backup);
  copy=new DatabaseSync(join(dir,backup),{readOnly:true});
  assert.equal(copy.prepare('PRAGMA user_version').get().user_version,15);assert.equal(copy.prepare('PRAGMA quick_check').get().quick_check,'ok');
  assert.equal(copy.prepare('SELECT display_name FROM teacher_profile').get().display_name,'QA');
@@ -76,4 +76,28 @@ test('impressão criativa reexibe a seção e isola o formato de outras páginas
  assert.match(css,/main>section\.creative-editor:not\(\.report-panel\)\{display:block!important/);
  assert.match(css,/\.creative-print\{display:block!important;page:creative-a4\}/);
  assert.match(css,/@page creative-a4\{size:A4 portrait/);
+});
+test('rotina visual preserva sequência editada, permite personalizar e exige revisão novamente',async t=>{
+ const f=await setup(t);await f.profile();const draft=await good(f.r,endpoint,request({kinds:['routine']}));
+ assert.equal(draft.items[0].routineItems.length,8);
+ const original=draft.items[0].routineItems;
+ const edited={...draft,items:[{...draft.items[0],routineItems:[original[2],{icon:3,label:'Higiene antes do lanche'},original[4]]}]};
+ const first=await good(f.r,endpoint,payload(edited,{confirmed:true}));assert.deepEqual(first.draft.items[0].routineItems,edited.items[0].routineItems);
+ const {r}=await f.restart();assert.deepEqual((await good(r,endpoint,{action:'list'}))[0],first);
+ const bad={...edited,items:[{...edited.items[0],routineItems:[{icon:9,label:'Inexistente'}]}]};
+ assert.equal((await r(endpoint,payload(bad))).status,422);
+});
+test('migração v17 preserva kit v16 e opção personalizada equivalente',async t=>{
+ const {mkdtemp,readdir,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const {openDatabase,appMigrations}=await import('../src/runtime/database.mjs');
+ const dir=await mkdtemp(join(tmpdir(),'planeja-portfolio-migration-'));let db;
+ t.after(async()=>{db?.close();await rm(dir,{recursive:true,force:true})});
+ db=openDatabase(dir,{migrations:appMigrations.slice(0,16)});
+ const kit=id(),option=id(),draft=JSON.stringify({theme:'Kit histórico QA'});
+ db.prepare('INSERT INTO creative_kits VALUES(?,NULL,NULL,1,0,?)').run(kit,draft);
+ db.prepare('INSERT INTO essential_options VALUES(?,?,?,?,?,?,0,1,0,NULL)').run(option,'observationKinds','Produção e criação','produção e criação','','');db.close();db=null;
+ db=openDatabase(dir,{migrations:appMigrations});assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);
+ assert.equal(db.prepare('SELECT payload_json FROM creative_kits WHERE id=?').get(kit).payload_json,draft);
+ const opts=db.prepare('SELECT id,active FROM essential_options WHERE group_id=? AND label_key=?').all('observationKinds','produção e criação');assert.equal(opts.length,1);assert.equal(opts[0].id,option);assert.equal(opts[0].active,0);
+ assert.ok((await readdir(dir)).some(n=>/^planejatech-before-v17-.*\.sqlite3$/.test(n)));
 });

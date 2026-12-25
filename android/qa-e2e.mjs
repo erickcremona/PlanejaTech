@@ -37,10 +37,16 @@ try{
  await scenario('estudio criativo offline, revisão e impressão',async()=>{
  await nav('Estúdio Criativo');await click('Criar kit pedagógico');await fill('Tema','Animais da floresta Android QA');await click('Preparar kit offline');
  await expect(page.getByRole('heading',{name:'Kit pedagógico: Animais da floresta Android QA'})).toBeVisible();await click('Editar texto');await fill('Texto do material','História Android QA.');
- await click('Salvar na biblioteca');await expect(page.locator('.creative-export [role=status]')).toContainText('Kit guardado');await expect(button('Imprimir / salvar PDF')).toBeDisabled();
+ await page.locator('.creative-tabs').getByRole('button',{name:'Rotina visual',exact:true}).click();await click('Mover cartão 1 para baixo');await fill('Nome do cartão 1','Roda Android QA');await expect(page.locator('.creative-print-preview .creative-routine-cards')).toContainText('Roda Android QA');await click('Salvar na biblioteca');await expect(page.locator('.creative-export [role=status]')).toContainText('Kit guardado');await expect(button('Imprimir / salvar PDF')).toBeDisabled();
  await label('Conferi os materiais para uso pedagógico').check();await click('Confirmar revisão');await expect(button('Imprimir / salvar PDF')).toBeEnabled();capture('android-creative.png');
  await click('Imprimir / salvar PDF');await poll(async()=>{const x=await uiDump();if(/Print|Imprimir|Save as PDF|Salvar como PDF/i.test(x)){writeFileSync(join(out,'creative-print-dialog.xml'),x);return true}return false},30000);adb('shell','input','keyevent','4');
  await stop();await start();await nav('Estúdio Criativo');await click('Minha biblioteca');await click('Abrir Animais da floresta Android QA');await expect(page.locator('.creative-print')).toContainText('História Android QA.');await expect(button('Imprimir / salvar PDF')).toBeEnabled();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));});
+ await scenario('portfólio infantil e comunicado revisável',async()=>{
+  await nav('Alunos');await select('Turma',key(classes.infantil));await click('Ver ficha de Estudante infantil QA 1');await click('Portfólio');
+  await fill('Data da experiência','2027-03-05');await label('Tipo de registro').selectOption({label:'Produção e criação'});await fill('Descrição observada','Produção fictícia Android QA');await click('Guardar no portfólio');await text('Produção fictícia Android QA');
+  await click('Preparar portfólio');await page.getByRole('button',{name:'Atualizar prévia',exact:true}).click();await expect(page.locator('.report-paper')).toContainText('Produção fictícia Android QA');await expect(page.locator('.report-paper')).not.toContainText('Estudante infantil QA 2');
+  await label('Conferi o conteúdo do relatório').check();await click('Confirmar revisão');await expect(button('Baixar DOCX')).toBeEnabled();await click('Portfólio');await click('Preparar comunicado à família');await page.getByRole('button',{name:'Atualizar prévia',exact:true}).click();await expect(page.locator('.report-paper')).toContainText('Prezada família');capture('android-portfolio.png');
+ });
  results.status='passed';
 }catch(e){results.status='failed';console.error(String(e));throw e}finally{writeFileSync(join(out,'result.json'),JSON.stringify(results,null,2));try{adb('shell','run-as',pkg,'ls','-l','no_backup/data')}catch{}try{await stop()}catch{}}

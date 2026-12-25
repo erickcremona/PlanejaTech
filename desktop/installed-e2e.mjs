@@ -88,6 +88,7 @@ try{
  await page.getByRole('button',{name:'Criar kit pedagógico'}).click();await page.getByLabel('Tema',{exact:true}).fill('Animais da floresta Desktop QA');
  await page.getByRole('button',{name:'Preparar kit offline'}).click();await expect(page.getByRole('heading',{name:'Kit pedagógico: Animais da floresta Desktop QA'})).toBeVisible();
  await page.getByRole('button',{name:'Editar texto'}).click();await page.getByLabel('Texto do material').fill('História Desktop QA.');
+ await page.locator('.creative-tabs').getByRole('button',{name:'Rotina visual',exact:true}).click();await page.getByRole('button',{name:'Mover cartão 1 para baixo'}).click();await page.getByLabel('Nome do cartão 1').fill('Roda Desktop QA');await expect(page.locator('.creative-print-preview .creative-routine-cards')).toContainText('Roda Desktop QA');
  await page.getByRole('button',{name:'Salvar na biblioteca'}).click();await expect(page.locator('.creative-export [role=status]')).toContainText('Kit guardado');
  await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeDisabled();await page.getByLabel('Conferi os materiais para uso pedagógico').check();await page.getByRole('button',{name:'Confirmar revisão'}).click();
  await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeEnabled();await expect(page.locator('.creative-print')).toContainText('História Desktop QA.');
@@ -97,6 +98,10 @@ try{
  await page.screenshot({path:join(out,'estudio-criativo-desktop.png')});mark('creative kit offline, edit, review, local library and A4 PDF');
  await page.getByRole('button',{name:'Minha biblioteca'}).click();await page.getByRole('button',{name:'Abrir Animais da floresta Desktop QA'}).click();await expect(page.locator('.creative-print')).toContainText('História Desktop QA.');
 
+ await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Alunos',exact:true}).click();
+ await page.getByLabel('Nome do aluno').fill('Estudante Portfólio Desktop QA');await page.getByLabel('Ingresso na turma').fill('2027-02-01');await page.getByRole('button',{name:/Salvar aluno/}).click();
+ await page.getByRole('button',{name:'Ver ficha de Estudante Portfólio Desktop QA'}).click();await page.getByRole('button',{name:'Portfólio',exact:true}).click();await page.getByLabel('Data da experiência').fill('2027-03-05');await page.getByLabel('Tipo de registro').selectOption({label:'Produção e criação'});await page.getByLabel('Descrição observada').fill('Produção Desktop QA');await page.getByRole('button',{name:'Guardar no portfólio'}).click();await expect(page.getByText('Produção Desktop QA',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Preparar portfólio'}).click();await page.getByRole('button',{name:'Atualizar prévia'}).click();await expect(page.locator('.report-paper')).toContainText('Produção Desktop QA');await page.getByLabel('Conferi o conteúdo do relatório').check();await page.getByRole('button',{name:'Confirmar revisão'}).click();await expect(page.getByRole('button',{name:'Baixar DOCX'})).toBeEnabled();mark('portfolio, local evidence and reviewed report');
  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Meus planos',exact:true}).click();
  await expect(page.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
  // A canceled native navigation can leave Playwright's pending-document
@@ -134,7 +139,7 @@ try{
  await bp.getByRole('button',{name:'Meus planos'}).click();await expect(bp.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
  await bp.screenshot({path:join(out,'web-mesma-base.png')});await browser.close();browser=null;await web.close();web=null;lease.close();lease=null;
  const db=new DatabaseSync(dbPath,{readOnly:true});
- try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,16);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,1)}finally{db.close()}
+ try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,17);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,1)}finally{db.close()}
  mark('web reads the same data; SQLite intact and one lesson');
  await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked'},null,2));
 }catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:String(error?.message??error).slice(0,2000)},null,2));throw error}

@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {creativeAges,creativeDurations,allowedKinds,creativeKinds,derivedAge,labelForKind} from '../../src/modules/criativo/catalog.mjs';
+import {creativeAges,creativeDurations,allowedKinds,creativeKinds,derivedAge,labelForKind,routineDefaults} from '../../src/modules/criativo/catalog.mjs';
 import {segments} from '../../src/modules/curriculo/segmentos.mjs';
 import {AiHelp} from './ai-contextual.jsx';
 import {FieldError,scopeItems,scopeKey,scopeLabel,useRead,useAction,newId} from './acomp-common.jsx';
@@ -16,6 +16,14 @@ const animalTheme=theme=>/animal|animais|floresta|bicho|natureza/i.test(theme);
 const artIndex=k=>Math.max(0,creativeKinds.findIndex(([v])=>v===k))%6;
 const Art=({index=0,animal=false})=><span className={'creative-art creative-art-'+index} aria-hidden="true"><img src={animal?animals:atlas} alt=""/></span>;
 function Heading({heading,title,description,action}){return <div className="creative-heading no-print"><div><h1 ref={heading} tabIndex={-1}>{title}</h1><p>{description}</p></div>{action}</div>}
+function RoutineEditor({items,onChange}){
+ const defaults=routineDefaults(),rows=items??defaults;
+ function edit(i,patch){onChange(rows.map((x,j)=>j===i?{...x,...patch}:x))}
+ function shift(i,step){const next=[...rows];[next[i],next[i+step]]=[next[i+step],next[i]];onChange(next)}
+ return <div className="creative-routine-editor no-print"><h3>Organizar rotina visual</h3><p className="help">Personalize os cartões e a ordem do dia. A rotina é flexível.</p>
+ <ol>{rows.map((r,i)=><li key={i}><span className={'creative-art creative-routine-art creative-routine-'+r.icon} aria-hidden="true"><img alt="" src={routines}/></span><label className="sr-only" htmlFor={'routine-name-'+i}>Nome do cartão {i+1}</label><input id={'routine-name-'+i} maxLength={60} value={r.label} onChange={e=>edit(i,{label:e.target.value})}/><label className="sr-only" htmlFor={'routine-icon-'+i}>Figura do cartão {i+1}</label><select id={'routine-icon-'+i} value={r.icon} onChange={e=>edit(i,{icon:Number(e.target.value)})}>{defaults.map(d=><option key={d.icon} value={d.icon}>{d.label}</option>)}</select><div className="option-actions"><button type="button" className="secondary" aria-label={'Mover cartão '+(i+1)+' para cima'} disabled={i===0} onClick={()=>shift(i,-1)}>↑</button><button type="button" className="secondary" aria-label={'Mover cartão '+(i+1)+' para baixo'} disabled={i===rows.length-1} onClick={()=>shift(i,1)}>↓</button><button type="button" className="secondary" aria-label={'Remover cartão '+(i+1)} disabled={rows.length===1} onClick={()=>onChange(rows.filter((_,j)=>i!==j))}>Remover</button></div></li>)}</ol>
+ <button type="button" className="secondary" disabled={rows.length>=16} onClick={()=>onChange([...rows,{label:'Nova vivência',icon:5}])}>+ Adicionar cartão</button></div>
+}
 function MaterialPreview({item,theme,age,index,economic,preview=false}){
  const useAnimal=animalTheme(theme);
  const isBaby=age==='infantil-1'||age==='infantil-2';
@@ -25,7 +33,7 @@ function MaterialPreview({item,theme,age,index,economic,preview=false}){
   <h2>{item.title}</h2>
   {item.kind==='cards'&&useAnimal?<><p className="creative-meta">Cartões ilustrados — {isBaby?'exiba os cartões grandes, com mediação do adulto':'recorte pelo adulto, embaralhe e encontre os pares'}.</p><div className={'creative-memory '+(isBaby?'large-cards':'')}>{(isBaby?animalNames:[...animalNames,...animalNames]).map((name,i)=><div className="creative-memory-card" key={i}><Art animal index={i%6}/><strong>{name}</strong></div>)}</div></>:art?<div className="creative-story-art"><Art animal={useAnimal} index={illustration}/><Art animal={useAnimal} index={(illustration+1)%6}/></div>:['art','poster','routine'].includes(item.kind)?<div className="creative-feature-art"><Art index={artIndex(item.kind)}/></div>:null}
   <p className="creative-paper-text">{item.text}</p>
-  {item.kind==='routine'&&<div className="creative-routine-cards">{['Acolhimento','Roda de conversa','Brincadeira','Higiene','Lanche','Vivência','Descanso','Despedida'].map((word,i)=><div key={word}><span className={'creative-art creative-routine-art creative-routine-'+i} aria-hidden="true"><img alt="" src={routines}/></span><strong>{word}</strong></div>)}</div>}
+  {item.kind==='routine'&&<div className="creative-routine-cards">{(item.routineItems??routineDefaults()).map((row,i)=><div key={i}><span className={'creative-art creative-routine-art creative-routine-'+row.icon} aria-hidden="true"><img alt="" src={routines}/></span><strong>{row.label}</strong></div>)}</div>}
   {item.kind==='poster'&&<div className="creative-poster-space" aria-label="Espaço para produções da turma">Espaço para as produções da turma</div>}
   <small>Modelo de apoio personalizável. Adeque às crianças, à turma e à proposta da escola.</small>
  </article>
@@ -91,6 +99,7 @@ export function CreativePage({records,post,heading,onBusy,onDirty,dirty}){
  <div className="creative-edit-actions no-print"><button className="secondary" type="button" onClick={()=>setEditing(!editing)}>{editing?'Fechar edição':'Editar texto'}</button>{current.kind==='story'&&<button className="secondary" type="button" onClick={()=>setChoosingArt(!choosingArt)}>{choosingArt?'Fechar ilustrações':'Trocar ilustração'}</button>}<AiHelp label="texto do material" kind="materials" segmentOverride={draft.segment} disabled={act.busy} onApply={value=>{const next=current.text+'\n\n'+value;if([...next].length>2200)return false;editItem('text',next);return true}}/></div>
  {choosingArt&&<div className="creative-art-options no-print" role="group" aria-label="Escolher ilustração local">{(animalTheme(draft.theme)?animalNames:creativeKinds.slice(0,6).map(([,label])=>label)).map((label,i)=><button type="button" className="secondary" key={label} aria-pressed={(current.illustration??selected%6)===i} onClick={()=>editItem('illustration',i)}><Art animal={animalTheme(draft.theme)} index={i}/>{label}</button>)}</div>}
  {editing&&<div className="creative-edit-fields no-print">{field('creative-item-title','Título do material',<input id="creative-item-title" maxLength={220} value={current.title} onChange={e=>editItem('title',e.target.value)}/>)}{field('creative-item-text','Texto do material',<textarea id="creative-item-text" rows={5} maxLength={2200} value={current.text} onChange={e=>editItem('text',e.target.value)}/>)}</div>}
+ {current.kind==='routine'&&<RoutineEditor items={current.routineItems} onChange={value=>editItem('routineItems',value)}/>}
  <div className={'creative-print '+(economic?'ink-saving':'')} aria-hidden="true">{draft.items.map((item,i)=><MaterialPreview key={item.kind} item={item} theme={draft.theme} age={draft.age} index={i} economic={economic}/>)}</div>
  <div className="no-print creative-export"><FieldError error={act.error}/>{act.notice&&<p role="status" className="info">{act.notice}</p>}<label className="check-row"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Conferi os materiais para uso pedagógico</label><div className="creative-export-actions"><span className="studio-badge">A4</span><label className="check-row"><input type="checkbox" checked={economic} onChange={e=>setEconomic(e.target.checked)}/> Econômico em tinta</label><button className="secondary" disabled={act.busy} onClick={()=>persist(false)}>Salvar na biblioteca</button><button className="secondary" disabled={act.busy||!confirmed} onClick={()=>persist(true)}>Confirmar revisão</button><button className="primary" disabled={!canPrint||act.busy} onClick={print}>Imprimir / salvar PDF</button></div></div>
  </div></div></section>

@@ -1,6 +1,6 @@
 import {openDatabase,appMigrations} from '../../runtime/database.mjs';
 import {assertRevision,conflict,invalid,mutate,readTx,scoped,shape,text,uuid} from '../acompanhamento/common.mjs';
-import {creativeAges,allowedKinds,creativeDurations,offlineItem} from './catalog.mjs';
+import {creativeAges,allowedKinds,creativeDurations,offlineItem,routineDefaults} from './catalog.mjs';
 function metadata(input){
  const {segment,age,duration}=input;
  if(!Object.hasOwn(creativeAges,segment)||!creativeAges[segment].some(([k])=>k===age))invalid('age');
@@ -14,7 +14,7 @@ function validateDraft(draft){
  shape(draft,['segment','age','theme','duration','origin','items']);
  const meta=metadata(draft);if(draft.origin!=='offline'||!Array.isArray(draft.items))invalid('origin');
  validateKinds(meta.segment,draft.items.map(x=>x?.kind));
- return {...meta,origin:'offline',items:draft.items.map(item=>{shape(item,['kind','title','text','illustration']);if(item.illustration!==undefined&&(!Number.isInteger(item.illustration)||item.illustration<0||item.illustration>5))invalid('illustration');return {kind:item.kind,...(item.illustration!==undefined?{illustration:item.illustration}:{}),title:text(item.title,'title',{required:true,max:220,multiline:false}),text:text(item.text,'text',{required:true,max:2200})}})};
+ return {...meta,origin:'offline',items:draft.items.map(item=>{shape(item,['kind','title','text','illustration','routineItems']);if(item.kind!=='routine'&&item.routineItems!==undefined)invalid('routineItems');if(item.illustration!==undefined&&(!Number.isInteger(item.illustration)||item.illustration<0||item.illustration>5))invalid('illustration');let routineItems;if(item.kind==='routine'){const rows=item.routineItems??routineDefaults();if(!Array.isArray(rows)||rows.length<1||rows.length>16)invalid('routineItems');routineItems=rows.map(row=>{shape(row,['label','icon']);if(!Number.isInteger(row.icon)||row.icon<0||row.icon>7)invalid('icon');return {icon:row.icon,label:text(row.label,'label',{required:true,max:60,multiline:false})}})}return {kind:item.kind,...(routineItems?{routineItems}:{}),...(item.illustration!==undefined?{illustration:item.illustration}:{}),title:text(item.title,'title',{required:true,max:220,multiline:false}),text:text(item.text,'text',{required:true,max:2200})}})};
 }
 export function openCreativeStore(dir){
  const db=openDatabase(dir,{migrations:appMigrations});

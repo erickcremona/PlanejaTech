@@ -10,6 +10,7 @@ export const creativeKinds=[
  ['activity','Atividades'],['presentation','Apresentações'],['assessment','Avaliações revisáveis']
 ];
 export const allowedKinds=segment=>creativeKinds.filter(([k])=>segment==='infantil'? !['activity','presentation','assessment'].includes(k):!['routine','play'].includes(k));
+export const routineDefaults=()=>['Acolhimento','Roda de conversa','Brincadeira','Higiene','Lanche','Vivência','Descanso','Despedida'].map((label,icon)=>({label,icon}));
 export const creativeDurations=[['day','1 dia'],['week','1 semana'],['month','1 mês']];
 export const derivedAge=r=>r?.segment==='infantil'?'infantil-'+r.grade:r?.segment==='fundamental'?(r.grade<=5?'fundamental-1':'fundamental-2'):'medio';
 export const labelForKind=k=>creativeKinds.find(([id])=>id===k)?.[1]??'Material';
@@ -29,7 +30,7 @@ export function offlineItem(kind,theme,age){
  story:['História: '+theme,'Vamos imaginar uma descoberta sobre '+lower+'.\nO que você vê, ouve e sente? Imagine um personagem que encontra algo interessante pelo caminho. Ele convida a turma a descobrir o que pode acontecer a seguir.\nConverse: o que você faria? Como a história poderia terminar? Incentive as crianças a criar seu próprio final.'],
  art:['Ateliê: '+theme,'Prepare papel de diferentes texturas, materiais seguros para desenho e uma coleção de formas grandes. Convide a turma a escolher, combinar cores, produzir marcas e experimentar uma composição livre sobre '+lower+'.\nObserve as escolhas e escute as explicações, sem modelo obrigatório.'],
  cards:['Cartões: '+theme,'Prepare cartões em pares com imagens ou símbolos relacionados ao tema. Explore as figuras nomeando e descrevendo, comparando formas e criando associações. Para os maiores, convide a brincar de memória com regras combinadas. Para bebês, use somente imagens grandes apresentadas pelo adulto, sem peças soltas.'],
- routine:['Rotina: '+theme,'Acolhimento · roda de conversa · brincadeira livre · higiene · lanche · vivência do tema · descanso ou atividade tranquila · despedida.\nUse cartões com imagens para conversar sobre o que acontece agora e depois. Ajuste a sequência conforme as necessidades da turma.'],
+ routine:['Rotina: '+theme,'Organize com a turma os cartões que representam as vivências do dia, em ordem flexível.\nUse cartões com imagens para conversar sobre o que acontece agora e depois. Ajuste a sequência conforme as necessidades da turma.'],
  play:['Vivências: '+theme,'Organize uma exploração sensorial e uma roda de conversa; convide a turma a observar, perguntar, brincar e compartilhar ideias sobre '+lower+'. Sugira movimento, faz de conta e exploração de materiais, respeitando a participação voluntária.\nRegistre o que realmente ocorreu e planeje a próxima oportunidade a partir das observações.'],
  poster:['Mural: '+theme,'Monte um painel coletivo com o título '+lower+'. Reserve espaço para desenhos, palavras ditadas, descobertas e contribuições. Use imagens autorizadas ou criações próprias; privilegie produções e vozes das crianças.'],
  activity:['Atividade: '+theme,'Apresente uma situação-problema relacionada ao tema. Convide a turma a levantar hipóteses, investigar em pequenos grupos, representar descobertas e comparar estratégias. Finalize com uma síntese construída em conjunto.'],
@@ -41,5 +42,5 @@ export function offlineItem(kind,theme,age){
  }
  const [title,body]=variants[kind]??[];
  if(!title)throw new TypeError('invalid kind');
- return {kind,title,text:body+'\n\n'+context};
+ return {kind,title,text:body+'\n\n'+context,...(kind==='routine'?{routineItems:routineDefaults()}: {})};
 }
