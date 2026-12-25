@@ -1,4 +1,4 @@
-import {openDatabase,studioMigrations} from '../../runtime/database.mjs';
+import {openDatabase,studioMigrations,registerStudioCharacter} from '../../runtime/database.mjs';
 import {assertRevision,conflict,integer,invalid,readTx,shape,uuid} from '../acompanhamento/common.mjs';
 import {limits,validateDraft,verifyAssetReferences} from './validate.mjs';
 import {studioMutation} from './operations.mjs';
@@ -18,6 +18,7 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
  function replay(r){const current=get(r.id);if(current.revision!==r.revision||current.reviewed!==r.reviewed)conflict();return current;}
  function save(id,rev,draft){
   verifyAssetReferences(db,draft,id);
+  for(const c of draft.characters)registerStudioCharacter(db,c);
   if(rev===1&&db.prepare('SELECT count(*) n FROM studio_projects').get().n>=limits.projects)invalid('quota');
   const payload=JSON.stringify(draft);
   const history=db.prepare('SELECT count(*) n,coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions WHERE project_id=?').get(id);

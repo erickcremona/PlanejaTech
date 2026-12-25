@@ -14,7 +14,7 @@ function list(v,f,max){if(!Array.isArray(v)||v.length>max)invalid(f);return v;}
 function enumeration(v,set,f){if(!set.has(v))invalid(f);return v;}
 function unique(items,f){if(new Set(items.map(x=>x.id)).size!==items.length)invalid(f);return items;}
 export function validateDraft(value){
- shape(value,['title','age','kind','theme','objectives','scenes','slides','tracks','characters','notes']);
+ shape(value,['title','age','kind','theme','objectives','scenes','slides','tracks','characters','notes','materials']);
  const characters=unique(list(value.characters,'characters',24).map(o=>{
   shape(o,['id','revision','name','description','style','approvedAssetId']);
   return {id:uuid(o.id,'character.id'),revision:integer(o.revision,'character.revision',1,100000),name:plain(o.name,'character.name',80,true),description:plain(o.description,'character.description',600,true),style:plain(o.style??'','character.style',120),approvedAssetId:maybeUuid(o.approvedAssetId,'character.asset')};
@@ -38,7 +38,11 @@ export function validateDraft(value){
   if(startMs+durationMs>180000||fadeInMs+fadeOutMs>durationMs||o.ducking!==undefined&&typeof o.ducking!=='boolean')invalid('track.duration');
   return {id:uuid(o.id,'track.id'),assetId:uuid(o.assetId,'track.assetId'),kind:enumeration(o.kind,sounds,'track.kind'),startMs,durationMs,volume:integer(o.volume,'track.volume',0,100),fadeInMs,fadeOutMs,slideId,ducking:o.ducking??false};
  }),'tracks');
- const result={title:plain(value.title,'title',120,true),age:enumeration(value.age,ages,'age'),kind:enumeration(value.kind,kinds,'kind'),theme:plain(value.theme,'theme',400),objectives:plain(value.objectives,'objectives',1500),scenes,slides,tracks,characters,...(value.notes!==undefined?{notes:plain(value.notes,'notes',5000)}:{})};
+ const materials=value.materials===undefined?undefined:unique(list(value.materials,'materials',24).map(o=>{
+  shape(o,['id','kind','title','text']);
+  return {id:uuid(o.id,'material.id'),kind:enumeration(o.kind,new Set(['story','art','cards','play','game','poster','routine']),'material.kind'),title:plain(o.title,'material.title',160,true),text:plain(o.text,'material.text',2200)};
+ }),'materials');
+ const result={title:plain(value.title,'title',120,true),age:enumeration(value.age,ages,'age'),kind:enumeration(value.kind,kinds,'kind'),theme:plain(value.theme,'theme',400),objectives:plain(value.objectives,'objectives',1500),scenes,slides,tracks,characters,...(value.notes!==undefined?{notes:plain(value.notes,'notes',5000)}:{}),...(materials!==undefined?{materials}:{})};
  if(Buffer.byteLength(JSON.stringify(result))>limits.draftBytes)invalid('draftSize');return result;
 }
 export function assetReferences(draft){

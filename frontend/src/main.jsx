@@ -62,7 +62,7 @@ function resumeFromOpenTab(){
  });
 }
 async function getJson(path,options={}){
- if(path!=='/api/assistant-external'&&!/^\/(?:session|api\/[a-z]+)$/.test(path))throw {error:'invalid_path'};
+ if(path!=='/api/assistant-external'&&path!=='/api/studio2'&&path!=='/api/studio2/assets'&&!/^\/(?:session|api\/[a-z]+)$/.test(path))throw {error:'invalid_path'};
  const headers=new Headers(options.headers);
  if(localSession&&!(path==='/session'&&options.method==='POST'))headers.set('Authorization','Bearer '+localSession);
  const response=await fetch(path,{...options,headers,credentials:'omit',redirect:'error',cache:'no-store'});

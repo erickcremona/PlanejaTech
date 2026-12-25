@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {join,resolve} from 'node:path';
 import {createServer} from 'node:http';
+import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {_electron,chromium,expect} from '../frontend/node_modules/@playwright/test/index.mjs';
 import {ensureProfile} from '../frontend/tests/profile-fixture.mjs';
@@ -116,6 +117,20 @@ try{
 
 
 
+ // New Estúdio 2.2 in the installed Electron renderer, using its actual
+ // file-chooser event and the original PNG bytes, never the legacy raster.
+ const studioApi=async(path,body)=>page.evaluate(async({path,body})=>{const headers={Authorization:'Bearer '+sessionStorage.getItem('planejatech.session.v2')};const session=await(await fetch('/session',{headers})).json();const response=await fetch(path,{method:'POST',headers:{...headers,'Content-Type':'application/json','X-CSRF-Token':session.csrfToken},body:JSON.stringify(body)});if(!response.ok)throw Error('studio QA '+response.status);return response.json();},{path,body});
+ const uiClick=name=>page.getByRole('button',{name,exact:true}).click(),uiLabel=name=>page.getByLabel(name,{exact:true});
+ await uiClick('Voltar ao Estúdio');await uiClick('Estúdio Criativo 2.2');await uiClick('Criação rápida');await uiLabel('Título do projeto').fill('Acervo EC02 Desktop QA');await uiLabel('Tema').fill('Bosque fictício');await uiLabel('Objetivos pedagógicos').fill('Imaginação');await uiClick('Guardar rascunho');await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();
+ const studioProject=(await studioApi('/api/studio2',{action:'list'})).find(x=>x.title==='Acervo EC02 Desktop QA');assert.ok(studioProject);
+ await uiLabel('Nome do personagem').fill('Luna Desktop QA');await uiLabel('Como você imagina o personagem?').fill('Raposa fictícia');await uiClick('Criar proposta de personagem');await uiLabel('Autorização da imagem').selectOption('own');await uiLabel('Proveniência da imagem').fill('Desenho fictício QA');
+ const chooserPromise=page.waitForEvent('filechooser');await uiLabel('Importar desenho de referência').click();const chooser=await chooserPromise;await chooser.setFiles(resolve('tests/fixtures/arte-ficticia-qa.png'));await expect(page.getByText('Imagem pronta para revisão',{exact:true})).toBeVisible();
+ const sourcePng=await readFile(resolve('tests/fixtures/arte-ficticia-qa.png')),sourceHash=createHash('sha256').update(sourcePng).digest('hex'),studioAssets=await studioApi('/api/studio2/assets',{action:'list',projectId:studioProject.id});assert.equal(studioAssets.length,1);const studioAsset=studioAssets[0];assert.equal(studioAsset.status,'ready');assert.equal(studioAsset.sha256,sourceHash);assert.equal(studioAsset.bytes,sourcePng.length);
+ const studioRead=await studioApi('/api/studio2/assets',{action:'read',assetId:studioAsset.id,offset:0,length:studioAsset.bytes});assert.deepEqual(Buffer.from(studioRead.data,'base64'),sourcePng);
+ await uiClick('Usar personagem');await uiClick('Adicionar cena');await uiLabel('Personagem da cena 1').selectOption({label:'Luna Desktop QA'});await uiClick('Adicionar slide');await uiLabel('Personagem do slide 1').selectOption({label:'Luna Desktop QA'});await uiClick('Guardar rascunho');await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();
+ const studioSaved=await studioApi('/api/studio2',{action:'get',projectId:studioProject.id}),character=studioSaved.draft.characters[0];assert.equal(character.approvedAssetId,studioAsset.id);assert.equal(studioSaved.draft.scenes[0].characterVersionId,character.id);assert.equal(studioSaved.draft.slides[0].characterVersionId,character.id);await page.screenshot({path:join(out,'desktop-studio2-character.png')});
+ await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await uiClick('Estúdio Criativo');await uiClick('Estúdio Criativo 2.2');await uiClick('Biblioteca de projetos');await uiClick('Abrir Acervo EC02 Desktop QA');await expect(uiLabel('Personagem da cena 1')).toHaveValue(character.id);await expect(uiLabel('Personagem do slide 1')).toHaveValue(character.id);assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:studioProject.id}),studioSaved);
+ const studioRestored=await studioApi('/api/studio2/assets',{action:'read',assetId:studioAsset.id,offset:0,length:studioAsset.bytes});assert.deepEqual(Buffer.from(studioRestored.data,'base64'),sourcePng);await writeFile(join(out,'desktop-studio2-original.json'),JSON.stringify({bytes:sourcePng.length,sha256:sourceHash,assetId:studioAsset.id,characterVersionId:character.id,fileChooser:'observed; file selection driven by QA',reopened:true},null,2));await page.screenshot({path:join(out,'desktop-studio2-reopened.png')});mark('Estúdio 2.2 installed Electron file chooser, original PNG hash and bytes, character version shared, reopening preserved');
  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Alunos',exact:true}).click();
  await page.getByLabel('Nome do aluno').fill('Estudante Portfólio Desktop QA');await page.getByLabel('Ingresso na turma').fill('2027-02-01');await page.getByRole('button',{name:/Salvar aluno/}).click();
  await page.getByRole('button',{name:'Ver ficha de Estudante Portfólio Desktop QA'}).click();await page.getByRole('button',{name:'Portfólio',exact:true}).click();await page.getByLabel('Data da experiência').fill('2027-03-05');await page.getByLabel('Tipo de registro').selectOption({label:'Produção e criação'});await page.getByLabel('Descrição observada').fill('Produção Desktop QA');await page.getByRole('button',{name:'Guardar no portfólio'}).click();await expect(page.getByText('Produção Desktop QA',{exact:true})).toBeVisible();
@@ -157,7 +172,7 @@ try{
  await bp.getByRole('button',{name:'Meus planos'}).click();await expect(bp.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
  await bp.screenshot({path:join(out,'web-mesma-base.png')});await browser.close();browser=null;await web.close();web=null;lease.close();lease=null;
  const db=new DatabaseSync(dbPath,{readOnly:true});
- try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,18);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
+ try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,20);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
  mark('web reads the same data; SQLite intact and one lesson');
  await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked'},null,2));
 }catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:String(error?.message??error).slice(0,2000)},null,2));throw error}

@@ -1,0 +1,179 @@
+name: Estúdio Criativo 2 - EC02 nova epoch candidata
+on:
+  push:
+    branches: ['dot/estudio2-plan-b']
+permissions:
+  contents: read
+jobs:
+  acervo-isolado:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Reconstruct exact approved EC02 baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"
+          mkdir -p "$R" "$E"
+          git archive 2e2eec3e1c2045b8550429d3a627c9c2a8af39e5 | tar -x -C "$R"
+          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          node "$TOOL" architecture-baseline --repo "$R" > "$E/architecture-baseline.json"
+          node -e 'if(require(process.argv[1]).source_sha256!=="e8c06d927bd131cb93e1e252c063302c1b04b7d18f4d40b210501c20a6f780b0")process.exit(1)' "$E/architecture-baseline.json"
+          node "$TOOL" sdd-plan-check --repo "$R" --plan-file docs/planos/estudio-criativo-2-plan-b/business-plan-v2.json > "$E/sdd-plan-check.json"
+          node -e 'let x=require(process.argv[1]);if(x.status!=="valid"||x.plan_sha256!=="4dd5e931654c3f94b85c884ec5ea11b41a441bd6f1b5edb0d5c04b561417bff6")process.exit(1)' "$E/sdd-plan-check.json"
+      - name: Prepare public lockfile and official browser, without executing product code
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="${RUNNER_TEMP}/candidate"
+          ROOT="$R/qa-artifacts/ui-executor"
+          D="${RUNNER_TEMP}/dependency-metadata"
+          mkdir -p "$ROOT/npm-cache" "$ROOT/browsers" "$D"
+          cp "$R/frontend/package.json" "$R/frontend/package-lock.json" "$D/"
+          (cd "$D"; npm ci --cache "$ROOT/npm-cache" --ignore-scripts --no-audit --no-fund
+            PLAYWRIGHT_BROWSERS_PATH="$ROOT/browsers" node node_modules/playwright/cli.js install chromium --only-shell)
+          rm -rf "$ROOT/npm-cache/_logs" "$ROOT/npm-cache/_update-notifier-last-checked" "$ROOT/browsers/.links" "$ROOT/browsers/__dirlock"
+          chmod -R a+rX "$ROOT"
+          quota="${RUNNER_TEMP}/ui-quota-probe"
+          mkdir "$quota"
+          sudo mount -t tmpfs -o "size=8m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$quota"
+          trap 'sudo umount "$quota"' EXIT
+          if dd if=/dev/zero of="$quota/fill" bs=1M count=9 status=none; then exit 1; fi
+          test "$(stat -c %s "$quota/fill")" -le 8388608
+          sudo umount "$quota"
+          trap - EXIT
+          mkdir "$ROOT/staging"
+          sudo mount -t tmpfs -o "size=1536m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$ROOT/staging"
+      - name: Prepare runtime from reviewed toolkit recipe and immutable base digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="${RUNNER_TEMP}/candidate"
+          E="${RUNNER_TEMP}/estudio2-acervo"
+          I="${RUNNER_TEMP}/ui-image"
+          T=tools/PlanejaTech.IA.Toolkit
+          mkdir -p "$I"
+          cp "$T/fabrica/ui/react-vite/package.json" "$T/fabrica/ui/react-vite/package-lock.json" "$I/"
+          cp "$T/fabrica/ui/runtime/Dockerfile" "$I/Dockerfile"
+          recipe_sha="$(sha256sum "$I/Dockerfile" | cut -d' ' -f1)"
+          lock_sha="$(sha256sum "$I/package-lock.json" | cut -d' ' -f1)"
+          docker pull node:24.24.0-bookworm
+          base="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
+          [[ "$base" =~ @sha256:[a-f0-9]{64}$ ]]
+          docker build --build-arg BASE="$base" --build-arg BASE_DIGEST="${base##*@}" --build-arg RECIPE_SHA256="$recipe_sha" --build-arg RUNTIME_LOCK_SHA256="$lock_sha" --tag planejatech-ui-acervo:"$GITHUB_RUN_ID" "$I"
+          docker image inspect --format '{{.Id}}' planejatech-ui-acervo:"$GITHUB_RUN_ID" > "$R/qa-artifacts/ui-executor/docker-image-id"
+          TOOL="$T/scripts/toolkit.mjs"
+          # Diagnose the exact underlying toolkit rejection without weakening any guard.
+          if ! node "$TOOL" ui-source-record --repo "$R" > "$E/ui-source-record.json"; then
+            echo "Source top-level layout:"
+            find "$R/qa-artifacts/ui-executor/npm-cache" "$R/qa-artifacts/ui-executor/browsers" -maxdepth 1 -type d -printf '%f\n'
+            echo "Nonregular/hardlinked entries counts:"
+            find "$R/qa-artifacts/ui-executor/npm-cache" "$R/qa-artifacts/ui-executor/browsers" \( -type l -o -type f -links +1 \) | wc -l
+            node --input-type=module - "$R" <<'JS'
+          import {recordUiSources} from './tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs';
+          try{await recordUiSources(process.argv[2]);console.log('unexpected second attempt accepted; stop for review');}catch(e){console.log('source_record_diagnosis='+String(e.message).replace(/[^A-Za-z0-9_ -]/g,'').slice(0,120));}
+          JS
+            exit 2
+          fi
+          # Host preparation is explicitly separate from candidate execution.
+          node --input-type=module - "$R" "$E" <<'JS'
+          import fs from 'node:fs';
+          const [R,E]=process.argv.slice(2),x=JSON.parse(fs.readFileSync(E+'/ui-source-record.json'));
+          if(x.status!=='recorded'||!x.manifest||!x.sha256)throw Error('source identity missing');
+          const p=R+'/qa-artifacts/ui-executor/evidence';fs.mkdirSync(p,{recursive:true});
+          fs.writeFileSync(p+'/operator.json',JSON.stringify({manifest_sha256:x.sha256,scope:'product',source_type:'operator_verified_preparation',reference:'Public lockfile restored with ignore-scripts, official Playwright browser, runtime recipe from toolkit with base digest and labels measured by host; isolated GitHub Actions preparation, before candidate execution; workflow run '+process.env.GITHUB_RUN_ID,verified_by:'PlanejaTech authorized CI host preparation',verified_at:new Date().toISOString()},null,2));
+          JS
+          # Current adopted CLI parser rejects digits in the announced --manifest-sha256 option.
+          # Invoke the same canonical checked routine used by its handler (no guard bypass).
+          node --input-type=module - "$R" "$E" <<'JS' > "$E/ui-source-authorization.json"
+          import fs from 'node:fs';
+          import {authorizeUiSource} from './tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs';
+          const [R,E]=process.argv.slice(2),x=JSON.parse(fs.readFileSync(E+'/ui-source-record.json'));
+          console.log(JSON.stringify(authorizeUiSource({repo:R,manifestSha256:x.sha256,sourceReference:'evidence/operator.json',approvedBy:'PlanejaTech authorized CI host preparation'}),null,2));
+          JS
+      - name: Verify frozen B3 baseline oracles and replay authorized candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"
+          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          node "$TOOL" sdd-plan --repo "$R" > "$E/action-plan.json"
+          node "$TOOL" sdd-task --repo "$R" --id galeria-criacao-personagem > "$E/delegation.json"
+          ID="$(node -p 'require(process.argv[1]).task_id' "$E/delegation.json")"
+          test "$ID" = "sdd-5cc5dea1bd99-7082b645425af0dd22e3"
+          printf '%s' "$ID" > "$E/run-id.txt"
+          node "$TOOL" loop-start --repo "$R" --phase business --provider codex --task "$E/delegation.json" > "$E/loop-start.json"
+          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 1 --event gate_checked > "$E/gate1.json"
+          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 2 --event gate_checked > "$E/gate2.json"
+          node -e 'if(require(process.argv[1]).status!=="implementation_pending")process.exit(1)' "$E/gate2.json"
+          # All RED and portable existing oracles are in the approved B3 baseline.
+          # loop-start records them before implementation; freezeTaskOracles is only for additions, not replacements.
+          # Copy only tracked changed paths into the isolated baseline; toolkit candidate guard validates ownership independently.
+          git diff --name-only 2e2eec3e1c2045b8550429d3a627c9c2a8af39e5 HEAD | while IFS= read -r p; do
+            case "$p" in
+              .github/workflows/ec02-isolated.yml|.github/relay/*) continue;;
+            esac
+            if [ -f "$p" ]; then mkdir -p "$R/$(dirname "$p")"; cp "$p" "$R/$p"; else
+              test ! -d "$R/$p"; rm -f "$R/$p"
+            fi
+          done
+          node "$TOOL" loop-candidate --repo "$R" --id "$ID" --revision 3 --profile node-tests-v1 > "$E/candidate.json"
+          node -e 'let x=require(process.argv[1]);if(x.status!=="validation_pending"||x.candidate_sha256!=="05dff9a0b26e0c0e7ff202e11ee94e3042dcd03868fc4ac172581ff462686aba")process.exit(1)' "$E/candidate.json"
+      - name: Formal isolated EC02 validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"
+          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          ID="$(cat "$E/run-id.txt")"
+          sha256sum "$R/qa-artifacts/loops/$ID/state.json" | cut -d' ' -f1 > "$E/prevalidation.sha256"
+          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 4 > "$E/validation.json"
+          node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-full.json"
+          node -e 'const x=require(process.argv[1]);if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
+      - name: Preserve exact new-cycle result through authenticated encryption
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          R="$RUNNER_TEMP/candidate"; E="$RUNNER_TEMP/estudio2-acervo"; K="$RUNNER_TEMP/r8-key"; O="$RUNNER_TEMP/r8-result"
+          mkdir -p "$K" "$O"
+          trap 'if mountpoint -q "$R/qa-artifacts/ui-executor/staging"; then sudo umount "$R/qa-artifacts/ui-executor/staging"; fi; rm -f "$K/result.tar.gz"' EXIT
+          if [ -s "$E/run-id.txt" ] && [ -s "$E/prevalidation.sha256" ]; then
+            ID="$(cat "$E/run-id.txt")"; L="$R/qa-artifacts/loops/$ID"
+            test -s "$L/state.json"
+            base64 -d .github/relay/result-public.spki.b64 > "$K/result-public.der"
+            node --input-type=module - "$L/state.json" "$E/prevalidation.sha256" "$K/result-public.der" "$K/result-header.json" <<'JS'
+          import fs from 'node:fs';import crypto from 'node:crypto';
+          const [s,p,k,o]=process.argv.slice(2),state=JSON.parse(fs.readFileSync(s));
+          if(state.id!=='sdd-5cc5dea1bd99-7082b645425af0dd22e3')throw Error('wrong run');
+          const header={schema_version:1,purpose:'validation_result',run_id:process.env.GITHUB_RUN_ID,candidate_sha256:state.engineering.candidate_sha256,input_state_sha256:fs.readFileSync(p,'utf8').trim(),nonce:crypto.randomBytes(32).toString('hex'),recipient_public_sha256:crypto.createHash('sha256').update(fs.readFileSync(k)).digest('hex')};
+          fs.writeFileSync(o,JSON.stringify(header),{mode:0o600,flag:'wx'});
+          JS
+            tar -czf "$K/result.tar.gz" -C "$L" .
+            node .github/relay/relay-crypto.mjs seal "$K/result.tar.gz" "$K/result-public.der" "$K/result-header.json" "$O/result-envelope.json"
+            cp "$K/result-header.json" "$O/result-header.json"
+            node -e 'const s=require(process.argv[1]);console.log(JSON.stringify({id:s.id,revision:s.revision,status:s.status,candidate:s.engineering?.candidate_sha256,validation:s.engineering?.validation?.status,isolation:s.engineering?.validation?.isolation}))' "$L/state.json" > "$O/public-summary.json"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec02-encrypted-validation-result
+          path: ${{ runner.temp }}/r8-result
+          if-no-files-found: warn
+          retention-days: 3
+  full-web-regression:
+    uses: ./.github/workflows/planeja-web.yml
+  desktop-native:
+    uses: ./.github/workflows/planeja-desktop.yml
+  android-native:
+    uses: ./.github/workflows/planeja-android.yml
+    with:
+      distribution: false

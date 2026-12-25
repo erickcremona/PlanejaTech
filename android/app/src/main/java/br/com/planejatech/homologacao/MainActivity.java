@@ -20,12 +20,13 @@ import java.util.Arrays;
 import java.util.zip.*;
 
 public final class MainActivity extends Activity {
- private static final int SAVE=90, IMPORT_ART=91, SAVE_VIDEO=92;
+ private static final int SAVE=90, IMPORT_ART=91, SAVE_VIDEO=92, IMPORT_STUDIO_PNG=93;
+ private static final int MAX_STUDIO_PNG=8*1024*1024, STUDIO_PNG_CHUNK=256*1024;
  private static final int MAX_ART_FILE=5*1024*1024, MAX_ART_SIDE=320;
  private static final int MAX_DOC=16*1024*1024;
  private static final int MAX_VIDEO=16*1024*1024;
  private final Handler handler=new Handler(Looper.getMainLooper());
- private WebView web; private String origin,exportId,artId,videoId; private byte[] exportBytes,videoBytes; private volatile boolean destroyed;
+ private WebView web; private String origin,exportId,artId,videoId; private byte[] exportBytes,videoBytes,studioPngBytes; private String studioPngId; private int studioPngOffset; private boolean studioPngPicking,studioPngReading; private volatile boolean destroyed;
  static {System.loadLibrary("node");System.loadLibrary("planeja");}
  private static native int startNode(String script,String data,String handoff,String mode,String library,String home);
  @Override public void onCreate(Bundle state){super.onCreate(state);TextView loading=new TextView(this);loading.setText("PlanejaTech\nPreparando seu espaço de planejamento…");loading.setTextSize(19);loading.setGravity(Gravity.CENTER);setContentView(loading);new Thread(()->prepare(),"PlanejaTech-prepare").start();}
@@ -49,13 +50,13 @@ public final class MainActivity extends Activity {
  FrameLayout frame=new FrameLayout(this);frame.addView(web,new FrameLayout.LayoutParams(-1,-1));frame.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(i.left,i.top,i.right,Math.max(i.bottom,ime.bottom));}return insets;});setContentView(frame);web.loadUrl(url);
  }
  private final class Documents {
-  @JavascriptInterface public void save(String id,String name,String mime,String content){runOnUiThread(()->{try{if(destroyed||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!name.matches("[A-Za-z0-9_ .-]{1,140}\\.(csv|docx)")||name.contains("..")||content==null||content.length()>MAX_DOC*2||!("text/csv;charset=utf-8".equalsIgnoreCase(mime)||"text/csv; charset=utf-8".equalsIgnoreCase(mime)||"text/csv".equals(mime)||"application/vnd.openxmlformats-officedocument.wordprocessingml.document".equals(mime)))throw new Exception();byte[] data=Base64.decode(content,Base64.DEFAULT);if(data.length==0||data.length>MAX_DOC)throw new Exception();exportId=id;exportBytes=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.split(";")[0]);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,SAVE);}catch(Exception e){if(id!=null&&id.equals(exportId)){exportId=null;clearBytes();}complete(id,false);}});}
+  @JavascriptInterface public void save(String id,String name,String mime,String content){runOnUiThread(()->{try{if(destroyed||studioPngPicking||studioPngReading||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!name.matches("[A-Za-z0-9_ .-]{1,140}\\.(csv|docx)")||name.contains("..")||content==null||content.length()>MAX_DOC*2||!("text/csv;charset=utf-8".equalsIgnoreCase(mime)||"text/csv; charset=utf-8".equalsIgnoreCase(mime)||"text/csv".equals(mime)||"application/vnd.openxmlformats-officedocument.wordprocessingml.document".equals(mime)))throw new Exception();byte[] data=Base64.decode(content,Base64.DEFAULT);if(data.length==0||data.length>MAX_DOC)throw new Exception();exportId=id;exportBytes=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.split(";")[0]);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,SAVE);}catch(Exception e){if(id!=null&&id.equals(exportId)){exportId=null;clearBytes();}complete(id,false);}});}
   // Dedicated video route: never broaden the CSV/DOCX bridge or allow
   // arbitrary paths, MIME types, external storage permission or background writes.
   @JavascriptInterface public void saveVideo(String id,String name,String mime,String content){runOnUiThread(()->{
    final boolean webm="video/webm".equals(mime),mp4="video/mp4".equals(mime);
    if(id!=null&&id.equals(videoId))return;
-   if(destroyed||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!(webm||mp4)||!name.matches("[A-Za-z0-9-]{1,120}\\."+(webm?"webm":"mp4"))||content==null||content.length()>4*((MAX_VIDEO+2)/3)||content.length()<24){completeVideo(id,false,true);return;}
+   if(destroyed||studioPngPicking||studioPngReading||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!(webm||mp4)||!name.matches("[A-Za-z0-9-]{1,120}\\."+(webm?"webm":"mp4"))||content==null||content.length()>4*((MAX_VIDEO+2)/3)||content.length()<24){completeVideo(id,false,true);return;}
    videoId=id;
    new Thread(()->{
     byte[] data=null;
@@ -73,9 +74,24 @@ public final class MainActivity extends Activity {
    },"PlanejaTech-video-validate").start();
   });}
   @JavascriptInterface public void importArt(String id){runOnUiThread(()->{try{
-   if(destroyed||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}"))throw new IOException();
+   if(destroyed||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}"))throw new IOException();
    artId=id;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/png","image/jpeg"});startActivityForResult(i,IMPORT_ART);
   }catch(Exception e){if(id!=null&&id.equals(artId))artId=null;finishArt(id,null,false);}});}
+  // Dedicated, gesture-driven PNG picker. Only the URI returned by the
+  // system picker is read; no arbitrary path/URI enters this bridge.
+  @JavascriptInterface public void chooseStudioPng(String id){runOnUiThread(()->{
+   if(!studioPngOrigin()||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-f0-9-]{36}")){studioPngEvent(id,"error",0,null);return;}
+   studioPngId=id;studioPngPicking=true;
+   try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,IMPORT_STUDIO_PNG);}
+   catch(Exception e){studioPngPicking=false;clearStudioPng();studioPngEvent(id,"error",0,null);}
+  });}
+  @JavascriptInterface public void readStudioPng(String id,int offset){runOnUiThread(()->{
+   if(!studioPngOrigin()||id==null||!id.equals(studioPngId)||studioPngBytes==null||offset!=studioPngOffset||offset<0||offset>=studioPngBytes.length){studioPngEvent(id,"error",0,null);return;}
+   int end=Math.min(offset+STUDIO_PNG_CHUNK,studioPngBytes.length);byte[] part=Arrays.copyOfRange(studioPngBytes,offset,end);studioPngOffset=end;
+   try{studioPngEvent(id,"chunk",offset,Base64.encodeToString(part,Base64.NO_WRAP));}finally{Arrays.fill(part,(byte)0);}
+   if(end==studioPngBytes.length)clearStudioPng();
+  });}
+  @JavascriptInterface public void closeStudioPng(String id){runOnUiThread(()->{if(id!=null&&id.equals(studioPngId))clearStudioPng();});}
   @JavascriptInterface public void print(){runOnUiThread(()->{if(!destroyed&&web!=null){PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("PlanejaTech",web.createPrintDocumentAdapter("PlanejaTech"),null);}});}
  }
  private void complete(String id,boolean ok){if(web!=null&&!destroyed&&id!=null)web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-export',{detail:{id:"+JSONObject.quote(id)+",saved:"+ok+"}}))",null);}
@@ -131,7 +147,29 @@ public final class MainActivity extends Activity {
  private void finishArt(String id,JSONObject artwork,boolean cancelled){if(id==null||destroyed||web==null)return;
   try{JSONObject detail=new JSONObject();detail.put("id",id);detail.put("artwork",artwork==null?JSONObject.NULL:artwork);detail.put("cancelled",cancelled);web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-art',{detail:"+detail.toString()+"}))",null);}catch(Exception ignored){}
  }
+ private boolean studioPngOrigin(){return !destroyed&&web!=null&&local(Uri.parse(web.getUrl()==null?"":web.getUrl()))&&"/".equals(Uri.parse(web.getUrl()).getPath());}
+ private void clearStudioPng(){if(studioPngBytes!=null)Arrays.fill(studioPngBytes,(byte)0);studioPngBytes=null;studioPngId=null;studioPngOffset=0;}
+ private void studioPngEvent(String id,String state,int number,String payload){if(id==null||!studioPngOrigin())return;try{JSONObject d=new JSONObject();d.put("id",id);d.put("state",state);if("ready".equals(state))d.put("bytes",number);if("chunk".equals(state)){d.put("offset",number);d.put("data",payload);}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-studio-png',{detail:"+d.toString()+"}))",null);}catch(Exception ignored){}}
+ private byte[] readStudioPngOriginal(Uri uri)throws IOException{
+  if(uri==null||!"content".equals(uri.getScheme())||!"image/png".equals(getContentResolver().getType(uri)))throw new IOException();
+  try(InputStream in=getContentResolver().openInputStream(uri);ByteArrayOutputStream out=new ByteArrayOutputStream()){
+   if(in==null)throw new IOException();byte[] buffer=new byte[16384];int n;
+   while((n=in.read(buffer))!=-1){if(destroyed||out.size()+n>MAX_STUDIO_PNG)throw new IOException();out.write(buffer,0,n);}
+   byte[] bytes=out.toByteArray();byte[] magic={(byte)137,80,78,71,13,10,26,10};
+   if(bytes.length<33||!Arrays.equals(magic,Arrays.copyOf(bytes,8))){Arrays.fill(bytes,(byte)0);throw new IOException();}
+   return bytes;
+  }
+ }
  @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);
+  if(request==IMPORT_STUDIO_PNG){studioPngPicking=false;String id=studioPngId;if(id==null)return;
+   if(result!=RESULT_OK||intent==null||intent.getData()==null){clearStudioPng();studioPngEvent(id,"cancelled",0,null);return;}
+   Uri uri=intent.getData();studioPngReading=true;new Thread(()->{byte[] bytes=null;try{bytes=readStudioPngOriginal(uri);}catch(Exception ignored){}final byte[] ready=bytes;runOnUiThread(()->{
+    studioPngReading=false;
+    if(!studioPngOrigin()||!id.equals(studioPngId)){if(ready!=null)Arrays.fill(ready,(byte)0);return;}
+    if(ready==null){clearStudioPng();studioPngEvent(id,"error",0,null);return;}
+    studioPngBytes=ready;studioPngOffset=0;studioPngEvent(id,"ready",ready.length,null);
+   });},"PlanejaTech-studio-png").start();return;
+  }
   if(request==IMPORT_ART){String id=artId;if(id==null)return;
    if(result!=RESULT_OK||intent==null||intent.getData()==null){artId=null;finishArt(id,null,true);return;}
    Uri uri=intent.getData();new Thread(()->{JSONObject output=null;try{output=readArt(uri);}catch(Exception ignored){}JSONObject ready=output;runOnUiThread(()->{if(id.equals(artId)){artId=null;finishArt(id,ready,false);}});},"PlanejaTech-art").start();return;
@@ -152,5 +190,5 @@ public final class MainActivity extends Activity {
   }
  if(request!=SAVE||exportId==null)return;String id=exportId;boolean saved=false;try{if(result==RESULT_OK&&intent!=null&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))try(OutputStream out=getContentResolver().openOutputStream(intent.getData(),"w")){if(out!=null){out.write(exportBytes);saved=true;}}}catch(Exception ignored){}finally{exportId=null;clearBytes();complete(id,saved);}}
  @Override public void onBackPressed(){moveTaskToBack(true);}
- @Override protected void onDestroy(){destroyed=true;clearBytes();clearVideo();videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
+ @Override protected void onDestroy(){destroyed=true;clearBytes();clearVideo();clearStudioPng();studioPngPicking=false;studioPngReading=false;videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
 }
