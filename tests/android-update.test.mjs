@@ -21,3 +21,11 @@ test('only an observed launcher without an app crash may retry a release launch'
  assert.equal(shouldRetryLaunch('<node package="'+identity.packageName+'"/>','',identity.packageName),false);
  assert.equal(shouldRetryLaunch('','',identity.packageName),false);
 });
+test('joint workflow passes only the named signing secret to the protected release environment',()=>{
+ const caller=readFileSync(new URL('../.github/workflows/planeja-compilacoes.yml',import.meta.url),'utf8');
+ const called=readFileSync(new URL('../.github/workflows/planeja-android.yml',import.meta.url),'utf8');
+ assert.match(caller,/android:\s+uses: \.\/\.github\/workflows\/planeja-android\.yml\s+with:\s+distribution: true\s+secrets:\s+PLANEJA_ANDROID_SIGNING: .*github\.ref == 'refs\/heads\/main'.*secrets\.PLANEJA_ANDROID_SIGNING/);
+ assert.match(called,/workflow_call:[\s\S]*?secrets:\s+PLANEJA_ANDROID_SIGNING:\s+required: false/);
+ assert.match(called,/environment: .*github\.ref == 'refs\/heads\/main'.*'android-homologacao-assinatura'.*'android-qa-fixture'/);
+ assert.doesNotMatch(caller,/secrets: inherit/);
+});

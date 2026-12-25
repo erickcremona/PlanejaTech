@@ -5,6 +5,9 @@ on:
       distribution:
         type: boolean
         default: false
+    secrets:
+      PLANEJA_ANDROID_SIGNING:
+        required: false
   workflow_dispatch:
 permissions:
   contents: read
