@@ -94,7 +94,18 @@ jobs:
           docker build --build-arg BASE="$base" --build-arg BASE_DIGEST="${base##*@}" --build-arg RECIPE_SHA256="$recipe_sha" --build-arg RUNTIME_LOCK_SHA256="$lock_sha" --tag planejatech-ui-acervo:"$GITHUB_RUN_ID" "$I"
           docker image inspect --format '{{.Id}}' planejatech-ui-acervo:"$GITHUB_RUN_ID" > "$R/qa-artifacts/ui-executor/docker-image-id"
           TOOL="$T/scripts/toolkit.mjs"
-          node "$TOOL" ui-source-record --repo "$R" > "$E/ui-source-record.json"
+          # Diagnose the exact underlying toolkit rejection without weakening any guard.
+          if ! node "$TOOL" ui-source-record --repo "$R" > "$E/ui-source-record.json"; then
+            echo "Source top-level layout:"
+            find "$R/qa-artifacts/ui-executor/npm-cache" "$R/qa-artifacts/ui-executor/browsers" -maxdepth 1 -type d -printf '%f\n'
+            echo "Nonregular/hardlinked entries counts:"
+            find "$R/qa-artifacts/ui-executor/npm-cache" "$R/qa-artifacts/ui-executor/browsers" \( -type l -o -type f -links +1 \) | wc -l
+            node --input-type=module - "$R" <<'JS'
+          import {recordUiSources} from './tools/PlanejaTech.IA.Toolkit/scripts/lib/ui-isolated-linux.mjs';
+          try{await recordUiSources(process.argv[2]);console.log('unexpected second attempt accepted; stop for review');}catch(e){console.log('source_record_diagnosis='+String(e.message).replace(/[^A-Za-z0-9_ -]/g,'').slice(0,120));}
+          JS
+            exit 2
+          fi
           # Host preparation is explicitly separate from candidate execution.
           node --input-type=module - "$R" "$E" <<'JS'
           import fs from 'node:fs';
