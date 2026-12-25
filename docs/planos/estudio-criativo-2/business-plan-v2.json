@@ -65,24 +65,32 @@
             "src/modules/animacao",
             "frontend/src",
             "references/project-state.json",
-            "docs/planos/estudio-criativo-2"
+            "docs/planos/estudio-criativo-2",
+            "frontend/tests"
           ],
           "write_files": [
             "src/runtime/database.mjs",
             "src/runtime/local-app.mjs",
             "src/modules/estudio2",
             "tests/estudio2-store.test.mjs",
-            "tests/estudio2-assets.test.mjs"
+            "tests/estudio2-assets.test.mjs",
+            "frontend/tests/estudio2-storage.spec.mjs",
+            "frontend/tests/estudio2-storage.a11y.spec.mjs"
           ],
           "deliverables": [
-            "Acervo local versionado em partes, API, migração v19 e backup íntegro."
+            "Acervo local versionado em partes, API, migração v19 e backup íntegro.",
+            "QA browser: aguardar a tela inicial carregada após reabertura antes de acessar API; manter proteção de sessão intacta."
           ],
           "validation_commands": [
-            "node --test tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs"
+            "node --test tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/estudio2-storage.spec.mjs tests/estudio2-storage.a11y.spec.mjs"
           ],
           "test_paths": [
             "tests/estudio2-store.test.mjs",
-            "tests/estudio2-assets.test.mjs"
+            "tests/estudio2-assets.test.mjs",
+            "frontend/tests/estudio2-storage.spec.mjs",
+            "frontend/tests/estudio2-storage.a11y.spec.mjs"
           ],
           "experience_impact": {
             "classification": "indirect",

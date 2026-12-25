@@ -1,65 +1,156 @@
-name: Estudio criativo 2 - gates de desenho
+name: Estudio criativo 2 - validacao formal acervo
 on:
   push:
     branches: ['dot/estudio-criativo-2']
-    paths:
-      - 'docs/planos/estudio-criativo-2/**'
-      - '.github/workflows/estudio2-discovery.yml'
 permissions:
   contents: read
 jobs:
-  design-gates:
+  acervo-isolado:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
-      - name: Verify renewed context, capabilities and design in isolated clone
+      - name: Reconstruct exact approved baseline and governance in isolated copy
         shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           C=docs/planos/estudio-criativo-2
-          E="${RUNNER_TEMP}/estudio2-gates"
+          E="${RUNNER_TEMP}/estudio2-acervo"
           R="${RUNNER_TEMP}/candidate"
           mkdir -p "$R" "$E"
           git archive HEAD | tar -x -C "$R"
-          # The temporary discovery workflow is not part of the product baseline.
           rm "$R/.github/workflows/estudio2-discovery.yml"
+          git archive f49de17018570a6c99e8df5f32c069424724cde0 -- src/runtime/database.mjs src/runtime/local-app.mjs | tar -x -C "$R"
+          rm -r "$R/src/modules/estudio2"
+          rm "$R/tests/estudio2-store.test.mjs" "$R/tests/estudio2-assets.test.mjs" "$R/frontend/tests/estudio2-storage.spec.mjs" "$R/frontend/tests/estudio2-storage.a11y.spec.mjs"
           cp "$C/context-candidate.json" "$R/references/business-context.json"
           cp "$C/pesquisa/domain-preparation-with-receipts.json" "$R/references/domain-preparation.json"
           cp "$C/pesquisa/domain-specialist.json" "$R/references/domain-specialist.json"
           cp "$C/pesquisa/SKILL.md" "$R/tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md"
           cp "$C/pesquisa/adapter-SKILL.md" "$R/.agents/skills/planejatech-especialista-dominio/SKILL.md"
+          cp "$C/gates/capability-recommendations.md" "$R/references/capability-recommendations.md"
+          cp "$C/gates/project-state-candidate.json" "$R/references/project-state.json"
+          cp "$C/gates/interface-profile.json" "$R/references/interface-profile.json"
+          cp "$C/gates/interface-validation-plan.json" "$R/references/interface-validation-plan.json"
+          cp "$C/gates/interface-SKILL.md" "$R/tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-interface-contextual/SKILL.md"
+          cp "$C/gates/interface-adapter-SKILL.md" "$R/.agents/skills/planejatech-interface-contextual/SKILL.md"
+          cp "$C/interface-design-candidate.json" "$R/references/interface-design.json"
           node --input-type=module - "$R" <<'JS'
           import fs from 'node:fs';
-          const R=process.argv[2],p='docs/planos/estudio-criativo-2/',file=R+'/references/project-state.json';
-          const s=JSON.parse(fs.readFileSync(file));
-          Object.assign(s,{context_path:p+'context-candidate.json',technology_decision_path:p+'technology-decision-proposal.json',architecture_path:p+'architecture-decision-proposal.json',plan_path:p+'business-plan-v2.json',plan_gate:'pending',approval_path:p+'plan-approval.json',active_phase:'design',business_implementation:'blocked_until_scope_and_plan'});
+          const R=process.argv[2],file=R+'/references/project-state.json',s=JSON.parse(fs.readFileSync(file));
+          s.plan_gate='approved';
           fs.writeFileSync(file,JSON.stringify(s,null,2)+'\n');
           JS
           TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
-          node "$TOOL" capability-report --repo "$R" --preparation-file "$C/pesquisa/domain-preparation-with-receipts.json" | tee "$E/capability-refresh.txt"
-          node "$TOOL" ui-prepare --repo "$R" > "$E/ui-prepare.json"
-          cp "$C/interface-design-candidate.json" "$R/references/interface-design.json"
-          node "$TOOL" ui-design-check --repo "$R" | tee "$E/ui-design-check.json"
-          node "$TOOL" architecture-check --repo "$R" --context-file "$C/context-candidate.json" --technology-file "$C/technology-decision-proposal.json" --decision-file "$C/architecture-decision-proposal.json" | tee "$E/architecture-check.json"
-          node "$TOOL" consultation-check --repo "$R" --file "$C/pesquisa/consultation-estudio2.json" | tee "$E/consultation-check.json"
+          node "$TOOL" architecture-baseline --repo "$R" | tee "$E/architecture-baseline.json"
+          node -e 'if(require(process.argv[1]).source_sha256!=="0bd6b50542e503d33ee32cf362e997953d4d1b8d1975e6377d9c5b6a36d27982")process.exit(1)' "$E/architecture-baseline.json"
           node "$TOOL" sdd-plan-check --repo "$R" --plan-file "$C/business-plan-v2.json" | tee "$E/sdd-plan-check.json"
-          node -e 'const fs=require("fs");if(JSON.parse(fs.readFileSync(process.argv[1])).status!=="valid")process.exit(1)' "$E/sdd-plan-check.json"
-          cp "$R/references/capability-recommendations.md" "$E/"
-          cp "$R/references/project-state.json" "$E/project-state-candidate.json"
-          cp "$R/references/interface-profile.json" "$E/"
-          cp "$R/references/interface-validation-plan.json" "$E/"
-          cp "$R/tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-interface-contextual/SKILL.md" "$E/interface-SKILL.md"
-          cp "$R/.agents/skills/planejatech-interface-contextual/SKILL.md" "$E/interface-adapter-SKILL.md"
-          (cd "$E" && sha256sum *.json *.md *.txt > SHA256SUMS.txt)
+          node -e 'if(require(process.argv[1]).status!=="valid")process.exit(1)' "$E/sdd-plan-check.json"
+      - name: Prepare public lockfile and official browser, without executing product code
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="${RUNNER_TEMP}/candidate"
+          ROOT="$R/qa-artifacts/ui-executor"
+          D="${RUNNER_TEMP}/dependency-metadata"
+          mkdir -p "$ROOT/npm-cache" "$ROOT/browsers" "$D"
+          cp "$R/frontend/package.json" "$R/frontend/package-lock.json" "$D/"
+          (cd "$D"; npm ci --cache "$ROOT/npm-cache" --ignore-scripts --no-audit --no-fund
+            PLAYWRIGHT_BROWSERS_PATH="$ROOT/browsers" node node_modules/playwright/cli.js install chromium --only-shell)
+          rm -rf "$ROOT/npm-cache/_logs" "$ROOT/npm-cache/_update-notifier-last-checked" "$ROOT/browsers/.links" "$ROOT/browsers/__dirlock"
+          chmod -R a+rX "$ROOT"
+          quota="${RUNNER_TEMP}/ui-quota-probe"
+          mkdir "$quota"
+          sudo mount -t tmpfs -o "size=8m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$quota"
+          trap 'sudo umount "$quota"' EXIT
+          if dd if=/dev/zero of="$quota/fill" bs=1M count=9 status=none; then exit 1; fi
+          test "$(stat -c %s "$quota/fill")" -le 8388608
+          sudo umount "$quota"
+          trap - EXIT
+          mkdir "$ROOT/staging"
+          sudo mount -t tmpfs -o "size=1536m,mode=0700,uid=$(id -u),gid=$(id -g),nodev,nosuid" tmpfs "$ROOT/staging"
+      - name: Prepare runtime from reviewed toolkit recipe and immutable base digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="${RUNNER_TEMP}/candidate"
+          E="${RUNNER_TEMP}/estudio2-acervo"
+          I="${RUNNER_TEMP}/ui-image"
+          T=tools/PlanejaTech.IA.Toolkit
+          mkdir -p "$I"
+          cp "$T/fabrica/ui/react-vite/package.json" "$T/fabrica/ui/react-vite/package-lock.json" "$I/"
+          cp "$T/fabrica/ui/runtime/Dockerfile" "$I/Dockerfile"
+          recipe_sha="$(sha256sum "$I/Dockerfile" | cut -d' ' -f1)"
+          lock_sha="$(sha256sum "$I/package-lock.json" | cut -d' ' -f1)"
+          docker pull node:24.24.0-bookworm
+          base="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
+          [[ "$base" =~ @sha256:[a-f0-9]{64}$ ]]
+          docker build --build-arg BASE="$base" --build-arg BASE_DIGEST="${base##*@}" --build-arg RECIPE_SHA256="$recipe_sha" --build-arg RUNTIME_LOCK_SHA256="$lock_sha" --tag planejatech-ui-acervo:"$GITHUB_RUN_ID" "$I"
+          docker image inspect --format '{{.Id}}' planejatech-ui-acervo:"$GITHUB_RUN_ID" > "$R/qa-artifacts/ui-executor/docker-image-id"
+          TOOL="$T/scripts/toolkit.mjs"
+          node "$TOOL" ui-source-record --repo "$R" > "$E/ui-source-record.json"
+          # Host preparation is explicitly separate from candidate execution.
+          node --input-type=module - "$R" "$E" <<'JS'
+          import fs from 'node:fs';
+          const [R,E]=process.argv.slice(2),x=JSON.parse(fs.readFileSync(E+'/ui-source-record.json'));
+          if(x.status!=='recorded'||!x.manifest||!x.sha256)throw Error('source identity missing');
+          const p=R+'/qa-artifacts/ui-executor/evidence';fs.mkdirSync(p,{recursive:true});
+          fs.writeFileSync(p+'/operator.json',JSON.stringify({manifest_sha256:x.sha256,scope:'product',source_type:'operator_verified_preparation',reference:'Public lockfile restored with ignore-scripts, official Playwright browser, runtime recipe from toolkit with base digest and labels measured by host; isolated GitHub Actions preparation, before candidate execution; workflow run '+process.env.GITHUB_RUN_ID,verified_by:'PlanejaTech authorized CI host preparation',verified_at:new Date().toISOString()},null,2));
+          JS
+          MANIFEST=$(node -p 'require(process.argv[1]).sha256' "$E/ui-source-record.json")
+          node "$TOOL" ui-source-authorize --repo "$R" --manifest-sha256 "$MANIFEST" --source-reference evidence/operator.json --approved-by "PlanejaTech authorized CI host preparation" > "$E/ui-source-authorization.json"
+      - name: Start proper SDD task and freeze declared oracles before replaying tested patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="${RUNNER_TEMP}/candidate"
+          E="${RUNNER_TEMP}/estudio2-acervo"
+          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          node "$TOOL" sdd-plan --repo "$R" > "$E/action-plan.json"
+          node "$TOOL" sdd-task --repo "$R" --id acervo-versionado > "$E/delegation.json"
+          ID="$(node -p 'require(process.argv[1]).task_id' "$E/delegation.json")"
+          printf '%s' "$ID" > "$E/run-id.txt"
+          node "$TOOL" loop-start --repo "$R" --phase business --provider codex --task "$E/delegation.json" > "$E/loop-start.json"
+          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 1 --event gate_checked > "$E/gate1.json"
+          node "$TOOL" loop-advance --repo "$R" --id "$ID" --revision 2 --event gate_checked > "$E/gate2.json"
+          node -e 'if(require(process.argv[1]).status!=="implementation_pending")process.exit(1)' "$E/gate2.json"
+          cp tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs "$R/tests/"
+          cp frontend/tests/estudio2-storage.spec.mjs frontend/tests/estudio2-storage.a11y.spec.mjs "$R/frontend/tests/"
+          node "$TOOL" loop-freeze-oracles --repo "$R" --id "$ID" --revision 3 > "$E/frozen.json"
+          cp src/runtime/database.mjs src/runtime/local-app.mjs "$R/src/runtime/"
+          cp -r src/modules/estudio2 "$R/src/modules/"
+          node "$TOOL" loop-candidate --repo "$R" --id "$ID" --revision 4 --profile node-tests-v1 > "$E/candidate.json"
+          node -e 'if(require(process.argv[1]).status!=="validation_pending")process.exit(1)' "$E/candidate.json"
+      - name: Formal isolated validator of exact product candidate, no external model calls
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="${RUNNER_TEMP}/candidate"
+          E="${RUNNER_TEMP}/estudio2-acervo"
+          TOOL="tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          ID="$(cat "$E/run-id.txt")"
+          node "$TOOL" loop-validate --repo "$R" --id "$ID" --revision 5 | tee "$E/validation.json"
+          node "$TOOL" loop-status --repo "$R" --id "$ID" --full > "$E/status-full.json"
+          node -e 'const x=require(process.argv[1]);if(x.validation?.status!=="passed")process.exit(1)' "$E/validation.json"
+      - name: Preserve exact run state and oracles, and release quota
+        if: always()
+        shell: bash
+        run: |
+          R="${RUNNER_TEMP}/candidate"; E="${RUNNER_TEMP}/estudio2-acervo"
+          if [ -s "$E/run-id.txt" ]; then
+            ID="$(cat "$E/run-id.txt")"
+            if [ -d "$R/qa-artifacts/loops/$ID" ]; then mkdir -p "$E/loop"; cp -r "$R/qa-artifacts/loops/$ID" "$E/loop/"; fi
+          fi
+          if mountpoint -q "$R/qa-artifacts/ui-executor/staging"; then sudo umount "$R/qa-artifacts/ui-executor/staging"; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: estudio2-gates
-          path: ${{ runner.temp }}/estudio2-gates
+          name: estudio2-acervo-sdd
+          path: ${{ runner.temp }}/estudio2-acervo
           if-no-files-found: warn

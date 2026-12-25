@@ -1,0 +1,26 @@
+{
+  "status": "approved",
+  "path": "references/interface-design.json",
+  "design_sha256": "2e4af5610858a14d4f132190d6bb84402682e6c422be84cf9a15017bb42fe2ff",
+  "quality_criteria": [
+    "task_clarity",
+    "visual_hierarchy",
+    "visual_identity",
+    "interaction_states",
+    "responsive_behavior",
+    "accessibility",
+    "performance"
+  ],
+  "design_reference": {
+    "proposal_id": "estudio-criativo-2-2",
+    "origin": "toolkit",
+    "revision": "2.2",
+    "prototype_path": "docs/planos/estudio-criativo-2/visual/12-slides-com-musica.png",
+    "usage_rules": [
+      "Reproduzir fluxo visual aprovado, sem substituir design system existente, telas de personagem e slides coerentes.",
+      "Preservar componentes compactos, alinhados, navegação responsiva, opção de redução de animações.",
+      "Material/voz/música só sob escolha e autorização; não alegar geração ou exportação bem-sucedida antes de evidência."
+    ]
+  },
+  "quality_observed": false
+}

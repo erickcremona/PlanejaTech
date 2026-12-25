@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "technology_sha256": "e536eac209095e4193e366b960cd0f742522ca27bbb0104dc7c622e2544e5515",
+  "selection": {
+    "platform": "web",
+    "framework": "react-vite",
+    "version": "19.3.1",
+    "rendering": "client",
+    "source_roots": [
+      "frontend"
+    ],
+    "component_library": "none",
+    "style_strategy": "css",
+    "design_system": "Protótipo Estúdio Criativo 2.2 aceito e design system PlanejaTech, controles compactos e responsivos",
+    "targets": [
+      "Web local Windows/Linux",
+      "Desktop Electron Windows 10/11 x64",
+      "Android WebView em emulador e dispositivo homologado"
+    ],
+    "accessibility": [
+      "Teclado, leitor de tela, contraste, foco e ampliação de fonte"
+    ],
+    "validation": [
+      "E2E real no navegador, Electron instalado e Android, modo offline, mídia de prova, acessibilidade e atualização sem perda de dados."
+    ],
+    "source_urls": [
+      "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/mediarecorder/istypesupported_static/index.md",
+      "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md"
+    ]
+  },
+  "profile_sha256": "12e53380084d61c9e548acce855eadec05950170eec33299765616691746b247",
+  "skill_path": "tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-interface-contextual/SKILL.md",
+  "validation_path": "references/interface-validation-plan.json",
+  "files": [
+    {
+      "path": "tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-interface-contextual/SKILL.md",
+      "sha256": "1af42bb61918a31e39427d897bca91f011a5556d6860060e8e9266b2c3b083fc"
+    },
+    {
+      "path": ".agents/skills/planejatech-interface-contextual/SKILL.md",
+      "sha256": "1af42bb61918a31e39427d897bca91f011a5556d6860060e8e9266b2c3b083fc"
+    },
+    {
+      "path": "references/interface-validation-plan.json",
+      "sha256": "803c11ebff3f47f339281c17b450cdfbe74364785de48b25620431442f227051"
+    }
+  ]
+}

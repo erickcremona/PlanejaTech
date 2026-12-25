@@ -88,6 +88,17 @@ export const appMigrations=Object.freeze([...curriculumMigrations,Object.freeze(
  `}),Object.freeze({version:18,sql:`
  CREATE TABLE animation_projects(id TEXT PRIMARY KEY,revision INTEGER NOT NULL CHECK(revision>=1),reviewed INTEGER NOT NULL CHECK(reviewed IN (0,1)),payload_json TEXT NOT NULL);
  `})]);
+// Keep the v18 migration set as an explicit historical oracle. The application
+// opens the v19 store before legacy modules, and accepts the known additive
+// schema only for the exact legacy application migration set (not arbitrary
+// older snapshots). This preserves v18 rollback/test fixtures.
+export const studioMigrations=Object.freeze([...appMigrations,Object.freeze({version:19,sql:`
+ CREATE TABLE studio_projects(id TEXT PRIMARY KEY,revision INTEGER NOT NULL CHECK(revision>=1),checked_revision INTEGER CHECK(checked_revision=revision),payload_json TEXT NOT NULL);
+ CREATE TABLE studio_revisions(project_id TEXT NOT NULL REFERENCES studio_projects(id),revision INTEGER NOT NULL CHECK(revision>=1),reviewed INTEGER NOT NULL CHECK(reviewed IN(0,1)),payload_json TEXT NOT NULL,PRIMARY KEY(project_id,revision));
+ CREATE TABLE studio_assets(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES studio_projects(id),kind TEXT NOT NULL CHECK(kind IN('image','audio','clip')),mime TEXT NOT NULL,byte_count INTEGER NOT NULL CHECK(byte_count>0),sha256 TEXT NOT NULL CHECK(length(sha256)=64),authorization TEXT NOT NULL CHECK(authorization IN('own','original','authorized')),provenance TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN('uploading','ready')),received INTEGER NOT NULL CHECK(received>=0 AND received<=byte_count),duration_ms INTEGER,width INTEGER,height INTEGER);
+ CREATE TABLE studio_asset_chunks(asset_id TEXT NOT NULL REFERENCES studio_assets(id) ON DELETE CASCADE,offset INTEGER NOT NULL CHECK(offset>=0),bytes BLOB NOT NULL CHECK(length(bytes)>0 AND length(bytes)<=1048576),PRIMARY KEY(asset_id,offset));
+ CREATE INDEX studio_assets_project ON studio_assets(project_id,status);
+ `})]);
 export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={}){
  if(!Array.isArray(migrations)||!migrations.length||migrations.some((m,i)=>m.version!==i+1||typeof m.sql!=='string'||!m.sql.trim()))throw storageProblem();
  const folder=safeDataDirectory(dataDirectory);
@@ -106,6 +117,7 @@ export function openDatabase(dataDirectory,{migrations=curriculumMigrations}={})
   // Preserve the exact earlier schema in a private, consistent SQLite snapshot
   // before a new additive schema migration; never overwrite a previous backup.
   const before=db.prepare('PRAGMA user_version').get().user_version;
+  if(before===studioMigrations.length&&migrations===appMigrations)migrations=studioMigrations;
   if(before>0&&before<migrations.length&&migrations.length>=15){
    const backup=join(folder,'planejatech-before-v'+(before<15?15:migrations.length)+'-'+randomUUID()+'.sqlite3');
    let owned=false,copy;
