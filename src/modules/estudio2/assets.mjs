@@ -185,7 +185,7 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
   const sourceId=uuid(input.originalAssetId,'originalAssetId');uuid(input.operationId,'operationId');
   if(typeof input.profile!=='string'||!Object.hasOwn(audioProfiles,input.profile))invalid('profile');
   const target=audioProfiles[input.profile];
-  return mutateStudio('studio2.audio.derive',input,()=>{
+  function sourceContract(){
    const original=fetch(sourceId);
    if(original.status!=='ready'||original.kind!=='audio'||!formats.has(original.mime)||formats.get(original.mime)!=='audio')invalid('originalAssetId');
    verifyChunks(original);
@@ -195,6 +195,28 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    const header=pcmHeader(target,frames),byteCount=44+frames*target.channels*2;
    integer(byteCount,'bytes',45,limits.audio);
    if(!frames||frames>target.sampleRate*180)invalid('media');
+   return {original,read,info,frames,header,byteCount};
+  }
+  function verifiedDerivative(id,{original,frames,byteCount}){
+   const row=fetch(id),link=relation.get(row.id);
+   if(!link||link.original_asset_id!==original.id||link.profile!==input.profile||
+    row.kind!=='audio'||row.mime!=='audio/wav'||row.status!=='ready'||
+    row.project_id!==original.project_id||row.authorization!==original.authorization||
+    row.provenance!==original.provenance||row.byte_count!==byteCount||row.received!==byteCount||
+    row.width!==null||row.height!==null)invalid('media');
+   verifyChunks(row);
+   const actual=inspectPcmWav((off,len)=>range(row.id,off,len),byteCount);
+   if(!actual.canonical||actual.channels!==target.channels||actual.sampleRate!==target.sampleRate||
+    actual.bits!==16||actual.frames!==frames||actual.durationMs!==row.duration_ms)invalid('media');
+   return map(row);
+  }
+  return mutateStudio('studio2.audio.derive',input,()=>{
+   const contract=sourceContract(),{original,read,info,frames,header,byteCount}=contract;
+   // The transaction serializes different operation IDs too. Pick the first
+   // existing lineage deterministically; preserve any historical duplicates
+   // and their exact receipts. Corruption fails closed, never creates a copy.
+   const existing=db.prepare('SELECT d.derived_asset_id AS id FROM studio_asset_derivations d JOIN studio_assets a ON a.id=d.derived_asset_id WHERE d.original_asset_id=? AND d.profile=? ORDER BY a.rowid LIMIT 1').get(original.id,input.profile);
+   if(existing)return {value:verifiedDerivative(existing.id,contract),receipt:{id:existing.id}};
    const used=projectAssets(db,original.project_id);
    if(used.bytes+byteCount>limits.project||used.rows.length>=limits.assetsPerProject)invalid('quota');
    const total=reserved();if(total.bytes+byteCount>libraryLimitBytes)invalid('quota');
@@ -214,7 +236,7 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    db.prepare("UPDATE studio_assets SET status='ready',received=?,sha256=?,duration_ms=? WHERE id=?").run(byteCount,hash.digest('hex'),actual.durationMs,id);
    db.prepare('INSERT INTO studio_asset_derivations(derived_asset_id,original_asset_id,profile) VALUES(?,?,?)').run(id,original.id,input.profile);
    return {value:map(fetch(id)),receipt:{id}};
-  },receipt=>map(fetch(receipt.id)));
+  },receipt=>verifiedDerivative(receipt.id,sourceContract()));
  }
  return {
   beginUpload(meta){return begin(meta);},

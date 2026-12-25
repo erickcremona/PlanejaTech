@@ -147,3 +147,52 @@ test('grava microfone de teste por consentimento, PCM real não vazio e libera t
   expect(external).toEqual([]);
  }finally{await h.close()}
 });
+
+// Supplemental regression: repeated listening is read-like for the teacher.
+// Repeated requests from the saved original must reuse the same PCM derivative
+// (including after reopening), rather than consume the media quota each time.
+test('conferir novamente o mesmo original reutiliza o PCM e mantém mistura local após reabrir',async({page})=>{
+ const external=externalGuard(page),h=await fixture(page);await denyNetwork(page);
+ try{
+  await enter(page);const panel=studio(page),p=(await h.api(E,{action:'list'}))[0],source=wav(),before=await h.api(E,{action:'get',projectId:p.id});
+  await importWav(page,source);
+  const savedAssets=await h.api(A,{action:'list',projectId:p.id});
+  const original=savedAssets.find(x=>x.sha256===sha(source)),derived=savedAssets.find(x=>x.originalAssetId===original?.id&&x.canonical);
+  expect(original).toBeTruthy();expect(derived).toBeTruthy();expect(savedAssets).toHaveLength(2);
+  const bytes=await readAsset(h,derived),identity=savedAssets.map(({id,bytes,sha256,originalAssetId})=>({id,bytes,sha256,originalAssetId})).sort((a,b)=>a.id.localeCompare(b.id));
+  const inspectPreview=async()=>{
+   const a=panel.locator('audio');await expect(a).toBeVisible();await expect.poll(()=>a.evaluate(el=>el.readyState)).toBeGreaterThanOrEqual(2);
+   return a.evaluate(async el=>{
+    const src=el.currentSrc||el.src,b=await(await fetch(src)).arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join(''),ctx=new AudioContext();
+    try{const decoded=await ctx.decodeAudioData(b),v=decoded.getChannelData(0);return {src,digest,bytes:b.byteLength,duration:decoded.duration,rms:Math.sqrt(v.reduce((n,s)=>n+s*s,0)/v.length)};}finally{await ctx.close();}
+   });
+  };
+  const assertOriginalAndDerivative=async()=>{
+   const list=await h.api(A,{action:'list',projectId:p.id});
+   expect(list.map(({id,bytes,sha256,originalAssetId})=>({id,bytes,sha256,originalAssetId})).sort((a,b)=>a.id.localeCompare(b.id))).toEqual(identity);
+   expect(await readAsset(h,original)).toEqual(source);expect(await readAsset(h,derived)).toEqual(bytes);
+  };
+  const listenAgain=async previous=>{
+   const library=panel.locator('details').filter({has:page.locator('summary',{hasText:'Áudios guardados'})});
+   if(!await library.evaluate(el=>el.open))await library.locator('summary').click();
+   await library.locator('.studio2-card').filter({hasText:'Original guardado'}).getByRole('button',{name:'Conferir áudio guardado',exact:true}).click();
+   await expect(panel.getByText('Áudio pronto para revisão',{exact:true})).toBeVisible();
+   const preview=await inspectPreview();expect(preview.src).toMatch(/^blob:/);if(previous)expect(preview.src).not.toBe(previous);
+   expect(preview.digest).toBe(derived.sha256);expect(preview.bytes).toBe(derived.bytes);expect(preview.duration).toBeCloseTo(1,2);expect(preview.rms).toBeGreaterThan(.03);
+   await assertOriginalAndDerivative();return preview.src;
+  };
+  const first=await inspectPreview(),second=await listenAgain(first.src);await listenAgain(second);
+  expect(await h.api(E,{action:'get',projectId:p.id})).toEqual(before);
+  await panel.getByRole('button',{name:'Usar áudio',exact:true}).click();
+  await panel.getByLabel('Volume da trilha 1',{exact:true}).fill('40');
+  await page.getByRole('button',{name:'Guardar rascunho',exact:true}).click();
+  const saved=await h.api(E,{action:'get',projectId:p.id});expect(saved.draft.tracks).toHaveLength(1);expect(saved.draft.tracks[0]).toMatchObject({assetId:derived.id,volume:40});
+  await h.reopen();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();await enter(page,{create:false});
+  await listenAgain();
+  expect((await h.api(E,{action:'get',projectId:p.id})).draft.tracks).toEqual(saved.draft.tracks);
+  await panel.getByRole('button',{name:'Ouvir mistura local',exact:true}).click();
+  await expect(panel.getByText('Mistura de prévia pronta para ouvir; nenhum original foi alterado.',{exact:true})).toBeVisible();
+  const mix=await inspectPreview();expect(mix.src).toMatch(/^blob:/);expect(mix.duration).toBeCloseTo(1,2);expect(mix.rms).toBeGreaterThan(.03);expect(mix.rms).toBeLessThan(.1);
+  await assertOriginalAndDerivative();expect(await h.api(E,{action:'get',projectId:p.id})).toEqual(saved);expect(external).toEqual([]);
+ }finally{await h.close();}
+});

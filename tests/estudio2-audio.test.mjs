@@ -327,3 +327,42 @@ test('migração real v19→v20→v21, backup privado v20 restaurável e upgrade
  assert.equal(sha(await readFile(before21.path)),before21.digest);
  assert.equal(sha(await readFile(before20.path)),before20.digest);
 });
+
+test('nova operação e pedidos equivalentes simultâneos reutilizam derivado pronto sem consumir quota; replay e perfil distinto permanecem válidos',async t=>{
+ const {f,p}=await context(t),source=wav(),original=await upload(f.r,p,source);
+ const firstRequest=derive(original),first=await good(f.r,a,firstRequest),before=await good(f.r,a,{action:'list',projectId:p.id});
+ const requests=[derive(original),derive(original)];
+ const results=await Promise.all(requests.map(request=>good(f.r,a,request)));
+ for(const result of results)assert.deepEqual(result,first);
+ assert.deepEqual(await good(f.r,a,{action:'list',projectId:p.id}),before);
+ const {openMediaStore}=await import('../src/modules/estudio2/assets.mjs');
+ const limited=openMediaStore(f.dir,{libraryLimitBytes:source.length+first.bytes});
+ try{assert.deepEqual(limited.handle(derive(original)),first)}finally{limited.close();}
+ for(const request of [firstRequest,...requests])assert.deepEqual(await good(f.r,a,request),first);
+ const stereo=await good(f.r,a,derive(original,id(),'stereo-24k'));
+ assert.notEqual(stereo.id,first.id);assert.equal(stereo.originalAssetId,original.id);assert.equal(stereo.profile,'stereo-24k');
+ assert.equal((await f.r(a,{...requests[0],profile:'stereo-24k'})).status,409);
+ assert.equal((await good(f.r,a,{action:'list',projectId:p.id})).length,3);
+ const {r}=await f.restart();assert.deepEqual(await good(r,a,derive(original)),first);
+ assert.deepEqual(await good(r,a,requests[0]),first);
+ assert.deepEqual(await read(r,original),source);assert.equal(sha(await read(r,first)),first.sha256);
+});
+
+test('derivado existente com bytes adulterados não é reutilizado nem duplicado; original e recibos intactos',async t=>{
+ const {f,p}=await context(t),source=wav(),original=await upload(f.r,p,source),request=derive(original),ready=await good(f.r,a,request);
+ const db=new DatabaseSync(join(f.dir,'planejatech.sqlite3'));
+ try{
+  const prior=db.prepare('SELECT bytes FROM studio_asset_chunks WHERE asset_id=? AND offset=0').get(ready.id).bytes;
+  const bad=Buffer.from(prior);bad[bad.length-1]^=1;
+  db.prepare('UPDATE studio_asset_chunks SET bytes=? WHERE asset_id=? AND offset=0').run(bad,ready.id);
+  const before=db.prepare('SELECT count(*) n FROM studio_assets').get().n,receipts=db.prepare('SELECT count(*) n FROM operations').get().n;
+  assert.equal((await f.r(a,derive(original))).status,422);
+  assert.equal((await f.r(a,request)).status,422);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_assets').get().n,before);
+  assert.equal(db.prepare('SELECT count(*) n FROM operations').get().n,receipts);
+  db.prepare('UPDATE studio_asset_chunks SET bytes=? WHERE asset_id=? AND offset=0').run(prior,ready.id);
+  assert.deepEqual(await good(f.r,a,request),ready);
+  assert.deepEqual(await good(f.r,a,derive(original)),ready);
+  assert.deepEqual(await read(f.r,original),source);
+ }finally{db.close()}
+});

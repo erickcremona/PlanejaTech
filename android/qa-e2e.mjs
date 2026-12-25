@@ -265,26 +265,92 @@ try{
    const bounds=matches[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(bounds);assert.ok(+bounds[3]>+bounds[1]&&+bounds[4]>+bounds[2],'Native target must have visible bounds');
    adb('shell','input','tap',String((+bounds[1]+ +bounds[3])>>1),String((+bounds[2]+ +bounds[4])>>1));
   };
-  const freshDocuments=async(previous=null)=>poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'&&x!==previous?x:false},30000);
+  // A changed raw XML dump may only reflect the drawer animation/focus.
+  // Wait for semantic DocumentsUI state: drawer identity, exact selected
+  // Audio root, and the precise breadcrumb transition after each known tap.
+  // These resource IDs were observed in real failed and successful APK QA.
+  const pickerState=xml=>{
+   if(classifyPickerWindow(xml,pkg).kind!=='documents')return null;
+   const nodes=(xml.match(/<node\b[^>]*>/g)??[]).map(tag=>Object.fromEntries([...tag.matchAll(/\s+([A-Za-z_][\w:.-]*)="([^"<]*)"/g)].map(([,key,value])=>[key,value])));
+   const id=(node,name)=>new RegExp('^com\\.(?:google\\.)?android\\.documentsui:id/'+name+'$').test(node['resource-id']??'');
+   const visible=node=>{const b=node.bounds?.match(/^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/);return !!b&&+b[3]>+b[1]&&+b[4]>+b[2];};
+   const has=name=>nodes.some(n=>id(n,name)&&visible(n));
+   const drawerRoots=has('drawer_roots'),rootsList=has('roots_list');
+   const drawer=drawerRoots&&rootsList?'open':!drawerRoots&&!rootsList?'closed':'transition';
+   const normalize=value=>({'Áudio':'Audio','Desconhecido':'Unknown','Música':'Music'}[value]??value);
+   const breadcrumbs=nodes.filter(n=>id(n,'breadcrumb_text')&&visible(n)).map(n=>normalize(n.text));
+   const headers=nodes.filter(n=>id(n,'header_title')&&visible(n)).map(n=>normalize(n.text));
+   return {drawer,breadcrumbs,headers};
+  };
+  const audioPath=(xml,expected)=>{
+   const state=pickerState(xml);
+   return !!state&&state.drawer==='closed'&&state.headers.length===1&&state.headers[0]==='Audio'&&state.breadcrumbs.length===expected.length&&state.breadcrumbs.every((name,i)=>name===expected[i]);
+  };
+  const waitDocuments=predicate=>poll(async()=>{const x=await freshPickerDump();return predicate(x)?x:false},30000);
+  const menu=/<node(?=[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)")(?=[^>]*enabled="true")[^>]*>/i;
+  const rootAudio=/<node(?=[^>]*text="(?:Audio|Áudio)")(?=[^>]*resource-id="android:id\/title")(?=[^>]*enabled="true")[^>]*>/i;
+  const folder=/<node(?=[^>]*text="(?:Unknown|Desconhecido|Music|Música|PlanejaTechQA)")(?=[^>]*resource-id="android:id\/title")(?=[^>]*enabled="true")[^>]*>/i;
+  const normalizedFolder=value=>({'Desconhecido':'Unknown','Música':'Music'}[value]??value);
   let current=picker;
-  if(!match.test(current)){
-   tapObserved(current,/<node[^>]*content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"[^>]*>/i);
-   current=await freshDocuments(current);writeFileSync(join(out,'media-ec03-picker-roots.xml'),current);
-   tapObserved(current,/<node[^>]*text="(?:Audio|Áudio)"[^>]*>/i);
-   current=await freshDocuments(current);writeFileSync(join(out,'media-ec03-picker-audio-root.xml'),current);
-   // No arbitrary first-item fallback: accept only the observed metadata
-   // group or known fixture directory and a bounded maximum of four opens.
-   const folder=/<node(?=[^>]*text="(?:Unknown|Desconhecido|Music|Música|PlanejaTechQA)")(?=[^>]*resource-id="android:id\/title")(?=[^>]*enabled="true")[^>]*>/i;
-   for(let depth=0;depth<4&&!match.test(current);depth++){
-    if(!folder.test(current))current=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'&&(match.test(x)||folder.test(x))?x:false},30000);
-    if(match.test(current))break;
-    writeFileSync(join(out,'media-ec03-picker-folder-'+depth+'.xml'),current);
-    tapObserved(current,folder);current=await freshDocuments(current);
+  // Only a closed picker can select a file; an open drawer can overlay it.
+  if(pickerState(current)?.drawer!=='closed'||!match.test(current)){
+   const expected=['Audio'];
+   if(!audioPath(current,expected)){
+    current=await waitDocuments(x=>{const state=pickerState(x);return state?.drawer==='open'||(state?.drawer==='closed'&&menu.test(x));});
+    if(pickerState(current).drawer==='closed'){
+     tapObserved(current,menu);
+     current=await waitDocuments(x=>pickerState(x)?.drawer==='open'&&rootAudio.test(x));
+    }else if(!rootAudio.test(current))current=await waitDocuments(x=>pickerState(x)?.drawer==='open'&&rootAudio.test(x));
+    // A fully opened drawer must expose one stable root target. In the
+    // failing real run it stayed open after the tap; do not mistake focus
+    // changes for selection. A second tap is legal only after a fresh, stable
+    // observation of that same drawer/Audio target and no root transition.
+    const stableAudioDrawer=async()=>{
+     let previousTarget=null;
+     return waitDocuments(x=>{
+      if(audioPath(x,expected))return true;
+      if(pickerState(x)?.drawer!=='open'){previousTarget=null;return false;}
+      const targets=(x.match(/<node\b[^>]*>/g)??[]).filter(tag=>rootAudio.test(tag));
+      const bounds=targets.length===1?targets[0].match(/bounds="(\[\d+,\d+\]\[\d+,\d+\])"/)?.[1]:null;
+      if(!bounds){previousTarget=null;return false;}
+      const stable=previousTarget===bounds;previousTarget=bounds;return stable;
+     });
+    };
+    current=await stableAudioDrawer();
+    if(!audioPath(current,expected)){
+     writeFileSync(join(out,'media-ec03-picker-roots.xml'),current);tapObserved(current,rootAudio);
+     try{current=await poll(async()=>{const x=await freshPickerDump();return audioPath(x,expected)?x:false},12000);}
+     catch(error){
+      const fresh=await freshPickerDump();
+      if(audioPath(fresh,expected))current=fresh;
+      else if(pickerState(fresh)?.drawer==='open'&&rootAudio.test(fresh)){
+       current=await stableAudioDrawer();
+       if(!audioPath(current,expected)){
+        writeFileSync(join(out,'media-ec03-picker-roots-retap.xml'),current);
+        tapObserved(current,rootAudio);current=await waitDocuments(x=>audioPath(x,expected));
+       }
+      }else current=await waitDocuments(x=>audioPath(x,expected));
+     }
+    }
+    writeFileSync(join(out,'media-ec03-picker-audio-root.xml'),current);
    }
+   // No arbitrary first-item fallback. Only previously observed allowed
+   // group/directory names and the exact indexed file are eligible. A folder
+   // tap must advance the real breadcrumb path, not merely change raw XML.
+   for(let depth=0;depth<4;depth++){
+    if(!audioPath(current,expected)||(!match.test(current)&&!folder.test(current)))current=await waitDocuments(x=>audioPath(x,expected)&&(match.test(x)||folder.test(x)));
+    if(match.test(current))break;
+    const matches=(current.match(/<node\b[^>]*>/g)??[]).filter(tag=>folder.test(tag));
+    assert.equal(matches.length,1,'Native folder target must be unique');
+    const label=matches[0].match(/\btext="([^"]+)"/)?.[1];assert.ok(label);
+    writeFileSync(join(out,'media-ec03-picker-folder-'+depth+'.xml'),current);
+    tapObserved(current,folder);expected.push(normalizedFolder(label));
+    current=await waitDocuments(x=>audioPath(x,expected));
+   }
+   if(!audioPath(current,expected)||!match.test(current))current=await waitDocuments(x=>audioPath(x,expected)&&match.test(x));
   }
-  // A delayed directory load may still be replacing its contents. Wait
-  // only for the exact fixture, never use an unrelated file.
-  if(!match.test(current))current=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'&&match.test(x)?x:false},30000);
+  assert.equal(pickerState(current)?.drawer,'closed','Never tap a file under the open roots drawer');
+  assert.ok(match.test(current),'Exact indexed WAV must be observed before selection');
   writeFileSync(join(out,'media-ec03-picker-file.xml'),current);capture('android-ec03-picker-selected.png');tapObserved(current,match);await text('Áudio pronto para revisão');
   const originalHash=createHash('sha256').update(waveform).digest('hex'),all=await assets(),original=all.find(x=>x.sha256===originalHash),derived=all.find(x=>x.originalAssetId===original?.id&&x.canonical);
   assert.ok(original&&derived);assert.notEqual(original.id,derived.id);assert.equal(original.bytes,waveform.length);const raw=await api('/api/studio2/assets',{action:'read',assetId:original.id,offset:0,length:waveform.length});assert.deepEqual(Buffer.from(raw.data,'base64'),waveform);
