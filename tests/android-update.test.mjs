@@ -13,3 +13,11 @@ test('read APK metadata from actual aapt and apksigner outputs only',()=>{assert
 test('update must retain same package and signer and strictly increase version',()=>{assert.doesNotThrow(()=>assertUpgrade(baseline,next,{permanent:true}));for(const x of [{...next,packageName:'br.com.planejatech.homologacao'},{...next,certificateSha256:other},{...next,versionCode:1001},{...next,versionCode:1000}])assert.throws(()=>assertUpgrade(baseline,x,{permanent:true}));assert.throws(()=>assertUpgrade({...baseline,certificateSha256:other},{...next,certificateSha256:other},{permanent:true}));assert.doesNotThrow(()=>assertUpgrade({...baseline,certificateSha256:other},{...next,certificateSha256:other},{permanent:false}));});
 test('receipt requires observed replacement and profile retention',()=>{const r={status:'passed',mode:'bootstrap',before:baseline,after:next,installedWithoutUninstall:true,firstInstallTimePreserved:true,profilePreserved:true,versionVisible:true};assert.doesNotThrow(()=>validateUpgradeReceipt(r,next,{permanent:true}));for(const key of ['installedWithoutUninstall','firstInstallTimePreserved','profilePreserved','versionVisible'])assert.throws(()=>validateUpgradeReceipt({...r,[key]:false},next,{permanent:true}));assert.throws(()=>validateUpgradeReceipt({...r,after:baseline},next,{permanent:true}));});
 test('Gradle release is unsigned until explicit signing, without debug fallback',()=>{const g=readFileSync(new URL('../android/app/build.gradle',import.meta.url),'utf8');assert.doesNotMatch(g,/signingConfig signingConfigs\.debug/);assert.match(g,/releaseIdentity\.packageName/);assert.match(g,/PLANEJA_VERSION_CODE/);});
+test('only an observed launcher without an app crash may retry a release launch',async()=>{
+ const {shouldRetryLaunch}=await import('../android/qa-upgrade-launch.mjs');
+ const launcher='<hierarchy><node package="com.google.android.apps.nexuslauncher"/></hierarchy>';
+ assert.equal(shouldRetryLaunch(launcher,'',identity.packageName),true);
+ assert.equal(shouldRetryLaunch(launcher,'Process: '+identity.packageName+', PID: 321',identity.packageName),false);
+ assert.equal(shouldRetryLaunch('<node package="'+identity.packageName+'"/>','',identity.packageName),false);
+ assert.equal(shouldRetryLaunch('','',identity.packageName),false);
+});
