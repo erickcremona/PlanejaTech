@@ -1,0 +1,60 @@
+name: Estudio 2 - Windows codecs capability lab
+on:
+  push:
+    branches: ['dot/estudio2-media-lab']
+permissions:
+  contents: read
+jobs:
+  windows-codecs:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Prepare native lab, no product data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          if($LASTEXITCODE){throw 'dependencies failed'}
+          $dir=Join-Path $env:RUNNER_TEMP 'media-lab'
+          New-Item -ItemType Directory $dir | Out-Null
+          "MEDIA_LAB_OUT=$dir" >> $env:GITHUB_ENV
+          $zip=Join-Path $env:RUNNER_TEMP 'electron.zip'
+          Invoke-WebRequest -Uri 'https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip' -OutFile $zip
+          if((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'){throw 'Electron runtime hash mismatch'}
+          Expand-Archive $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'electron-lab')
+      - name: Edge real browser output
+        shell: pwsh
+        run: |
+          node frontend/tests/media-lab/windows.cjs
+          if($LASTEXITCODE){throw 'Edge capture failed'}
+      - name: Electron real sandboxed renderer output
+        if: always()
+        shell: pwsh
+        run: |
+          $exe=Join-Path $env:RUNNER_TEMP 'electron-lab/electron.exe'
+          $app=(Resolve-Path 'frontend/tests/media-lab/electron.cjs').Path
+          $p=Start-Process -FilePath $exe -ArgumentList ('"'+$app+'"') -Wait -PassThru
+          if($p.ExitCode -ne 0){throw 'Electron capture failed'}
+      - name: Independent track analysis and offline native voice capability
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=$env:MEDIA_LAB_OUT
+          $voice=@{available=$false;count=0;local_wav=$false}
+          try { Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $voice.count=$s.GetInstalledVoices().Count; $voice.available=($voice.count -gt 0); if($voice.available){$s.SetOutputToWaveFile((Join-Path $dir 'synthetic-narration.wav'));$s.Speak('This is a fictional classroom test.');$s.SetOutputToNull();$voice.local_wav=$true};$s.Dispose() } catch { $voice.failure=$_.Exception.GetType().Name }
+          $voice | ConvertTo-Json | Set-Content (Join-Path $dir 'native-voice.json')
+          $ffprobe=Get-Command ffprobe -ErrorAction SilentlyContinue
+          if($ffprobe){Get-ChildItem $dir -File | Where-Object {$_.Extension -in '.mp4','.webm','.wav'} | ForEach-Object { & $ffprobe.Source -v error -count_frames -show_streams -show_format -of json $_.FullName | Set-Content ($_.FullName+'.ffprobe.json'); if($LASTEXITCODE){throw 'ffprobe rejected output'} }} else { 'ffprobe unavailable; independent inspection pending' | Set-Content (Join-Path $dir 'ffprobe-unavailable.txt') }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: estudio2-windows-lab
+          path: ${{ runner.temp }}/media-lab
+          if-no-files-found: error

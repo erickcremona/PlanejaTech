@@ -1,0 +1,2 @@
+const path=require('node:path');const {capture,save}=require('./fixture.cjs');const {chromium}=require('playwright');
+(async()=>{let browser=await chromium.launch({channel:'msedge',headless:true});try{const page=await browser.newPage();await page.goto('about:blank');await page.setContent('<button>Iniciar ensaio fictício</button>');await page.click('button');const data=await page.evaluate(capture);await save(data,process.env.MEDIA_LAB_OUT,'edge');}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
