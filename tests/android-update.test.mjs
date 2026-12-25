@@ -29,3 +29,16 @@ test('joint workflow passes only the named signing secret to the protected relea
  assert.match(called,/environment: .*github\.ref == 'refs\/heads\/main'.*'android-homologacao-assinatura'.*'android-qa-fixture'/);
  assert.doesNotMatch(caller,/secrets: inherit/);
 });
+test('CI emulator media checkpoint keeps the same AVD data and revalidates the persisted kit',()=>{
+ const runner=readFileSync(new URL('../android/qa-e2e.mjs',import.meta.url),'utf8');
+ const restart=readFileSync(new URL('../android/qa-media-checkpoint.sh',import.meta.url),'utf8');
+ assert.match(restart,/GITHUB_ACTIONS.*true/);
+ assert.match(restart,/ro\.kernel\.qemu/);
+ assert.match(restart,/adb emu kill/);
+ assert.match(restart,/emulator -avd planejaQA .* -no-snapshot/);
+ assert.doesNotMatch(restart,/-wipe-data|pm clear|adb uninstall/);
+ assert.match(runner,/qa-media-checkpoint\.sh/);
+ assert.match(runner,/await start\(\);await nav\('Estúdio Criativo'\);await click\('Minha biblioteca'\);await click\('Abrir Animais da floresta Android QA'\)/);
+ assert.match(runner,/await click\('Exportar vídeo'\)/);
+ assert.match(runner,/await click\('Salvar arquivo de vídeo'\)/);
+});
