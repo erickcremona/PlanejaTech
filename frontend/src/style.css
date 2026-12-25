@@ -365,6 +365,8 @@ main{padding:28px 32px 24px}
  .studio-app .dashboard-metric .metric-icon{width:30px;height:30px}
  .studio-app .mark-actions{flex-wrap:wrap}
  .studio-app .mark-button{width:44px;height:44px}
+ /* Compact desktop tabs have higher specificity than the generic button rule. */
+ .studio-app .studio-tabs .secondary{min-height:44px}
  .studio-app .result-controls{max-width:100%}
  .studio-app .status-badge{white-space:normal;overflow-wrap:anywhere}
  .studio-app .material-choice .field{flex:1 1 100%;min-width:0}

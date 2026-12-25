@@ -14,17 +14,17 @@ async function assertReflowAndTargets(page,info){
     const small=width<=780;
     const controls=[...document.querySelectorAll('main button,.studio-sidebar button,main select,main input:not([type=checkbox]):not([type=radio]):not([type=hidden]),main textarea,.catalog-picker button,.catalog-picker input,.catalog-picker select,.catalog-picker textarea')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
     return {
-      width,scroll:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),
+      width,screen:document.querySelector('main h1')?.textContent||'',scroll:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),
       clipped:controls.filter(e=>{const r=e.getBoundingClientRect();return r.left < -1 || r.right>width+1}).map(e=>e.id||e.getAttribute('aria-label')||e.textContent.trim().slice(0,40)),
       tiny:small?controls.filter(e=>{const r=e.getBoundingClientRect();return r.width<43.5||r.height<43.5}).map(e=>({name:e.id||e.getAttribute('aria-label')||e.textContent.trim().slice(0,40),w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})):[],
       masked:[document.documentElement,document.body].some(e=>['hidden','clip'].includes(getComputedStyle(e).overflowX))
     };
   });
   await info.attach('reflow-'+result.width+'-'+Date.now(),{body:JSON.stringify(result),contentType:'application/json'});
-  expect(result.masked).toBe(false);
-  expect(result.scroll).toBeLessThanOrEqual(result.width+1);
-  expect(result.clipped).toEqual([]);
-  expect(result.tiny).toEqual([]);
+  expect.soft(result.masked,result.screen+' '+result.width+': root overflow not hidden').toBe(false);
+  expect.soft(result.scroll,result.screen+' '+result.width+': horizontal reflow').toBeLessThanOrEqual(result.width+1);
+  expect.soft(result.clipped,result.screen+' '+result.width+': controls fit').toEqual([]);
+  expect.soft(result.tiny,result.screen+' '+result.width+': touch targets').toEqual([]);
 }
 test('mobile: menu acessível, retorno, teclado e cabeçalho compacto',async({page},info)=>{
   test.setTimeout(90000);
