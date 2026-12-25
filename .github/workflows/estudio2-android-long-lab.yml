@@ -77,7 +77,23 @@ jobs:
           adb exec-out screencap -p > "$out/current.png"
           adb shell run-as br.com.planejatech.medialonglab test -s files/native-video.json
           adb exec-out run-as br.com.planejatech.medialonglab cat files/native-video.json > "$out/native-video.json"
-          adb exec-out run-as br.com.planejatech.medialonglab cat files/native-720.mp4 > "$out/native-720.mp4"
+          # A previous exec-out cat returned only 1.53MiB despite a 4.25MiB
+          # device receipt. Extract in bounded parts and verify exact bytes/hash.
+          expected="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))[0]["bytes"])' "$out/native-video.json")"
+          device_hash="$(adb shell run-as br.com.planejatech.medialonglab sha256sum files/native-720.mp4 | tr -d '\r' | cut -d' ' -f1)"
+          [[ "$device_hash" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s %s\n' "$expected" "$device_hash" > "$out/device-file-identity.txt"
+          : > "$out/native-720.mp4"
+          block=262144
+          for ((i=0,off=0;off<expected;i++,off+=block)); do
+            need=$((expected-off)); if ((need>block)); then need=$block; fi
+            adb exec-out "run-as br.com.planejatech.medialonglab sh -c 'dd if=files/native-720.mp4 bs=$block skip=$i count=1 2>/dev/null'" > "$out/part.tmp"
+            test "$(stat -c %s "$out/part.tmp")" = "$need"
+            cat "$out/part.tmp" >> "$out/native-720.mp4"
+          done
+          rm "$out/part.tmp"
+          test "$(stat -c %s "$out/native-720.mp4")" = "$expected"
+          printf '%s  %s\n' "$device_hash" "$out/native-720.mp4" | sha256sum -c
           python - "$out/native-video.json" <<'PY'
           import json,sys
           data=json.load(open(sys.argv[1]));print(data)
