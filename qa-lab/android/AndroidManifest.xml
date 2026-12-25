@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.com.planejatech.medialab">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+ <application android:debuggable="true" android:allowBackup="false" android:label="QA laboratório fictício">
+  <activity android:name=".LabActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+ </application>
+</manifest>

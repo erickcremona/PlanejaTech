@@ -1,0 +1,94 @@
+name: Estudio 2 - Android WebView codecs capability lab
+on:
+  push:
+    branches: ['dot/estudio2-android-lab']
+permissions:
+  contents: read
+jobs:
+  android-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare official Android SDK and clean emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/android-sdk"; mkdir -p "$sdk/cmdline-tools"
+          curl -fL --retry 2 --max-time 240 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+          printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$RUNNER_TEMP/android-tools.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/avd" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
+          set -o pipefail
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
+      - name: Compile minimal offline debug-only test APK, no permanent signing key
+        run: |
+          set -euo pipefail
+          D=qa-lab/android; B="$ANDROID_HOME/build-tools/35.0.0"; O="$RUNNER_TEMP/media-apk"
+          mkdir -p "$O/classes" "$O/dex"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          "$B/aapt2" link --manifest "$D/AndroidManifest.xml" -I "$jar" --min-sdk-version 26 --target-sdk-version 35 -A "$D/assets" -o "$O/raw.apk"
+          javac -source 8 -target 8 -cp "$jar" -d "$O/classes" "$D/LabActivity.java"
+          "$B/d8" --lib "$jar" --min-api 26 --output "$O/dex" $(find "$O/classes" -name '*.class')
+          (cd "$O/dex"; zip -q "$O/raw.apk" classes.dex)
+          "$B/zipalign" -f 4 "$O/raw.apk" "$O/aligned.apk"
+          keytool -genkeypair -keystore "$O/qa.jks" -storepass android -keypass android -alias qa -dname 'CN=Fictional Media Lab' -keyalg RSA -keysize 2048 -validity 1 >/dev/null 2>&1
+          "$B/apksigner" sign --ks "$O/qa.jks" --ks-pass pass:android --key-pass pass:android --out "$O/lab.apk" "$O/aligned.apk"
+          "$B/apksigner" verify --verbose "$O/lab.apk"
+      - name: Run WebView real audio-video fixture on Android user image
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/android-media-evidence"; mkdir -p "$out" "$ANDROID_AVD_HOME"
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          export ANDROID_USER_HOME="$RUNNER_TEMP/media-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_USER_HOME"
+          umask 077
+          adb keygen "$ANDROID_EMULATOR_HOME/adbkey"
+          test -s "$ANDROID_EMULATOR_HOME/adbkey.pub"
+          export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+          adb kill-server
+          adb start-server
+          printf 'no\n' | avdmanager create avd --force -n mediaQA -k 'system-images;android-35;google_apis_playstore;x86_64' -p "$ANDROID_AVD_HOME/mediaQA.avd"
+          emulator -list-avds | grep -Fx mediaQA
+          test -f "$ANDROID_AVD_HOME/mediaQA.avd/config.ini"
+          emulator -avd mediaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$out/emulator.log" 2>&1 &
+          pid=$!; trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 120); do kill -0 "$pid"; if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi; sleep 3; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.type | tr -d '\r')" = user
+          test "$(adb shell getprop ro.debuggable | tr -d '\r')" = 0
+          adb shell input keyevent 82
+          adb shell wm size 900x1600
+          adb install "$RUNNER_TEMP/media-apk/lab.apk"
+          adb shell am start -n br.com.planejatech.medialab/.LabActivity
+          sleep 4; adb shell input tap 450 400
+          for i in $(seq 1 60); do if adb shell run-as br.com.planejatech.medialab test -f files/receipt.json; then break; fi; sleep 2; done
+          adb exec-out run-as br.com.planejatech.medialab cat files/receipt.json > "$out/receipt.json"
+          adb exec-out run-as br.com.planejatech.medialab cat files/native-codecs.json > "$out/native-codecs.json" || true
+          adb exec-out run-as br.com.planejatech.medialab cat files/native-voice.json > "$out/native-voice.json" || true
+          adb exec-out run-as br.com.planejatech.medialab cat files/narration.wav > "$out/narration.wav" || rm -f "$out/narration.wav"
+          python - "$out" <<'PY'
+          import pathlib,sys,json,base64
+          d=pathlib.Path(sys.argv[1]);x=json.loads((d/'receipt.json').read_text())
+          for i,c in enumerate(x.get('clips',[])):
+           if 'data' not in c:continue
+           f='clip-%d-%d.%s'%(i,c['height'],'mp4' if 'mp4' in c['mimeActual'] else 'webm')
+           (d/f).write_bytes(base64.b64decode(c.pop('data'),validate=True));c['file']=f
+          (d/'receipt.json').write_text(json.dumps(x,indent=2))
+          if not any('file' in c for c in x.get('clips',[])):raise SystemExit('No real capture; capability unavailable')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: estudio2-android-lab
+          path: ${{ runner.temp }}/android-media-evidence
+          if-no-files-found: warn
