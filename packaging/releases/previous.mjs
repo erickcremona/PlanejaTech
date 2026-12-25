@@ -15,20 +15,42 @@ export function previousAsset(catalog,kind){
  return e;
 }
 async function bounded(r,max,hosts){
- assert.ok(r.ok,'download unavailable');const u=new URL(r.url);
+ assert.ok(r.ok,'download unavailable: HTTP '+r.status);const u=new URL(r.url);
  assert.equal(u.protocol,'https:');assert.ok(hosts.includes(u.hostname),'unexpected download origin');
  const expected=r.headers.get('content-length');if(expected)assert.ok(Number(expected)<=max,'response too large');
  const chunks=[];let total=0;
  for await(const chunk of r.body){total+=chunk.length;assert.ok(total<=max,'response exceeded allowed size');chunks.push(chunk);}
  return Buffer.concat(chunks,total);
 }
-export async function readCatalog(){
- const r=await fetch('https://raw.githubusercontent.com/'+repository+'/compilacoes/manifest.json',{signal:AbortSignal.timeout(60000)});
- return JSON.parse((await bounded(r,256*1024,['raw.githubusercontent.com'])).toString('utf8'));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchWithRetry(url,options,{fetcher=fetch,pause=sleep,timeout=60000}={}){
+ for(let attempt=0;attempt<3;attempt++){
+  let r;try{r=await fetcher(url,{...options,signal:AbortSignal.timeout(timeout)});}
+  catch{if(attempt===2)throw Error('download network unavailable after three attempts');await pause((attempt+1)*2000);continue;}
+  if(r.ok)return r;
+  const transient=r.status===408||r.status===429||r.status>=500;
+  await r.body?.cancel().catch(()=>{});
+  if(!transient||attempt===2)throw Error('download unavailable: HTTP '+r.status);
+  await pause((attempt+1)*2000);
+ }
+ throw Error('download unavailable');
+}
+export async function readCatalog({token=process.env.PLANEJA_CATALOG_TOKEN,fetcher=fetch,pause=sleep}={}){
+ // Use GitHub's repository contents API rather than the unauthenticated raw
+ // gateway (which intermittently refused requests on Windows hosted runners).
+ const headers={Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+ if(token)headers.Authorization='Bearer '+token;
+ const r=await fetchWithRetry('https://api.github.com/repos/'+repository+'/contents/manifest.json?ref=compilacoes',{headers,redirect:'error'},{fetcher,pause});
+ const payload=JSON.parse((await bounded(r,384*1024,['api.github.com'])).toString('utf8'));
+ assert.equal(payload.type,'file');assert.equal(payload.path,'manifest.json');assert.equal(payload.encoding,'base64');
+ assert.match(payload.sha,/^[a-f0-9]{40}$/);assert.ok(Number.isSafeInteger(payload.size)&&payload.size>0&&payload.size<=256*1024);
+ const raw=Buffer.from(payload.content,'base64');assert.equal(raw.length,payload.size);
+ assert.equal(createHash('sha1').update('blob '+raw.length+'\0').update(raw).digest('hex'),payload.sha,'catalog Git blob checksum mismatch');
+ return JSON.parse(raw.toString('utf8'));
 }
 export async function downloadPrevious(kind,out,catalog){
  const c=catalog??await readCatalog(),a=previousAsset(c,kind);mkdirSync(out,{recursive:true});
- const r=await fetch(a.url,{signal:AbortSignal.timeout(240000)});const b=await bounded(r,a.bytes,['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com']);
+ const r=await fetchWithRetry(a.url,{},{timeout:240000});const b=await bounded(r,a.bytes,['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com']);
  assert.equal(b.length,a.bytes,'previous package bytes mismatch');assert.equal(createHash('sha256').update(b).digest('hex'),a.sha256,'previous package digest mismatch');
  const path=join(out,a.file);writeFileSync(path,b,{flag:'wx'});const record={source:c.source,asset:a,path};writeFileSync(join(out,'previous.json'),JSON.stringify(record,null,2));return record;
 }

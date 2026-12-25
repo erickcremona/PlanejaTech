@@ -145,13 +145,16 @@ jobs:
           adb shell settings put system system_locales en-US
           adb shell wm size 900x1600
           adb shell wm density 360
+      - name: Select and verify the Android upgrade baseline
+        id: upgrade_base
+        if: steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
+        env:
+          PLANEJA_CATALOG_TOKEN: ${{ github.token }}
+        run: node android/select-upgrade-base.mjs "$RUNNER_TEMP"
       - name: Verify installed APK update with preserved profile and package identity
         id: upgrade
-        if: steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
-        run: |
-          set -euo pipefail
-          node android/select-upgrade-base.mjs "$RUNNER_TEMP"
-          node android/qa-upgrade.mjs "$RUNNER_TEMP"
+        if: steps.upgrade_base.outcome == 'success'
+        run: node android/qa-upgrade.mjs "$RUNNER_TEMP"
       - name: Launch the non-debuggable homologation APK offline
         id: release_smoke
         continue-on-error: true

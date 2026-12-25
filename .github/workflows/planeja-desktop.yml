@@ -112,14 +112,20 @@ jobs:
           $p=Start-Process -FilePath $uninstall -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'uninstall or data preservation failed'}
           [ordered]@{install='passed';native_shortcut='passed';installed_e2e='passed';reinstall='passed';uninstall='passed';same_database='passed';database_sha256=$before.ToLowerInvariant();windows_client_10_11='not_run';standard_user='not_verified';native_save_print_dialog_manual='not_run';release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'result.json')
+      - name: Retrieve the verified previous desktop package
+        env:
+          PLANEJA_CATALOG_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          node packaging/releases/previous.mjs desktop (Join-Path $env:RUNNER_TEMP 'planeja-previous-desktop')
+          if($LASTEXITCODE){throw 'previous desktop artifact unavailable or invalid'}
       - name: Update the previously published Windows installer without uninstalling
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
           $out=Join-Path $env:RUNNER_TEMP 'planeja-desktop-evidence'
           $old=Join-Path $env:RUNNER_TEMP 'planeja-previous-desktop'
-          node packaging/releases/previous.mjs desktop $old
-          if($LASTEXITCODE){throw 'previous desktop artifact unavailable or invalid'}
           $previous=Get-Content (Join-Path $old 'previous.json') -Raw | ConvertFrom-Json
           $setup=Join-Path $out 'PlanejaTech-Desktop-Homologacao-x64.exe'
           $install=Join-Path $env:RUNNER_TEMP 'PlanejaTech Desktop Upgrade'

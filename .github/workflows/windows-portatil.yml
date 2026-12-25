@@ -87,14 +87,20 @@ jobs:
           Expand-Archive $zip -DestinationPath $second
           if((Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'extraction modified data'}
           [ordered]@{extraction='passed'; bundled_runtime='passed'; journey='passed'; reopen='passed'; extraction_preserves_data='passed'; database_sha256=$before.ToLowerInvariant(); client_windows_10_11='not_run'; standard_user='not_verified'; default_browser_double_click='not_verified'; release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dist 'result.json')
+      - name: Retrieve the verified previous web package
+        env:
+          PLANEJA_CATALOG_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          node packaging/releases/previous.mjs web (Join-Path $env:RUNNER_TEMP 'planeja-previous-web')
+          if($LASTEXITCODE){throw 'previous portable artifact unavailable or invalid'}
       - name: Open the previous portable release, then the new ZIP with the same data
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
           $out=Join-Path $env:RUNNER_TEMP 'planeja-evidence'
           $old=Join-Path $env:RUNNER_TEMP 'planeja-previous-web'
-          node packaging/releases/previous.mjs web $old
-          if($LASTEXITCODE){throw 'previous portable artifact unavailable or invalid'}
           $previous=Get-Content (Join-Path $old 'previous.json') -Raw | ConvertFrom-Json
           $oldApp=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Previous'
           $newApp=Join-Path $env:RUNNER_TEMP 'PlanejaTech Portable Upgrade'
