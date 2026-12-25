@@ -6,7 +6,7 @@ test('Estúdio: kit offline, prévia, revisão, biblioteca e retorno',async({pag
   await nav.getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Estúdio Criativo',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Histórias ilustradas',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Criar kit pedagógico'}).click();
+  await page.getByRole('button',{name:'Criar kit pedagógico',exact:true}).click();
   await page.getByLabel('Tema',{exact:true}).fill('Animais da floresta QA');
   await page.getByRole('button',{name:'Preparar kit offline'}).click();
   await expect(page.getByRole('heading',{name:'Kit pedagógico: Animais da floresta QA'})).toBeVisible();
