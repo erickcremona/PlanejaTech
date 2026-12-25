@@ -1,0 +1,87 @@
+--- a/tests/estudio2-character-identity.test.mjs
++++ b/tests/estudio2-character-identity.test.mjs
+@@ -7,6 +7,10 @@
+ import {DatabaseSync} from 'node:sqlite';
+ import {openDatabase,studioMigrations} from '../src/runtime/database.mjs';
+ import {openStudioStore} from '../src/modules/estudio2/store.mjs';
++// Historically v20; active-store tests must match the exact approved current schema.
++// Historical seed/version and backup content assertions remain fixed.
++const activeVersion=studioMigrations.at(-1).version;
++const activeBackup=name=>name.startsWith('planejatech-before-v'+activeVersion+'-')&&name.endsWith('.sqlite3');
+ const id=()=>randomUUID();
+ const char=(extra={})=>({id:id(),revision:1,name:'Luna fictícia',description:'Raposa alegre com laço roxo',style:'Aquarela',approvedAssetId:null,...extra});
+ const draft=(c,kind='video')=>({title:'Bosque fictício',age:'infantil-3',kind,theme:'Bosque',objectives:'Imaginação',scenes:kind==='video'?[{id:id(),text:'Cena fictícia',duration:3,background:'forest',characterVersionId:c.id,imageAssetId:null,motion:'still'}]:[],slides:kind==='slides'?[{id:id(),title:'Pergunta fictícia',text:'Qual a cor do laço?',imageAssetId:null,videoAssetId:null,characterVersionId:c.id,transition:'none',duration:6,audioAssetId:null,question:''}]:[],tracks:[],characters:[c]});
+@@ -33,7 +37,7 @@
+   const approved=store.handle({action:'approve',operationId:id(),projectId:movie.id,expectedRevision:2});
+   const copied=store.handle({action:'duplicate',operationId:id(),projectId:id(),sourceId:movie.id,sourceRevision:2});
+   assert.equal(approved.reviewed,true);assert.equal(copied.reviewed,false);assert.deepEqual(copied.draft.characters,approved.draft.characters);
+-  assert.equal(db.prepare('PRAGMA user_version').get().user_version,20);
++  assert.equal(db.prepare('PRAGMA user_version').get().user_version,activeVersion);
+  }finally{db.close();store.close();}
+ });
+ function seedV19(dir,conflicting=false){
+@@ -46,16 +50,16 @@
+   return {c,a,b,one,two,rows:db.prepare('SELECT * FROM studio_revisions ORDER BY project_id').all()};
+  }finally{db.close();}
+ }
+-test('migração v19→v20 indexa o mesmo personagem sem duplicar e preserva backup/vínculos originais',async t=>{
++test('migração v19→schema ativo indexa o mesmo personagem sem duplicar e preserva backup/vínculos originais',async t=>{
+  const dir=await folder(t),seed=seedV19(dir),store=openStudioStore(dir),db=new DatabaseSync(join(dir,'planejatech.sqlite3'));
+  try{
+-  assert.equal(db.prepare('PRAGMA user_version').get().user_version,20);
++  assert.equal(db.prepare('PRAGMA user_version').get().user_version,activeVersion);
+   assert.deepEqual(store.handle({action:'get',projectId:seed.a}).draft,seed.one);
+   assert.deepEqual(store.handle({action:'get',projectId:seed.b}).draft,seed.two);
+   assert.deepEqual(db.prepare('SELECT * FROM studio_revisions ORDER BY project_id').all(),seed.rows);
+   assert.throws(()=>store.handle(save(draft({...seed.c,description:'Alterado'}))),{code:'operation_conflict'});
+   assert.ok(store.handle(save(draft(seed.c))).id);
+-  const name=(await readdir(dir)).find(v=>/^planejatech-before-v20-.*\.sqlite3$/.test(v));assert.ok(name);
++  const name=(await readdir(dir)).find(activeBackup);assert.ok(name);
+   const backup=new DatabaseSync(join(dir,name),{readOnly:true});try{assert.equal(backup.prepare('PRAGMA user_version').get().user_version,19);assert.equal(backup.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.deepEqual(backup.prepare('SELECT * FROM studio_revisions ORDER BY project_id').all(),seed.rows);}finally{backup.close();}
+  }finally{db.close();store.close();}
+ });
+@@ -67,7 +71,7 @@
+  finally{db.close();}
+ });
+ 
+-test('v19→v20 preserva PNG original autorizado, aprovação, histórico e backup v19 restaurável',async t=>{
++test('v19→schema ativo preserva PNG original autorizado, aprovação, histórico e backup v19 restaurável',async t=>{
+  const {createHash}=await import('node:crypto'),{copyFile,chmod}=await import('node:fs/promises');
+  const dir=await folder(t),restoredDir=await folder(t),projectId=id(),assetId=id(),assetBytes=Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63606060f80f00010401005fe5c34b0000000049454e44ae426082','hex'),assetHash=createHash('sha256').update(assetBytes).digest('hex');
+  // Validate the actual fixture through the unchanged EC01 PNG parser,
+@@ -88,14 +92,14 @@
+  const verify=async(folderName)=>{
+   const store=openStudioStore(folderName),{openMediaStore}=await import('../src/modules/estudio2/assets.mjs'),media=openMediaStore(folderName),db=new DatabaseSync(join(folderName,'planejatech.sqlite3'),{readOnly:true});
+   try{
+-   assert.equal(db.prepare('PRAGMA user_version').get().user_version,20);assert.deepEqual(db.prepare('SELECT * FROM studio_revisions ORDER BY revision').all(),sourceRows);assert.deepEqual(db.prepare('SELECT * FROM studio_assets WHERE id=?').get(assetId),sourceAsset);
++   assert.equal(db.prepare('PRAGMA user_version').get().user_version,activeVersion);assert.deepEqual(db.prepare('SELECT * FROM studio_revisions ORDER BY revision').all(),sourceRows);assert.deepEqual(db.prepare('SELECT * FROM studio_assets WHERE id=?').get(assetId),sourceAsset);
+    const current=store.handle({action:'get',projectId});assert.equal(current.reviewed,true);assert.equal(current.draft.characters[0].approvedAssetId,assetId);
+    const historical=store.handle({action:'getRevision',projectId,revision:1});assert.equal(historical.reviewed,true);assert.deepEqual(historical.draft,one);
+    assert.deepEqual(Buffer.from(media.read(assetId,0,assetBytes.length).data,'base64'),assetBytes);assert.equal(media.handle({action:'inspect',assetId}).sha256,assetHash);
+   }finally{db.close();media.close();store.close();}
+  };
+  await verify(dir);
+- const backup=(await readdir(dir)).find(x=>/^planejatech-before-v20-.*\.sqlite3$/.test(x));assert.ok(backup);
++ const backup=(await readdir(dir)).find(activeBackup);assert.ok(backup);
+  const copy=join(restoredDir,'planejatech.sqlite3');await copyFile(join(dir,backup),copy);if(process.platform!=='win32')await chmod(copy,0o600);
+  const historicalDb=new DatabaseSync(copy,{readOnly:true});try{assert.equal(historicalDb.prepare('PRAGMA user_version').get().user_version,19);assert.deepEqual(historicalDb.prepare('SELECT * FROM studio_revisions ORDER BY revision').all(),sourceRows);assert.deepEqual(historicalDb.prepare('SELECT * FROM studio_assets WHERE id=?').get(assetId),sourceAsset);assert.deepEqual(Buffer.concat(historicalDb.prepare('SELECT bytes FROM studio_asset_chunks WHERE asset_id=? ORDER BY offset').all(assetId).map(r=>Buffer.from(r.bytes))),assetBytes);}finally{historicalDb.close();}
+  await verify(restoredDir);
+--- a/desktop/installed-e2e.mjs
++++ b/desktop/installed-e2e.mjs
+@@ -9,6 +9,7 @@
+ import {homologationDirectory,startHomologation} from '../packaging/homologacao/launcher.mjs';
+ import {acquireFrontendLease} from '../packaging/homologacao/session-lock.mjs';
+ import {DatabaseSync} from 'node:sqlite';
++import {studioMigrations} from '../src/runtime/database.mjs';
+ import {verifyPackageManifest} from '../packaging/homologacao/catalog-online-launcher.mjs';
+ import {desktopRequired} from './policy.mjs';
+ 
+@@ -172,7 +173,7 @@
+  await bp.getByRole('button',{name:'Meus planos'}).click();await expect(bp.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
+  await bp.screenshot({path:join(out,'web-mesma-base.png')});await browser.close();browser=null;await web.close();web=null;lease.close();lease=null;
+  const db=new DatabaseSync(dbPath,{readOnly:true});
+- try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,20);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
++ try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,studioMigrations.at(-1).version);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
+  mark('web reads the same data; SQLite intact and one lesson');
+  await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked'},null,2));
+ }catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:String(error?.message??error).slice(0,2000)},null,2));throw error}

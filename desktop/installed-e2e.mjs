@@ -9,6 +9,7 @@ import {prepareHomologationBase} from '../packaging/homologacao/private-storage.
 import {homologationDirectory,startHomologation} from '../packaging/homologacao/launcher.mjs';
 import {acquireFrontendLease} from '../packaging/homologacao/session-lock.mjs';
 import {DatabaseSync} from 'node:sqlite';
+import {studioMigrations} from '../src/runtime/database.mjs';
 import {verifyPackageManifest} from '../packaging/homologacao/catalog-online-launcher.mjs';
 import {desktopRequired} from './policy.mjs';
 
@@ -172,7 +173,7 @@ try{
  await bp.getByRole('button',{name:'Meus planos'}).click();await expect(bp.getByText('Aula Desktop QA',{exact:false})).toBeVisible();
  await bp.screenshot({path:join(out,'web-mesma-base.png')});await browser.close();browser=null;await web.close();web=null;lease.close();lease=null;
  const db=new DatabaseSync(dbPath,{readOnly:true});
- try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,20);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
+ try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,studioMigrations.at(-1).version);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
  mark('web reads the same data; SQLite intact and one lesson');
  await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked'},null,2));
 }catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:String(error?.message??error).slice(0,2000)},null,2));throw error}

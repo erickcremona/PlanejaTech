@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "mode": "evolution",
+  "profile": "modular-monolith",
+  "layout": {
+    "name": "PlanejaTech",
+    "presentation": "Três interfaces existentes web local, desktop Windows e Android, operação offline",
+    "stack": "React/Vite, Node.js/SQLite, Electron e Android WebView existentes; Web Audio/MediaRecorder e adaptadores nativos sob prova"
+  },
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "technology_sha256": "88147263a50b8c305ea8bfe8d8711d407c1972ec3c2e2798c1614505b931739f",
+  "requirements": {
+    "schema_version": 1,
+    "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+    "domain_complexity": "complex",
+    "modules": [
+      {
+        "name": "acervo",
+        "depends_on": [],
+        "context_refs": [
+          {
+            "pointer": "/scope/0",
+            "quote": "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia."
+          }
+        ]
+      },
+      {
+        "name": "estudio",
+        "depends_on": [
+          "acervo"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/1",
+            "quote": "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado."
+          },
+          {
+            "pointer": "/scope/2",
+            "quote": "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking."
+          }
+        ]
+      },
+      {
+        "name": "composicao",
+        "depends_on": [
+          "estudio",
+          "acervo"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/3",
+            "quote": "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original."
+          }
+        ]
+      },
+      {
+        "name": "apresentacao",
+        "depends_on": [
+          "estudio",
+          "acervo"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/4",
+            "quote": "Editor de slides com imagens, vídeo, texto, música global ou por slide, transições, apresentação em tela cheia e exportação PPTX editável e PDF estático."
+          }
+        ]
+      },
+      {
+        "name": "assistencia-ia",
+        "depends_on": [
+          "estudio"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/5",
+            "quote": "IA consultiva opcional de capacidades comprovadas por modelo, para roteiro, personagem livre e propostas multimodais; professor pode aprovar, rejeitar ou pedir nova proposta."
+          }
+        ]
+      }
+    ],
+    "drivers": [
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/0",
+        "quote": "Professor controla, revisa e aprova cada proposta e revisão de material. Edição invalida aceite; duplicação não transfere aceite."
+      },
+      {
+        "kind": "async_processing",
+        "pointer": "/scope/3",
+        "quote": "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original."
+      }
+    ],
+    "unknowns": []
+  },
+  "rationale": [
+    "Preservar monólito modular atual, adicionar acervo e contratos delimitados; uma unidade privada por professor sem servidor.",
+    "Mídia imutável e controle de revisão transacional, composição assíncrona isolada do domínio e adaptadores nativos mínimos.",
+    "Ação humana controla IA, revisão e exportação, sem fallback pago."
+  ],
+  "alternatives": [
+    {
+      "profile": "simple-application",
+      "reason": "Sem módulos explícitos aumenta acoplamento de mídia, estado, edição e credenciais."
+    },
+    {
+      "profile": "distributed",
+      "reason": "Serviços obrigatórios contrariam offline, simplicidade, custo e privacidade."
+    }
+  ],
+  "research": [
+    {
+      "url": "https://curriculo.sedu.es.gov.br/media/repositorio/2026/08/RESOLUCAO-CEE-ES-No-5.190-2018-EI-e-EF.pdf",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "Como referência contextual da implementação curricular, art. 20 organiza Educação Infantil por interações, brincadeiras e campos de experiências; art. 21 trata dos direitos de aprendizagem. Não é padrão universal de todas as redes."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/mediarecorder/istypesupported_static/index.md",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "A indicação de suporte MIME não garante gravação sob todos os recursos disponíveis; o conteúdo precisa ser validado."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "A saída de um grafo de áudio pode alimentar MediaStream para gravação."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/androidx/media/release/libraries/transformer/src/main/java/androidx/media3/transformer/Composition.java",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "Composition modela itens de mídia concatenados ou misturados e efeitos aplicáveis a itens individuais ou à composição. API instável exige fixar versão e provar runtime/dispositivo."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/main/core/java/android/speech/tts/TextToSpeech.java",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "TextToSpeech permite sintetizar texto para playback ou arquivo após inicialização do mecanismo, que deve ser liberado ao finalizar."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/CHANGELOG.md",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "O Open XML SDK 3.4.1 declara suporte a partes de vídeo MP4 em documentos e apresentações; isso não comprova reprodução ou codec no leitor."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/schemas/schemas_openxmlformats_org_presentationml_2006_main.json",
+      "accessed_at": "2026-12-25",
+      "status": "consulted",
+      "findings": "PresentationML representa nós de tempo de áudio e vídeo, relação de áudio incorporado e indicador de narração. A abertura e reprodução entre slides exigem teste no leitor real."
+    }
+  ],
+  "validation_strategy": [
+    "Testes unitários frozen-oracles, prova da migração e rollback; UI/QA real por superfície, review code/security/architecture/data/UX aplicável.",
+    "Validar codec, duração, energia de áudio, frames, saída e leitor; preservar atualização sem perda.",
+    "Validar rejeição de alteração de versão imutável, backfill/rollback preservando originais, seletor nativo limitado e bytes idênticos, fluxo offline e estado de cancelamento em cada superfície.",
+    "Baseline de EC02 contém testes RED e atualização exclusivamente de fixture/oráculo V19 para preservar regressão Windows e preparar migração v20. Oráculos anteriores permanecem no checkpoint EC01; a transição automática não é suportada. Congelar toda a nova baseline antes de modificar código de produto.",
+    "Preservar B3 encerrado sem delivery_valid; na base B4 validar seleção assíncrona e isolamento por projeto, preservação de rascunho ao aplicar propostas, versões distinguíveis, galeria expressa e navegação responsiva. Oráculos RED e equivalência dos testes legados devem estar na base antes do início; nenhuma flexibilização de gate.",
+    "EC03: v19→v20 por migração/backfill real, v20→v21 e v19→v21 direto; backup e restauração reais, versão observada exata, dados e recibos preservados, autorizações originais e ACLs não enfraquecidas."
+  ],
+  "migration": {
+    "from_profile": "modular-monolith",
+    "baseline_sha256": "f1bf6c9f26685e216b3d115eae4e0b2dd0ef14d97ef19af9e979ada2a73d3b25",
+    "phases": [
+      "estudio-criativo-2-continuacao"
+    ],
+    "compatibility": [
+      "Migração aditiva v19 sem apagar tabelas antigas, preserva revisão v18 e rascunhos, dados e preferências.",
+      "Preservar APIs antigas, assinatura Android e versões sincronizadas.",
+      "Versão v19 e checkpoint EC-01 validado são a linha de base preservada; não reaplicar/acoplar recibo antigo. Evoluções de mídia, jobs e native bridge são versionadas e aditivas; manter leitura de dados e rotas anteriores.",
+      "EC02 v20 aditiva: índice de versões imutáveis de personagem com backfill v19 e bloqueio seguro de IDs conflitantes; nenhum original/revisão apagado. Nova entrada de PNG Android com bridge específico, sem permissão ampla. Conservar compatibilidade dos caminhos legado e v19.",
+      "Candidato EC02 v20 já contém correções de acervo, versão imutável, cancelamento e recuperação. B4 não introduz migração adicional para EC02: revisão de interface/concorrência no mesmo modelo e rotas, não descartar histórico, original, dados ou aceites. Fases EC03–07 permanecem conforme aprovada evolução aditiva.",
+      "EC02 oficial: run sdd-31b3ef64718d-7082b645425af0dd22e3, candidato 75528b57fd629153032fc93b71968088840f488b65714a8d4c2d3d08b19493e6, checkpoint f70edd6a1991a9cde9265af92e35c460990190aae3c36d5554a52f196ea6a42a, plano B4 3bf8c2bebcffa32b58888b5639d3e1b2b035b34d4a704bb33caf23d80368ff24. Referência histórica; não importar como conclusão da nova época.",
+      "EC03 v21 aditiva de relação de derivação, identidade e quota próprias; preservar leitura dos esquemas e snapshots históricos, inclusive os módulos appMigrations quando a base estiver em 21. Provar estágio v20 real, depois v21, e v19 direto para ativa. Testes antigos são registrados no B4; nova época captura somente a base de testes autorizada, sem substituir oráculos históricos. A igualdade exata ao último schema declarado substitui números rígidos apenas em testes de schema ativo; provas históricas permanecem com versões literais."
+    ],
+    "rollback": [
+      "Backup íntegro de banco e mídias antes de migração; restaurar cópia anterior em ambiente isolado, não descartar alterações do professor.",
+      "Se composição falhar, manter original e rascunho, remover parcial e informar alternativa; não ativar recurso sem prova.",
+      "Restaurar cópia anterior íntegra em ambiente independente, conservar arquivo novo e alterações do professor; nunca fazer downgrade destrutivo sobre banco atualizado.",
+      "Comprovar backup v20 anterior à v21, bytes/hash e permissões, restauração em cópia distinta e preservação de PNG/áudio autorizados, vínculo de personagem, revisões, aprovações e recibos. Não restaurar por baixo de base atual."
+    ],
+    "data_changes": true,
+    "irreversible": false,
+    "validation_profile": "node-tests-v1"
+  },
+  "approval": {
+    "status": "approved",
+    "decision_sha256": "3edca3a2ae93a4d5e80bc099d90f6d016b119ababeab11f93647b74462525b94",
+    "approved_by": "Responsável pelo produto",
+    "approved_at": "2026-12-25T21:27:27Z",
+    "source_reference": "docs/planos/estudio-criativo-2-plan-b5/aceite-baseline-b5.md",
+    "source_reference_sha256": "d1d8b26e02013811ed33696cdf9c05ba0cb5596454ab8b4c3e342302f5920328"
+  }
+}

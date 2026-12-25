@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "decision": "approved",
+  "context_sha256": "259219cd624d90779eb224dae4039ff7d93605f11dda0fceb58aa5f4c3d54972",
+  "plan_sha256": "91fc7d3e9ffa0250e05f3245c9ae58fd086d6e321ef0b07a80d3e5ef348b9041",
+  "approved_by": "Responsável pelo produto (novo ciclo B5)",
+  "approved_at": "2026-12-25T21:27:27Z",
+  "source_reference": "docs/planos/estudio-criativo-2-plan-b5/aceite-baseline-b5.md"
+}

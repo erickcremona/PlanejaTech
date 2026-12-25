@@ -1,0 +1,4 @@
+b2b25f78ee84d7ea9b4dc102185d7ae9b6d81e62745514061787811d515c0ef4  planeja-ec02-source/tests/estudio2-character-identity.test.mjs
+9d3b85e0b7bc5a5dc680d932f9fbbc40a8f2002ec87fc49d420e2e9773c114a3  estudio2-prototipo/plan-b5-proposal/tests/estudio2-character-identity.test.mjs
+8ddf0439209c76195db71cb16560d9fdee1eb8330736ef4edfa27339ffbe14f7  planeja-ec02-source/desktop/installed-e2e.mjs
+5a24502f6b8c8e4250f5261ff2aa4a11a90703fdcf01458f60148fe69cdfa50e  estudio2-prototipo/plan-b5-proposal/desktop/installed-e2e.mjs
