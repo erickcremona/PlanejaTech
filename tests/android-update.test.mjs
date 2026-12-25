@@ -35,6 +35,8 @@ test('CI emulator media checkpoint keeps the same AVD data and revalidates the p
  assert.match(restart,/GITHUB_ACTIONS.*true/);
  assert.match(restart,/ro\.kernel\.qemu/);
  assert.match(restart,/adb emu kill/);
+ assert.match(restart,/setfacl -m "u:\$\(id -un\):rw" \/dev\/kvm/);
+ assert.ok(restart.indexOf('setfacl -m')<restart.indexOf('emulator -avd planejaQA'));
  assert.match(restart,/emulator -avd planejaQA .* -no-snapshot/);
  assert.doesNotMatch(restart,/-wipe-data|pm clear|adb uninstall/);
  assert.match(runner,/qa-media-checkpoint\.sh/);

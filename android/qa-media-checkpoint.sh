@@ -37,6 +37,10 @@ done
 ! adb devices | grep -q '^emulator-5554'
 # Flush the host emulator process and GPU resources before reopening the SAME
 # storage image. Do not reset the AVD or recreate teacher records.
+# Runner device permissions can reset when the previous emulator shuts down.
+# Repeat the same per-runner per-user ACL preflight as the initial boot.
+if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+[[ -r /dev/kvm && -w /dev/kvm ]]
 emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$out/media-emulator.log" 2>&1 </dev/null &
 pid=$!
 printf '%s\n' "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
