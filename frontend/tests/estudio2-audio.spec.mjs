@@ -164,7 +164,8 @@ test('conferir novamente o mesmo original reutiliza o PCM e mantém mistura loca
    const a=panel.locator('audio');await expect(a).toBeVisible();await expect.poll(()=>a.evaluate(el=>el.readyState)).toBeGreaterThanOrEqual(2);
    return a.evaluate(async el=>{
     const src=el.currentSrc||el.src,b=await(await fetch(src)).arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join(''),ctx=new AudioContext();
-    try{const decoded=await ctx.decodeAudioData(b),v=decoded.getChannelData(0);return {src,digest,bytes:b.byteLength,duration:decoded.duration,rms:Math.sqrt(v.reduce((n,s)=>n+s*s,0)/v.length)};}finally{await ctx.close();}
+    const byteLength=b.byteLength;
+    try{const decoded=await ctx.decodeAudioData(b),v=decoded.getChannelData(0);return {src,digest,bytes:byteLength,duration:decoded.duration,rms:Math.sqrt(v.reduce((n,s)=>n+s*s,0)/v.length)};}finally{await ctx.close();}
    });
   };
   const assertOriginalAndDerivative=async()=>{

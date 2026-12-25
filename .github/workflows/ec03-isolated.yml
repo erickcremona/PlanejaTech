@@ -1,45 +1,12 @@
-name: Estúdio Criativo 2 - EC03 B6 diagnóstico da correção
+name: Estúdio Criativo 2 - EC03 B6 diagnóstico focado áudio corrigido
 on:
   push:
     branches: ['dot/estudio2-plan-b']
 permissions:
   contents: read
 jobs:
-  product-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: '24.24.0'
-      - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
-      - run: npm --prefix frontend run build
-      - run: node --test --test-concurrency=4 --test-timeout=120000 tests/*.test.mjs packaging/homologacao/*.test.mjs
   browser-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            shard: '1/1'
-            timeout: 30000
-          - os: windows-2025
-            shard: '1/3'
-            timeout: 120000
-          - os: windows-2025
-            shard: '2/3'
-            timeout: 120000
-          - os: windows-2025
-            shard: '3/3'
-            timeout: 120000
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -52,8 +19,6 @@ jobs:
       - run: npm --prefix frontend run build
       - if: runner.os == 'Linux'
         run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
-      - if: runner.os == 'Windows'
-        run: npm --prefix frontend exec -- playwright install chromium --no-shell
       - name: Prepare complete Chromium diagnostic config without editing tests
         shell: bash
         run: |
@@ -81,9 +46,7 @@ jobs:
           }
           JS
       - if: runner.os == 'Linux'
-        run: npm --prefix frontend run test:browser -- --config playwright.ec03-full.config.mjs --shard=${{ matrix.shard }} --timeout=${{ matrix.timeout }} --reporter=line,./ec03-visual-reporter.mjs
-      - if: runner.os == 'Windows'
-        run: npm --prefix frontend run test:browser -- --config playwright.ec03-full.config.mjs --shard=${{ matrix.shard }} --timeout=${{ matrix.timeout }}
+        run: npm --prefix frontend run test:browser -- --config playwright.ec03-full.config.mjs --timeout=30000 --reporter=line,./ec03-visual-reporter.mjs tests/estudio2-audio.spec.mjs tests/estudio2-audio.a11y.spec.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: runner.os == 'Linux'
         with:
@@ -91,9 +54,3 @@ jobs:
           path: frontend/ec03-visual/*.png
           if-no-files-found: error
           retention-days: 3
-  desktop-native:
-    uses: ./.github/workflows/planeja-desktop.yml
-  android-native:
-    uses: ./.github/workflows/planeja-android.yml
-    with:
-      distribution: false
