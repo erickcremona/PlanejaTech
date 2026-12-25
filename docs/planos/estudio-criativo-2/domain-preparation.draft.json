@@ -81,13 +81,13 @@
     },
     {
       "id": "media3",
-      "url": "https://developer.android.com/media/media3/transformer/composition",
-      "title": "Define a Composition of media items",
-      "publisher": "Android Developers",
+      "url": "https://raw.githubusercontent.com/androidx/media/release/libraries/transformer/src/main/java/androidx/media3/transformer/Composition.java",
+      "title": "AndroidX Media3 Composition.java",
+      "publisher": "Android Open Source Project / AndroidX",
       "authority": "Documentação oficial da organização responsável",
       "relevance": "Alternativa de composição nativa Android",
       "findings": [
-        "Composition organiza mídia para prévia e exportação, incluindo sequência de vídeo e áudio."
+        "Composition modela itens de mídia concatenados ou misturados e efeitos aplicáveis a itens individuais ou à composição. API instável exige fixar versão e provar runtime/dispositivo."
       ],
       "required": true
     },
@@ -154,8 +154,8 @@
       "kind": "external_finding"
     },
     {
-      "topic": "Define a Composition of media items",
-      "finding": "Composition organiza mídia para prévia e exportação, incluindo sequência de vídeo e áudio.",
+      "topic": "AndroidX Media3 Composition.java",
+      "finding": "Composition modela itens de mídia concatenados ou misturados e efeitos aplicáveis a itens individuais ou à composição. API instável exige fixar versão e provar runtime/dispositivo.",
       "source_ids": [
         "media3"
       ],
