@@ -1,30 +1,30 @@
 {
   "schema": 1,
   "status": "homologation-only",
-  "source": "1b5df45cc783309db4b58e31f75a9223c5fec01a",
+  "source": "bda70d1d366840afa1ec3667464983d164637cfe",
   "repository": "erickcremona/PlanejaTech",
-  "tag": "homologacao-1b5df45cc783309db4b58e31f75a9223c5fec01a",
+  "tag": "homologacao-bda70d1d366840afa1ec3667464983d164637cfe",
   "files": [
     {
       "interface": "web",
       "file": "PlanejaTech-Homologacao-Portatil-x64.zip",
-      "sha256": "660f38388319fb0a79b3d3325c7925a70b9174295426e585eb9ec19423770c7b",
-      "bytes": 41576619,
-      "url": "https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-1b5df45cc783309db4b58e31f75a9223c5fec01a/PlanejaTech-Homologacao-Portatil-x64.zip"
+      "sha256": "c1e4be49f6797f2a529222dadabe84f9ffa6997a7734a3e87206b9e46158f205",
+      "bytes": 41600608,
+      "url": "https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-bda70d1d366840afa1ec3667464983d164637cfe/PlanejaTech-Homologacao-Portatil-x64.zip"
     },
     {
       "interface": "desktop",
       "file": "PlanejaTech-Desktop-Homologacao-x64.exe",
-      "sha256": "b55edb8879374ad783931240970cf92485cd24f7c9b7849c2229c2103a339975",
-      "bytes": 121065884,
-      "url": "https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-1b5df45cc783309db4b58e31f75a9223c5fec01a/PlanejaTech-Desktop-Homologacao-x64.exe"
+      "sha256": "7cdfbffa0fd0fa9983001ae0b1d35705d9e8bb93e5e5c4ae515378b659780bd8",
+      "bytes": 121082330,
+      "url": "https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-bda70d1d366840afa1ec3667464983d164637cfe/PlanejaTech-Desktop-Homologacao-x64.exe"
     },
     {
       "interface": "android",
       "file": "PlanejaTech-Android-v6.5-Homologacao.apk",
-      "sha256": "f777f105a81959b6baf99f6f7bba9b77ee30d40da2948018bc9b578d5bf27bc9",
-      "bytes": 52245463,
-      "url": "https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-1b5df45cc783309db4b58e31f75a9223c5fec01a/PlanejaTech-Android-v6.5-Homologacao.apk"
+      "sha256": "21f5419825cbcfea53a1d1e0132e31653be152736880d61168d233f7fcb14d1d",
+      "bytes": 52272055,
+      "url": "https://github.com/erickcremona/PlanejaTech/releases/download/homologacao-bda70d1d366840afa1ec3667464983d164637cfe/PlanejaTech-Android-v6.5-Homologacao.apk"
     }
   ],
   "physicalDevice": "not_run",
