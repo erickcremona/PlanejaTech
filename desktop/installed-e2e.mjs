@@ -189,8 +189,8 @@ try{
    if(text.length>32768)throw Error('Native diagnostic exceeds limit');
    const x=JSON.parse(text.replace(/^\uFEFF/,''));
    const safeTitle=value=>typeof value==='string'&&value.length<=96&&!/[\\/@]|[A-Za-z0-9_-]{40,}/.test(value)?value:'[redacted]';
-   const windows=Array.isArray(x.nativeWindows)?x.nativeWindows.slice(0,20).map(w=>({title:safeTitle(w.title),buttons:Array.isArray(w.buttons)?w.buttons.slice(0,40).map(safeTitle):[]})):[];
-   native={state:x.diagnosticUnavailable===true?'partial':'observed',targetMainWindow:safeTitle(x.targetMainWindow??''),nativeWindows:windows,exactTitleObserved:x.exactTitleObserved===true,exactButtonObserved:x.exactButtonObserved===true};
+   const windows=Array.isArray(x.nativeWindows)?x.nativeWindows.slice(0,20).map(w=>({title:safeTitle(w.title),uiaTitle:safeTitle(w.uiaTitle??''),owned:w.owned===true,visible:w.visible===true,enabled:w.enabled===true,buttons:Array.isArray(w.buttons)?w.buttons.slice(0,40).map(safeTitle):[]})):[];
+   native={state:x.diagnosticUnavailable===true?'partial':'observed',ownerValid:x.ownerValid===true,ownerPidMatch:x.ownerPidMatch===true,sameSession:x.sameSession===true,launchPidMatch:x.launchPidMatch===true,ownerEnabled:x.ownerEnabled===true,uiaAvailable:x.uiaAvailable===true,ownedPopupCount:Number.isInteger(x.ownedPopupCount)?x.ownedPopupCount:null,targetMainWindow:safeTitle(x.targetMainWindow??''),nativeWindows:windows,exactTitleObserved:x.exactTitleObserved===true,exactButtonObserved:x.exactButtonObserved===true};
   }catch{}
   const nativeError={status:Number.isInteger(error?.status)?error.status:null,code:['ENOENT','ETIMEDOUT','EACCES','EPERM'].includes(error?.code)?error.code:null};
   microphoneFailure={step:imageName.includes('-deny')?'deny':imageName.includes('-authorize')?'authorize':'record',renderer,installed,native,nativeError,mainCategories:[...micMainCategories]};
@@ -200,66 +200,123 @@ try{
  async function nativeMicrophoneButton(buttonName,imageName){
   // Use Windows UI Automation against the installed Electron process only.
   // No API interception, no automatic permission grant and no arbitrary input.
-  const script=`
+  // The launched child PID is not proof of native dialog ownership. Ask
+  // the actual Electron main process for its BrowserWindow HWND and PID.
+  const identity=await desktop.evaluate(({BrowserWindow})=>{
+   const windows=BrowserWindow.getAllWindows();if(windows.length!==1)throw Error('Expected one installed application window');
+   const w=windows[0],handle=w.getNativeWindowHandle();
+   const hwnd=handle.length===8?handle.readBigUInt64LE():handle.length===4?BigInt(handle.readUInt32LE()):0n;
+   return {pid:process.pid,hwnd:hwnd.toString()};
+  });
+  assert.ok(Number.isInteger(identity.pid)&&identity.pid>0&&/^[1-9][0-9]{0,19}$/.test(identity.hwnd),'Native owner identity unavailable');
+  const script=String.raw`
   $ErrorActionPreference='Stop'
   Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing
-  $pidFilter=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty,[int]$env:PLANEJA_QA_MIC_PID)
-  $titleFilter=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,'Microfone do PlanejaTech')
-  $windowFilter=[System.Windows.Automation.AndCondition]::new($pidFilter,$titleFilter)
-  $buttonFilter=[System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button),[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$env:PLANEJA_QA_MIC_BUTTON))
-  $root=[System.Windows.Automation.AutomationElement]::RootElement
-  $deadline=[DateTime]::UtcNow.AddSeconds(35)
-  do {
-   $dialog=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$windowFilter)
-   if($dialog){$button=$dialog.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$buttonFilter);if($button -and $button.Current.IsEnabled){break}}
-   Start-Sleep -Milliseconds 300
-  }while([DateTime]::UtcNow -lt $deadline)
-  if(!$dialog -or !$button -or !$button.Current.IsEnabled){
-   # Record only native Window/Button titles owned by the exact process.
-   # Never dump renderer content or inspect other applications.
-   function Safe-Title([string]$name) {
-    if(!$name){return ''}
-    if($name.Length -gt 96 -or $name.Contains([string][char]92) -or $name -match '(https?://|/|[A-Za-z0-9_-]{40,}|@)'){return '[redacted]'}
-    return $name
-   }
-   $records=@()
-   try {
-    $windowType=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Window)
-    $sameProcessWindow=[System.Windows.Automation.AndCondition]::new($pidFilter,$windowType)
-    $buttonType=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
-    $sameProcessButton=[System.Windows.Automation.AndCondition]::new($pidFilter,$buttonType)
-    foreach($w in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$sameProcessWindow)){
-     if($records.Count -ge 20){break}
-     if(!$w.Current.NativeWindowHandle){continue}
-     $controls=@()
-     foreach($control in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants,$sameProcessButton)){
-      if($controls.Count -ge 40){break}
-      # Exclude accessibility-only WebView controls; retain native HWNDs.
-      if($control.Current.NativeWindowHandle){$controls+=Safe-Title $control.Current.Name}
-     }
-     $records+=@{title=(Safe-Title $w.Current.Name);buttons=$controls}
-    }
-    $process=Get-Process -Id ([int]$env:PLANEJA_QA_MIC_PID)
-    @{targetMainWindow=(Safe-Title $process.MainWindowTitle);nativeWindows=$records;exactTitleObserved=[bool]$dialog;exactButtonObserved=[bool]$button} | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $env:PLANEJA_QA_MIC_DIAGNOSTIC
-   }catch {
-    @{diagnosticUnavailable=$true;nativeWindows=$records;exactTitleObserved=[bool]$dialog;exactButtonObserved=[bool]$button} | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $env:PLANEJA_QA_MIC_DIAGNOSTIC
-   }
-   if($dialog){
-    try {
-     $rect=$dialog.Current.BoundingRectangle
-     if($rect.Width -gt 0 -and $rect.Height -gt 0){
-      $bitmap=[System.Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height);$graphics=[System.Drawing.Graphics]::FromImage($bitmap)
-      try {$graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_QA_MIC_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)} finally {$graphics.Dispose();$bitmap.Dispose()}
-     }
-    }catch{}
-   }
-   throw 'Native microphone dialog/button not observed'
+  Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Collections.Generic;
+public static class PlanejaOwnedDialog {
+ [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+ [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+ [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr h);
+ [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder value, int max);
+ delegate bool WindowVisitor(IntPtr h, IntPtr user);
+ [DllImport("user32.dll")] static extern bool EnumWindows(WindowVisitor callback, IntPtr user);
+ [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint thread, WindowVisitor callback, IntPtr user);
+ public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h,out p); return p; }
+ public static uint ThreadId(IntPtr h) { uint p; return GetWindowThreadProcessId(h,out p); }
+ public static string Title(IntPtr h) { var b=new StringBuilder(256); GetWindowText(h,b,b.Capacity); return b.ToString(); }
+ public static bool Owns(IntPtr child, IntPtr main, uint pid) {
+  if(child==IntPtr.Zero||child==main||!IsWindow(child)||Pid(child)!=pid)return false;
+  IntPtr h=child;
+  for(int depth=0;depth<8;depth++){
+   h=GetWindow(h,4); // GW_OWNER
+   if(h==IntPtr.Zero||Pid(h)!=pid)return false;
+   if(h==main)return true;
   }
-  $rect=$dialog.Current.BoundingRectangle
-  if($rect.Width -lt 1 -or $rect.Height -lt 1){throw 'Native microphone dialog not visible'}
-  $bitmap=[System.Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height)
-  $graphics=[System.Drawing.Graphics]::FromImage($bitmap)
-  try {$graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_QA_MIC_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)} finally {$graphics.Dispose();$bitmap.Dispose()}
+  return false;
+ }
+ public static IntPtr[] SameProcessWindows(IntPtr main,uint pid){
+  var found=new List<IntPtr>();
+  Action<IntPtr> add=h=>{if(h!=IntPtr.Zero&&Pid(h)==pid&&!found.Contains(h)&&found.Count<64)found.Add(h);};
+  add(main);add(GetLastActivePopup(main));add(GetWindow(main,6)); // GW_ENABLEDPOPUP
+  WindowVisitor visitor=(h,u)=>{add(h);return true;};
+  uint t=ThreadId(main);if(t!=0)EnumThreadWindows(t,visitor,IntPtr.Zero);
+  EnumWindows(visitor,IntPtr.Zero);return found.ToArray();
+ }
+}
+'@
+  $appPid=[uint32]$env:PLANEJA_QA_MIC_PID
+  $owner=[IntPtr]::new([long]$env:PLANEJA_QA_MIC_HWND)
+  $pidFilter=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty,[int]$appPid)
+  $buttonType=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+  $buttonFilter=[System.Windows.Automation.AndCondition]::new($pidFilter,$buttonType,[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$env:PLANEJA_QA_MIC_BUTTON))
+  $sameProcessButton=[System.Windows.Automation.AndCondition]::new($pidFilter,$buttonType)
+  function Safe-Title([string]$name) {
+   if(!$name){return ''}
+   if($name.Length -gt 96 -or $name.Contains([string][char]92) -or $name -match '(https?://|/|[A-Za-z0-9_-]{40,}|@)'){return '[redacted]'}
+   return $name
+  }
+  $ownerValid=[PlanejaOwnedDialog]::IsWindow($owner)
+  $ownerPidMatch=$ownerValid -and [PlanejaOwnedDialog]::Pid($owner) -eq $appPid
+  $sameSession=$false
+  try{$sameSession=(Get-Process -Id ([int]$appPid)).SessionId -eq (Get-Process -Id $PID).SessionId}catch{}
+  $launchPidMatch=$appPid -eq [uint32]$env:PLANEJA_QA_MIC_LAUNCH_PID
+  $dialog=$null;$dialogHandle=[IntPtr]::Zero;$button=$null;$exactTitleObserved=$false;$exactButtonObserved=$false
+  $records=@();$ownedCount=0;$uiaAvailable=$false
+  if($ownerPidMatch -and $sameSession){
+   $deadline=[DateTime]::UtcNow.AddSeconds(35)
+   do{
+    $records=@();$ownedCount=0
+    foreach($h in [PlanejaOwnedDialog]::SameProcessWindows($owner,$appPid)){
+     $owned=[PlanejaOwnedDialog]::Owns($h,$owner,$appPid)
+     if($owned){$ownedCount++}
+     $visible=[PlanejaOwnedDialog]::IsWindowVisible($h)
+     $title=[PlanejaOwnedDialog]::Title($h)
+     $controls=@();$uiaTitle='';$candidate=$null;$exact=@()
+     # Never inspect unrelated app windows or renderer descendants. Only an
+     # actual popup in the verified BrowserWindow ownership chain is eligible.
+     if($owned -and $visible){
+      try{
+       $candidate=[System.Windows.Automation.AutomationElement]::FromHandle($h)
+       if($candidate.Current.ProcessId -eq $appPid){
+        $uiaAvailable=$true;$uiaTitle=$candidate.Current.Name
+        foreach($control in $candidate.FindAll([System.Windows.Automation.TreeScope]::Descendants,$sameProcessButton)){
+         if($controls.Count -ge 40){break};$controls+=(Safe-Title $control.Current.Name)
+        }
+        if($title -ceq 'Microfone do PlanejaTech' -or $uiaTitle -ceq 'Microfone do PlanejaTech'){
+         $exactTitleObserved=$true;$dialog=$candidate;$dialogHandle=$h
+         foreach($control in $candidate.FindAll([System.Windows.Automation.TreeScope]::Descendants,$buttonFilter)){
+          if($control.Current.IsEnabled -and !$control.Current.IsOffscreen){$exact+=,$control}
+         }
+         if($exact.Count -eq 1){$button=$exact[0];$exactButtonObserved=$true}
+        }
+       }
+      }catch{}
+     }
+     if($records.Count -lt 20){$records+=@{title=(Safe-Title $title);uiaTitle=(Safe-Title $uiaTitle);owned=$owned;visible=$visible;enabled=[PlanejaOwnedDialog]::IsWindowEnabled($h);buttons=$controls}}
+     if($exactButtonObserved){break}
+    }
+    if($exactButtonObserved){break}
+    Start-Sleep -Milliseconds 300
+   }while([DateTime]::UtcNow -lt $deadline)
+  }
+  $diagnostic=@{ownerValid=$ownerValid;ownerPidMatch=$ownerPidMatch;sameSession=$sameSession;launchPidMatch=$launchPidMatch;ownerEnabled=($ownerPidMatch -and [PlanejaOwnedDialog]::IsWindowEnabled($owner));uiaAvailable=$uiaAvailable;ownedPopupCount=$ownedCount;nativeWindows=$records;targetMainWindow=$(if($ownerPidMatch){Safe-Title ([PlanejaOwnedDialog]::Title($owner))}else{''});exactTitleObserved=$exactTitleObserved;exactButtonObserved=$exactButtonObserved}
+  $diagnostic | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $env:PLANEJA_QA_MIC_DIAGNOSTIC
+  if($dialog -and [PlanejaOwnedDialog]::Owns($dialogHandle,$owner,$appPid) -and [PlanejaOwnedDialog]::IsWindowVisible($dialogHandle)){
+   $rect=$dialog.Current.BoundingRectangle
+   if($rect.Width -gt 0 -and $rect.Height -gt 0){
+    $bitmap=[System.Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height);$graphics=[System.Drawing.Graphics]::FromImage($bitmap)
+    try{$graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_QA_MIC_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)}finally{$graphics.Dispose();$bitmap.Dispose()}
+   }
+  }
+  if(!$ownerPidMatch -or !$sameSession -or !$exactTitleObserved -or !$exactButtonObserved -or !$button -or ![PlanejaOwnedDialog]::Owns($dialogHandle,$owner,$appPid) -or ![PlanejaOwnedDialog]::IsWindowVisible($dialogHandle) -or $button.Current.ProcessId -ne $appPid -or $button.Current.Name -cne $env:PLANEJA_QA_MIC_BUTTON -or !$button.Current.IsEnabled -or $button.Current.IsOffscreen){throw 'Verified native microphone dialog/button not observed'}
+  if(!$rect -or $rect.Width -lt 1 -or $rect.Height -lt 1){throw 'Native microphone dialog not visible'}
   $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   Write-Output 'native-dialog-observed-and-invoked'
   `;
@@ -268,7 +325,7 @@ try{
   assert.ok(process.env.SystemRoot,'Windows SystemRoot required for native dialog QA');
   const systemPowerShell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
   try{
-   const output=execFileSync(systemPowerShell,['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_QA_MIC_PID:String(desktop.process().pid),PLANEJA_QA_MIC_BUTTON:buttonName,PLANEJA_QA_MIC_IMAGE:join(out,imageName),PLANEJA_QA_MIC_DIAGNOSTIC:join(out,imageName.replace(/\.png$/,'-native-diagnostic.json'))}});
+   const output=execFileSync(systemPowerShell,['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_QA_MIC_PID:String(identity.pid),PLANEJA_QA_MIC_LAUNCH_PID:String(desktop.process().pid),PLANEJA_QA_MIC_HWND:identity.hwnd,PLANEJA_QA_MIC_BUTTON:buttonName,PLANEJA_QA_MIC_IMAGE:join(out,imageName),PLANEJA_QA_MIC_DIAGNOSTIC:join(out,imageName.replace(/\.png$/,'-native-diagnostic.json'))}});
    assert.match(output,/native-dialog-observed-and-invoked/);
   }catch(error){
    try{await collectMicDiagnostic(imageName,error);}catch{microphoneFailure={state:'diagnostic_unavailable'};console.log('DESKTOP_MIC_DIAGNOSTIC '+JSON.stringify(microphoneFailure));}
