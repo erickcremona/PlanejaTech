@@ -171,3 +171,5 @@ jobs:
           name: estudio2-acervo-sdd
           path: ${{ runner.temp }}/estudio2-acervo
           if-no-files-found: warn
+  full-web-regression:
+    uses: ./.github/workflows/planeja-web.yml
