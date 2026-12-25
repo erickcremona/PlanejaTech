@@ -36,9 +36,156 @@ async function openDesktop({syntheticMic=false}={}){
  assert.throws(()=>acquireFrontendLease(base.dir),/session_in_use/);
  return page;
 }
+// EC04 actual installed render and native Save As, independent of the
+// historical download-path simulation. The only editable pathname here is
+// the QA output path in the verified modal's existing filename control.
+async function desktopSaveVideoDialog(destination,expectedName,imageName){
+ assert.equal(resolve(destination,'..'),out,'QA copy must remain in evidence directory');
+ assert.match(expectedName,/\.(mp4|webm)$/i);
+ const identity=await desktop.evaluate(({BrowserWindow})=>{const ws=BrowserWindow.getAllWindows();if(ws.length!==1)throw Error('one window required');const h=ws[0].getNativeWindowHandle();return {pid:process.pid,hwnd:(h.length===8?h.readBigUInt64LE():BigInt(h.readUInt32LE())).toString()}});
+ const script=String.raw`
+ $ErrorActionPreference='Stop'
+ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing
+ Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class PlanejaSaveDialog {
+ delegate bool Visit(IntPtr h,IntPtr l);
+ [DllImport("user32.dll")]static extern bool EnumWindows(Visit v,IntPtr l);
+ [DllImport("user32.dll")]static extern bool EnumChildWindows(IntPtr h,Visit v,IntPtr l);
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
+ [DllImport("user32.dll")]static extern IntPtr GetWindow(IntPtr h,uint cmd);
+ [DllImport("user32.dll")]public static extern bool IsWindow(IntPtr h);
+ [DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll")]public static extern bool IsWindowEnabled(IntPtr h);
+ [DllImport("user32.dll")]public static extern bool IsChild(IntPtr p,IntPtr c);
+ [DllImport("user32.dll")]public static extern int GetDlgCtrlID(IntPtr h);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder b,int n);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr h,StringBuilder b,int n);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr SendMessageTimeout(IntPtr h,uint m,UIntPtr w,StringBuilder l,uint flags,uint timeout,out UIntPtr r);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr SendMessageTimeout(IntPtr h,uint m,UIntPtr w,string l,uint flags,uint timeout,out UIntPtr r);
+ [DllImport("user32.dll")]static extern IntPtr SendMessageTimeout(IntPtr h,uint m,UIntPtr w,IntPtr l,uint flags,uint timeout,out UIntPtr r);
+ [StructLayout(LayoutKind.Sequential)]public struct Rect{public int Left,Top,Right,Bottom;public int Width{get{return Right-Left;}}public int Height{get{return Bottom-Top;}}}
+ [DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr h,out Rect r);
+ public static Rect Bounds(IntPtr h){Rect r;GetWindowRect(h,out r);return r;}
+ public static uint Pid(IntPtr h){uint p;GetWindowThreadProcessId(h,out p);return p;}
+ public static string Title(IntPtr h){var b=new StringBuilder(256);GetWindowText(h,b,b.Capacity);return b.ToString();}
+ public static string Class(IntPtr h){var b=new StringBuilder(128);GetClassName(h,b,b.Capacity);return b.ToString();}
+ public static bool Owns(IntPtr owner,IntPtr popup,uint pid){if(!IsWindow(popup)||popup==owner||Pid(popup)!=pid)return false;for(int i=0;i<8;i++){popup=GetWindow(popup,4);if(popup==IntPtr.Zero||Pid(popup)!=pid)return false;if(popup==owner)return true;}return false;}
+ public static IntPtr[] Popups(IntPtr owner,uint pid){var a=new List<IntPtr>();EnumWindows((h,l)=>{if(Owns(owner,h,pid)&&IsWindowVisible(h)&&Title(h)=="Salvar documento do PlanejaTech"&&a.Count<3)a.Add(h);return true;},IntPtr.Zero);return a.ToArray();}
+ public static IntPtr[] Children(IntPtr popup,uint pid){var a=new List<IntPtr>();EnumChildWindows(popup,(h,l)=>{if(Pid(h)==pid&&IsChild(popup,h)&&a.Count<128)a.Add(h);return a.Count<128;},IntPtr.Zero);return a.ToArray();}
+ public static string Text(IntPtr popup,IntPtr child,uint pid){if(!IsChild(popup,child)||Pid(child)!=pid)return "";var b=new StringBuilder(512);UIntPtr r;return SendMessageTimeout(child,13,new UIntPtr((uint)b.Capacity),b,3,500,out r)==IntPtr.Zero?"":b.ToString();}
+ public static bool SetFile(IntPtr popup,IntPtr child,uint pid,string before,string after){if(!IsChild(popup,child)||Pid(child)!=pid||Class(child)!="Edit"||!IsWindowVisible(child)||!IsWindowEnabled(child)||Text(popup,child,pid)!=before)return false;UIntPtr r;return SendMessageTimeout(child,12,UIntPtr.Zero,after,3,2000,out r)!=IntPtr.Zero&&Text(popup,child,pid)==after;}
+ public static bool Click(IntPtr owner,IntPtr popup,IntPtr child,uint pid){if(!Owns(owner,popup,pid)||Title(popup)!="Salvar documento do PlanejaTech"||!IsChild(popup,child)||Pid(child)!=pid||Class(child)!="Button"||!IsWindowVisible(child)||!IsWindowEnabled(child))return false;string title=Text(popup,child,pid).Replace("&","").Trim();if(title!="Save"&&title!="Salvar")return false;UIntPtr r;return SendMessageTimeout(child,0xf5,UIntPtr.Zero,IntPtr.Zero,3,5000,out r)!=IntPtr.Zero;}
+}
+'@
+ $appPid=[uint32]$env:PLANEJA_SAVE_PID
+ $owner=[IntPtr]::new([long]$env:PLANEJA_SAVE_HWND)
+ if(![PlanejaSaveDialog]::IsWindow($owner) -or [PlanejaSaveDialog]::Pid($owner) -ne $appPid -or (Get-Process -Id ([int]$appPid)).SessionId -ne (Get-Process -Id $PID).SessionId){throw 'Unverified native Save As owner'}
+ $deadline=[DateTime]::UtcNow.AddSeconds(35);$popup=[IntPtr]::Zero;$edit=[IntPtr]::Zero;$button=[IntPtr]::Zero;$previous='';$records=@();$pickMethod='none';$uiaEdit=$null;$uiaButton=$null
+ do{
+  $popups=[PlanejaSaveDialog]::Popups($owner,$appPid)
+  if($popups.Count -eq 1){
+   $popup=$popups[0];$edits=@();$buttons=@();$records=@()
+   foreach($child in [PlanejaSaveDialog]::Children($popup,$appPid)){
+    $class=[PlanejaSaveDialog]::Class($child);$caption=''
+    if($class -eq 'Edit' -or $class -eq 'Button'){$caption=[PlanejaSaveDialog]::Text($popup,$child,$appPid)}
+    if($records.Count -lt 30){$records+=@{class=$class;id=[PlanejaSaveDialog]::GetDlgCtrlID($child);exactFilename=(($caption -ceq $env:PLANEJA_SAVE_NAME -or $caption -ceq [IO.Path]::GetFileNameWithoutExtension($env:PLANEJA_SAVE_NAME)));saveButton=($caption.Replace('&','').Trim() -in @('Save','Salvar'));visible=[PlanejaSaveDialog]::IsWindowVisible($child);enabled=[PlanejaSaveDialog]::IsWindowEnabled($child)}}
+    if([PlanejaSaveDialog]::IsWindowVisible($child) -and [PlanejaSaveDialog]::IsWindowEnabled($child)){
+     if($class -eq 'Edit' -and ($caption -ceq $env:PLANEJA_SAVE_NAME -or $caption -ceq [IO.Path]::GetFileNameWithoutExtension($env:PLANEJA_SAVE_NAME))){$edits+=,$child}
+     if($class -eq 'Button' -and $caption.Replace('&','').Trim() -in @('Save','Salvar')){$buttons+=,$child}
+    }
+   }
+   if($edits.Count -eq 1 -and $buttons.Count -eq 1){$edit=$edits[0];$button=$buttons[0];$previous=[PlanejaSaveDialog]::Text($popup,$edit,$appPid);$pickMethod='win32';break}
+   if($edits.Count -le 1 -and $buttons.Count -le 1){
+    try{
+     $element=[System.Windows.Automation.AutomationElement]::FromHandle($popup)
+     $pidCondition=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty,[int]$appPid)
+     $editType=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit)
+     $buttonType=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+     $ue=@();$ub=@()
+     foreach($control in $element.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.AndCondition]::new($pidCondition,$editType))){
+      if(!$control.Current.IsEnabled -or $control.Current.IsOffscreen){continue}
+      try{$vp=$control.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern);if(!$vp.Current.IsReadOnly -and ($vp.Current.Value -ceq $env:PLANEJA_SAVE_NAME -or $vp.Current.Value -ceq [IO.Path]::GetFileNameWithoutExtension($env:PLANEJA_SAVE_NAME))){$ue+=,$control}}catch{}
+     }
+     foreach($control in $element.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.AndCondition]::new($pidCondition,$buttonType))){
+      if($control.Current.IsEnabled -and !$control.Current.IsOffscreen -and $control.Current.Name.Replace('&','').Trim() -in @('Save','Salvar')){$ub+=,$control}
+     }
+     if($ue.Count -eq 1 -and $ub.Count -eq 1){$uiaEdit=$ue[0];$uiaButton=$ub[0];$previous=$uiaEdit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value;$pickMethod='uia';break}
+    }catch{}
+   }
+  }
+  Start-Sleep -Milliseconds 400
+ }while([DateTime]::UtcNow -lt $deadline)
+ @{ownerVerified=$true;popupObserved=($popup -ne [IntPtr]::Zero);method=$pickMethod;controls=$records} | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 $env:PLANEJA_SAVE_DIAGNOSTIC
+ if($pickMethod -eq 'none' -or ![PlanejaSaveDialog]::Owns($owner,$popup,$appPid) -or ![PlanejaSaveDialog]::IsWindowVisible($popup) -or [PlanejaSaveDialog]::Title($popup) -cne 'Salvar documento do PlanejaTech'){throw 'Unverified native Save As controls'}
+ $r=[PlanejaSaveDialog]::Bounds($popup);if($r.Width -lt 1 -or $r.Height -lt 1){throw 'Save As not visible'}
+ $bitmap=[System.Drawing.Bitmap]::new($r.Width,$r.Height);$graphics=[System.Drawing.Graphics]::FromImage($bitmap)
+ try{$graphics.CopyFromScreen($r.Left,$r.Top,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_SAVE_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)}finally{$graphics.Dispose();$bitmap.Dispose()}
+ if($pickMethod -eq 'win32'){
+  if(![PlanejaSaveDialog]::SetFile($popup,$edit,$appPid,$previous,$env:PLANEJA_SAVE_DESTINATION) -or ![PlanejaSaveDialog]::Click($owner,$popup,$button,$appPid)){throw 'Verified native save input failed'}
+ }else{
+  $vp=$uiaEdit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+  if($vp.Current.Value -cne $previous -or $vp.Current.IsReadOnly -or !$uiaButton.Current.IsEnabled -or $uiaButton.Current.ProcessId -ne $appPid -or $uiaButton.Current.Name.Replace('&','').Trim() -notin @('Save','Salvar')){throw 'Native save controls changed'}
+  $vp.SetValue($env:PLANEJA_SAVE_DESTINATION);if($vp.Current.Value -cne $env:PLANEJA_SAVE_DESTINATION){throw 'Native filename readback failed'}
+  $uiaButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+ }
+ Write-Output 'native-save-dialog-observed-and-invoked'
+ `;
+ const systemPowerShell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),diagnostic=join(out,imageName.replace(/\.png$/,'-diagnostic.json'));
+ try{
+  const result=execFileSync(systemPowerShell,['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',timeout:50000,env:{...process.env,PLANEJA_SAVE_PID:String(identity.pid),PLANEJA_SAVE_HWND:identity.hwnd,PLANEJA_SAVE_NAME:expectedName,PLANEJA_SAVE_DESTINATION:destination,PLANEJA_SAVE_IMAGE:join(out,imageName),PLANEJA_SAVE_DIAGNOSTIC:diagnostic}});
+  assert.match(result,/native-save-dialog-observed-and-invoked/);
+ }catch(e){
+  try{const details=JSON.parse((await readFile(diagnostic,'utf8')).replace(/^\uFEFF/,''));console.log('DESKTOP_EC04_SAVE_DIAGNOSTIC '+JSON.stringify(details));}catch{}
+  throw Error('Native EC04 Save As was not observed or could not be completed');
+ }
+}
+async function desktopVideoJourney(page,{title,profile,width,height,scenes,seconds,key,allowCancel=false}){
+ const ep='/api/studio2',assets=ep+'/assets',id=()=>crypto.randomUUID(),sha=b=>createHash('sha256').update(b).digest('hex');
+ const api=async(path,body)=>page.evaluate(async({path,body})=>{const h={Authorization:'Bearer '+sessionStorage.getItem('planejatech.session.v2')};const s=await(await fetch('/session',{headers:h})).json();const r=await fetch(path,{method:'POST',headers:{...h,'X-CSRF-Token':s.csrfToken,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('EC04 QA '+r.status);return r.json();},{path,body});
+ const click=name=>page.getByRole('button',{name,exact:true}).click(),panel=()=>page.getByRole('region',{name:'Vídeo do projeto',exact:true});
+ const p=await api(ep,{action:'save',operationId:id(),projectId:id(),expectedRevision:0,draft:{title,age:'infantil-3',kind:'video',theme:'Experiência fictícia QA',objectives:'Escuta e imaginação',scenes:[],slides:[],tracks:[],characters:[],materials:[]}});
+ async function upload(bytes,kind,mime){let q=await api(assets,{action:'begin',operationId:id(),projectId:p.id,kind,mime,bytes:bytes.length,sha256:sha(bytes),authorization:'own',provenance:'Sinal e desenho fictícios QA'});for(let off=0;off<bytes.length;off+=128*1024)q=await api(assets,{action:'append',assetId:q.id,offset:off,data:bytes.subarray(off,off+128*1024).toString('base64')});return api(assets,{action:'complete',assetId:q.id});}
+ const duration=Math.min(seconds,4),samples=duration*48000,wave=Buffer.alloc(44+samples*2);wave.write('RIFF');wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8);wave.writeUInt32LE(16,16);wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22);wave.writeUInt32LE(48000,24);wave.writeUInt32LE(96000,28);wave.writeUInt16LE(2,32);wave.writeUInt16LE(16,34);wave.write('data',36);wave.writeUInt32LE(samples*2,40);for(let i=0;i<samples;i++)wave.writeInt16LE((i%48<24?1:-1)*(i<samples/2?1500:9000),44+i*2);
+ const original=await upload(wave,'audio','audio/wav'),derived=await api(assets,{action:'deriveAudio',originalAssetId:original.id,profile:'speech-mono-48k',operationId:id()}),image=await readFile(resolve('tests/fixtures/arte-ficticia-qa.png')),photo=await upload(image,'image','image/png');
+ const c={id:id(),revision:1,name:'Personagem fictício QA',description:'Personagem de calibração QA',style:'Próprio',approvedAssetId:photo.id};
+ const track=startMs=>({id:id(),assetId:derived.id,kind:'narration',startMs,durationMs:duration*1000,volume:80,fadeInMs:0,fadeOutMs:0,slideId:null,ducking:false}),tracks=[track(0)];if(seconds>duration)tracks.push(track((seconds-duration)*1000));
+ await api(ep,{action:'save',operationId:id(),projectId:p.id,expectedRevision:p.revision,draft:{...p.draft,scenes:scenes.map((n,i)=>({id:id(),text:i%2?'Segundo quadro fictício':'Primeiro quadro fictício',duration:n,background:i%2?'sea':'forest',characterVersionId:c.id,imageAssetId:null,motion:'still',transition:'none'})),characters:[c],tracks}});
+ await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');
+ await panel().getByLabel('Resolução do vídeo',{exact:true}).selectOption(profile);await expect(panel().getByRole('button',{name:'Compor vídeo',exact:true})).toBeDisabled();await page.getByLabel('Conferi o projeto para uso pedagógico').check();await click('Confirmar revisão');
+ await expect.poll(async()=> (await api(ep,{action:'get',projectId:p.id})).reviewed).toBe(true);const accepted=await api(ep,{action:'get',projectId:p.id});
+ const formatControl=panel().getByLabel('Formato do vídeo',{exact:true}),available=await formatControl.locator('option').evaluateAll(v=>v.filter(o=>!o.disabled).map(o=>o.value));
+ const format=available.includes('mp4-avc-aac')?'mp4-avc-aac':'webm-vp8-opus';assert.ok(available.includes(format),'No proved local desktop format');await formatControl.selectOption(format);
+ if(allowCancel){await click('Compor vídeo');await expect(panel().getByRole('button',{name:'Cancelar composição',exact:true})).toBeVisible();await click('Cancelar composição');await expect(panel().getByText(/Composição cancelada/)).toBeVisible();await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toHaveCount(0);assert.deepEqual(await api(ep,{action:'get',projectId:p.id}),accepted);await click('Retomar composição');}else await click('Compor vídeo');
+ await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:seconds>4?360000:120000});
+ const job=(await api(ep,{action:'jobs',projectId:p.id,limit:10})).find(j=>j.status==='completed');assert.ok(job);assert.equal(job.result.format,format);assert.equal(job.result.width,width);assert.equal(job.result.height,height);assert.ok(Math.abs(job.result.frameCount-seconds*24)<=1);assert.match(job.result.videoCodec,format==='mp4-avc-aac'?/avc1|h264/i:/vp8/i);assert.match(job.result.audioCodec,format==='mp4-avc-aac'?/mp4a|aac/i:/opus/i);
+ const video=panel().locator('video');await expect(video).toBeVisible();await expect.poll(()=>video.evaluate(v=>v.readyState)).toBeGreaterThanOrEqual(2);assert.deepEqual(await video.evaluate(v=>[v.videoWidth,v.videoHeight]),[width,height]);assert.ok(Math.abs(await video.evaluate(v=>v.duration)-seconds)<.25);await page.screenshot({path:join(out,'desktop-ec04-'+key+'-preview.png')});
+ if(seconds<=4){await click('Reproduzir prévia');await expect.poll(()=>video.evaluate(v=>v.ended),{timeout:15000}).toBe(true);}
+ const preview=await video.evaluate(async v=>{const b=await(await fetch(v.currentSrc||v.src)).arrayBuffer();return {bytes:b.byteLength,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')};});assert.equal(preview.sha256,job.result.sha256);assert.equal(preview.bytes,job.result.bytes);
+ const extension=format==='mp4-avc-aac'?'mp4':'webm',artifact='media-ec04-desktop-'+key+'.'+extension,dest=join(out,artifact);
+ // Observe real filename from native download event without selecting a
+ // path programmatically. The actual native Save As does the selection.
+ await desktop.evaluate(({BrowserWindow})=>{globalThis.__planejaEC04Download=null;BrowserWindow.getAllWindows()[0].webContents.session.once('will-download',(_e,item)=>{globalThis.__planejaEC04Download={filename:item.getFilename(),state:'started'};item.once('done',(_e,state)=>globalThis.__planejaEC04Download.state=state);});});
+ await click('Salvar cópia');await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaEC04Download?.filename??null)).not.toBeNull();
+ const filename=await desktop.evaluate(()=>globalThis.__planejaEC04Download.filename);assert.match(filename,format==='mp4-avc-aac'?/\.mp4$/i:/\.webm$/i);assert.ok(!/[\\/]/.test(filename));await desktopSaveVideoDialog(dest,filename,'desktop-ec04-'+key+'-save-dialog.png');
+ await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaEC04Download?.state),{timeout:30000}).toBe('completed');const copied=await readFile(dest);assert.equal(copied.length,preview.bytes);assert.equal(sha(copied),preview.sha256);
+ await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');await panel().getByRole('button',{name:'Conferir vídeo guardado',exact:true}).click();await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:120000});assert.deepEqual(await api(ep,{action:'get',projectId:p.id}),accepted);assert.equal((await api(ep,{action:'status',jobId:job.id})).result.sha256,preview.sha256);
+ async function originalHash(q){const digest=createHash('sha256');for(let off=0;off<q.bytes;off+=128*1024){const length=Math.min(128*1024,q.bytes-off),v=await api(assets,{action:'read',assetId:q.id,offset:off,length});assert.equal(v.offset,off);const b=Buffer.from(v.data,'base64');assert.equal(b.length,length);digest.update(b);}return digest.digest('hex');}
+ assert.equal(await originalHash(original),sha(wave));assert.equal(await originalHash(photo),sha(image));await page.screenshot({path:join(out,'desktop-ec04-'+key+'-reopened.png')});await writeFile(join(out,'media-ec04-desktop-'+key+'.json'),JSON.stringify({artifact,jobId:job.id,snapshotHash:job.snapshotHash,revision:accepted.revision,format,preview,bytes:copied.length,sha256:sha(copied),width,height,frameCount:job.result.frameCount,reopened:true,originalsPreserved:true,nativeSaveAs:true},null,2));
+ return page;
+}
+
 try{
  let page=await openDesktop();mark('installed native window, sandbox, renderer isolation, exclusive lease');
  await ensureProfile(page);
+ if(process.env.PLANEJA_EC04_DESKTOP_LONG_ONLY==='1'){
+  page=await desktopVideoJourney(page,{title:'Vídeo EC04 Desktop 1080p QA',profile:'1080p',width:1920,height:1080,scenes:[2,2],seconds:4,key:'1080p-short'});mark('EC04 desktop independent 1080p short actual media');
+  page=await desktopVideoJourney(page,{title:'Vídeo EC04 Desktop 180s QA',profile:'720p',width:1280,height:720,scenes:Array.from({length:24},(_,i)=>i%2?8:7),seconds:180,key:'720p-180s'});mark('EC04 desktop independent 720p 180s / 24 scenes actual media');
+  await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,mode:'ec04-native-long-only',longNative:{status:'passed',independentDecode:'pending'},release:'blocked'},null,2));
+ }else{
  await expect(page.locator('.studio-sidebar .brand img')).toBeVisible();await expect.poll(()=>page.locator('.studio-sidebar .brand img').evaluate(i=>i.complete&&i.naturalWidth>0)).toBe(true);
  await page.getByRole('button',{name:'Começar planejamento'}).click();
  await page.getByLabel('Ano letivo').selectOption('2027');await page.getByLabel('Ano / série').selectOption('5');
@@ -462,6 +609,7 @@ public static class PlanejaOwnedDialog {
  await page.screenshot({path:join(out,'desktop-ec03-mix.png')});await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await uiClick('Estúdio Criativo');await uiClick('Estúdio Criativo 2.2');await uiClick('Biblioteca de projetos');await uiClick('Abrir Áudio EC03 Desktop QA');await uiClick('Áudio');await expect(uiLabel('Volume da trilha 1')).toHaveValue('40');assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:audioProject.id}),savedAudio);
  const audioRestored=await studioApi('/api/studio2/assets',{action:'read',assetId:audioOriginal.id,offset:0,length:calibration.length});assert.deepEqual(Buffer.from(audioRestored.data,'base64'),calibration);
  await page.screenshot({path:join(out,'desktop-ec03-reopened.png')});await writeFile(join(out,'desktop-ec03-audio.json'),JSON.stringify({microphoneSource:'Chromium synthetic QA device, no physical microphone or human voice',nativeDialogsObserved:true,nativeDenialObserved:true,cancelledTracksReleased:true,mainPermissionCategories:micMainCategories,recordingProof,original:{id:audioOriginal.id,sha256:calibrationHash,bytes:calibration.length},derived:{id:audioDerived.id,sha256:audioDerived.sha256},previewProof,mixProof,reopened:true},null,2));mark('Estúdio 2.2 installed Electron native microphone deny/grant with synthetic QA source, WAV original/derived, observed PCM mix and reopened draft');
+ page=await desktopVideoJourney(page,{title:'Vídeo EC04 Desktop QA',profile:'720p',width:1280,height:720,scenes:[2,2],seconds:4,key:'720p-short',allowCancel:true});mark('EC04 installed desktop real audiovisual file, native Save As and reopened');
  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Alunos',exact:true}).click();
  await page.getByLabel('Nome do aluno').fill('Estudante Portfólio Desktop QA');await page.getByLabel('Ingresso na turma').fill('2027-02-01');await page.getByRole('button',{name:/Salvar aluno/}).click();
  await page.getByRole('button',{name:'Ver ficha de Estudante Portfólio Desktop QA'}).click();await page.getByRole('button',{name:'Portfólio',exact:true}).click();await page.getByLabel('Data da experiência').fill('2027-03-05');await page.getByLabel('Tipo de registro').selectOption({label:'Produção e criação'});await page.getByLabel('Descrição observada').fill('Produção Desktop QA');await page.getByRole('button',{name:'Guardar no portfólio'}).click();await expect(page.getByText('Produção Desktop QA',{exact:true})).toBeVisible();
@@ -505,6 +653,7 @@ public static class PlanejaOwnedDialog {
  const db=new DatabaseSync(dbPath,{readOnly:true});
  try{assert.equal(db.prepare('PRAGMA quick_check').get().quick_check,'ok');assert.equal(db.prepare('SELECT count(*) n FROM lessons').get().n,1);assert.equal(db.prepare('PRAGMA user_version').get().user_version,studioMigrations.at(-1).version);assert.equal(db.prepare('SELECT count(*) n FROM creative_kits').get().n,2);assert.equal(db.prepare('SELECT count(*) n FROM animation_projects').get().n,1)}finally{db.close()}
  mark('web reads the same data; SQLite intact and one lesson');
- await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked'},null,2));
+ await writeFile(join(out,'desktop-e2e.json'),JSON.stringify({status:'passed',checks:evidence,clientWindows10_11:'not_run',nativePrintDialog:'not_run',nativeSaveDialogClick:'not_run',realProvider:'not_run',release:'blocked',longNative:{status:'not_run',reason:'Dedicated opt-in PLANEJA_EC04_DESKTOP_LONG_ONLY=1 required'}},null,2));
+ }
 }catch(error){await writeFile(join(out,'desktop-failure.json'),JSON.stringify({status:'failed',checks:evidence,error:microphoneFailure?'Native microphone dialog observation failed':String(error?.message??error).slice(0,2000),...(microphoneFailure?{microphoneDiagnostic:microphoneFailure}:{})},null,2));throw error}
 finally{await desktop?.close();await browser?.close();await web?.close();lease?.close()}

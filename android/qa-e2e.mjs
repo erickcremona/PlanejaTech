@@ -16,6 +16,71 @@ const button=name=>page.getByRole('button',{name:displayedButtons[name]??name,ex
 async function nav(name){let menu=page.getByRole('navigation',{name:'Menu principal'});if(!await menu.isVisible())await page.getByRole('button',{name:'Menu de navegação'}).click();await menu.getByRole('button',{name,exact:true}).click()}
 async function api(path,body){return page.evaluate(async({path,body})=>{const h={Authorization:'Bearer '+sessionStorage.getItem('planejatech.session.v2')};const s=await(await fetch('/session',{headers:h})).json();const r=await fetch(path,{method:body?'POST':'GET',headers:body?{...h,'X-CSRF-Token':s.csrfToken,'Content-Type':'application/json'}:h,...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('fixture '+r.status+' '+(await r.text()).slice(0,180));return r.json()},{path,body});}
 async function scenario(name,fn){console.log('START '+name);try{assert.equal(adb('get-state'),'device','emulator is offline before the scenario');await fn();results.scenarios.push({name,status:'passed'});console.log('PASS '+name)}catch(e){results.scenarios.push({name,status:'failed'});try{writeFileSync(join(out,'media-host-failure.txt'),execFileSync('bash',['-c','free -m; cat /sys/fs/cgroup/memory.events 2>/dev/null || true; ps -eo pid,comm,rss,vsz | grep -E "qemu|emulator|node|java" || true'],{encoding:'utf8',timeout:5000}))}catch{}try{writeFileSync(join(out,'device-state.txt'),adb('devices','-l'))}catch{}try{writeFileSync(join(out,'android-crash.log'),adb('logcat','-d','-b','crash','-t','100'))}catch{}try{await page?.screenshot({path:join(out,'failure.png')})}catch{}try{writeFileSync(join(out,'native-failure.png'),execFileSync('adb',['exec-out','screencap','-p']));writeFileSync(join(out,'native-failure.xml'),await uiDump())}catch{}throw e}finally{writeFileSync(join(out,'result.json'),JSON.stringify(results,null,2))}}
+// QA-only diagnostic observer. Install before clicking legacy export.
+// No fake events, no altered recorder args, no forced mime, no retries,
+// no suppression; native methods retain original receiver and arguments.
+// Calls wrap the method boundary, so independently re-run without observer
+// to ensure observation itself did not change timing. Never include in product.
+function installLegacyFinalizationObserver(){
+ const events=[],chunks=[],streams=[],elements=[],restores=[],blobs=[];
+ const start=performance.now(),cap=16*1024*1024;let retained=0,overflow=false;
+ const log=(event,data={})=>{if(events.length<240)events.push({ms:Math.round(performance.now()-start),event,...data});};
+ const number=v=>Number.isNaN(v)?'NaN':v===Infinity?'Infinity':v===-Infinity?'-Infinity':v;
+ const safeText=v=>String(v??'').slice(0,180).replace(/(?:https?:|blob:)[^\s]+/gi,'[url]');
+ function observe(obj,name,wrapper){
+  const original=obj[name];if(typeof original!=='function')throw Error(name+' absent');
+  const wrapped=function(...args){return wrapper.call(this,original,args)};
+  obj[name]=wrapped;if(obj[name]!==wrapped)throw Error(name+' not writable');
+  restores.push(()=>{if(obj[name]===wrapped)obj[name]=original});
+ }
+ function listen(target,event,fn){target.addEventListener(event,fn);restores.push(()=>target.removeEventListener(event,fn));}
+ const recorders=new WeakSet(),videos=new WeakSet();
+ const recorderState=r=>({state:r.state,mime:r.mimeType});
+ const mediaState=v=>({ready:v.readyState,network:v.networkState,error:v.error?.code??null,width:v.videoWidth,height:v.videoHeight,duration:number(v.duration),srcType:v.currentSrc.startsWith('blob:')?'blob':v.currentSrc?'other':'none',detached:!v.isConnected});
+ try{
+  observe(HTMLCanvasElement.prototype,'captureStream',function(original,args){
+   try{const stream=Reflect.apply(original,this,args);streams.push(stream);log('captureStream',{fps:args[0]??null,width:this.width,height:this.height,tracks:stream.getTracks().map(t=>({kind:t.kind,state:t.readyState}))});
+    for(const track of stream.getTracks())listen(track,'ended',()=>log('track.ended',{kind:track.kind,state:track.readyState}));
+    return stream;
+   }catch(e){log('captureStream.throw',{name:e?.name,message:safeText(e?.message)});throw e;}
+  });
+  observe(MediaRecorder.prototype,'start',function(original,args){
+   const r=this;if(!recorders.has(r)){
+    recorders.add(r);for(const type of ['start','stop','pause','resume','error','dataavailable'])listen(r,type,e=>{
+     const d={...recorderState(r)};
+     if(type==='error'){d.error=e.error?.name??null;d.message=safeText(e.error?.message)}
+     if(type==='dataavailable'){d.bytes=e.data?.size??0;d.chunkMime=e.data?.type??null;d.timecode=number(e.timecode);if(d.bytes>0){if(retained+d.bytes<=cap){retained+=d.bytes;chunks.push(e.data)}else overflow=true}}
+     log('recorder.'+type,d);
+    });
+   }
+   log('recorder.start.call',{...recorderState(r),timeslice:args[0]??null});
+   try{return Reflect.apply(original,r,args)}catch(e){log('recorder.start.throw',{name:e?.name,message:safeText(e?.message)});throw e}
+  });
+  observe(MediaRecorder.prototype,'stop',function(original,args){log('recorder.stop.call',recorderState(this));try{return Reflect.apply(original,this,args)}catch(e){log('recorder.stop.throw',{name:e?.name,message:safeText(e?.message)});throw e}});
+  observe(MediaStreamTrack.prototype,'stop',function(original,args){const before=this.readyState;try{return Reflect.apply(original,this,args)}finally{if(streams.some(s=>s.getTracks().includes(this)))log('track.stop',{kind:this.kind,before,after:this.readyState})}});
+  observe(URL,'createObjectURL',function(original,args){const url=Reflect.apply(original,this,args);const b=args[0];if(b instanceof Blob&&/^video\//i.test(b.type)){log('blob.url',{bytes:b.size,mime:b.type});if(!blobs.includes(b)&&blobs.length<2&&b.size<=cap)blobs.push(b)}return url});
+  observe(HTMLMediaElement.prototype,'load',function(original,args){
+   const v=this;if(v instanceof HTMLVideoElement){
+    if(!videos.has(v)){videos.add(v);elements.push(v);for(const name of ['loadstart','loadedmetadata','durationchange','loadeddata','canplay','error','abort','emptied','ended','stalled','suspend'])listen(v,name,()=>log('video.'+name,mediaState(v)))}
+    log('video.load',mediaState(v));
+   }
+   return Reflect.apply(original,v,args);
+  });
+ }catch(e){for(const fn of restores.reverse())try{fn()}catch{}throw e}
+ window.__legacyFinalizationQA={
+  async finish(){
+   // Detach immediately. Read encoded bytes only after renderer outcome.
+   for(const fn of restores.reverse())try{fn()}catch{}
+   const metadata=[];const all=blobs.length?blobs:chunks.length&&!overflow?[new Blob(chunks,{type:chunks[0].type})]:[];
+   for(const b of all){const head=new Uint8Array(await b.slice(0,4096).arrayBuffer());const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
+    metadata.push({bytes:b.size,mime:b.type,sha256:digest,head:Array.from(head.slice(0,32)),webmMagic:[0x1a,0x45,0xdf,0xa3].every((v,i)=>head[i]===v),webmString:Array.from(head).some((_,i)=>head[i]===0x77&&head[i+1]===0x65&&head[i+2]===0x62&&head[i+3]===0x6d),mp4Ftyp:String.fromCharCode(...head.slice(4,8))==='ftyp'});
+   }
+   const result={events,metadata,retained,overflow,blobObserved:blobs.length>0,trackedFinalStates:streams.flatMap(s=>s.getTracks().map(t=>({kind:t.kind,state:t.readyState}))),detachedVideos:elements.map(mediaState)};
+   chunks.length=0;blobs.length=0;delete window.__legacyFinalizationQA;return result;
+  }
+ };
+}
+
 // Observe the unchanged legacy renderer, not another recording or codec.
 // Diagnostics must never suppress or convert a failed product assertion.
 async function observeLegacyVideo(){
@@ -23,7 +88,8 @@ async function observeLegacyVideo(){
  const safe=text=>String(text).slice(0,500).replace(/https?:\/\/[^\s]+/gi,'[url]').replace(/[A-Za-z0-9_-]{40,}/g,'[opaque]');
  const consoleMessage=m=>{const text=m.text();if(messages.length<120&&['error','warning'].includes(m.type())&&/media|codec|recorder|video|canvas|decode|gpu|surface|webm|mp4/i.test(text))messages.push({ms:Date.now()-start,type:m.type(),message:safe(text)});};
  page.on('console',consoleMessage);
- let setupError=null;
+ let setupError=null,finalizationSetupError=null;
+ try{await page.evaluate(installLegacyFinalizationObserver)}catch(e){finalizationSetupError=safe(e?.message??e)}
  try{await page.evaluate(()=>{
   const panel=document.querySelector('.film-export'),samples=[],longTasks=[],start=performance.now();
   const record=()=>{if(!panel||samples.length>=120)return;const progress=panel.querySelector('progress'),video=panel.querySelector('video'),state={hidden:document.hidden,visibility:document.visibilityState,progress:progress?Number(progress.value):null,alert:panel.querySelector('[role=alert]')?.textContent??null,status:panel.querySelector('.film-progress')?.textContent??null,video:video?{ready:video.readyState,error:video.error?.code??null,width:video.videoWidth,height:video.videoHeight}:null};const key=JSON.stringify(state);if(samples.at(-1)?.key!==key)samples.push({ms:Math.round(performance.now()-start),key,...state});};
@@ -37,6 +103,10 @@ async function observeLegacyVideo(){
   page.off('console',consoleMessage);let observed=null,readError=null;
   try{observed=await page.evaluate(()=>{const o=window.__planejaLegacyVideoObserve;delete window.__planejaLegacyVideoObserve;return o?.finish()??null;});}catch(e){readError=safe(e?.message??e);}
   try{writeFileSync(join(out,'media-legacy-video-observation.json'),JSON.stringify({diagnosticOnly:true,passed,setupError,readError,observed,messages},null,2));}catch{}
+  // Additional read-only diagnostic after actual assertion has resolved.
+  let finalization=null,finalizationReadError=null;
+  try{finalization=await page.evaluate(()=>window.__legacyFinalizationQA?.finish()??null)}catch(e){finalizationReadError=safe(e?.message??e)}
+  try{writeFileSync(join(out,'media-legacy-finalization-events.json'),JSON.stringify({diagnosticOnly:true,passed,finalizationSetupError,finalizationReadError,finalization},null,2));}catch{}
   if(!passed)try{
    const raw=adb('shell','logcat','-d','-t','3000','-s','MediaCodec','CCodec','Codec2Client','ACodec','OMXClient','MediaRecorder','VideoEncoder','SurfaceUtils');
    writeFileSync(join(out,'media-legacy-video-codec-log.txt'),raw.split('\n').slice(-300).map(safe).join('\n'));
@@ -85,8 +155,68 @@ function classifyPickerWindow(xml,appPackage){
 // End of picker foreground classifier
 
 async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDump();return x.match(match)},25000);let b=xml[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b,'native bounds');adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));}
+ // EC04 new composer: actual Android MediaCodec file, independent decoded
+ // native receipt, genuine SAF copy and backend/original identity on reopen.
+ async function nativeVideoScenario({title,profile,width,height,scenes,seconds,key,save=true,allowCancel=false}){
+  const endpoint='/api/studio2',assetPath=endpoint+'/assets';
+  const base=await api(endpoint,{action:'save',operationId:randomUUID(),projectId:randomUUID(),expectedRevision:0,draft:{title,age:'infantil-3',kind:'video',theme:'Experiência fictícia QA',objectives:'Escuta e imaginação',scenes:[],slides:[],tracks:[],characters:[],materials:[]}});
+  async function upload(bytes,kind,mime){const sha256=createHash('sha256').update(bytes).digest('hex');let q=await api(assetPath,{action:'begin',operationId:randomUUID(),projectId:base.id,kind,mime,bytes:bytes.length,sha256,authorization:'own',provenance:'Sinal e desenho fictícios QA'});for(let offset=0;offset<bytes.length;offset+=128*1024)q=await api(assetPath,{action:'append',assetId:q.id,offset,data:bytes.subarray(offset,offset+128*1024).toString('base64')});return api(assetPath,{action:'complete',assetId:q.id});}
+  const duration=Math.min(seconds,4),samples=duration*48000,wave=Buffer.alloc(44+samples*2);
+  wave.write('RIFF');wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8);wave.writeUInt32LE(16,16);wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22);wave.writeUInt32LE(48000,24);wave.writeUInt32LE(96000,28);wave.writeUInt16LE(2,32);wave.writeUInt16LE(16,34);wave.write('data',36);wave.writeUInt32LE(samples*2,40);
+  for(let i=0;i<samples;i++)wave.writeInt16LE((i%48<24?1:-1)*(i<samples/2?1500:9000),44+i*2);
+  const original=await upload(wave,'audio','audio/wav'),derived=await api(assetPath,{action:'deriveAudio',originalAssetId:original.id,profile:'speech-mono-48k',operationId:randomUUID()}),imageBytes=readFileSync(resolve('tests/fixtures/arte-ficticia-qa.png')),photo=await upload(imageBytes,'image','image/png');
+  const c={id:randomUUID(),revision:1,name:'Personagem fictício QA',description:'Personagem de calibração QA',style:'Próprio',approvedAssetId:photo.id};
+  const sceneList=scenes.map((n,i)=>({id:randomUUID(),text:i%2?'Segundo quadro fictício':'Primeiro quadro fictício',duration:n,background:i%2?'sea':'forest',characterVersionId:c.id,imageAssetId:null,motion:'still',transition:'none'}));
+  const track=(startMs)=>({id:randomUUID(),assetId:derived.id,kind:'narration',startMs,durationMs:duration*1000,volume:80,fadeInMs:0,fadeOutMs:0,slideId:null,ducking:false});
+  const tracks=[track(0)];if(seconds>duration)tracks.push(track((seconds-duration)*1000));
+  const project=await api(endpoint,{action:'save',operationId:randomUUID(),projectId:base.id,expectedRevision:base.revision,draft:{...base.draft,scenes:sceneList,characters:[c],tracks}});
+  await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');
+  const panel=()=>page.getByRole('region',{name:'Vídeo do projeto',exact:true});
+  await expect(panel()).toBeVisible();await panel().getByLabel('Resolução do vídeo',{exact:true}).selectOption(profile);await expect(panel().getByRole('button',{name:'Compor vídeo',exact:true})).toBeDisabled();
+  await label('Conferi o projeto para uso pedagógico').check();await click('Confirmar revisão');const accepted=await poll(async()=>{const s=await api(endpoint,{action:'get',projectId:project.id});return s.reviewed?s:false},30000);
+  await panel().getByLabel('Formato do vídeo',{exact:true}).selectOption('mp4-avc-aac');await expect(panel().getByLabel('Formato do vídeo',{exact:true})).toHaveValue('mp4-avc-aac');
+  if(allowCancel){
+   await click('Compor vídeo');await expect(panel().getByRole('button',{name:'Cancelar composição',exact:true})).toBeVisible();await click('Cancelar composição');await expect(panel().getByText(/Composição cancelada/)).toBeVisible({timeout:30000});await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toHaveCount(0);assert.deepEqual(await api(endpoint,{action:'get',projectId:project.id}),accepted);
+  }
+  await page.evaluate(()=>{window.qaNativeVideoReceipt=null;const f=({detail:d})=>{if(d?.state!=='encoded')return;window.qaNativeVideoReceipt={format:d.format,bytes:d.bytes,sha256:d.sha256,width:d.width,height:d.height,frameCount:d.frameCount,durationMs:d.durationMs,videoDecodedFrames:d.videoDecodedFrames,audioDecodedFrames:d.audioDecodedFrames,videoFirstPtsUs:d.videoFirstPtsUs,videoLastPtsUs:d.videoLastPtsUs,audioFirstPtsUs:d.audioFirstPtsUs,audioLastPtsUs:d.audioLastPtsUs,audioPeak:d.audioPeak,audioRms:d.audioRms};window.removeEventListener('planeja-android-studio-video',f);};window.addEventListener('planeja-android-studio-video',f);});
+  if(allowCancel){await click('Retomar composição');}else await click('Compor vídeo');
+  await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:seconds>4?1800000:240000});
+  const completed=(await api(endpoint,{action:'jobs',projectId:project.id,limit:10})).find(j=>j.status==='completed');assert.ok(completed);
+  const native=await page.evaluate(()=>window.qaNativeVideoReceipt);assert.ok(native);assert.equal(native.format,'mp4-avc-aac');assert.equal(native.width,width);assert.equal(native.height,height);assert.equal(native.videoDecodedFrames,seconds*24);assert.ok(Math.abs(native.audioDecodedFrames-seconds*48000)<=2048&&native.audioRms>.001&&native.audioPeak<1);assert.equal(native.sha256,completed.result.sha256);assert.equal(native.bytes,completed.result.bytes);
+  assert.equal(completed.result.format,'mp4-avc-aac');assert.equal(completed.result.width,width);assert.equal(completed.result.height,height);assert.equal(completed.result.frameCount,seconds*24);assert.match(completed.result.videoCodec,/avc1|h264/i);assert.match(completed.result.audioCodec,/mp4a|aac/i);
+  const movie=panel().locator('video');await expect(movie).toBeVisible();await expect.poll(()=>movie.evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);
+  assert.deepEqual(await movie.evaluate(v=>[v.videoWidth,v.videoHeight]),[width,height]);assert.ok(Math.abs(await movie.evaluate(v=>v.duration)-seconds)<.25);capture('android-ec04-'+key+'-preview.png');
+  if(seconds<=4){await click('Reproduzir prévia');await expect.poll(()=>movie.evaluate(v=>v.ended),{timeout:15000}).toBe(true);}
+  const preview=await movie.evaluate(async v=>{const b=await(await fetch(v.currentSrc||v.src)).arrayBuffer();return {bytes:b.byteLength,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')};});
+  assert.equal(preview.sha256,native.sha256);assert.equal(preview.bytes,native.bytes);
+  const artifact='media-ec04-android-'+key+'.mp4';
+  if(save){
+   await click('Salvar cópia');const picker=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'?x:false},120000);
+   const expectedFile='PlanejaTech-video-'+completed.id+'.mp4';assert.ok(picker.includes(expectedFile)||picker.includes(expectedFile.slice(0,-4)),'Exact native copy filename');
+   writeFileSync(join(out,'media-ec04-android-'+key+'-picker.xml'),picker);capture('android-ec04-'+key+'-picker.png');
+   const saveNodes=(picker.match(/<node\b[^>]*>/g)??[]).filter(x=>/(?:text="(?:Save|Salvar)"|resource-id="[^"]*:id\/action_menu_save")/.test(x)&&/enabled="true"/.test(x));assert.equal(saveNodes.length,1);
+   const b=saveNodes[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));
+   const found=await poll(()=>{const paths=[];for(const dir of ['/sdcard/Download','/sdcard/Documents','/sdcard/Music','/sdcard/Movies'])try{const matches=adb('shell','find',dir,'-maxdepth','3','-type','f','-name',expectedFile).split('\n').filter(p=>p.startsWith(dir+'/')&&p.endsWith('/'+expectedFile));paths.push(...matches);}catch{}if(paths.length!==1)return false;return paths[0];},120000);
+   adb('pull',found,join(out,artifact));const copied=readFileSync(join(out,artifact));assert.equal(copied.length,native.bytes);assert.equal(createHash('sha256').update(copied).digest('hex'),native.sha256);
+   await expect(panel().getByText('Cópia local salva.',{exact:true})).toBeVisible({timeout:30000});await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toBeEnabled({timeout:30000});capture('android-ec04-'+key+'-copied.png');
+  }
+  await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');await panel().getByRole('button',{name:'Conferir vídeo guardado',exact:true}).click();await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:120000});assert.deepEqual(await api(endpoint,{action:'get',projectId:project.id}),accepted);
+  const restored=await api(endpoint,{action:'status',jobId:completed.id});assert.equal(restored.result.sha256,native.sha256);
+  async function originalHash(q){const hash=createHash('sha256');for(let offset=0;offset<q.bytes;offset+=128*1024){const length=Math.min(128*1024,q.bytes-offset),v=await api(assetPath,{action:'read',assetId:q.id,offset,length});assert.equal(v.offset,offset);const bytes=Buffer.from(v.data,'base64');assert.equal(bytes.length,length);hash.update(bytes);}return hash.digest('hex');}
+  assert.equal(await originalHash(original),createHash('sha256').update(wave).digest('hex'));assert.equal(await originalHash(photo),createHash('sha256').update(imageBytes).digest('hex'));
+  capture('android-ec04-'+key+'-reopened.png');writeFileSync(join(out,'media-ec04-android-'+key+'.json'),JSON.stringify({format:'mp4-avc-aac',artifact:save?artifact:null,jobId:completed.id,snapshotHash:completed.snapshotHash,revision:accepted.revision,native,preview,bytes:native.bytes,sha256:native.sha256,reopened:true,originalsPreserved:true},null,2));
+ }
+
 try{
  adb('install','-r',apk);adb('shell','pm','clear',pkg);adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');await start();
+ if(process.env.PLANEJA_EC04_NATIVE_LONG_ONLY==='1'){
+  results.mode='ec04-native-long-only';
+  await scenario('perfil fictício da execução longa independente',async()=>{await expect(page.getByRole('heading',{name:'Cadastre seu perfil'})).toBeVisible();await fill('Nome completo para os documentos','Professora QA Fictícia');await fill('Como prefere ser chamado(a)','Professora QA');await click('Salvar perfil');await expect(button('Começar planejamento')).toBeEnabled();});
+  await scenario('EC04: resolução Android 1080p curta comprovada',()=>nativeVideoScenario({title:'Vídeo EC04 Android 1080p QA',profile:'1080p',width:1920,height:1080,scenes:[2,2],seconds:4,key:'1080p-short'}));
+  await scenario('EC04: Android 720p real 24 cenas / 180s',()=>nativeVideoScenario({title:'Vídeo EC04 Android 180s QA',profile:'720p',width:1280,height:720,scenes:Array.from({length:24},(_,i)=>i%2?8:7),seconds:180,key:'720p-180s'}));
+  results.longNative={status:'passed',profile:'720p',scenes:24,seconds:180,independentDecode:'pending'};
+ }else{
+ results.longNative={status:'not_run',reason:'Dedicated opt-in PLANEJA_EC04_NATIVE_LONG_ONLY=1 required; short CI is not long proof'};
  await scenario('Node 24, cofre nativo e nenhum provedor real',async()=>{const proof=JSON.parse(adb('shell','run-as',pkg,'cat','no_backup/qa-proof.json'));assert.equal(proof.runtime,'v24.24.0');assert.equal(proof.platform,'android');assert.equal(proof.vaultVerified,true);assert.equal(proof.live,false);results.nativeVault=proof;});
  await scenario('perfil obrigatório e saudação',async()=>{await expect(page.getByRole('heading',{name:'Cadastre seu perfil'})).toBeVisible();await fill('Nome completo para os documentos','Professora QA Fictícia');await fill('Como prefere ser chamado(a)','Professora QA');await click('Salvar perfil');await expect(button('Começar planejamento')).toBeEnabled();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));capture('android-dashboard.png')});
  await scenario('cadastros iniciais e personalização',async()=>{await nav('Cadastros');await text('Matemática');await click('Adicionar opção');await fill('Nome da opção','Projeto interdisciplinar QA');await click('Salvar opção');await text('Projeto interdisciplinar QA')});
@@ -362,6 +492,9 @@ try{
   const reread=await api('/api/studio2/assets',{action:'read',assetId:original.id,offset:0,length:waveform.length});assert.deepEqual(Buffer.from(reread.data,'base64'),waveform);capture('android-ec03-reopened.png');ec03AudioProof={projectId:project.id,originalId:original.id,originalHash,bytes:waveform.length,saved};writeFileSync(join(out,'media-ec03-android-audio.json'),JSON.stringify({projectId:project.id,original:{id:original.id,sha256:originalHash,bytes:waveform.length},derived:{id:derived.id,sha256:derived.sha256},preview,mix,reopened:true,cancelledNoAsset:true,microphone:microscope},null,2));
  });
 
+
+ await scenario('EC04: composição Android real AVC/AAC, cancelar e retomar, cópia SAF e retomada',()=>nativeVideoScenario({title:'Vídeo EC04 Android QA',profile:'720p',width:1280,height:720,scenes:[2,2],seconds:4,key:'720p-short',allowCancel:true}));
+
  if(process.env.GITHUB_ACTIONS==='true'){
   // Three runs lost the host emulator during video playback after the long
   // native journey. Reopen the same device image at a planned persistence
@@ -398,6 +531,7 @@ try{
    assert.ok(ec03AudioProof);const afterAudio=await api('/api/studio2',{action:'get',projectId:ec03AudioProof.projectId});assert.deepEqual(afterAudio,ec03AudioProof.saved);
    const afterOriginal=await api('/api/studio2/assets',{action:'read',assetId:ec03AudioProof.originalId,offset:0,length:ec03AudioProof.bytes});assert.equal(createHash('sha256').update(Buffer.from(afterOriginal.data,'base64')).digest('hex'),ec03AudioProof.originalHash);results.massUpgrade.ec03AudioPreserved=true;
   });
+ }
  }
  results.status='passed';
 }catch(e){results.status='failed';console.error(String(e));throw e}finally{writeFileSync(join(out,'result.json'),JSON.stringify(results,null,2));try{adb('shell','run-as',pkg,'ls','-l','no_backup/data')}catch{}try{await stop()}catch{}}

@@ -103,6 +103,11 @@ export const studioMigrations=Object.freeze([...appMigrations,Object.freeze({ver
  `}),Object.freeze({version:21,sql:`
  CREATE TABLE studio_asset_derivations(derived_asset_id TEXT PRIMARY KEY REFERENCES studio_assets(id), original_asset_id TEXT NOT NULL REFERENCES studio_assets(id), profile TEXT NOT NULL CHECK(profile IN('speech-mono-48k','stereo-24k')), CHECK(derived_asset_id<>original_asset_id));
  CREATE INDEX studio_asset_derivations_source ON studio_asset_derivations(original_asset_id);
+ `}),Object.freeze({version:22,sql:`
+ CREATE TABLE studio_composition_jobs(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES studio_projects(id), revision INTEGER NOT NULL, snapshot_json TEXT NOT NULL, snapshot_hash TEXT NOT NULL CHECK(length(snapshot_hash)=64), resolution TEXT NOT NULL CHECK(resolution IN('720p','1080p')), format TEXT NOT NULL CHECK(format IN('mp4-avc-aac','webm-vp8-opus')), attempt INTEGER NOT NULL CHECK(attempt>0), status TEXT NOT NULL CHECK(status IN('queued','running','cancelled','failed','interrupted','completed')), byte_count INTEGER NOT NULL DEFAULT 0, received INTEGER NOT NULL DEFAULT 0, sha256 TEXT, result_json TEXT, reason TEXT, CHECK(received>=0 AND received<=byte_count), FOREIGN KEY(project_id,revision) REFERENCES studio_revisions(project_id,revision));
+ CREATE UNIQUE INDEX studio_composition_active ON studio_composition_jobs((1)) WHERE status IN('queued','running');
+ CREATE TABLE studio_composition_chunks(job_id TEXT NOT NULL REFERENCES studio_composition_jobs(id) ON DELETE CASCADE, attempt INTEGER NOT NULL, offset INTEGER NOT NULL CHECK(offset>=0), bytes BLOB NOT NULL CHECK(length(bytes)>0 AND length(bytes)<=131072), PRIMARY KEY(job_id,attempt,offset));
+ CREATE INDEX studio_composition_project ON studio_composition_jobs(project_id);
  `})]);
 // Both backfill and normal writes use the same ordered identity digest. A
 // snapshot retains its original image ID and hash; no conflicting registration

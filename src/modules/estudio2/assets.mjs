@@ -145,7 +145,7 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
   return value;
  }
  const verifiedReady=new Set();
- function reserved(){return db.prepare("SELECT coalesce(sum(byte_count),0) AS bytes,coalesce(sum(CASE WHEN status='uploading' THEN byte_count-received ELSE 0 END),0) AS pending FROM studio_assets").get();}
+ function reserved(){return db.prepare("SELECT (SELECT coalesce(sum(byte_count),0) FROM studio_assets)+(SELECT coalesce(sum(byte_count),0) FROM studio_composition_jobs) AS bytes,(SELECT coalesce(sum(CASE WHEN status='uploading' THEN byte_count-received ELSE 0 END),0) FROM studio_assets)+(SELECT coalesce(sum(CASE WHEN status='running' THEN byte_count-received ELSE 0 END),0) FROM studio_composition_jobs) AS pending").get();}
  function diskRoom(bytes){let available;try{const st=diskStats(dir,{bigint:true});available=BigInt(st.bavail)*BigInt(st.bsize);}catch{invalid('storage');}if(available<BigInt(limits.storageReserve)+BigInt(bytes))invalid('storage');}
  function verifyChunks(row){
   const hash=createHash('sha256');let next=0;
