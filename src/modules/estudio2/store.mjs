@@ -1,9 +1,11 @@
 import {openDatabase,studioMigrations} from '../../runtime/database.mjs';
-import {assertRevision,conflict,integer,invalid,mutate,readTx,shape,uuid} from '../acompanhamento/common.mjs';
+import {assertRevision,conflict,integer,invalid,readTx,shape,uuid} from '../acompanhamento/common.mjs';
 import {limits,validateDraft,verifyAssetReferences} from './validate.mjs';
-export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHistoryBytes}={}){
+import {studioMutation} from './operations.mjs';
+export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHistoryBytes,operationLimitCount,operationLimitBytes}={}){
  if(!Number.isSafeInteger(libraryHistoryLimitBytes)||libraryHistoryLimitBytes<1||libraryHistoryLimitBytes>limits.libraryHistoryBytes)invalid('historyQuota');
  const db=openDatabase(dir,{migrations:studioMigrations});
+ let mutateStudio;try{mutateStudio=studioMutation(db,{operationLimitCount,operationLimitBytes});}catch(e){db.close();throw e;}
  const row=id=>db.prepare('SELECT id,revision,checked_revision,payload_json FROM studio_projects WHERE id=?').get(uuid(id,'projectId'));
  const map=r=>({id:r.id,revision:r.revision,reviewed:r.checked_revision===r.revision,draft:JSON.parse(r.payload_json)});
  const get=id=>{const r=row(id);if(!r)invalid('projectId');return map(r);};
@@ -36,15 +38,15 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
    case 'save':{
     shape(input,['action','operationId','projectId','expectedRevision','draft']);
     const draft=validateDraft(input.draft),id=uuid(input.projectId,'projectId');
-    return mutate(db,'studio2.save',input,()=>{assertRevision(row(id),input.expectedRevision);return save(id,input.expectedRevision+1,draft);},replay);
+    return mutateStudio('studio2.save',input,()=>{assertRevision(row(id),input.expectedRevision);return save(id,input.expectedRevision+1,draft);},replay);
    }
    case 'approve':{
     shape(input,['action','operationId','projectId','expectedRevision']);const id=uuid(input.projectId,'projectId');
-    return mutate(db,'studio2.approve',input,()=>{const old=get(id);assertRevision(old,input.expectedRevision);verifyAssetReferences(db,old.draft,id);db.prepare('UPDATE studio_projects SET checked_revision=revision WHERE id=?').run(id);db.prepare('UPDATE studio_revisions SET reviewed=1 WHERE project_id=? AND revision=?').run(id,old.revision);return result(id);},replay);
+    return mutateStudio('studio2.approve',input,()=>{const old=get(id);assertRevision(old,input.expectedRevision);verifyAssetReferences(db,old.draft,id);db.prepare('UPDATE studio_projects SET checked_revision=revision WHERE id=?').run(id);db.prepare('UPDATE studio_revisions SET reviewed=1 WHERE project_id=? AND revision=?').run(id,old.revision);return result(id);},replay);
    }
    case 'duplicate':{
     shape(input,['action','operationId','projectId','sourceId','sourceRevision']);const id=uuid(input.projectId,'projectId');
-    return mutate(db,'studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(uuid(input.sourceId,'sourceId'),input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';return save(id,1,{...source.draft,title});},replay);
+    return mutateStudio('studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(uuid(input.sourceId,'sourceId'),input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';return save(id,1,{...source.draft,title});},replay);
    }
    default:invalid('action');
   }

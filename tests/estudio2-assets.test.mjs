@@ -138,3 +138,49 @@ test('PNG estático aceita sRGB canônico e rejeita auxiliares não validados ou
  assert.equal((await finishPng(f,p,insert('sRGB',Buffer.from([0])))).response.status,200);
  for(const [type,data] of [['sRGB',Buffer.from([5])],['gAMA',Buffer.alloc(4)],['pHYs',Buffer.alloc(8)],['sBIT',Buffer.from([0,8,8])],['tEXt',Buffer.from('invalid uninspected metadata')]])assert.equal((await finishPng(f,p,insert(type,data))).response.status,422,type);
 });
+
+// R8: the operation receipt quota is shared with projects and remains bounded
+// when uploads are repeatedly created/aborted; terminal actions consume no slot.
+async function sharedQuotaFixture(t,options){
+ const dir=await mkdtemp(join(tmpdir(),'studio2-shared-receipts-'));
+ const {openStudioStore}=await import('../src/modules/estudio2/store.mjs'),{openMediaStore}=await import('../src/modules/estudio2/assets.mjs');
+ const store=openStudioStore(dir,options),media=openMediaStore(dir,{...options,diskStats:()=>({bavail:10000000000n,bsize:1n})});
+ const db=new DatabaseSync(join(dir,'planejatech.sqlite3'));
+ t.after(async()=>{db.close();media.close();store.close();await rm(dir,{recursive:true,force:true})});
+ const input={action:'save',operationId:id(),projectId:id(),expectedRevision:0,draft:{title:'Teste quota de operações',age:'infantil-3',kind:'video',theme:'Tema',objectives:'Objetivo',scenes:[],slides:[],tracks:[],characters:[]}};
+ const project=store.handle(input);
+ return {store,media,db,input,project};
+}
+function sharedReceipts(db){return db.prepare("SELECT * FROM operations WHERE action >= 'studio2.' AND action < 'studio2/' ORDER BY action,operation_id").all();}
+test('quota compartilhada limita begin/abort repetidos, sem bloquear concluir ou abortar reserva anterior',async t=>{
+ const {store,media,db,input,project}=await sharedQuotaFixture(t,{operationLimitCount:4}),b=wave();
+ const old=media.beginUpload(meta(project.id,b));media.abort(old.id);
+ const disposable=media.beginUpload(meta(project.id,b)),pending=meta(project.id,b),completable=media.beginUpload(pending);
+ const snapshot=sharedReceipts(db);assert.equal(snapshot.length,4);
+ assert.deepEqual(media.beginUpload(pending),completable);
+ assert.throws(()=>media.beginUpload({...pending,provenance:'Alterado'}),{code:'operation_conflict'});
+ assert.deepEqual(media.abort(disposable.id),{aborted:true,id:disposable.id});
+ assert.deepEqual(media.abort(disposable.id),{aborted:true,id:disposable.id});
+ assert.equal(media.appendChunk(completable.id,0,b).received,b.length);
+ const complete=media.complete(completable.id);assert.equal(complete.status,'ready');assert.equal(complete.sha256,digest(b));
+ assert.deepEqual(media.complete(completable.id),complete);
+ assert.deepEqual(Buffer.from(media.read(completable.id,0,b.length).data,'base64'),b);
+ assert.deepEqual(store.handle(input),project);
+ assert.throws(()=>media.beginUpload(meta(project.id,b)),{code:'validation_error',field:'operationQuota'});
+ assert.throws(()=>store.handle({...input,operationId:id(),expectedRevision:1,draft:{...project.draft,title:'Nova versão'}}),{code:'validation_error',field:'operationQuota'});
+ assert.deepEqual(sharedReceipts(db),snapshot);
+ assert.deepEqual(media.handle({action:'list',projectId:project.id}).map(a=>a.id),[completable.id]);
+});
+test('erro de begin não consome recibo e excesso legado de bytes não deixa reserva nova',async t=>{
+ const {store,media,db,input,project}=await sharedQuotaFixture(t,{operationLimitCount:100,operationLimitBytes:4096}),b=wave();
+ const initial=sharedReceipts(db);
+ assert.throws(()=>media.beginUpload(meta(id(),b)),{code:'validation_error',field:'projectId'});
+ assert.deepEqual(sharedReceipts(db),initial);
+ const pending=media.beginUpload(meta(project.id,b));
+ db.prepare('INSERT INTO operations VALUES(?,?,?,?)').run('studio2.legacy',id(),'0'.repeat(64),JSON.stringify({text:'á'.repeat(2500)}));
+ const snapshot=sharedReceipts(db);assert.deepEqual(store.handle(input),project);
+ assert.throws(()=>media.beginUpload(meta(project.id,b)),{code:'validation_error',field:'operationQuota'});
+ assert.deepEqual(media.handle({action:'list',projectId:project.id}).map(a=>a.id),[pending.id]);
+ assert.equal(db.prepare('SELECT count(*) n FROM studio_asset_chunks').get().n,0);
+ assert.equal(media.abort(pending.id).aborted,true);assert.deepEqual(sharedReceipts(db),snapshot);
+});

@@ -1,0 +1,3 @@
+# Aceite do replanejamento R8
+Em 25/12/2026, 14:14:19 BRT, o responsável aceitou explicitamente o novo ciclo limitado (3 validações, 2 correções, histórico preservado, todos os gates), para corrigir o crescimento de recibos de operações e tratar metadados WAV antes da reprodução/exportação, sem custo externo.
+A decomposição aprovada do Estúdio Criativo 2.2 permanece; as duas correções específicas foram incorporadas como critérios técnicos. A checagem documental do plano revisado é válida. O histórico recuperável está referenciado em historico/acervo-r7.md, com limitação explícita quanto ao estado bruto perdido no ambiente anterior. O aceite não valida revisão ou teste nem autoriza produção, dados reais ou chamadas pagas.

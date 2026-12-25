@@ -94,7 +94,8 @@
             "Corrigir achados consultivos de segurança e dados antes da homologação: imagens realmente validadas ou tipo bloqueado, limites de partes/metadata/histórico, paginação, retry idempotente, quota compartilhada, validação de áudio e restauração de backup observada.",
             "Fechar leitura de dependências React/Vite e runtime/fixtures antes de preparar sandbox. Preservar todos os oráculos de frontend, inclusive perfil com anexo real de axe, sem retirar asserções.",
             "Separar oráculos de tarefa e regressão integral sem perder evidências: execução isolada dos 4 arquivos de teste declarados dentro do limite fixo; suíte completa Linux/Windows em job separado no mesmo commit. Nenhuma asserção histórica removida.",
-            "Se modalidade nativa for autorizada, incluir referência de interface canônica no ownership de leitura para pacote obrigatório; preservar mockup e capturas reais verificáveis, sem alteração de oráculos/escopo de produto."
+            "Se modalidade nativa for autorizada, incluir referência de interface canônica no ownership de leitura para pacote obrigatório; preservar mockup e capturas reais verificáveis, sem alteração de oráculos/escopo de produto.",
+            "R8 ARCH-R7F-01: limitar recibos duráveis studio2 a 50.000 e 16 MiB lógicos, máximo 512 bytes por recibo; contar abortos e aprovações redundantes, preservar replay/conflito, conclusão/cancelamento de uploads e outros namespaces. Não apagar recibos; validar atomicidade, reinício, limite já excedido e rollback."
           ],
           "validation_commands": [
             "node --test tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs",
@@ -252,7 +253,8 @@
             "frontend/tests/estudio2-audio.a11y.spec.mjs"
           ],
           "deliverables": [
-            "Gravação, importação e mixagem local, alternativa se permissão/voz ausente."
+            "Gravação, importação e mixagem local, alternativa se permissão/voz ausente.",
+            "Antes de qualquer reprodução/exportação WAV, validar ou derivar PCM canônico sem metadados auxiliares; preservar bytes, SHA e autorização do original; derivado com identidade, hash, vínculo e quota próprios."
           ],
           "validation_commands": [
             "node --test tests/estudio2-audio.test.mjs",

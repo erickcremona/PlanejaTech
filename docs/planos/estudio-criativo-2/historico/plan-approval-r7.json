@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "decision": "approved",
+  "context_sha256": "259219cd624d90779eb224dae4039ff7d93605f11dda0fceb58aa5f4c3d54972",
+  "plan_sha256": "8edd24eced1abe64e32dd5d060360bf51ff91f2bd81487ad3725b05b50e81434",
+  "approved_by": "Erick, responsável pelo produto (aceite do plano revisado original; tradução sem ampliação)",
+  "approved_at": "2026-12-25T14:36:25Z",
+  "source_reference": "docs/planos/estudio-criativo-2/aceite-revisado.md"
+}

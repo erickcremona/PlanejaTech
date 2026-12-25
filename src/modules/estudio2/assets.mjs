@@ -2,8 +2,9 @@ import {createHash,randomUUID} from 'node:crypto';
 import {inflateSync} from 'node:zlib';
 import {statfsSync} from 'node:fs';
 import {openDatabase,studioMigrations,runTransaction} from '../../runtime/database.mjs';
-import {conflict,integer,invalid,mutate,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
+import {conflict,integer,invalid,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
 import {limits,projectAssets} from './validate.mjs';
+import {studioMutation} from './operations.mjs';
 const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio']]);
 const authorizations=new Set(['own','original','authorized']);
 const shaExpression=/^[a-f0-9]{64}$/;
@@ -76,9 +77,10 @@ function wav(range,n){
  const durationMs=Math.round(dataSize/fmt.byteRate*1000);if(durationMs<1||durationMs>180000)invalid('media');return {width:null,height:null,durationMs};
 }
 const map=row=>({id:row.id,projectId:row.project_id,kind:row.kind,mime:row.mime,bytes:row.byte_count,sha256:row.sha256,authorization:row.authorization,provenance:row.provenance,status:row.status,received:row.received,durationMs:row.duration_ms,width:row.width,height:row.height});
-export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskStats=statfsSync}={}){
+export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskStats=statfsSync,operationLimitCount,operationLimitBytes}={}){
  if(!Number.isSafeInteger(libraryLimitBytes)||libraryLimitBytes<1||libraryLimitBytes>limits.libraryBytes||typeof diskStats!=='function')invalid('quota');
  const db=openDatabase(dir,{migrations:studioMigrations});
+ let mutateStudio;try{mutateStudio=studioMutation(db,{operationLimitCount,operationLimitBytes});}catch(e){db.close();throw e;}
  const fetch=id=>{const r=db.prepare('SELECT * FROM studio_assets WHERE id=?').get(uuid(id,'assetId'));if(!r)invalid('assetId');return r;};
  const chunks=db.prepare('SELECT offset,bytes FROM studio_asset_chunks WHERE asset_id=? AND offset<? AND offset+length(bytes)>? ORDER BY offset');
  const verifiedReady=new Set();
@@ -99,7 +101,7 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
   const projectId=uuid(input.projectId,'projectId'),kind=input.kind,mime=input.mime;
   if(formats.get(mime)!==kind||!authorizations.has(input.authorization)||!shaExpression.test(input.sha256??''))invalid('media');uuid(input.operationId,'operationId');
   const bytes=integer(input.bytes,'bytes',1,limits[kind]),provenance=text(input.provenance,'provenance',{max:500,required:true});
-  return mutate(db,'studio2.upload.begin',input,()=>{
+  return mutateStudio('studio2.upload.begin',input,()=>{
    if(!db.prepare('SELECT 1 FROM studio_projects WHERE id=?').get(projectId))invalid('projectId');
    const used=projectAssets(db,projectId);
    if(used.bytes+bytes>limits.project||used.rows.length>=limits.assetsPerProject)invalid('quota');
