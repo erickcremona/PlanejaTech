@@ -2,13 +2,15 @@
   "schema_version": 1,
   "framework": "react-vite",
   "criteria": [
-    "E2E Playwright em runner suportado, estado vazio/erro/sucesso, backup, recusa, exportação e teste do instalador em Windows 10 e 11"
+    "E2E real no navegador, Electron instalado e Android, modo offline, mídia de prova, acessibilidade e atualização sem perda de dados."
   ],
   "accessibility": [
     "Teclado, leitor de tela, contraste, foco e ampliação de fonte"
   ],
   "targets": [
-    "Windows 10 x64 e Windows 11 x64 em navegador mantido; offline localhost"
+    "Web local Windows/Linux",
+    "Desktop Electron Windows 10/11 x64",
+    "Android WebView em emulador e dispositivo homologado"
   ],
   "required_reviews": [
     "code",

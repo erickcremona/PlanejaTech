@@ -1,14 +1,14 @@
 # Recomendações para PlanejaTech
 
-Contexto analisado: Planejamento pedagógico individual no Ensino Fundamental brasileiro. Fluxo principal: Turmas e disciplinas, currículo e calendário, plano de período, aulas vinculadas, registro do realizado, replanejamento e exportação; IA opcional.
+Contexto analisado: Criação pedagógica offline com mídia e apresentações para Educação Infantil. Fluxo principal: Professor cria kit ou projeto, revisa personagem e conteúdo, compõe áudio e vídeo/slides, apresenta offline e exporta; preserva a revisão e o acervo\..
 
-Problema informado: Ajudar professores a efetuar o planejamento de aulas e outros planejamentos pedagógicos, reduzindo o trabalho manual sem substituir a decisão pedagógica\.
+Problema informado: Professores de Educação Infantil precisam criar rapidamente materiais pedagógicos e apresentações audiovisuais de qualidade, com liberdade criativa e sem depender de IA ou infraestrutura paga\.
 
-Este relatório está vinculado ao contexto SHA-256 `90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705`. As sugestões são candidatas contextualizadas, não instalações, conexões ou aprovações. Cada instalação ou serviço externo depende de revisão e autorização aplicável. Recomendações externas incluem fontes consultadas; skills e agents internos são conferidos contra o catálogo do toolkit. A análise não substitui decisão do responsável pelo produto.
+Este relatório está vinculado ao contexto SHA-256 `1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2`. As sugestões são candidatas contextualizadas, não instalações, conexões ou aprovações. Cada instalação ou serviço externo depende de revisão e autorização aplicável. Recomendações externas incluem fontes consultadas; skills e agents internos são conferidos contra o catálogo do toolkit. A análise não substitui decisão do responsável pelo produto.
 
 ## Plugins
 
-Resultado da análise: **none**. Nenhum plugin externo selecionado ou necessário para adoção; avaliar Product Design na etapa de interface antes de eventual uso\.
+Resultado da análise: **none**. Nenhum plugin externo obrigatório; usar referência visual 2\.2 aprovada e evidências locais; avaliar ferramenta de mídia contextual\.
 
 Nenhuma capacidade adicional foi recomendada para esta categoria, conforme a análise acima.
 
@@ -106,6 +106,6 @@ Resultado da análise: **recommend**. Usar especialistas catalogados para análi
 
 ## Tools
 
-Resultado da análise: **none**. As ferramentas obrigatórias Node e npm já estão na decisão tecnológica; nenhuma ferramenta suplementar foi selecionada para instalar nesta etapa\.
+Resultado da análise: **none**. Encoders e Media3 ainda em prova técnica; nenhuma instalação de produto nem redistribuição está autorizada por esta recomendação\.
 
 Nenhuma capacidade adicional foi recomendada para esta categoria, conforme a análise acima.

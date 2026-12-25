@@ -1,191 +1,148 @@
 {
   "schema_version": 1,
   "status": "approved",
-  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
-  "technology_sha256": "9b4a47afbc62231f0879ae2cfb67ba995354a318e228dace65af0db748587170",
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "technology_sha256": "e536eac209095e4193e366b960cd0f742522ca27bbb0104dc7c622e2544e5515",
   "profile_sha256": "12e53380084d61c9e548acce855eadec05950170eec33299765616691746b247",
-  "audience": "Professor do Ensino Fundamental (anos iniciais e finais), usuário individual; Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória; Estudantes beneficiados indiretamente, sem cadastro individual inicial",
+  "audience": "Professor individual, especialmente Educação Infantil; Crianças beneficiadas indiretamente por conteúdos revisados pelo professor; Coordenação pedagógica que recebe materiais para conferência",
   "primary_tasks": [
-    "Primeira entrega: planejamento integrado, individual e local para professores do Ensino Fundamental brasileiro, extensível a outros segmentos",
-    "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)",
-    "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola",
-    "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo",
-    "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior",
-    "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola",
-    "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA",
-    "Backup e restauração local; distribuição inicial instalável em Windows 10/11"
+    "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia.",
+    "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado.",
+    "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking.",
+    "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original.",
+    "Editor de slides com imagens, vídeo, texto, música global ou por slide, transições, apresentação em tela cheia e exportação PPTX editável e PDF estático.",
+    "IA consultiva opcional de capacidades comprovadas por modelo, para roteiro, personagem livre e propostas multimodais; professor pode aprovar, rejeitar ou pedir nova proposta.",
+    "Três interfaces preservadas, versões sincronizadas e atualizáveis, número visível, QA fictício nas três e publicação conjunta de homologação."
   ],
   "experience_goals": [
-    "Guiar o professor iniciante sem comandos nem escolha técnica, indicando o próximo passo.",
-    "Permitir reaproveitar turma, disciplina, objetivo e conteúdo sem redigitar ou alterar o plano de origem.",
-    "Oferecer segurança de salvamento e retomada local, incluindo rascunhos e falhas.",
-    "Usar campos, textos e nomenclatura familiar ao professor, sem cadastro individual de estudantes."
+    "Criar materiais e apresentações rapidamente com direção criativa do professor.",
+    "Alternar criação expressa e edição completa, persistir e continuar, IA sugerindo sem determinar.",
+    "Controles compactos, alinhamento, leitura e navegação adequadas ao celular; apresentação em tela cheia claramente separada."
   ],
   "design_reference": {
-    "proposal_id": "planejamento-guiado-b",
+    "proposal_id": "estudio-criativo-2-2",
     "origin": "toolkit",
-    "revision": "1.0",
-    "prototype_path": "docs/planos/planejamento-guiado/visual/00-inicio-guiado.png",
+    "revision": "2.2",
+    "prototype_path": "docs/planos/estudio-criativo-2/visual/12-slides-com-musica.png",
     "usage_rules": [
-      "Preservar identidade visual escolhida, palavra PlanejaTech e ícone de livro, fundo creme, títulos ameixa, CTA azul cobalto.",
-      "Usar navegação consistente, fluxo em passos e uma ação principal evidente.",
-      "Ocultar ilustração decorativa em tela estreita; preservar ação e foco.",
-      "As telas desta revisão são propostas estáticas; validar responsividade, estados e acessibilidade em protótipo renderizado antes do aceite final."
+      "Reproduzir fluxo visual aprovado, sem substituir design system existente, telas de personagem e slides coerentes.",
+      "Preservar componentes compactos, alinhados, navegação responsiva, opção de redução de animações.",
+      "Material/voz/música só sob escolha e autorização; não alegar geração ou exportação bem-sucedida antes de evidência."
     ]
   },
   "references": [
     {
-      "url": "https://design-system.service.gov.uk/patterns/complete-multiple-tasks/",
-      "accessed_at": "2026-12-23",
-      "analysis": "Organiza tarefas em ordem, indica o progresso e mostra o que já está concluído.",
-      "application": "Stepper de três passos com retomada orientada; não copiar identidade visual."
+      "origin": "user",
+      "path": "docs/planos/estudio-criativo-2/visual/12-slides-com-musica.png",
+      "sha256": "5dca217d1fc6ce244bfdae352c5ea13cb6b2946f34c0ba59ddb9481a087360ae",
+      "accessed_at": "2026-12-25",
+      "analysis": "Protótipo 2.2 apresentado e aceito: slides, prévia e áudio.",
+      "application": "Ajustar interface real ao padrão; testar tela pequena e modo aula."
     },
     {
-      "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html",
-      "accessed_at": "2026-12-23",
-      "analysis": "Critério WCAG 2.2 AA pede manter componente focado visível.",
-      "application": "Tabulação, foco e rolagem não devem ser ocultados pelo rodapé ou pelo cabeçalho."
-    },
-    {
-      "url": "https://sedu.es.gov.br/Noticia/pedagogos-e-professores-coordenadores-de-colatina-participam-de-i-formacao-para-o-ano-letivo",
-      "accessed_at": "2026-12-23",
-      "analysis": "Formação da rede relaciona currículo, avaliação, intervenção e planos pedagógicos. Evidência de contexto, não validação de interface.",
-      "application": "Vincular plano do período, aula e registro de execução; manter periodicidade configurável."
+      "origin": "user",
+      "path": "docs/planos/estudio-criativo-2/visual/10-personagem-livre.png",
+      "sha256": "eba23860666fa944064aec592728c2884ea7f589b229fb8b0007b7fffc94ce56",
+      "accessed_at": "2026-12-25",
+      "analysis": "Complemento de personagem informado livre pelo professor.",
+      "application": "Manter proposta editável, recusa e nova proposta sem troca automática."
     }
   ],
   "visual_direction": {
     "principles": [
-      "Foco em uma etapa e linguagem orientadora, sem metrificação inventada.",
-      "Acessibilidade e salvamento com feedback verdadeiro."
+      "Clareza, controle humano e sinais de estado reais."
     ],
     "typography": [
-      "Sans humanista, títulos ameixa; corpo de pelo menos 16px no desktop, rótulos visíveis e zoom preservado."
+      "Manter família e escalas do PlanejaTech, títulos legíveis e rótulos sem abreviação técnica."
     ],
     "layout": [
-      "Cabeçalho e navegação consistentes; painel branco, barra de progressão e uma ação primária.",
-      "Em área reduzida, formulário em uma coluna e ilustração oculta; não limitar conteúdo por altura fixa."
+      "Galeria, painel de criação expressa, editor com prévia e abas de cena/áudio/slides; modo aula separado."
     ],
     "color": [
-      "Paleta de referência: fundo creme, ameixa escura, ação azul cobalto, verde para confirmado e âmbar apenas complementar.",
-      "Validar contraste WCAG 2.2 AA; estado não depende apenas da cor."
+      "Manter paleta existente de roxos, branco e acentos aprovados; contraste AA."
     ],
     "spacing": [
-      "Grid flexível, espaçamento confortável entre campos; largura de texto limitada, foco visível."
+      "Componentes slim, alinhados, controles com área de toque suficiente."
     ],
     "components": [
-      "Stepper semanticamente rotulado, seletor, campo com rótulo, data, textarea, ações primária/secundária, alerta, confirmação, status local."
+      "Cards de criação, campos, opções, lista de cenas/slides, player, upload local e confirmação explícita."
     ],
     "motion": [
-      "Transições discretas e opção prefers-reduced-motion."
+      "Transições discretas e opção reduzir movimento; mídia pedagógica segue escolha do professor."
     ]
   },
   "journeys": [
     {
-      "task": "Registrar turma e disciplina",
+      "task": "Criar kit e personagem",
       "steps": [
-        "Abrir o aplicativo em primeiro uso",
-        "Preencher ano letivo, segmento, ano/série, turma, disciplina",
-        "Salvar e avançar ou voltar com confirmação se houver alteração não salva"
+        "Entrar no estúdio",
+        "Escolher tema e faixa etária",
+        "Descrever personagem e conteúdo",
+        "Revisar e aceitar/recusar proposta",
+        "Salvar e continuar"
       ],
       "states": [
         "Vazio",
-        "Validação de campo",
-        "Erro de gravação",
-        "Sucesso"
+        "Proposta",
+        "Recusa",
+        "Revisão",
+        "Salvo",
+        "Erro"
       ],
       "acceptance": [
-        "Cadastro não exige estudantes ou conta externa.",
-        "Turma e disciplina ficam reutilizáveis; duplicata não é criada ao repetir ação."
+        "Sem IA obrigatória",
+        "Recusa não altera revisão aceita"
       ]
     },
     {
-      "task": "Criar plano do período",
+      "task": "Compor vídeo e slides",
       "steps": [
-        "Selecionar turma e disciplina existentes",
-        "Definir periodicidade e datas; objetivos e conteúdos",
-        "Selecionar habilidades válidas quando catálogo disponível ou guardar rascunho",
-        "Salvar e seguir para aulas"
-      ],
-      "states": [
-        "Vazio",
-        "Rascunho",
-        "Datas inválidas",
-        "Catálogo indisponível",
-        "Erro de gravação",
-        "Salvo"
-      ],
-      "acceptance": [
-        "Periodicidade e datas configuráveis, não supor calendário universal.",
-        "Não inventar códigos; plano pode permanecer rascunho enquanto falta informação."
-      ]
-    },
-    {
-      "task": "Criar e salvar aula vinculada",
-      "steps": [
-        "Carregar objetivo e conteúdo do período",
-        "Adaptar título, data, duração, metodologia/atividades, recursos e avaliação",
-        "Selecionar habilidades verificáveis quando disponível",
-        "Salvar rascunho ou plano",
-        "Ver confirmação somente após gravação efetiva e reabrir aula"
+        "Selecionar acervo",
+        "Editar cenas/slides e trilhas",
+        "Revisar prévia",
+        "Apresentar ou exportar"
       ],
       "states": [
         "Rascunho",
-        "Campos inválidos",
-        "Falha de persistência",
-        "Sucesso",
-        "Retomada offline"
+        "Processando",
+        "Cancelado",
+        "Formato indisponível",
+        "Exportado"
       ],
       "acceptance": [
-        "Reaproveita dados sem mudar plano original.",
-        "Ao fechar e reabrir aplicativo, rascunho e plano continuam disponíveis.",
-        "IA desativada não envia nenhuma chamada."
+        "Áudio e vídeo reais verificados",
+        "Original preservado e navegação acessível"
       ]
     }
   ],
   "responsive_rules": [
-    "Formulários em uma coluna em janela estreita; sem rolagem horizontal.",
-    "Call to action e mensagens acessíveis por teclado, foco visível e não oculto; ilustração decorativa não ocupa espaço quando janela pequena.",
-    "Validar fontes ampliadas a 200% e viewport desktop de 1024 e 768 px; uso móvel não é lançamento obrigatório."
+    "320 a 1440px com controles navegáveis e foco, zoom 200% e paisagem.",
+    "Sem rolagem horizontal; editor reflow e ações principais sem corte."
   ],
   "content_guidelines": [
-    "Datas, nomes e conteúdos das imagens são fictícios; não pré-preencher dados como se existentes.",
-    "Remover chip de bimestre no primeiro passo antes da escolha do período; a variável do passo representa apenas dados realmente salvos/selecionados.",
-    "Usar status salvo apenas após operação confirmada. Exibir falha, manter texto e permitir repetir sem duplicar.",
-    "Sem menção a Codex, stack, credenciais ou cobrança no fluxo básico. IA desativada aparece como opcional."
+    "Texto claro, passo a passo, sem afirmar que IA produz arte ou voz quando só texto está disponível.",
+    "Avisos de custo e licença em linguagem leiga; formato e limites reais."
   ],
   "validation_plan": [
-    "Playwright E2E: primeira abertura, cadastrar turma e disciplina, criar período, reutilizar dados no plano de aula, salvar e reler após reabrir.",
-    "E2E: dados inválidos são destacados; falha/mensagem e tentativa repetida não duplicam; rascunho retomável; fluxo funciona offline e sem IA.",
-    "Validação de interface: axe, teclado, foco, zoom, janela reduzida, capturas dos estados vazio/rascunho/erro/sucesso; verificar contraste WCAG 2.2 AA.",
-    "Dados de teste fictícios, sem chamadas externas; tests não atestam qualidade pedagógica real.",
-    "Validação Windows 10 e 11 x64 real antes de release, conforme alvo. Da primeira etapa não inferir exportação, replanejamento Banco BNCC ou uso de IA validados."
+    "E2E Web, Electron e Android; prova real de exportação/reabertura, áudio, codec e leitor.",
+    "Teste com teclado, axe, zoom, movimento reduzido, telas estreitas, perda de rede e retomada; UX técnico independente posterior."
   ],
   "prototypes": [
     {
-      "path": "docs/planos/planejamento-guiado/visual/00-inicio-guiado.png",
-      "sha256": "db94514826e4a17686f20e1eb53f11ed7531fa1953d7c4fe882e7313e8751c70",
-      "description": "Mockup de proposta estática; 00-inicio-guiado"
+      "path": "docs/planos/estudio-criativo-2/visual/12-slides-com-musica.png",
+      "sha256": "5dca217d1fc6ce244bfdae352c5ea13cb6b2946f34c0ba59ddb9481a087360ae",
+      "description": "Captura do protótipo 2.2 apresentado e aprovado: 12-slides-com-musica.png"
     },
     {
-      "path": "docs/planos/planejamento-guiado/visual/01-turma-e-disciplina.png",
-      "sha256": "c0055c1884dd4a4285b7792d884ea2c84bb63a0ee7509f5ccd965c4500291de4",
-      "description": "Mockup de proposta estática; 01-turma-e-disciplina"
+      "path": "docs/planos/estudio-criativo-2/visual/10-personagem-livre.png",
+      "sha256": "eba23860666fa944064aec592728c2884ea7f589b229fb8b0007b7fffc94ce56",
+      "description": "Captura do protótipo 2.2 apresentado e aprovado: 10-personagem-livre.png"
     },
     {
-      "path": "docs/planos/planejamento-guiado/visual/02-plano-do-periodo.png",
-      "sha256": "7b67f7cc0a7e9fd4c95d0d861d354cbbea846b775b525d7679691bbd76ffed37",
-      "description": "Mockup de proposta estática; 02-plano-do-periodo"
-    },
-    {
-      "path": "docs/planos/planejamento-guiado/visual/03-plano-de-aula.png",
-      "sha256": "794810cde28b661193ec3613b882a64b4f92fefdd15a3791cbe8b928d266a5ba",
-      "description": "Mockup de proposta estática; 03-plano-de-aula"
-    },
-    {
-      "path": "docs/planos/planejamento-guiado/visual/04-plano-salvo.png",
-      "sha256": "b24264ae321a5bf2b711cbcd8035c3da880a039b7c8e8d4d1b3c7ff51a386347",
-      "description": "Mockup de proposta estática; 04-plano-salvo"
+      "path": "docs/planos/estudio-criativo-2/visual/13-slides-mobile.png",
+      "sha256": "d4b68d2701e899a55acba74bee8759e390a1fb344a5ea3f195a2ea7388d43449",
+      "description": "Captura do protótipo 2.2 apresentado e aprovado: 13-slides-mobile.png"
     }
   ],
-  "approval_reference": "references/approvals/ux-planejamento-guiado-inicial.json"
+  "approval_reference": "docs/planos/estudio-criativo-2/ux-approval.json"
 }

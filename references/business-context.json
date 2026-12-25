@@ -1,77 +1,63 @@
 {
   "schema_version": 1,
-  "problem": "Ajudar professores a efetuar o planejamento de aulas e outros planejamentos pedagógicos, reduzindo o trabalho manual sem substituir a decisão pedagógica.",
-  "current_situation": "A pesquisa exploratória em orientações oficiais brasileiras identifica planejamento de período, aulas e avaliação com diferentes periodicidades e formatos segundo a rede/escola. O responsável informou a necessidade de reduzir o trabalho manual; ferramentas concretas e tempo gasto por professores reais ainda não foram medidos.",
+  "problem": "Professores de Educação Infantil precisam criar rapidamente materiais pedagógicos e apresentações audiovisuais de qualidade, com liberdade criativa e sem depender de IA ou infraestrutura paga.",
+  "current_situation": "PlanejaTech em homologação já oferece planejamento, acervo, ateliê e vídeo local silencioso em web, Windows e Android. A evolução adiciona áudio verificável, apresentação em sala, personagem livre e edição completa sem substituir os dados ou funcionalidades existentes.",
   "stakeholders": [
-    "Professor do Ensino Fundamental (anos iniciais e finais), usuário individual",
-    "Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória",
-    "Estudantes beneficiados indiretamente, sem cadastro individual inicial"
+    "Professor individual, especialmente Educação Infantil",
+    "Crianças beneficiadas indiretamente por conteúdos revisados pelo professor",
+    "Coordenação pedagógica que recebe materiais para conferência"
   ],
   "desired_outcomes": [
-    "Reduzir elaboração repetitiva e reaproveitar informações do planejamento do período nas aulas",
-    "Organizar habilidades, conteúdos, metodologia, recursos e avaliação em linguagem familiar ao professor",
-    "Gerar documentos editáveis e para conferência conforme o padrão de sua escola",
-    "Permitir trabalho offline, preservando dados e retomada",
-    "Assistência de IA facultativa e configurável pelo professor, com decisão pedagógica humana"
+    "Reduzir trabalho manual de preparar artes, histórias, vídeos, apresentações e atividades",
+    "Permitir criação expressa ou edição completa em uma interface acessível",
+    "Reaproveitar personagens aprovados, projetos e materiais em diferentes aulas",
+    "Gerar mídia e apresentações utilizáveis em sala, com controle humano de conteúdo e música"
   ],
   "success_criteria": [
-    "Em um cenário fictício, o professor cria turma, disciplina, período e plano de aula vinculado sem repetir dados já informados, adapta uma cópia, registra realização e replaneja",
-    "O professor encontra habilidades com códigos e fonte curricular verificável; sugestões de IA não substituem a referência oficial",
-    "O plano fictício pode ser exportado em DOCX e PDF, com conteúdo e modelo conferidos e sem alterar o original",
-    "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup",
-    "IA desativada não realiza chamadas; seu uso opcional exige configuração e autorização, revisão do resultado e controles verificáveis de gasto",
-    "Comparação acompanhada com professor e planejamento equivalente mede tempo, retrabalho e clareza sem impor redução fictícia de tempo; metas quantitativas serão acordadas após observar a linha de base"
+    "Criar kit fictício, personagem livre, vídeo narrado e musical e slides editáveis; revisar, rejeitar e pedir nova proposta.",
+    "Provar MP4 de áudio e vídeo 16:9, resolução e duração reais; demonstrar reprodução no dispositivo alvo e alternativa explícita se codec indisponível.",
+    "Provar apresentação local offline com música contínua ou por slide, narração, pausa, navegação, e PPTX editável e PDF estático; confirmar mídia PPTX apenas em leitor compatível observado.",
+    "Atualizar web, Windows e Android a partir da versão anterior mantendo perfil, planos, projetos e mídias; reabrir após interrupção sem perder última revisão íntegra.",
+    "IA desligada gera zero chamadas; IA ligada só atua sob pedido e autorização humana, sem troca automática de modelo, custo inseguro ou envio de identificadores de crianças."
   ],
   "scope": [
-    "Primeira entrega: planejamento integrado, individual e local para professores do Ensino Fundamental brasileiro, extensível a outros segmentos",
-    "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)",
-    "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola",
-    "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo",
-    "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior",
-    "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola",
-    "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA",
-    "Backup e restauração local; distribuição inicial instalável em Windows 10/11"
+    "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia.",
+    "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado.",
+    "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking.",
+    "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original.",
+    "Editor de slides com imagens, vídeo, texto, música global ou por slide, transições, apresentação em tela cheia e exportação PPTX editável e PDF estático.",
+    "IA consultiva opcional de capacidades comprovadas por modelo, para roteiro, personagem livre e propostas multimodais; professor pode aprovar, rejeitar ou pedir nova proposta.",
+    "Três interfaces preservadas, versões sincronizadas e atualizáveis, número visível, QA fictício nas três e publicação conjunta de homologação."
   ],
   "out_of_scope": [
-    "Cadastro individual de alunos, notas, diário de classe e tratamento de dados identificáveis de crianças",
-    "Gestão institucional multiusuário, aprovação da coordenação dentro do produto e integração obrigatória com sistema escolar",
-    "Servidor central obrigatório, sincronização online automática, IA paga fornecida pelo PlanejaTech",
-    "Outros segmentos e sistemas operacionais inicialmente; permitir evolução sem reescrever o núcleo"
+    "Publicação em lojas ou ambiente de produção, dados identificáveis de alunos, fotografias e vozes de crianças reais, conteúdo não autorizado, IA subsidiada, cobrança automática e fallback pago.",
+    "Substituição das funções existentes, mudança automática de modelos ou provedor, promessa de codecs, TTS ou compatibilidade PPTX sem evidência."
   ],
   "known_rules": [
-    "O planejamento respeita a proposta pedagógica da escola e utiliza BNCC como referência, não como modelo documental universal",
-    "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada",
-    "Periodicidade e formato variam por rede/escola; não impor modelo universal",
-    "Mudanças e exportações preservam o planejamento existente",
-    "Chamadas externas são opcionais, não enviam dados identificáveis de alunos, não ativam cobrança automaticamente e são bloqueadas se o consumo não puder ser controlado"
+    "Professor controla, revisa e aprova cada proposta e revisão de material. Edição invalida aceite; duplicação não transfere aceite.",
+    "Receber mídia por referências opacas e blocos limitados; validar origem, tipo, bytes, limites, integridade, direitos e autorização; exportação preserva original.",
+    "Chamadas externas opcionais com reserva e limite de custo conhecido; bloquear tentativa sem saldo seguro, sem retry pago automático ou identificadores de crianças.",
+    "BNCC é referência; não inventar habilidade; adequar à faixa etária e manter brincar, interação e imaginação.",
+    "Não declarar produção, parecer formal, teste físico ou IA real sem evidência."
   ],
   "data": [
-    "Perfil local do professor e preferências, identificadores de turmas sem lista nominal de estudantes, disciplina e calendário",
-    "Catálogo curricular público versionado, habilidades e referência original",
-    "Planos de período/aula, registros de realização, ajustes, modelos de exportação e arquivos exportados",
-    "Configuração opcional de IA com credenciais protegidas separadamente; nunca em logs ou repositório",
-    "Backups do conteúdo local e versões, sem credenciais por padrão"
+    "Projetos e revisões de vídeo, slides e kits, personagens e ativos versionados, mídia local autorizada, manifesto de integridade e backup.",
+    "Configurações do professor e modelos existentes permanecem; não coletar dados de crianças nesta evolução."
   ],
   "constraints": [
-    "Operação individual e offline no próprio computador, sem servidor obrigatório",
-    "Windows 10 e 11 inicialmente; prova obrigatória em ambientes reais e distinção entre suporte do fabricante e compatibilidade observada",
-    "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar",
-    "Sem cobrança automática por IA; não pressupor assinatura de chat como franquia de API",
-    "Não escolher stack por preferência do modelo; decisão contextual após pesquisa"
+    "Local e offline por padrão, Windows 10/11 e Android; web continua opção local. Nada de instalar ferramentas manualmente pelo professor.",
+    "Limites iniciais alvo: 24 cenas e 180 s, 8 MiB imagem, 20 MiB áudio, 50 MiB clipe, 250 MiB projeto, blocos até 1 MiB; 720p 64 MiB e 1080p 128 MiB só após prova.",
+    "Responsividade e acessibilidade em tela pequena, movimento reduzido, teclado e contraste; protótipo 2.2 aprovado deve orientar a implementação.",
+    "Distribuir atualizações com identidade e assinatura Android permanentes, versão crescente e dados preservados, apenas homologação após CI verde."
   ],
   "integrations": [
-    "Fonte oficial BNCC como referência curricular pública; sem dependência de conexão durante o uso básico",
-    "Exportação DOCX e PDF local; compartilhamento pelo professor",
-    "Provedores de IA opcionais, conforme interfaces oficiais e modelo escolhido pelo professor; nenhuma chamada automática nem acesso amplo ao computador"
+    "Web Audio/MediaRecorder, adaptador de composição e exportação local, seletor de arquivo e microfone com permissão restrita; mídia PPTX conforme leitor.",
+    "Integrações existentes de IA facultativa, sem obrigar nova conta; selecionar modelos pelo catálogo e verificar capacidade real antes de geração."
   ],
   "open_questions": [
-    "Validação de campo com professores de anos iniciais e finais: ferramentas atuais, tempo de referência, modelos da escola e periodicidade; a versão inicial precisa suportar variação. Confirmar exemplos antes do desenho final.",
-    "Definir provedores/modelos oficialmente suportados e modelo de limites de custo antes de integração real; comportamento sem IA não depende dessa decisão.",
-    "Definir distribuição, licenciamento, assinatura do instalador e manutenção antes da entrega pública; não presumir compra ou serviço pago."
+    "Codec H.264/AAC e TTS disponíveis em cada superfície; licenciamento e redistribuição de encoder; leitura efetiva de áudio incorporado em PPTX; confirmar por prova técnica antes de distribuir."
   ],
   "assumptions": [
-    "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
-    "Escopo de projeto aprovado, mas critérios detalhados de sucesso e desenho de dados acima são propostas verificáveis, ainda não representam entrega ou aceite de arquitetura.",
-    "Sem dados reais de alunos ou professores nos testes; usar referências públicas e exemplos fictícios."
+    "Massa de QA exclusivamente fictícia, não musical quando usada como sinal técnico; não presumir capacidade multimodal por nome de modelo."
   ]
 }

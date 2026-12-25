@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "context_sha256": "259219cd624d90779eb224dae4039ff7d93605f11dda0fceb58aa5f4c3d54972",
+  "specification_sha256": "683fc4ea071cf030ad74002b5abff2c56e30914dabdfbd1a444d336cbd4ca1d6",
+  "architecture": [
+    "Monólito modular local, React/Vite e Node/SQLite existentes, adapters mínimos para browser, desktop Electron e Android WebView/Media3 quando provado; nenhum novo servidor obrigatório.",
+    "Módulos acervo, estúdio, composição e apresentação compartilham contratos versionados e não escrevem diretamente em módulos históricos. API de IA existente só expõe capacidades autorizadas.",
+    "Continuação separada a partir do checkpoint EC-01 real: não reexecutar a migração v19 nem redefinir seu recibo. CreativePage em frontend/src/creative.jsx orquestra a nova UI, preservando contratos dos módulos legados e a sessão local."
+  ],
+  "decisions": [
+    "Migração aditiva v19: preservar animation_projects v18; revisão monotônica com compare-and-swap; aprovar revision exata, invalidar aceite em edição, duplicação mantém mídia imutável sem aceite.",
+    "Mídia privada em diretório de dados proprietário. Upload em blocos até 1 MiB com offset estrito, quota, hash, assinatura de conteúdo e validação de dimensões/duração. IDs opacos, rejeitar symlinks e path traversal, finalizar atomicamente e limpar rascunho cancelado; referenciar somente ativos validados. Backup e restauração consistentes DB + mídia.",
+    "Composer recebe snapshot aprovado imutável. Sinalização de progresso/cancelamento, uma tarefa pesada por vez, tempo/duração e limites de memória; preview não é cópia final. Verificar MIME e codecs reais, duração e faixas antes de entregar. Evitar carregar arquivo inteiro como base64 no bridge.",
+    "MediaRecorder + Web Audio é candidato para saída local; generic MP4 gerou VP9/Opus no Chromium de laboratório, por isso não garante H.264/AAC. FFmpeg GPL local é prova de laboratório, não decisão de redistribuição. Media3/TTS e alternativa encoder Windows dependem de prova técnica/licença; não prometer MP4 universal ou voz gravável.",
+    "Slides editáveis, apresentação offline, música global/por slide, parar e retomar sem sobreposição. PDF explicitamente estático; PPTX exportação com mídia apenas após abrir/reproduzir em leitor observado, sem solução simulada.",
+    "IA facultativa sem fallback pago; preservar catálogo dinâmico, checar capacidade, autorização e custo de cada proposta, referência de personagem autorizada e revisão humana. Sem enviar dados de crianças reais nem logs de segredos.",
+    "Manter identidade e certificado Android estáveis, versões monotônicas, atualização transacional e ordem dos artefatos nas três interfaces; validação downgrade/rollback conservadora, não remover dados sem consentimento.",
+    "Perfil real EC-01 comprovado é condição de partida, não requisito a concluir neste plano. Se ainda não houver delivery_valid/checkpoint e inventário idêntico, não iniciar.",
+    "Contrato uploads EC-01 continua PNG/WAV PCM limitado. Web captura Web Audio PCM → WAV canônico 8/16/24-bit, dimensões/headers/duração validados no backend; não aceitar WebM/MP4 em WAV por troca de MIME. Para ampliar formato, decidir perfil parser/validação e schema aditivo (v20+ apenas se necessário), incluir migration rollback, hashes e testes; preservar v19. Capacidade por plataforma, sem habilitar captura se permissão ou validação faltar.",
+    "Entradas desktop: Electron main/policy somente origem local exata e WebContents principal, permissão audioCapture específica e gesto explícito; negar vídeo, origem/frames terceiros e chamadas silenciosas. Android Manifest RECORD_AUDIO e consentimento em runtime, WebChromeClient somente RESOURCE_AUDIO_CAPTURE e origem principal verificada; negar demais. Não ampliar JavascriptInterface genérica. Limitar transferência por blocos e job; não enviar vídeo/base64 gigante a bridge.",
+    "Composição local: entrada snapshot revision/hash, job id opaco, um ativo pesado por perfil, estados queued/running/cancelled/failed/completed, saída temporária privada, cancelamento/reconciliação idempotente, limites de memória/disco e duração. Revogar URLs e liberar tracks/audio/encoder; recibo apenas após decoder/probe e hash de saída, não sobrescrever original. Novo codec/encoder requer licença e validação próprias; sem dependência paga/franquia em silêncio.",
+    "Slides: player com estado único e relógio por slide, cleanup ao navegar/pausar/sair, música contínua ou por slide sem duplicação, opções reduzidas para animação. DOCX/PDF/PPTX são formatos distintos; exportação nativa só com ação local e reader real, PDF estático.",
+    "IA consultiva usa interfaces existentes assistente-externo/catalog e vault, capacidades/provedor/modelo autorizados, estimativa e teto antes envio, resultado incerto não repete automaticamente, sem dados reais de menores. Simulação marcada; arquivo de mídia não é enviado por inferência.",
+    "Regressão independente e artefatos: jobs Linux/Windows web, Windows desktop instalado, Android APK em emulador e upgrade com identidade permanente verificada. Build isolado de cada tarefa e regressões completas em job separado, não editar oráculos históricos. Não aprovar por skip ou meros snapshots; publicação exige decisão separada.",
+    "Evidências de viabilidade reobtidas e decodificadas: Windows Edge/Electron MP4 H.264/AAC explícito em 720p/1080p curtos; MIME genérico não garante AVC/AAC. Android WebView mostrou captura incompleta, nativo MediaCodec/MediaMuxer comprovou 720p/1080p curtos e 720p 180s, 4320 quadros e AAC. Preferir saída nativa Android em vez de WebView; verificar disponibilidade no hardware, sincronismo, resolução, codecs, duração, energia e decodificação integral. Ver viabilidade-recuperada.md; nenhuma homologação de produto ou licença de redistribuição inferida.",
+    "Voz local: APIs nativas Windows/Android tiveram WAV real no laboratório; WebSpeech não apresentou vozes na prova. Expor capacidade real e alternativa de gravação/importação, sem promessa de voz local universal. WAV original imutável; derivar PCM canônico com autorização, vínculo/hash próprio, sem metadados auxiliares, antes de reprodução ou exportação.",
+    "EC02: registro indexado de versões imutáveis de personagem compartilhadas no acervo privado, com identidade opaca, hash dos campos e vínculo ao ativo validado; migração aditiva v20 de v19, backfill consistente ou bloqueio seguro diante de divergência, nunca sobrescrever ID/referências. Nova edição após aceite recebe identidade própria. Acrescentar lista limitada e validada de materiais editáveis ao rascunho kit, compatível com revisão anterior.",
+    "EC02: importação PNG original por gesto no browser/Electron, e ponte mínima específica Android ACTION_OPEN_DOCUMENT com MIME/limites e transmissão em blocos; sem rasterizar silenciosamente o original, sem acesso amplo URI/filesystem, sem alterar CSP para permitir origem arbitrária, cancelamento/retomada e hash verificados. Adaptadores nativos diferentes exigem prova em janela/emulador."
+  ],
+  "validation_strategy": [
+    "Provas reais por superfície antes de anunciar recurso: mídia decodificada início/fim, faixa de áudio, energia e sincronia, codecs, duração e resolução; PPTX aberto no leitor real.",
+    "Novos testes red→green, regressão 248 testes históricos, E2E web/desktop instalado/Android emulador, atualização a partir do pacote publicado 6.5.100030, backup e recuperação.",
+    "Revisões independentes de arquitetura, segurança, dados, UX e risco de custo/credenciais, distinguir review consultivo de gate formal; CI e evidência de plataforma não equivalem a dispositivo físico.",
+    "Em Windows, corrigir exclusivamente a serialização do cliente QA para enviar os mesmos 4000 níveis de JSON inválido, verificar 422 e nenhuma mutação, sem elevar pilha do produto, omitir testes ou alterar a profundidade. Registros históricos de falha e oráculos permanecem preservados."
+  ],
+  "system_design": {
+    "applicability": "required",
+    "decision": "included",
+    "rationale": "Persistência multimídia, composição assíncrona e exposição a custo exigem coordenação com falhas e limites explícitos.",
+    "signals": [
+      {
+        "requirement_id": "EC-04",
+        "kind": "complex_async_workflow",
+        "evidence": "processamento assíncrono interrompível, cancelamento e retomada sem edição do original"
+      },
+      {
+        "requirement_id": "EC-06",
+        "kind": "payment_or_financial_flow",
+        "evidence": "reserva e limite de custo conhecido"
+      },
+      {
+        "requirement_id": "EC-07",
+        "kind": "resilience_requirement",
+        "evidence": "reabrir após interrupção sem perder última revisão íntegra"
+      }
+    ],
+    "components": [
+      "Renderer compartilhado React com controles acessíveis, editor e player offline.",
+      "Acervo local e SQLite: persistência, controle de revisão, hash e backup; exportação por snapshot.",
+      "Adaptadores de microfone, voz, composição e saída nativa sob capacidade; bridge de origem restrita.",
+      "Adaptador IA existente com catálogo, reserva e consentimento."
+    ],
+    "flows": [
+      "Criar projeto → descrição/ativo aprovado → edição → revisão explícita → snapshot → composição/validação → seletor de saída.",
+      "Upload: validar metadados, anexar partes ordenadas, validar bytes/sha/mídia e finalizar. Abortar sem modificar projeto anterior.",
+      "Slides: editar, aprovar, reproduzir em tela cheia, pausar/navegar; playlist global e por slide, parar áudio anterior ao sair; exportar apenas formato provado.",
+      "IA: professor pede → validar custo/capacidade → proposta separada → nova/recusar/aprovar → aplicar em revisão esperada.",
+      "Personagem: aceitar versão autorizada e imutável → referenciar por identidade em materiais/projetos → editar cria versão distinta → preservar histórico e referência original. Importar PNG por gesto, validar bytes e estado antes de referenciar."
+    ],
+    "data_boundaries": [
+      "Dados reais não entram no QA; nenhuma identificação de crianças é enviada à IA. Dados e credenciais não passam a renderer sem necessidade.",
+      "Originais imutáveis por hash, IDs opacos e armazenamento privado; revisões conservadas, backup com mídia íntegra."
+    ],
+    "integrations": [
+      "MediaRecorder, Web Audio, seletores locais e adaptadores nativos em prova; sem rede para composição básica. IA opcional com verificação e autorização."
+    ],
+    "failure_modes": [
+      "Quota, hash, formato ou offset incorreto: rejeitar sem alterar revisão ou arquivo original.",
+      "Codec/voz/microfone indisponível: informar alternativas honestas; manter edição e importação.",
+      "Disco cheio, interrupção ou cancelamento: remover saída parcial, retomar última revisão íntegra.",
+      "IA falha/resposta incerta: não repetir pago automaticamente; orçamento reservado conforme política."
+    ],
+    "quality_attributes": [
+      "Limites de mídia e concorrência, acessibilidade, movimento reduzido, uso offline, responsividade, preservação de dados e formatos reais."
+    ],
+    "security": [
+      "Session/Host/Origin/CSRF existentes; negar caminhos livres e conteúdo executável; validação de bytes, tamanho e faixa.",
+      "Credenciais apenas nos mecanismos existentes protegidos; sem segredos no CI, release ou logs; microfone só após ação explícita."
+    ],
+    "observability": [
+      "Progresso real, recibos de exportação com hash, formato, resolução, duração e tracks; logs opacos sem conteúdo ou credenciais."
+    ],
+    "ux_touchpoints": [
+      "Galeria/express, personagem livre, biblioteca, editor de áudio/timeline, slides com música, visualização e exportação; estados offline e falha acessíveis."
+    ],
+    "validation_strategy": [
+      "Testes por superfície com ficheiros reais verificados por decoder/reader; E2E em dados fictícios e atualização preservando dados; pareceres vinculados aos hashes."
+    ]
+  }
+}

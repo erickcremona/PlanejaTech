@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "feature_id": "estudio-criativo-2-v1",
+  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
+  "preparation_sha256": "2de294c061a395b43b6ac3cdfa6bff31a18b6d1240bd35bba448ece1dbf93776",
+  "skill_sha256": "7ff9ef1a3cbc9c42670f2e56d7226de5cec467abf2e5d408b322162b8bcf4b64",
+  "findings": [
+    "Educação Infantil: o exemplo oficial contextual do Espírito Santo reforça interação, brincadeira, experiências e direitos de aprendizagem. Materiais propostos devem apoiar a mediação docente sem currículo presumido.",
+    "Composição audiovisual: Web Audio pode prover faixa de áudio à gravação; MediaRecorder indicar suporte não garante execução. Media3 compõe mídia e efeitos; TTS exige inicialização e voz disponível. Codec e leitor dependem de teste real.",
+    "Apresentação: Open XML admite partes MP4 e temporização de áudio e vídeo; abrir PPTX não prova reprodução. PDF é estático. Oferta de música e narração depende de ativos autorizados, prova de reprodução e escolhas do professor.",
+    "IA é consultiva, personagem livre versionado, sem chamadas automáticas, custos imprevisíveis, substituição de modelo ou dados de menores."
+  ],
+  "domain_impacts": [
+    "Professor escolhe faixa etária, objetivo, tema, personagens, tipo de arte e materiais; pode editar, aprovar, rejeitar ou pedir outra proposta.",
+    "Oferecer acervo privado, criação expressa/editável, apresentação offline e exportação real com conteúdo preservado; avanço e retomada sem perda.",
+    "Validação por laboratório e CI de três interfaces, microfone opcional, direitos de mídia e usuário controla uso de IA; não declarar suporte ao codec/voz/leitor sem prova."
+  ]
+}

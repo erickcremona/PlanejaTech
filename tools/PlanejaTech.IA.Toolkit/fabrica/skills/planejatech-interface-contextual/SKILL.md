@@ -18,20 +18,21 @@ Leia references/interface-profile.json, o contexto e a decisão tecnológica atu
   ],
   "component_library": "none",
   "style_strategy": "css",
-  "design_system": "Identidade própria a apresentar com mockups antes de implementar; controles reutilizáveis",
+  "design_system": "Protótipo Estúdio Criativo 2.2 aceito e design system PlanejaTech, controles compactos e responsivos",
   "targets": [
-    "Windows 10 x64 e Windows 11 x64 em navegador mantido; offline localhost"
+    "Web local Windows/Linux",
+    "Desktop Electron Windows 10/11 x64",
+    "Android WebView em emulador e dispositivo homologado"
   ],
   "accessibility": [
     "Teclado, leitor de tela, contraste, foco e ampliação de fonte"
   ],
   "validation": [
-    "E2E Playwright em runner suportado, estado vazio/erro/sucesso, backup, recusa, exportação e teste do instalador em Windows 10 e 11"
+    "E2E real no navegador, Electron instalado e Android, modo offline, mídia de prova, acessibilidade e atualização sem perda de dados."
   ],
   "source_urls": [
-    "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
-    "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
-    "https://raw.githubusercontent.com/microsoft/playwright/v1.65.0/docs/src/intro-js.md"
+    "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/mediarecorder/istypesupported_static/index.md",
+    "https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md"
   ]
 }
 ```
