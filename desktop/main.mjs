@@ -51,7 +51,7 @@ async function start(){
  ses.setDevicePermissionHandler(()=>false);
  ses.webRequest.onBeforeRequest({urls:['<all_urls>']},(details,callback)=>callback({cancel:!localRequest(details.url,origin)}));
  Menu.setApplicationMenu(null);
- mainWindow=new BrowserWindow(desktopWindowOptions());
+ mainWindow=new BrowserWindow({...desktopWindowOptions(),icon:join(root,'desktop/planejatech.ico')});
  const wc=mainWindow.webContents;
  const ownTop=value=>{try{const u=new URL(value);return u.origin===origin&&u.pathname==='/'&&!u.search}catch{return false}};
  wc.on('will-navigate',(event,value)=>{if(!ownTop(event.url??value))event.preventDefault()});

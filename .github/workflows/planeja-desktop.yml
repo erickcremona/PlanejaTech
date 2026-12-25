@@ -47,12 +47,13 @@ jobs:
           Rename-Item (Join-Path $stage 'electron.exe') 'PlanejaTech.exe'
           $default=Join-Path $stage 'resources/default_app.asar'
           if(Test-Path $default){Remove-Item -LiteralPath $default}
+          & ./packaging/desktop/set-app-icon.ps1 -Executable (Join-Path $stage 'PlanejaTech.exe') -Icon (Resolve-Path 'desktop/planejatech.ico').Path
           node desktop/harden-binary.mjs (Join-Path $stage 'PlanejaTech.exe')
           if($LASTEXITCODE){throw 'Electron fuse verification failed'}
           $app=Join-Path $stage 'resources/app'
           New-Item -ItemType Directory $app,(Join-Path $app 'desktop'),(Join-Path $app 'frontend'),(Join-Path $app 'packaging/homologacao') | Out-Null
           Copy-Item desktop/app-package.json (Join-Path $app 'package.json')
-          Copy-Item desktop/main.mjs,desktop/policy.mjs (Join-Path $app 'desktop')
+          Copy-Item desktop/main.mjs,desktop/policy.mjs,desktop/planejatech.ico (Join-Path $app 'desktop')
           Copy-Item src (Join-Path $app 'src') -Recurse
           Copy-Item frontend/dist (Join-Path $app 'frontend/dist') -Recurse
           Copy-Item packaging/homologacao/launcher.mjs,packaging/homologacao/catalog-native-proof.mjs,packaging/homologacao/catalog-online-launcher.mjs,packaging/homologacao/private-storage.mjs,packaging/homologacao/session-lock.mjs (Join-Path $app 'packaging/homologacao')
@@ -89,6 +90,8 @@ jobs:
           if(-not (Test-Path $shortcut)){throw 'desktop shortcut missing'}
           $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
           if($link.TargetPath -ne $exe){throw 'desktop shortcut target mismatch'}
+          $expectedIcon=Join-Path $install 'payload/resources/app/desktop/planejatech.ico'
+          if([IO.Path]::GetFullPath(($link.IconLocation -split ',')[0].Trim('"')) -ne [IO.Path]::GetFullPath($expectedIcon) -or -not (Test-Path $expectedIcon)){throw 'desktop shortcut icon mismatch'}
           # Node is the QA driver, not an application dependency: remove Node
           # from PATH for the launched app and retain its bundled runtime only.
           $node=(Get-Command node.exe).Source

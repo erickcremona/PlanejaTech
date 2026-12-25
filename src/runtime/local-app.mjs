@@ -47,12 +47,12 @@ function send(res,status,payload,extra={}){
  const body=Buffer.from(JSON.stringify(payload));
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Content-Length':body.length,...extra});res.end(body);
 }
-async function input(req){
+async function input(req,maxBody=MAX_BODY){
  if(!/^application\/json(?:;\s*charset=utf-8)?$/i.test(oneHeader(req,'content-type')||''))throw Object.assign(new Error('content_type'),{status:415});
  const length=oneHeader(req,'content-length');
- if(length!==null&&(!/^\d+$/.test(length)||Number(length)>MAX_BODY))throw Object.assign(new Error('body_limit'),{status:413});
+ if(length!==null&&(!/^\d+$/.test(length)||Number(length)>maxBody))throw Object.assign(new Error('body_limit'),{status:413});
  let size=0;const parts=[];
- for await(const chunk of req){if((size+=chunk.length)>MAX_BODY)throw Object.assign(new Error('body_limit'),{status:413});parts.push(chunk);}
+ for await(const chunk of req){if((size+=chunk.length)>maxBody)throw Object.assign(new Error('body_limit'),{status:413});parts.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw Object.assign(new Error('invalid_json'),{status:400});}
 }
 function inside(root,path){
@@ -86,7 +86,7 @@ function snapshotAssets(root){
  };
  const manifest=JSON.parse(verifiedRead('.vite/manifest.json',1024*1024).toString('utf8'));
  if(!manifest||typeof manifest!=='object'||Array.isArray(manifest)||!manifest['index.html']?.isEntry)throw Error('invalid_build');
- const paths=new Set(['index.html','livro-logo.jpg','estudo.jpg','livros.jpg']);
+ const paths=new Set(['index.html','livro-logo.jpg','estudo.jpg','livros.jpg','planejatech-icon.svg']);
  for(const entry of Object.values(manifest)){
   for(const path of [entry?.file,...(entry?.css??[]),...(entry?.assets??[])]){
    if(typeof path!=='string'||!path.startsWith('assets/'))throw Error('invalid_build');
@@ -151,7 +151,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
     if(path==='/api/assistant'&&req.method==='POST'){send(res,200,assistant.handle(await input(req)));return;}
     if(path==='/api/dashboard'&&req.method==='POST'){send(res,200,dashboard.handle(await input(req)));return;}
     if(path==='/api/agenda'&&req.method==='POST'){send(res,200,agenda.handle(await input(req)));return;}
-    if(path==='/api/creative'&&req.method==='POST'){send(res,200,creative.handle(await input(req)));return;}
+    if(path==='/api/creative'&&req.method==='POST'){send(res,200,creative.handle(await input(req,768*1024)));return;}
     if(path==='/api/materials'&&req.method==='POST'){send(res,200,materials.handle(await input(req)));return;}
     if(path==='/api/reports'&&req.method==='POST'){send(res,200,reports.handle(await input(req)));return;}
     if(path==='/api/assessments'&&req.method==='POST'){send(res,200,assessments.handle(await input(req)));return;}

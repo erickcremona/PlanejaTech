@@ -20,10 +20,11 @@ import java.util.Arrays;
 import java.util.zip.*;
 
 public final class MainActivity extends Activity {
- private static final int SAVE=90;
+ private static final int SAVE=90, IMPORT_ART=91;
+ private static final int MAX_ART_FILE=5*1024*1024, MAX_ART_SIDE=320;
  private static final int MAX_DOC=16*1024*1024;
  private final Handler handler=new Handler(Looper.getMainLooper());
- private WebView web; private String origin,exportId; private byte[] exportBytes; private boolean destroyed;
+ private WebView web; private String origin,exportId,artId; private byte[] exportBytes; private boolean destroyed;
  static {System.loadLibrary("node");System.loadLibrary("planeja");}
  private static native int startNode(String script,String data,String handoff,String mode,String library,String home);
  @Override public void onCreate(Bundle state){super.onCreate(state);TextView loading=new TextView(this);loading.setText("PlanejaTech\nPreparando seu espaço de planejamento…");loading.setTextSize(19);loading.setGravity(Gravity.CENTER);setContentView(loading);new Thread(()->prepare(),"PlanejaTech-prepare").start();}
@@ -48,11 +49,42 @@ public final class MainActivity extends Activity {
  }
  private final class Documents {
   @JavascriptInterface public void save(String id,String name,String mime,String content){runOnUiThread(()->{try{if(destroyed||exportId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!name.matches("[A-Za-z0-9_ .-]{1,140}\\.(csv|docx)")||name.contains("..")||content==null||content.length()>MAX_DOC*2||!("text/csv;charset=utf-8".equalsIgnoreCase(mime)||"text/csv; charset=utf-8".equalsIgnoreCase(mime)||"text/csv".equals(mime)||"application/vnd.openxmlformats-officedocument.wordprocessingml.document".equals(mime)))throw new Exception();byte[] data=Base64.decode(content,Base64.DEFAULT);if(data.length==0||data.length>MAX_DOC)throw new Exception();exportId=id;exportBytes=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.split(";")[0]);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,SAVE);}catch(Exception e){if(id!=null&&id.equals(exportId)){exportId=null;clearBytes();}complete(id,false);}});}
+  @JavascriptInterface public void importArt(String id){runOnUiThread(()->{try{
+   if(destroyed||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}"))throw new IOException();
+   artId=id;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/png","image/jpeg"});startActivityForResult(i,IMPORT_ART);
+  }catch(Exception e){if(id!=null&&id.equals(artId))artId=null;finishArt(id,null,false);}});}
   @JavascriptInterface public void print(){runOnUiThread(()->{if(!destroyed&&web!=null){PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("PlanejaTech",web.createPrintDocumentAdapter("PlanejaTech"),null);}});}
  }
  private void complete(String id,boolean ok){if(web!=null&&!destroyed&&id!=null)web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-export',{detail:{id:"+JSONObject.quote(id)+",saved:"+ok+"}}))",null);}
  private void clearBytes(){if(exportBytes!=null)Arrays.fill(exportBytes,(byte)0);exportBytes=null;}
- @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);if(request!=SAVE||exportId==null)return;String id=exportId;boolean saved=false;try{if(result==RESULT_OK&&intent!=null&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))try(OutputStream out=getContentResolver().openOutputStream(intent.getData(),"w")){if(out!=null){out.write(exportBytes);saved=true;}}}catch(Exception ignored){}finally{exportId=null;clearBytes();complete(id,saved);}}
+ private JSONObject readArt(Uri uri)throws Exception{
+  if(uri==null||!"content".equals(uri.getScheme()))throw new IOException();
+  String mime=getContentResolver().getType(uri);if(!"image/png".equals(mime)&&!"image/jpeg".equals(mime))throw new IOException();
+  byte[] source;try(InputStream in=getContentResolver().openInputStream(uri);ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+   if(in==null)throw new IOException();byte[] buf=new byte[16384];int n;while((n=in.read(buf))!=-1){if(bytes.size()+n>MAX_ART_FILE)throw new IOException();bytes.write(buf,0,n);}source=bytes.toByteArray();
+  }
+  android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+  android.graphics.BitmapFactory.decodeByteArray(source,0,source.length,bounds);
+  if(!mime.equals(bounds.outMimeType)||bounds.outWidth<1||bounds.outHeight<1||bounds.outWidth>8192||bounds.outHeight>8192||(long)bounds.outWidth*bounds.outHeight>12000000L)throw new IOException();
+  android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+  int large=Math.max(bounds.outWidth,bounds.outHeight);opts.inSampleSize=1;while(large/opts.inSampleSize>MAX_ART_SIDE*2)opts.inSampleSize*=2;opts.inPreferredConfig=android.graphics.Bitmap.Config.ARGB_8888;
+  android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(source,0,source.length,opts);Arrays.fill(source,(byte)0);if(bitmap==null)throw new IOException();
+  android.graphics.Bitmap scaled=null;try{
+   double scale=Math.min(1.0,(double)MAX_ART_SIDE/Math.max(bitmap.getWidth(),bitmap.getHeight()));int w=Math.max(1,(int)Math.round(bitmap.getWidth()*scale)),h=Math.max(1,(int)Math.round(bitmap.getHeight()*scale));
+   scaled=android.graphics.Bitmap.createScaledBitmap(bitmap,w,h,true);int[] pixels=new int[w*h];scaled.getPixels(pixels,0,w,0,0,w,h);byte[] rgb=new byte[w*h*3];
+   for(int i=0,j=0;i<pixels.length;i++){int c=pixels[i],a=(c>>>24);for(int shift=16;shift>=0;shift-=8)rgb[j++]=(byte)((((c>>>shift)&255)*a+255*(255-a)+127)/255);}
+   JSONObject out=new JSONObject();out.put("width",w);out.put("height",h);out.put("pixels",Base64.encodeToString(rgb,Base64.NO_WRAP));Arrays.fill(rgb,(byte)0);return out;
+  }finally{if(scaled!=null&&scaled!=bitmap)scaled.recycle();bitmap.recycle();}
+ }
+ private void finishArt(String id,JSONObject artwork,boolean cancelled){if(id==null||destroyed||web==null)return;
+  try{JSONObject detail=new JSONObject();detail.put("id",id);detail.put("artwork",artwork==null?JSONObject.NULL:artwork);detail.put("cancelled",cancelled);web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-art',{detail:"+detail.toString()+"}))",null);}catch(Exception ignored){}
+ }
+ @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);
+  if(request==IMPORT_ART){String id=artId;if(id==null)return;
+   if(result!=RESULT_OK||intent==null||intent.getData()==null){artId=null;finishArt(id,null,true);return;}
+   Uri uri=intent.getData();new Thread(()->{JSONObject output=null;try{output=readArt(uri);}catch(Exception ignored){}JSONObject ready=output;runOnUiThread(()->{if(id.equals(artId)){artId=null;finishArt(id,ready,false);}});},"PlanejaTech-art").start();return;
+  }
+if(request!=SAVE||exportId==null)return;String id=exportId;boolean saved=false;try{if(result==RESULT_OK&&intent!=null&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))try(OutputStream out=getContentResolver().openOutputStream(intent.getData(),"w")){if(out!=null){out.write(exportBytes);saved=true;}}}catch(Exception ignored){}finally{exportId=null;clearBytes();complete(id,saved);}}
  @Override public void onBackPressed(){moveTaskToBack(true);}
  @Override protected void onDestroy(){destroyed=true;clearBytes();if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
 }

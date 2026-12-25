@@ -160,6 +160,8 @@ jobs:
           adb exec-out screencap -p > "$out/release-window.png"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk" > "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"
           if grep -q 'application-debuggable' "$RUNNER_TEMP/planeja-android-evidence/release-badging.txt"; then echo 'release manifest is debuggable'; exit 1; fi
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources "$RUNNER_TEMP/planeja-android-evidence/PlanejaTech-Android-v6.5-Homologacao.apk" > "$RUNNER_TEMP/planeja-android-evidence/release-resources.txt"
+          grep -q 'mipmap/ic_planejatech' "$RUNNER_TEMP/planeja-android-evidence/release-resources.txt"
           if adb shell run-as "$pkg" true >/dev/null 2>&1; then echo 'release run-as is permitted'; exit 1; fi
           pid=$(adb shell pidof "$pkg" | tr -d '\r'); [[ "$pid" =~ ^[0-9]+$ ]]
           # Probe the exact release PID, before installing the debug QA package.
@@ -209,6 +211,8 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/*png
             ${{ runner.temp }}/planeja-android-evidence/print-dialog.xml
             ${{ runner.temp }}/planeja-android-evidence/native-failure.xml
+            ${{ runner.temp }}/planeja-android-evidence/image-picker-*.xml
+            ${{ runner.temp }}/planeja-android-evidence/image-fixture-index.txt
             ${{ runner.temp }}/emulator.log
             ${{ runner.temp }}/avd-create.log
             ${{ runner.temp }}/planeja-android-evidence/device-state.txt
