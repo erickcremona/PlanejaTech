@@ -1,7 +1,0 @@
-# Registro de validação do candidato
-- Gate visual aprovado em 25/12/2026; desenvolvimento isolado. IA sugere, usuário controla, não há chamada paga ou real nesta validação.
-- `precheck --phase design`: ready, contexto estruturado válido, zero erros, 20 avisos e 14 sugestões; isto não é parecer formal. `validate`: valid, 16 papéis. Plano ativo anterior preservado; não declarar checkpoint SDD/delivery_valid com validação consultiva.
-- Revisões consultivas de dados/segurança e UX identificaram risco de legenda cortada, vídeo exportável após retirar revisão, resposta de gravação Android pendente após timeout, botões ativos em operação e cópias com nomes iguais. Ajustes: reflow de legenda, invalidar prévia ao revogar revisão, esperar resposta do seletor nativo, bloquear concorrência e cópia nominada. Pareceres formais continuam pendentes.
-- Testes local produto/pacotes/desktop: 227/227, zero falhas. Vite build verde, git diff --check verde. Chromium local ausente; tentativa de download oficial 403, portanto resultados E2E reais somente no CI. Não tratar testes estáticos como teste físico.
-- E2E web inclui alternativas, cancelamento/retentativa, reprodução e download de arquivo, revisão e requisitos mobile. Desktop e Android exercitam fluxo real nativo e persistência. A geração de vídeo é silenciosa com legendas, até 60s, até 12 cenas e 16MiB; suporte ao codec verificado em execução.
-- Homologação de aparelho físico, dados reais, integração externa e pareceres de produção permanecem fora da confirmação CI.
