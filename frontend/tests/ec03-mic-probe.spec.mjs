@@ -5,6 +5,46 @@
 // device IDs, credentials, or native error messages are emitted.
 import {test,expect} from '@playwright/test';
 import {fixture} from './acomp-fixture.mjs';
+import {open,readlink} from 'node:fs/promises';
+import {basename} from 'node:path';
+const switches=args=>({
+ fakeDevice:args.some(x=>x==='--use-fake-device-for-media-stream'||x.startsWith('--use-fake-device-for-media-stream=')),
+ fakeUI:args.includes('--use-fake-ui-for-media-stream'),
+ headless:args.some(x=>x==='--headless'||x.startsWith('--headless=')),
+});
+async function boundedProc(path,limit){
+ const f=await open(path,'r');
+ try{const b=Buffer.alloc(limit);const {bytesRead}=await f.read(b,0,limit,0);if(bytesRead===limit)throw Error('Process observation exceeded bound');return b.subarray(0,bytesRead).toString('utf8');}finally{await f.close();}
+}
+async function observeBrowserChild(){
+ // Restrict observation to descendants of the actual Playwright test worker.
+ // Read a command line only for the known Chromium-family executable.
+ // No unrelated process enumeration, raw arguments or paths are exported.
+ if(process.platform!=='linux')return {procUnsupported:true};
+ const queue=[{pid:process.pid,depth:0}],seen=new Set(),matches=[];let truncated=false;
+ while(queue.length&&seen.size<96){
+  const {pid,depth}=queue.shift();if(seen.has(pid))continue;if(depth>8){truncated=true;continue;}seen.add(pid);
+  try{
+   const children=await boundedProc('/proc/'+pid+'/task/'+pid+'/children',16384);
+   for(const value of children.trim().split(/\s+/)){if(!/^\d+$/.test(value))continue;if(queue.length+seen.size>=96){truncated=true;continue;}queue.push({pid:Number(value),depth:depth+1});}
+  }catch{}
+  if(pid===process.pid)continue;
+  try{
+   const executable=basename(await readlink('/proc/'+pid+'/exe')).replace(/ \(deleted\)$/,'');
+   if(!['chrome-headless-shell','headless_shell','chrome','chromium','chromium-browser'].includes(executable))continue;
+   const raw=await boundedProc('/proc/'+pid+'/cmdline',32768);
+   if(!raw.endsWith('\0'))continue;
+   const args=raw.slice(0,-1).split('\0');
+   // Renderer, GPU, zygote, crash handler and unrelated helper processes
+   // cannot satisfy the unique top-level Playwright pipe-browser predicate.
+   if(args.some(x=>x==='--type'||x.startsWith('--type='))||!args.includes('--remote-debugging-pipe'))continue;
+   matches.push(switches(args));
+  }catch{}
+ }
+ // A truncated observation cannot prove uniqueness.
+ if(queue.length||truncated)return {procBoundReached:true};
+ return {procCandidateCount:matches.length,...(matches.length===1?matches[0]:{})};
+}
 test.use({launchOptions:{args:['--use-fake-device-for-media-stream']}});
 test('EC03 diagnostic: actual synthetic microphone boundary',async({page,context,browser})=>{
  const report={browser:browser.version(),probe:'EC03 microphone',events:[],outcome:'not_run'};
@@ -14,13 +54,17 @@ test('EC03 diagnostic: actual synthetic microphone boundary',async({page,context
  try{
   // Prove the actual process has the fake device switch. If unprovable,
   // do not open a device even if the requested configuration includes it.
-  const cdp=await context.newCDPSession(page);
+  let cdp;
   try{
+   cdp=await browser.newBrowserCDPSession();
    const actual=await cdp.send('Browser.getBrowserCommandLine');
-   report.fakeDevice=actual.arguments.some(x=>x==='--use-fake-device-for-media-stream'||x.startsWith('--use-fake-device-for-media-stream='));
-   report.fakeUI=actual.arguments.includes('--use-fake-ui-for-media-stream');
-   report.headless=actual.arguments.some(x=>x==='--headless'||x.startsWith('--headless='));
-  }catch(e){report.commandLineError=safeName(e)}finally{await cdp.detach()}
+   Object.assign(report,switches(actual.arguments),{launchObservation:'browser-cdp'});
+  }catch(e){report.commandLineError=safeName(e)}finally{if(cdp)try{await cdp.detach()}catch{}}
+  if(report.fakeDevice===undefined){
+   const result=await observeBrowserChild();
+   Object.assign(report,result);
+   if(result.procCandidateCount===1)report.launchObservation='linux-worker-child';
+  }
   if(report.fakeDevice!==true){report.outcome='fake_device_not_proven';throw Error('Synthetic microphone launch flag not observed');}
   await page.addInitScript(()=>{
    const events=[];window.qaMicProbeEvents=events;
