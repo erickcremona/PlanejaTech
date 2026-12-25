@@ -76,7 +76,8 @@
             "references/project-state.json",
             "docs/planos/estudio-criativo-2",
             "references/propostas/estudio-acompanhamento-v1/visual",
-            "data/curriculo"
+            "data/curriculo",
+            "references/interface-design.json"
           ],
           "write_files": [
             "src/runtime/database.mjs",
@@ -92,7 +93,8 @@
             "QA browser: aguardar a tela inicial carregada após reabertura antes de acessar API; manter proteção de sessão intacta.",
             "Corrigir achados consultivos de segurança e dados antes da homologação: imagens realmente validadas ou tipo bloqueado, limites de partes/metadata/histórico, paginação, retry idempotente, quota compartilhada, validação de áudio e restauração de backup observada.",
             "Fechar leitura de dependências React/Vite e runtime/fixtures antes de preparar sandbox. Preservar todos os oráculos de frontend, inclusive perfil com anexo real de axe, sem retirar asserções.",
-            "Separar oráculos de tarefa e regressão integral sem perder evidências: execução isolada dos 4 arquivos de teste declarados dentro do limite fixo; suíte completa Linux/Windows em job separado no mesmo commit. Nenhuma asserção histórica removida."
+            "Separar oráculos de tarefa e regressão integral sem perder evidências: execução isolada dos 4 arquivos de teste declarados dentro do limite fixo; suíte completa Linux/Windows em job separado no mesmo commit. Nenhuma asserção histórica removida.",
+            "Se modalidade nativa for autorizada, incluir referência de interface canônica no ownership de leitura para pacote obrigatório; preservar mockup e capturas reais verificáveis, sem alteração de oráculos/escopo de produto."
           ],
           "validation_commands": [
             "node --test tests/estudio2-store.test.mjs tests/estudio2-assets.test.mjs",
@@ -159,7 +161,8 @@
             "references/project-state.json",
             "docs/planos/estudio-criativo-2",
             "references/propostas/estudio-acompanhamento-v1/visual",
-            "data/curriculo"
+            "data/curriculo",
+            "references/interface-design.json"
           ],
           "write_files": [
             "frontend/src/estudio.jsx",
@@ -236,7 +239,8 @@
             "references/project-state.json",
             "docs/planos/estudio-criativo-2",
             "references/propostas/estudio-acompanhamento-v1/visual",
-            "data/curriculo"
+            "data/curriculo",
+            "references/interface-design.json"
           ],
           "write_files": [
             "frontend/src/studio2",
@@ -313,7 +317,8 @@
             "references/project-state.json",
             "docs/planos/estudio-criativo-2",
             "references/propostas/estudio-acompanhamento-v1/visual",
-            "data/curriculo"
+            "data/curriculo",
+            "references/interface-design.json"
           ],
           "write_files": [
             "frontend/src/studio2",
@@ -392,7 +397,8 @@
             "references/project-state.json",
             "docs/planos/estudio-criativo-2",
             "references/propostas/estudio-acompanhamento-v1/visual",
-            "data/curriculo"
+            "data/curriculo",
+            "references/interface-design.json"
           ],
           "write_files": [
             "frontend/src/studio2",
@@ -467,7 +473,8 @@
             "references/project-state.json",
             "docs/planos/estudio-criativo-2",
             "references/propostas/estudio-acompanhamento-v1/visual",
-            "data/curriculo"
+            "data/curriculo",
+            "references/interface-design.json"
           ],
           "write_files": [
             "src/modules/estudio2/ai-proposals.mjs",
@@ -548,7 +555,8 @@
             "android",
             "packaging/homologacao",
             "packaging/releases",
-            ".github/workflows"
+            ".github/workflows",
+            "references/interface-design.json"
           ],
           "write_files": [
             "frontend/tests/estudio2-e2e.spec.mjs",

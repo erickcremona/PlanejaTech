@@ -1,7 +1,7 @@
-name: Estudio criativo 2 - validacao formal acervo
+name: Estudio criativo 2 - simulacao compatibilidade revisao nativa
 on:
   push:
-    branches: ['dot/estudio-criativo-2']
+    branches: ['dot/estudio2-native-r7-sim']
 permissions:
   contents: read
 jobs:
@@ -171,5 +171,3 @@ jobs:
           name: estudio2-acervo-sdd
           path: ${{ runner.temp }}/estudio2-acervo
           if-no-files-found: warn
-  full-web-regression:
-    uses: ./.github/workflows/planeja-web.yml

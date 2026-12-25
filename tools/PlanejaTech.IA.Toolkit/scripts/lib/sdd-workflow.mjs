@@ -1,3 +1,4 @@
+import {verifyNativeReviewRecord} from './native-review.mjs';
 import {architectureCurrent,architectureSourceSnapshot,architectureEstablished} from './architecture-inspection.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {readFileSync,lstatSync,existsSync,mkdirSync,unlinkSync,realpathSync} from 'node:fs';
@@ -58,6 +59,7 @@ export function verifyReceipt(repo,action,id,seen=new Set()){
   catch{throw new Error('oráculo histórico ausente ou alterado');}
  }
  if(!task.test_paths.every(path=>validation.test_files?.some(item=>item.path===path&&item.sha256===engineering.files.find(file=>file.path===path)?.sha256&&(!engineering.required_reviews?.includes('ux_accessibility')||Number.isSafeInteger(item.test_count)&&item.test_count>0))))throw new Error('checkpoint sem atestação de testes previstos');
+ for(const item of engineering.reviews)if(!verifyNativeReviewRecord(repo,run.value,item))throw Error('parecer nativo histórico divergente');
  for(const item of receipt.evidence??[])if(fingerprint(readFileSync(contained(repo,item.path)))!==item.sha256)throw new Error('evidência de checkpoint alterada');
  return receipt;
 }

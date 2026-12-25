@@ -177,6 +177,7 @@
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-specialist.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-workflow.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/engineering-loop.mjs",
+    "tools/PlanejaTech.IA.Toolkit/scripts/lib/native-review.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/environment-readiness.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/evaluations.mjs",
     "tools/PlanejaTech.IA.Toolkit/scripts/lib/governance.mjs",
