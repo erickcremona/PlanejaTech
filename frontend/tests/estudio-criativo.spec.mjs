@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {test,expect} from '@playwright/test';
 import {fixture} from './acomp-fixture.mjs';
 test('Estúdio: kit offline, prévia, revisão, biblioteca e retorno',async({page})=>{
@@ -93,5 +94,45 @@ test('portfólio: registrar produção da criança, preparar relatório e comuni
   await page.getByRole('button',{name:'Atualizar prévia'}).click();
   await expect(page.locator('.report-paper')).toContainText('Prezada família');
   await expect(page.locator('.report-paper')).toContainText('Desenhou com papel e cores QA.');
+ }finally{await h.close()}
+});
+
+test('preparar arte: instrução local, sem consulta externa',async({page})=>{
+ const h=await fixture(page);try{
+  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
+  await page.getByRole('button',{name:'Preparar arte com IA'}).click();
+  const p=page.getByRole('region',{name:'Preparar criação de arte'});
+  await p.getByLabel('Tema da arte').selectOption('cores');
+  await p.getByLabel('Estilo da arte').selectOption('outline');
+  await expect(p.getByLabel('Instrução para a IA de imagens')).toHaveValue(/Formas e cores.*Contorno para colorir/);
+  await p.getByRole('button',{name:'Copiar instrução de arte'}).click();
+  await expect(p.getByRole('status')).toContainText('Nenhuma solicitação foi enviada');
+  await p.getByRole('button',{name:'Fechar criação de arte'}).click();
+  await expect(p).toHaveCount(0);
+ }finally{await h.close()}
+});
+
+test('importar arte: escolha local, revisão, armazenamento e retomada',async({page})=>{
+ const h=await fixture(page);try{
+  const nav=page.getByRole('navigation',{name:'Menu principal'});
+  await nav.getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
+  await page.getByRole('button',{name:'Criar kit pedagógico',exact:true}).click();
+  await page.getByLabel('Tema',{exact:true}).fill('Arte fictícia QA');
+  await page.getByRole('button',{name:'Preparar kit offline'}).click();
+  await page.getByLabel('Importar ilustração PNG ou JPEG').setInputFiles({name:'arquivo-invalido.png',mimeType:'image/png',buffer:Buffer.from('<svg/>')});
+  await expect(page.getByRole('alert')).toContainText('imagem PNG ou JPEG');
+  await page.getByLabel('Importar ilustração PNG ou JPEG').setInputFiles(fileURLToPath(new URL('../../tests/fixtures/arte-ficticia-qa.png',import.meta.url)));
+  await expect(page.locator('.creative-print-preview canvas')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeDisabled();
+  await page.getByRole('button',{name:'Salvar na biblioteca'}).click();
+  await page.getByLabel('Conferi os materiais para uso pedagógico').check();
+  await page.getByRole('button',{name:'Confirmar revisão'}).click();
+  await page.getByRole('button',{name:'Minha biblioteca'}).click();
+  await page.getByRole('button',{name:'Abrir Arte fictícia QA'}).click();
+  await expect(page.locator('.creative-print-preview canvas')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeEnabled();
+  await page.getByRole('button',{name:'Remover ilustração importada'}).click();
+  await expect(page.locator('.creative-print-preview canvas')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Imprimir / salvar PDF'})).toBeDisabled();
  }finally{await h.close()}
 });

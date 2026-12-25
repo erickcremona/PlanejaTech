@@ -101,3 +101,29 @@ test('migração v17 preserva kit v16 e opção personalizada equivalente',async
  const opts=db.prepare('SELECT id,active FROM essential_options WHERE group_id=? AND label_key=?').all('observationKinds','produção e criação');assert.equal(opts.length,1);assert.equal(opts[0].id,option);assert.equal(opts[0].active,0);
  assert.ok((await readdir(dir)).some(n=>/^planejatech-before-v17-.*\.sqlite3$/.test(n)));
 });
+test('arte externa é guardada somente como raster RGB limitado e revisável, sem nomes ou metadados',async t=>{
+ const f=await setup(t);await f.profile();
+ const draft=await good(f.r,endpoint,request({kinds:['story','art']}));
+ const pixels=Buffer.from([255,0,0,0,255,0,0,0,255,255,255,255]).toString('base64');
+ const edited={...draft,items:[{...draft.items[0],artwork:{width:2,height:2,pixels}},draft.items[1]]};
+ const first=await good(f.r,endpoint,payload(edited));assert.equal(first.reviewed,false);
+ assert.deepEqual(first.draft.items[0].artwork,edited.items[0].artwork);
+ const {r}=await f.restart();
+ const list=await good(r,endpoint,{action:'list'});assert.equal(list[0].draft.items[0].artwork,undefined);
+ const reopened=await good(r,endpoint,{action:'get',kitId:first.id});assert.deepEqual(reopened,first);
+ const duplicate=await good(r,endpoint,{action:'duplicate',operationId:id(),sourceId:first.id,sourceRevision:1,kitId:id()});
+ assert.deepEqual(duplicate.draft.items[0].artwork,edited.items[0].artwork);assert.equal(duplicate.reviewed,false);
+ for(const invalidArt of [{width:321,height:1,pixels},{width:2,height:2,pixels:'<svg>'},{width:2,height:2,pixels,filename:'private.png'},{width:2,height:2,pixels:pixels+'='},{width:2,height:3,pixels}]){
+  const bad={...draft,items:[{...draft.items[0],artwork:invalidArt},draft.items[1]]};assert.equal((await r(endpoint,payload(bad))).status,422);
+ }
+ const secondArt={...edited,items:[edited.items[0],{...draft.items[1],artwork:edited.items[0].artwork}]};
+ assert.equal((await r(endpoint,payload(secondArt))).status,422);
+});
+
+test('limite de raster grande permanece restrito ao Estúdio Criativo',async t=>{
+ const f=await setup(t);await f.profile();const draft=await good(f.r,endpoint,request({kinds:['art']}));
+ const image={width:320,height:320,pixels:Buffer.alloc(320*320*3,96).toString('base64')};
+ const d={...draft,items:[{...draft.items[0],artwork:image}]};const saved=await good(f.r,endpoint,payload(d));assert.equal(saved.draft.items[0].artwork.pixels.length,409600);
+ assert.equal((await f.r(endpoint,{action:'compose',padding:'x'.repeat(800000)})).status,413);
+ assert.equal((await f.r('/api/classes',{padding:'x'.repeat(70000)})).status,413);
+});

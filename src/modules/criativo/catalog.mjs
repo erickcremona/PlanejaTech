@@ -44,3 +44,15 @@ export function offlineItem(kind,theme,age){
  if(!title)throw new TypeError('invalid kind');
  return {kind,title,text:body+'\n\n'+context,...(kind==='routine'?{routineItems:routineDefaults()}: {})};
 }
+
+// Pure, local prompt preparation. Only catalog choices enter the prompt;
+// the teacher may copy it to a separately chosen service at their discretion.
+export const artSubjects=[['floresta','Animais da floresta'],['natureza','Plantas e natureza'],['cores','Formas e cores'],['rotina','Rotina e convivência'],['ceu','Céu e espaço'],['historias','Personagens de fantasia'],['matematica','Matemática e padrões'],['cultura','Cultura e diversidade']];
+export const artStyles=[['watercolor','Aquarela suave'],['cutpaper','Papel recortado'],['outline','Contorno para colorir'],['flat','Ilustração simples e colorida']];
+export const artFormats=[['poster','Cartaz vertical'],['story','Cena de história'],['cards','Cartões ilustrados'],['activity','Folha de atividade']];
+export function artPrompt({age,subject,style,format}){
+ const ageLabel=Object.values(creativeAges).flat().find(([id])=>id===age)?.[1];
+ const topic=artSubjects.find(([id])=>id===subject)?.[1],look=artStyles.find(([id])=>id===style)?.[1],output=artFormats.find(([id])=>id===format)?.[1];
+ if(!ageLabel||!topic||!look||!output)throw TypeError('invalid_art_choices');
+ return `Crie uma ilustração pedagógica original sobre ${topic}, destinada a ${ageLabel}. Formato: ${output}. Estilo: ${look}. Use composição legível, contraste adequado, diversidade respeitosa e espaço livre para o professor adaptar. Sem marcas, logotipos, personagens protegidos, nomes, fotografias; sem dados pessoais de crianças; sem texto pequeno ou ilegível. ${age.startsWith('infantil')?'Priorize figuras grandes, brincadeira e exploração, sem avaliação ou comparação das crianças.':'Adequar complexidade ao nível de ensino.'} A imagem será conferida pelo professor antes de uso.`;
+}
