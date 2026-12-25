@@ -41,3 +41,33 @@ test('adaptador rejeita MIME falso/limite e aborta upload cancelado sem criar pe
  assert.deepEqual(await post(e,{action:'get',projectId:project.id}),before);
  assert.equal((await f.r('/api/studio2/assets',{action:'read',assetId:'../ficticio.png',offset:0,length:4})).status,422);
 });
+
+test('cancelar seletor nativo encerra promessa e ignora eventos atrasados da mesma requisição',async()=>{
+ const {pickNativePng}=await import('../frontend/src/studio2/media.mjs'),windowBefore=globalThis.window;
+ const events=new EventTarget(),called=[];let request;
+ events.PlanejaAndroid={chooseStudioPng(id){request=id;called.push(['choose',id]);},readStudioPng(id,offset){called.push(['read',id,offset]);},closeStudioPng(id){called.push(['close',id]);}};
+ globalThis.window=events;
+ try{
+  const controller=new AbortController(),pending=pickNativePng(controller.signal);
+  controller.abort();await assert.rejects(pending,{name:'AbortError'});
+  events.dispatchEvent(new CustomEvent('planeja-android-studio-png',{detail:{id:request,state:'ready',bytes:1000}}));
+  assert.deepEqual(called,[['choose',request],['close',request]]);
+ }finally{if(windowBefore===undefined)delete globalThis.window;else globalThis.window=windowBefore;}
+});
+
+test('timeout nativo simulado encerra espera do renderer e evento atrasado não contamina nova seleção',async()=>{
+ const {pickNativePng}=await import('../frontend/src/studio2/media.mjs'),previous=globalThis.window;
+ const events=new EventTarget(),calls=[],ids=[];
+ const emit=detail=>events.dispatchEvent(new CustomEvent('planeja-android-studio-png',{detail}));
+ events.PlanejaAndroid={chooseStudioPng(id){ids.push(id);calls.push(['choose',id]);},readStudioPng(id,offset){calls.push(['read',id,offset]);},closeStudioPng(id){calls.push(['close',id]);}};
+ globalThis.window=events;
+ try{
+  const first=pickNativePng();emit({id:ids[0],state:'timeout'});await assert.rejects(first,{code:'native_png_timeout'});
+  const second=pickNativePng();emit({id:ids[0],state:'ready',bytes:33});expectNoRead();
+  const bytes=Buffer.alloc(33,1);emit({id:ids[1],state:'ready',bytes:bytes.length});
+  emit({id:ids[1],state:'chunk',offset:0,data:bytes.toString('base64')});
+  const file=await second;assert.deepEqual(Buffer.from(await file.arrayBuffer()),bytes);
+  assert.deepEqual(calls,[['choose',ids[0]],['close',ids[0]],['choose',ids[1]],['read',ids[1],0],['close',ids[1]]]);
+  function expectNoRead(){assert.deepEqual(calls,[['choose',ids[0]],['close',ids[0]],['choose',ids[1]]]);}
+ }finally{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;}
+});

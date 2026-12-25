@@ -40,6 +40,7 @@ export function pickNativePng(signal){
    if(!d||d.id!==id||settled)return;
    try{
     if(d.state==='cancelled'){finish(abortError());return;}
+    if(d.state==='timeout'||d.state==='busy'){finish(Object.assign(new Error('Leitura nativa indisponível.'),{code:d.state==='timeout'?'native_png_timeout':'native_png_busy'}));return;}
     if(d.state==='ready'){if(!Number.isSafeInteger(d.bytes)||d.bytes<33||d.bytes>max)throw Error();bytes=new Uint8Array(d.bytes);native.readStudioPng(id,0);return;}
     if(d.state==='chunk'&&bytes&&d.offset===offset&&typeof d.data==='string'&&d.data.length<=4*Math.ceil(chunk/3)){
      const part=atob(d.data);if(!part.length||part.length>chunk||offset+part.length>bytes.length)throw Error();

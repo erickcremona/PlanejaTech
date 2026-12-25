@@ -73,3 +73,35 @@ test('Estúdio 2.2: criação rápida e personagem livre offline, recusa, refer�
  }finally{await h.close();}
 });
 function assertNoSaved(list){expect(list).toEqual([])}
+
+test('gravação e aceite atrasados bloqueiam todos os controles mutantes até a revisão confirmada',async({page})=>{
+ const h=await fixture(page);let release,arrived;
+ try{
+  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
+  const click=name=>page.getByRole('button',{name,exact:true}).click(),label=name=>page.getByLabel(name,{exact:true});
+  await click('Estúdio Criativo 2.2');await click('Criação rápida');await label('Título do projeto').fill('QA gravação lenta');await label('Tema').fill('Tema fictício');await label('Objetivos pedagógicos').fill('Objetivo');await click('Adicionar material');await label('Texto do material 1').fill('Texto preservado');await click('Adicionar cena');await label('Texto da cena 1').fill('Cena preservada');await click('Adicionar slide');await label('Título do slide 1').fill('Slide preservado');
+  await label('Nome do personagem').fill('QA');await label('Como você imagina o personagem?').fill('Descrição fictícia');await click('Criar proposta de personagem');await click('Criar proposta offline');
+  const holdAction=async(action,clickName,inspect)=>{
+   let signal,continued,matched=false;arrived=new Promise(r=>signal=r);const hold=new Promise(r=>release=r),resumed=new Promise(r=>continued=r);
+   const handler=async route=>{if(route.request().postDataJSON()?.action!==action){await route.continue();return;}matched=true;signal();await hold;try{await route.continue();}finally{continued();}};
+   await page.route('**/api/studio2',handler);
+   try{await click(clickName);await arrived;await inspect();}finally{release();if(matched)await resumed;await page.unroute('**/api/studio2',handler);release=null;}
+  };
+  await holdAction('save','Guardar rascunho',async()=>{
+   for(const name of ['Título do projeto','Texto do material 1','Texto da cena 1','Personagem da cena 1','Título do slide 1','Personagem do slide 1','Nome na proposta','Descrição na proposta'])await expect(label(name)).toBeDisabled();
+   for(const name of ['Guardar rascunho','Adicionar material','Adicionar cena','Adicionar slide','Voltar ao Estúdio','Biblioteca de projetos'])await expect(page.getByRole('button',{name,exact:true})).toBeDisabled();
+   const proposal=page.getByRole('region',{name:'Proposta offline',exact:true});for(const name of ['Outra proposta','Recusar proposta','Usar proposta'])await expect(proposal.getByRole('button',{name,exact:true})).toBeDisabled();
+   await test.info().attach('pending-save-controls',{body:await page.screenshot(),contentType:'image/png'});
+  });
+  await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();
+  const summary=(await h.api('/api/studio2',{action:'list'}))[0],saved=await h.api('/api/studio2',{action:'get',projectId:summary.id});expect(saved.draft.materials[0].text).toBe('Texto preservado');
+  expect(saved.draft.scenes[0].text).toBe('Cena preservada');expect(saved.draft.slides[0].title).toBe('Slide preservado');
+  await expect(label('Texto do material 1')).toBeEnabled();await label('Conferi o projeto para uso pedagógico').check();
+  await holdAction('approve','Confirmar revisão',async()=>{
+    await expect(label('Texto do material 1')).toBeDisabled();await expect(label('Personagem da cena 1')).toBeDisabled();await expect(label('Conferi o projeto para uso pedagógico')).toBeDisabled();
+    await test.info().attach('pending-approval-controls',{body:await page.screenshot(),contentType:'image/png'});
+  });
+  await expect(page.getByText('Revisão confirmada.',{exact:true})).toBeVisible();
+  const approved=await h.api('/api/studio2',{action:'get',projectId:summary.id});expect(approved.reviewed).toBe(true);expect(approved.draft).toEqual(saved.draft);
+ }finally{release?.();await h.close();}
+});

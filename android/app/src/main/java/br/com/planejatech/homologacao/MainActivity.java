@@ -5,6 +5,8 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.content.res.AssetFileDescriptor;
 import android.os.Handler;
 import android.os.Looper;
 import android.print.PrintManager;
@@ -22,11 +24,12 @@ import java.util.zip.*;
 public final class MainActivity extends Activity {
  private static final int SAVE=90, IMPORT_ART=91, SAVE_VIDEO=92, IMPORT_STUDIO_PNG=93;
  private static final int MAX_STUDIO_PNG=8*1024*1024, STUDIO_PNG_CHUNK=256*1024;
+ private static final long STUDIO_PNG_TIMEOUT_MS=30000;
  private static final int MAX_ART_FILE=5*1024*1024, MAX_ART_SIDE=320;
  private static final int MAX_DOC=16*1024*1024;
  private static final int MAX_VIDEO=16*1024*1024;
  private final Handler handler=new Handler(Looper.getMainLooper());
- private WebView web; private String origin,exportId,artId,videoId; private byte[] exportBytes,videoBytes,studioPngBytes; private String studioPngId; private int studioPngOffset; private boolean studioPngPicking,studioPngReading; private volatile boolean destroyed;
+ private WebView web; private String origin,exportId,artId,videoId; private byte[] exportBytes,videoBytes,studioPngBytes; private String studioPngId; private int studioPngOffset; private boolean studioPngPicking,studioPngReading; private StudioPngRequest studioPngRequest; private volatile boolean destroyed;
  static {System.loadLibrary("node");System.loadLibrary("planeja");}
  private static native int startNode(String script,String data,String handoff,String mode,String library,String home);
  @Override public void onCreate(Bundle state){super.onCreate(state);TextView loading=new TextView(this);loading.setText("PlanejaTech\nPreparando seu espaço de planejamento…");loading.setTextSize(19);loading.setGravity(Gravity.CENTER);setContentView(loading);new Thread(()->prepare(),"PlanejaTech-prepare").start();}
@@ -50,13 +53,13 @@ public final class MainActivity extends Activity {
  FrameLayout frame=new FrameLayout(this);frame.addView(web,new FrameLayout.LayoutParams(-1,-1));frame.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(i.left,i.top,i.right,Math.max(i.bottom,ime.bottom));}return insets;});setContentView(frame);web.loadUrl(url);
  }
  private final class Documents {
-  @JavascriptInterface public void save(String id,String name,String mime,String content){runOnUiThread(()->{try{if(destroyed||studioPngPicking||studioPngReading||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!name.matches("[A-Za-z0-9_ .-]{1,140}\\.(csv|docx)")||name.contains("..")||content==null||content.length()>MAX_DOC*2||!("text/csv;charset=utf-8".equalsIgnoreCase(mime)||"text/csv; charset=utf-8".equalsIgnoreCase(mime)||"text/csv".equals(mime)||"application/vnd.openxmlformats-officedocument.wordprocessingml.document".equals(mime)))throw new Exception();byte[] data=Base64.decode(content,Base64.DEFAULT);if(data.length==0||data.length>MAX_DOC)throw new Exception();exportId=id;exportBytes=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.split(";")[0]);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,SAVE);}catch(Exception e){if(id!=null&&id.equals(exportId)){exportId=null;clearBytes();}complete(id,false);}});}
+  @JavascriptInterface public void save(String id,String name,String mime,String content){runOnUiThread(()->{try{if(destroyed||studioPngPicking||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!name.matches("[A-Za-z0-9_ .-]{1,140}\\.(csv|docx)")||name.contains("..")||content==null||content.length()>MAX_DOC*2||!("text/csv;charset=utf-8".equalsIgnoreCase(mime)||"text/csv; charset=utf-8".equalsIgnoreCase(mime)||"text/csv".equals(mime)||"application/vnd.openxmlformats-officedocument.wordprocessingml.document".equals(mime)))throw new Exception();byte[] data=Base64.decode(content,Base64.DEFAULT);if(data.length==0||data.length>MAX_DOC)throw new Exception();exportId=id;exportBytes=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime.split(";")[0]);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,SAVE);}catch(Exception e){if(id!=null&&id.equals(exportId)){exportId=null;clearBytes();}complete(id,false);}});}
   // Dedicated video route: never broaden the CSV/DOCX bridge or allow
   // arbitrary paths, MIME types, external storage permission or background writes.
   @JavascriptInterface public void saveVideo(String id,String name,String mime,String content){runOnUiThread(()->{
    final boolean webm="video/webm".equals(mime),mp4="video/mp4".equals(mime);
    if(id!=null&&id.equals(videoId))return;
-   if(destroyed||studioPngPicking||studioPngReading||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!(webm||mp4)||!name.matches("[A-Za-z0-9-]{1,120}\\."+(webm?"webm":"mp4"))||content==null||content.length()>4*((MAX_VIDEO+2)/3)||content.length()<24){completeVideo(id,false,true);return;}
+   if(destroyed||studioPngPicking||studioPngId!=null||exportId!=null||videoId!=null||artId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}")||name==null||!(webm||mp4)||!name.matches("[A-Za-z0-9-]{1,120}\\."+(webm?"webm":"mp4"))||content==null||content.length()>4*((MAX_VIDEO+2)/3)||content.length()<24){completeVideo(id,false,true);return;}
    videoId=id;
    new Thread(()->{
     byte[] data=null;
@@ -74,12 +77,13 @@ public final class MainActivity extends Activity {
    },"PlanejaTech-video-validate").start();
   });}
   @JavascriptInterface public void importArt(String id){runOnUiThread(()->{try{
-   if(destroyed||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}"))throw new IOException();
+   if(destroyed||studioPngPicking||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-zA-Z0-9-]{1,80}"))throw new IOException();
    artId=id;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/png","image/jpeg"});startActivityForResult(i,IMPORT_ART);
   }catch(Exception e){if(id!=null&&id.equals(artId))artId=null;finishArt(id,null,false);}});}
   // Dedicated, gesture-driven PNG picker. Only the URI returned by the
   // system picker is read; no arbitrary path/URI enters this bridge.
   @JavascriptInterface public void chooseStudioPng(String id){runOnUiThread(()->{
+   if(studioPngReading&&studioPngId==null){studioPngEvent(id,"busy",0,null);return;}
    if(!studioPngOrigin()||studioPngPicking||studioPngReading||studioPngId!=null||artId!=null||exportId!=null||videoId!=null||id==null||!id.matches("[a-f0-9-]{36}")){studioPngEvent(id,"error",0,null);return;}
    studioPngId=id;studioPngPicking=true;
    try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,IMPORT_STUDIO_PNG);}
@@ -91,7 +95,7 @@ public final class MainActivity extends Activity {
    try{studioPngEvent(id,"chunk",offset,Base64.encodeToString(part,Base64.NO_WRAP));}finally{Arrays.fill(part,(byte)0);}
    if(end==studioPngBytes.length)clearStudioPng();
   });}
-  @JavascriptInterface public void closeStudioPng(String id){runOnUiThread(()->{if(id!=null&&id.equals(studioPngId))clearStudioPng();});}
+  @JavascriptInterface public void closeStudioPng(String id){runOnUiThread(()->{if(id!=null&&id.equals(studioPngId)){cancelStudioPngRead();clearStudioPng();}});}
   @JavascriptInterface public void print(){runOnUiThread(()->{if(!destroyed&&web!=null){PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("PlanejaTech",web.createPrintDocumentAdapter("PlanejaTech"),null);}});}
  }
  private void complete(String id,boolean ok){if(web!=null&&!destroyed&&id!=null)web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-export',{detail:{id:"+JSONObject.quote(id)+",saved:"+ok+"}}))",null);}
@@ -150,22 +154,55 @@ public final class MainActivity extends Activity {
  private boolean studioPngOrigin(){return !destroyed&&web!=null&&local(Uri.parse(web.getUrl()==null?"":web.getUrl()))&&"/".equals(Uri.parse(web.getUrl()).getPath());}
  private void clearStudioPng(){if(studioPngBytes!=null)Arrays.fill(studioPngBytes,(byte)0);studioPngBytes=null;studioPngId=null;studioPngOffset=0;}
  private void studioPngEvent(String id,String state,int number,String payload){if(id==null||!studioPngOrigin())return;try{JSONObject d=new JSONObject();d.put("id",id);d.put("state",state);if("ready".equals(state))d.put("bytes",number);if("chunk".equals(state)){d.put("offset",number);d.put("data",payload);}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-studio-png',{detail:"+d.toString()+"}))",null);}catch(Exception ignored){}}
- private byte[] readStudioPngOriginal(Uri uri)throws IOException{
-  if(uri==null||!"content".equals(uri.getScheme())||!"image/png".equals(getContentResolver().getType(uri)))throw new IOException();
-  try(InputStream in=getContentResolver().openInputStream(uri);ByteArrayOutputStream out=new ByteArrayOutputStream()){
-   if(in==null)throw new IOException();byte[] buffer=new byte[16384];int n;
-   while((n=in.read(buffer))!=-1){if(destroyed||out.size()+n>MAX_STUDIO_PNG)throw new IOException();out.write(buffer,0,n);}
-   byte[] bytes=out.toByteArray();byte[] magic={(byte)137,80,78,71,13,10,26,10};
-   if(bytes.length<33||!Arrays.equals(magic,Arrays.copyOf(bytes,8))){Arrays.fill(bytes,(byte)0);throw new IOException();}
-   return bytes;
-  }
+ // Request-scoped cancellation: cancellation during provider open uses
+ // CancellationSignal, during stream reads closes the active resource. An
+ // uncooperative provider may not return; abandon its logical request after
+ // timeout but retain one physical-worker slot until it actually exits.
+ private static final class StudioPngRequest {
+  final String id; final CancellationSignal signal=new CancellationSignal();
+  volatile boolean cancelled; volatile InputStream stream; volatile AssetFileDescriptor descriptor;
+  Runnable timeout; boolean workerFinished,cancelFinished,closeFinished;
+  StudioPngRequest(String id){this.id=id;}
+ }
+ private static void closePngResource(Closeable resource){if(resource!=null)try{resource.close();}catch(Exception ignored){}}
+ private void releaseStudioPngWorker(StudioPngRequest request){
+  if(studioPngRequest==request&&request.workerFinished&&(!request.cancelled||request.cancelFinished&&request.closeFinished)){studioPngRequest=null;studioPngReading=false;}
+ }
+ private void cancelStudioPngRead(){
+  StudioPngRequest request=studioPngRequest;if(request==null||request.cancelled)return;
+  request.cancelled=true;if(request.timeout!=null)handler.removeCallbacks(request.timeout);
+  // Provider cancellation and descriptor close must not block the UI. Each
+  // is requested just once, even after repeated close/timeout/destroy.
+  new Thread(()->{try{request.signal.cancel();}catch(Exception ignored){}finally{runOnUiThread(()->{request.cancelFinished=true;releaseStudioPngWorker(request);});}},"PlanejaTech-png-cancel").start();
+  new Thread(()->{try{closePngResource(request.stream);closePngResource(request.descriptor);}finally{runOnUiThread(()->{request.closeFinished=true;releaseStudioPngWorker(request);});}},"PlanejaTech-png-close").start();
+ }
+ private byte[] readStudioPngOriginal(Uri uri,StudioPngRequest request)throws IOException{
+  // The system picker requested image/png. Do not call an uncancellable
+  // provider metadata query; validate original PNG bytes here and fully in Node.
+  if(request.cancelled||uri==null||!"content".equals(uri.getScheme()))throw new IOException();
+  if(request.cancelled)throw new IOException();
+  try(AssetFileDescriptor descriptor=getContentResolver().openAssetFileDescriptor(uri,"r",request.signal)){
+   request.descriptor=descriptor;if(descriptor==null||request.cancelled)throw new IOException();
+   try(InputStream in=descriptor.createInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+    request.stream=in;if(request.cancelled)throw new IOException();byte[] buffer=new byte[16384];int n;
+    while((n=in.read(buffer))!=-1){if(destroyed||request.cancelled||out.size()+n>MAX_STUDIO_PNG)throw new IOException();out.write(buffer,0,n);}
+    if(request.cancelled)throw new IOException();byte[] bytes=out.toByteArray();byte[] magic={(byte)137,80,78,71,13,10,26,10};
+    if(bytes.length<33||!Arrays.equals(magic,Arrays.copyOf(bytes,8))){Arrays.fill(bytes,(byte)0);throw new IOException();}
+    return bytes;
+   }finally{request.stream=null;}
+  }finally{request.descriptor=null;}
  }
  @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);
   if(request==IMPORT_STUDIO_PNG){studioPngPicking=false;String id=studioPngId;if(id==null)return;
    if(result!=RESULT_OK||intent==null||intent.getData()==null){clearStudioPng();studioPngEvent(id,"cancelled",0,null);return;}
-   Uri uri=intent.getData();studioPngReading=true;new Thread(()->{byte[] bytes=null;try{bytes=readStudioPngOriginal(uri);}catch(Exception ignored){}final byte[] ready=bytes;runOnUiThread(()->{
-    studioPngReading=false;
-    if(!studioPngOrigin()||!id.equals(studioPngId)){if(ready!=null)Arrays.fill(ready,(byte)0);return;}
+   Uri uri=intent.getData();studioPngReading=true;StudioPngRequest read=new StudioPngRequest(id);studioPngRequest=read;
+   read.timeout=()->{if(studioPngRequest==read&&!read.cancelled&&id.equals(studioPngId)){cancelStudioPngRead();clearStudioPng();studioPngEvent(id,"timeout",0,null);}};
+   handler.postDelayed(read.timeout,STUDIO_PNG_TIMEOUT_MS);
+   new Thread(()->{byte[] bytes=null;try{bytes=readStudioPngOriginal(uri,read);}catch(Exception ignored){}final byte[] ready=bytes;runOnUiThread(()->{
+    handler.removeCallbacks(read.timeout);
+    if(studioPngRequest!=read){if(ready!=null)Arrays.fill(ready,(byte)0);return;}
+    read.workerFinished=true;releaseStudioPngWorker(read);
+    if(read.cancelled||!studioPngOrigin()||!id.equals(studioPngId)){if(ready!=null)Arrays.fill(ready,(byte)0);return;}
     if(ready==null){clearStudioPng();studioPngEvent(id,"error",0,null);return;}
     studioPngBytes=ready;studioPngOffset=0;studioPngEvent(id,"ready",ready.length,null);
    });},"PlanejaTech-studio-png").start();return;
@@ -190,5 +227,5 @@ public final class MainActivity extends Activity {
   }
  if(request!=SAVE||exportId==null)return;String id=exportId;boolean saved=false;try{if(result==RESULT_OK&&intent!=null&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))try(OutputStream out=getContentResolver().openOutputStream(intent.getData(),"w")){if(out!=null){out.write(exportBytes);saved=true;}}}catch(Exception ignored){}finally{exportId=null;clearBytes();complete(id,saved);}}
  @Override public void onBackPressed(){moveTaskToBack(true);}
- @Override protected void onDestroy(){destroyed=true;clearBytes();clearVideo();clearStudioPng();studioPngPicking=false;studioPngReading=false;videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
+ @Override protected void onDestroy(){destroyed=true;clearBytes();clearVideo();cancelStudioPngRead();clearStudioPng();studioPngPicking=false;studioPngReading=false;videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
 }
