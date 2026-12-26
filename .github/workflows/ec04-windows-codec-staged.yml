@@ -1,13 +1,13 @@
 name: EC04 Windows staged synthetic codec only
 'on':
   push:
-    branches: ['dot/estudio2-windows-codec-staged']
+    branches: ['dot/estudio2-windows-codec-staged-r2']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   encode:
-    if: github.ref == 'refs/heads/dot/estudio2-windows-codec-staged'
+    if: github.ref == 'refs/heads/dot/estudio2-windows-codec-staged-r2'
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
@@ -19,8 +19,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 140d4693c090325faed51a8bde6ecdbd481f7c2f
-          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/{index.html,ivf-lab.mjs,main.mjs,package.json,probe.mjs} .github/relay/ec04-windows-codec-staged/{run-staged.ps1,verify-browser-handoff.py,win32.cs} .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
+          test "$(git rev-parse HEAD^)" = 526200c655e6e60281c2d43bcf0ede2354f58693
+          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/main.mjs .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected-staged" -
           git diff --check HEAD^ HEAD
       - name: Parse PowerShell and one second standalone synthetic codec

@@ -33,6 +33,9 @@ record('main-entry');
 process.on('uncaughtException',()=>fail('uncaught'));
 process.on('unhandledRejection',()=>fail('unhandled'));
 const overall=setTimeout(()=>fail('main-overall-deadline'),140000);
+// Electron waits for ESM module evaluation before signalling app readiness.
+// Start the async continuation without awaiting it at module scope.
+async function boot(){
 try {
  invariant(process.platform==='win32'&&process.versions.electron==='45.8.2'&&!process.env.ELECTRON_RUN_AS_NODE&&!process.env.NODE_OPTIONS&&!process.argv.some(x=>/--(?:no-sandbox|disable-web-security|remote-debugging|inspect)/.test(x)));
  phase='profile';const profile=path.join(root,'profile');mkdirSync(profile,{recursive:false});app.setPath('userData',profile);app.setPath('sessionData',profile);record('profile-ready');
@@ -76,3 +79,6 @@ try {
  phase='integrity';const raw=await fs.readFile(path.join(out,'raw-1.ivf')),manifest=JSON.parse(await fs.readFile(path.join(out,'raw-1.json'),'utf8'));invariant(digest(raw)===manifest.sha256&&digest(raw)===result.sha256&&raw.length===manifest.rawBytes&&denied===0);
  record('success',{sha256:digest(raw),bytes:raw.length,frames:24,deniedRequests:denied});done=true;clearTimeout(overall);app.quit();
 }catch(e){clearTimeout(overall);fail(e?.message==='deadline'?'stage-deadline':'stage-failure')}
+}
+void boot();
+record('module-continuation-scheduled');
