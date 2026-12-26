@@ -1,0 +1,999 @@
+{
+  "schema_version": 1,
+  "context_sha256": "94673577b36993b8d74b00a8ef5207e583363516ecbc3e8dd48ea9ce1db3c4c3",
+  "assessment": {
+    "domain": "Avaliação técnica de composição audiovisual pedagógica local determinística Web/Desktop",
+    "main_flow": "Professor continua escolhendo mídia autorizada e revisando projeto em único Estúdio; a pesquisa compara motores e comprova laboratório antes de qualquer decisão de implementação. Sem serviço externo, seleção automática ou alteração de produto.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Direção de experiência única e áudio opcional anterior e nova avaliação determinística/correção setup de QA autorizadas; não escolha final de tecnologia.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "data",
+        "conclusion": "Snapshot revisado imutável, mídia autorizada, PCM efetivo e direitos preservados; diagnóstico sintético e decoder independente não atestam produto.",
+        "origin": "user",
+        "open_questions": [
+          "Verificar +648 amostras decodificadas, delay/padding e presença/energia em cenário de produto."
+        ]
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Avaliar WebCodecs VP8/Opus e muxer WebM candidato fixado, alternativa nativa/WASM sob licença e capacidade. Android nativo continua, sem avaliação nova dele neste contexto.",
+        "origin": "research",
+        "open_questions": [
+          "Laboratório Windows Chromium e Electron bruto 720p4/180 e 1080p4 passou WebM; Linux bloqueado antes de iniciar por sandbox, app instalado e configuração/qualidade de produto ainda pendentes. AAC indisponível, formatos por superfície aguardam decisão do responsável.",
+          "Qual pin/lock/SBOM e licença reais serão aprovados?"
+        ]
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Manter os guards antigos e acrescentar determinismo exato no laboratório; no pre-roll/rewrite/fallback, mesma experiência e segurança.",
+        "origin": "user",
+        "open_questions": [
+          "Qual nova fonte, writer, baseline, orçamento e N4 será formalmente aprovado depois do laboratório e revisão?"
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Somente decisão Web/Desktop agora, sem implementar/adotar/publicar ou requalificar Android, slides, IA e homologação. Preservar contexto de produto, cobertura, riscos e fases posteriores.",
+        "origin": "not_applicable",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "webcodecs",
+      "url": "https://www.w3.org/TR/2026/WD-webcodecs-20261119/",
+      "title": "WebCodecs Working Draft 19 November 2026",
+      "publisher": "W3C",
+      "authority": "Fonte primária oficial, publicação versionada; consultada preliminarmente, coleta oficial e revisão de cobertura pendentes.",
+      "relevance": "Codificar áudio/vídeo com timestamp e saída de chunks, filas e recursos por runtime.",
+      "findings": [
+        "A API expõe encoders e decoders, tempo em microssegundos e filas; suporte de configuração não obriga implementação de codecs ou prova entrega real. Fechar recursos, confirmar callbacks e flush, validar bytes e duração."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.w3.org/TR/2026/WD-webcodecs-20261119/",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "dd7bbacd4b1ea2c0b9a65ff4d4343a93f2c633f6804264657f16dc1e1c3f38a5",
+        "bytes": 1798789
+      }
+    },
+    {
+      "id": "vp8-reg",
+      "url": "https://www.w3.org/TR/2026/DNOTE-webcodecs-vp8-codec-registration-20261016/",
+      "title": "VP8 WebCodecs Registration 16 October 2026",
+      "publisher": "W3C",
+      "authority": "Fonte primária oficial, publicação versionada; consultada preliminarmente, coleta oficial e revisão de cobertura pendentes.",
+      "relevance": "Perfil VP8, tipos de chunks e configuração; verificar packet hash, flags e índice real.",
+      "findings": [
+        "A nota descreve codec string, bytes dos chunks e tipos. Não garante capacidade, direitos de distribuição nem presença de todos os quadros decodificáveis."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.w3.org/TR/2026/DNOTE-webcodecs-vp8-codec-registration-20261016/",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "4cdbb243bf7b7bcf4decc67616e5526ae0e69d20438567bfe693bfdc382cbf97",
+        "bytes": 56899
+      }
+    },
+    {
+      "id": "opus-reg",
+      "url": "https://www.w3.org/TR/2026/DNOTE-webcodecs-opus-codec-registration-20260924/",
+      "title": "Opus WebCodecs Registration 24 September 2026",
+      "publisher": "W3C",
+      "authority": "Fonte primária oficial, publicação versionada; consultada preliminarmente, coleta oficial e revisão de cobertura pendentes.",
+      "relevance": "Perfil Opus e metadata de decoder, delay/padding e blocos PCM autorados.",
+      "findings": [
+        "A nota descreve codec string, representação e configuração dos chunks; bitstream Opus e informações de decoder dependem do perfil escolhido. Não garante suporte do runtime ou licença; contabilizar amostras e delay efetivos."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.w3.org/TR/2026/DNOTE-webcodecs-opus-codec-registration-20260924/",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "48d526b0eb660f02de7264a252fe7ef5cfb60d219c82f98ce7dba1612b4c45b9",
+        "bytes": 113166
+      }
+    },
+    {
+      "id": "webm-container",
+      "url": "https://www.rfc-editor.org/rfc/rfc9559.txt",
+      "title": "RFC 9559: Matroska Media Container Format Specification",
+      "publisher": "IETF / RFC Editor",
+      "authority": "Especificação primária Standards Track numerada, publicada em outubro de 2024; versão plaintext consultada preliminarmente, coleta oficial e recibo novos pendentes.",
+      "relevance": "avaliação determinística Web/Desktop: base Matroska de tempos, cluster, blocos e faixas do WebM; conservar guard original e validar perfil específico VP8/Opus no runtime real. Não substitui toda a tabela de suporte de elementos WebM.",
+      "findings": [
+        "Seções 5.1.2.9 e 11 definem TimestampScale em nanossegundos, padrão 1ms por tick, escala por faixa, PTS de bloco relativo ao cluster e ajuste CodecDelay. Seção 5.1.3.5.3 define BlockDuration em Track Ticks, inclusive quadro final; seção 5.1.4.1.3 e Tracks/CodecID identificam tipo e parâmetros da faixa. Essas regras gerais fundamentam leitura de bytes e cadência sem reescrever PTS. Matroska aceita mais elementos/codecs do que WebM; histórico WebM Guidelines e prova específica do perfil VP8/Opus e Chromium/decoder continuam necessários como contexto de revisão."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.rfc-editor.org/rfc/rfc9559.txt",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "f251c1e9b6879bb308000fbd9b2359de9472160c56d121b9345b6433afb00cb7",
+        "bytes": 385933
+      }
+    },
+    {
+      "id": "chromium-av",
+      "url": "https://www.chromium.org/audio-video/",
+      "title": "Chromium Audio/Video",
+      "publisher": "Chromium Project",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "avaliação determinística Web/Desktop browser e Electron; não comprova pacote Electron v45.8.2, inspeção do artefato e notices próprios necessária.",
+      "findings": [
+        "Disponibilidade de codecs e comportamento de builds dependem de opções e runtime."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.chromium.org/audio-video/",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "baf628d2e097037e7dfb71e5542bcd5e4835fe5873ecb5960c2cc1c3424eb967",
+        "bytes": 18460
+      }
+    },
+    {
+      "id": "webm-ip",
+      "url": "https://raw.githubusercontent.com/webmproject/libvpx/58d53b38c782b67b774b31a4701cfb0890aa6c40/PATENTS",
+      "title": "libvpx Additional IP Rights Grant (PATENTS)",
+      "publisher": "WebM Project / Google",
+      "authority": "Arquivo de direitos adicionais do componente libvpx, fixado por commit no repositório oficial e blob Git verificado; não é parecer jurídico nem licença de pacote instalado.",
+      "relevance": "avaliação determinística Web/Desktop: concessão de patentes limitada a implementações WebM distribuídas pelo titular, pertinente à avaliação do VP8/libvpx. Identificar versão e distribuição efetivas, avisos e termos do runtime; não presumir cobertura de Electron, outros encoders ou todas as patentes.",
+      "findings": [
+        "O texto de PATENTS aplica a concessão às implementações dos codecs WebM distribuídas pelo Google no projeto e às reivindicações necessárias que o Google pode licenciar; exclui reivindicações infringidas apenas por modificações adicionais e contém condição de término por litígio. É evidência componente-específica da concessão, não garantia universal de distribuição nem aceite de cross-license. Verificar pacote/versão efetivos e licenças adicionais com revisão competente; se insuficiente, bloquear a habilitação."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/webmproject/libvpx/58d53b38c782b67b774b31a4701cfb0890aa6c40/PATENTS",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+        "bytes": 1436
+      }
+    },
+    {
+      "id": "opus-license",
+      "url": "https://opus-codec.org/license/",
+      "title": "Opus License",
+      "publisher": "Opus Project",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "avaliação determinística Web/Desktop Opus e configuração do runtime; revisar termos e distribuição real.",
+      "findings": [
+        "Licença de código e concessões de patentes de titulares com condições específicas."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://opus-codec.org/license/",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "8ef33db4283d7e0ca9ab37c24e4a65f243e431f8095fa577181bae92dae7d856",
+        "bytes": 25772
+      }
+    },
+    {
+      "id": "mux-registry",
+      "url": "https://registry.npmjs.org/mediabunny/1.66.8",
+      "title": "Mediabunny 1.66.8 registry manifest",
+      "publisher": "npm registry",
+      "authority": "Manifesto da versão exata arquivado na análise estática anterior; integridade do tarball e assinaturas do registry verificadas naquele contexto, sem atestação SLSA verificada. Recoleta oficial pendente.",
+      "relevance": "Origem, versão, gitHead, integridade e dependências do muxer candidato.",
+      "findings": [
+        "Manifesto declara MPL-2.0, commit de origem, dois pacotes de declarações TypeScript e integridade do tarball. Avaliar lock transitivo e fonte/bundle efetivos, vulnerabilidades e provenance; assinatura de integridade não certifica segurança ou licenciamento."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://registry.npmjs.org/mediabunny/1.66.8",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "050fefe65e99e7c95b336181b31185fef6501ee4fc07d75ab3ab81e5de079fd7",
+        "bytes": 5384
+      }
+    },
+    {
+      "id": "mux-license",
+      "url": "https://raw.githubusercontent.com/Vanilagy/mediabunny/4a470008c6ec73c0ae614d7446e84374f78770ac/LICENSE",
+      "title": "Mediabunny exact commit MPL-2.0 license",
+      "publisher": "Mediabunny upstream",
+      "authority": "Código/documentação primária fixada por commit, conteúdo recuperado e blob Git verificado; coleta oficial pendente.",
+      "relevance": "Termos de distribuição, fonte correspondente e avisos do pacote candidato.",
+      "findings": [
+        "MPL-2.0 contém obrigações sobre software coberto, disponibilização de fonte correspondente e avisos; delimitar arquivos cobertos/modificações, e revisar direitos de codec separadamente. Não é parecer jurídico."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/Vanilagy/mediabunny/4a470008c6ec73c0ae614d7446e84374f78770ac/LICENSE",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+        "bytes": 16726
+      }
+    },
+    {
+      "id": "mux-matroska",
+      "url": "https://raw.githubusercontent.com/Vanilagy/mediabunny/4a470008c6ec73c0ae614d7446e84374f78770ac/src/matroska/matroska-muxer.ts",
+      "title": "Mediabunny exact Matroska mux implementation",
+      "publisher": "Mediabunny upstream",
+      "authority": "Código/documentação primária fixada por commit, conteúdo recuperado e blob Git verificado; coleta oficial pendente.",
+      "relevance": "Verificar TimecodeScale, flags, CodecDelay/SeekPreRoll, arredondamento, duração e packet identity.",
+      "findings": [
+        "Código da versão candidata usa TimestampScale de 1 ms, arredonda timestamps/durações em ms e usa frameRate metadata para representação; inclui CodecDelay e SeekPreRoll sob condições. Medir resultado efetivo, priming/padding, não presumir exatidão microssegundo; confirmar payloads e contêiner original sem remux."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/Vanilagy/mediabunny/4a470008c6ec73c0ae614d7446e84374f78770ac/src/matroska/matroska-muxer.ts",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "2b499fa4b8ce64ccc99065b3bf2d587a447e2768f341d4e6fc832a56cbc254e5",
+        "bytes": 47851
+      }
+    },
+    {
+      "id": "mux-api",
+      "url": "https://raw.githubusercontent.com/Vanilagy/mediabunny/4a470008c6ec73c0ae614d7446e84374f78770ac/docs/guide/media-sources.md",
+      "title": "Mediabunny exact media sources guide",
+      "publisher": "Mediabunny upstream",
+      "authority": "Código/documentação primária fixada por commit, conteúdo recuperado e blob Git verificado; coleta oficial pendente.",
+      "relevance": "Entradas encoded packet de ambas faixas, metadados e backpressure.",
+      "findings": [
+        "Guia documenta EncodedVideoPacketSource/EncodedAudioPacketSource e envio de metadata WebCodecs na primeira chamada; promessa add permite backpressure. Comprovar limites e recebimento real, sem re-encode ou buffers ilimitados."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/Vanilagy/mediabunny/4a470008c6ec73c0ae614d7446e84374f78770ac/docs/guide/media-sources.md",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "9a6a8a910966eddb22f8ad784ff415fddd93d58472f5ec28ccccac4070e1ef25",
+        "bytes": 24609
+      }
+    },
+    {
+      "id": "ffmpeg-legal",
+      "url": "https://www.ffmpeg.org/legal.html",
+      "title": "FFmpeg License and Legal Considerations",
+      "publisher": "FFmpeg project",
+      "authority": "Fonte primária do projeto consultada preliminarmente; coleta oficial pendente.",
+      "relevance": "Confrontar opção nativa/WASM somente se escolhida após bloqueio, sem promover ferramenta QA a dependência de produto.",
+      "findings": [
+        "Construção padrão sob LGPL, componentes opcionais GPL/nonfree e obrigações de fonte/configuração/distribuição dependendo do build. A página não garante codec livre, patentes ou adequação ao produto; versão/configuração e parecer específicos seriam necessários."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.ffmpeg.org/legal.html",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "0c0f84b347baa5edb55ad594cb9b8dc3a6ae47b652131ff4533a16b3773e89df",
+        "bytes": 10746
+      }
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "webcodecs",
+      "finding": "A API expõe encoders e decoders, tempo em microssegundos e filas; suporte de configuração não obriga implementação de codecs ou prova entrega real. Fechar recursos, confirmar callbacks e flush, validar bytes e duração.",
+      "source_ids": [
+        "webcodecs"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "vp8-reg",
+      "finding": "A nota descreve codec string, bytes dos chunks e tipos. Não garante capacidade, direitos de distribuição nem presença de todos os quadros decodificáveis.",
+      "source_ids": [
+        "vp8-reg"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "opus-reg",
+      "finding": "A nota descreve codec string, representação e configuração dos chunks; bitstream Opus e informações de decoder dependem do perfil escolhido. Não garante suporte do runtime ou licença; contabilizar amostras e delay efetivos.",
+      "source_ids": [
+        "opus-reg"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "webm-container",
+      "finding": "Seções 5.1.2.9 e 11 definem TimestampScale em nanossegundos, padrão 1ms por tick, escala por faixa, PTS de bloco relativo ao cluster e ajuste CodecDelay. Seção 5.1.3.5.3 define BlockDuration em Track Ticks, inclusive quadro final; seção 5.1.4.1.3 e Tracks/CodecID identificam tipo e parâmetros da faixa. Essas regras gerais fundamentam leitura de bytes e cadência sem reescrever PTS. Matroska aceita mais elementos/codecs do que WebM; histórico WebM Guidelines e prova específica do perfil VP8/Opus e Chromium/decoder continuam necessários como contexto de revisão.",
+      "source_ids": [
+        "webm-container"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "chromium-av",
+      "finding": "Disponibilidade de codecs e comportamento de builds dependem de opções e runtime.",
+      "source_ids": [
+        "chromium-av"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "webm-ip",
+      "finding": "O texto de PATENTS aplica a concessão às implementações dos codecs WebM distribuídas pelo Google no projeto e às reivindicações necessárias que o Google pode licenciar; exclui reivindicações infringidas apenas por modificações adicionais e contém condição de término por litígio. É evidência componente-específica da concessão, não garantia universal de distribuição nem aceite de cross-license. Verificar pacote/versão efetivos e licenças adicionais com revisão competente; se insuficiente, bloquear a habilitação.",
+      "source_ids": [
+        "webm-ip"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "opus-license",
+      "finding": "Licença de código e concessões de patentes de titulares com condições específicas.",
+      "source_ids": [
+        "opus-license"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mux-registry",
+      "finding": "Manifesto declara MPL-2.0, commit de origem, dois pacotes de declarações TypeScript e integridade do tarball. Avaliar lock transitivo e fonte/bundle efetivos, vulnerabilidades e provenance; assinatura de integridade não certifica segurança ou licenciamento.",
+      "source_ids": [
+        "mux-registry"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mux-license",
+      "finding": "MPL-2.0 contém obrigações sobre software coberto, disponibilização de fonte correspondente e avisos; delimitar arquivos cobertos/modificações, e revisar direitos de codec separadamente. Não é parecer jurídico.",
+      "source_ids": [
+        "mux-license"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mux-matroska",
+      "finding": "Código da versão candidata usa TimestampScale de 1 ms, arredonda timestamps/durações em ms e usa frameRate metadata para representação; inclui CodecDelay e SeekPreRoll sob condições. Medir resultado efetivo, priming/padding, não presumir exatidão microssegundo; confirmar payloads e contêiner original sem remux.",
+      "source_ids": [
+        "mux-matroska"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mux-api",
+      "finding": "Guia documenta EncodedVideoPacketSource/EncodedAudioPacketSource e envio de metadata WebCodecs na primeira chamada; promessa add permite backpressure. Comprovar limites e recebimento real, sem re-encode ou buffers ilimitados.",
+      "source_ids": [
+        "mux-api"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "ffmpeg-legal",
+      "finding": "Construção padrão sob LGPL, componentes opcionais GPL/nonfree e obrigações de fonte/configuração/distribuição dependendo do build. A página não garante codec livre, patentes ou adequação ao produto; versão/configuração e parecer específicos seriam necessários.",
+      "source_ids": [
+        "ffmpeg-legal"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "opcao-web",
+      "finding": "Apenas recomendar avaliação de WebCodecs e muxer fixado após comparar AV completo; codec e representação de timestamps, licença e capacidade dependem de prova real e decisão futura. Não substituir caminho de produto.",
+      "source_ids": [
+        "webcodecs",
+        "vp8-reg",
+        "opus-reg",
+        "mux-matroska",
+        "mux-api"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "licencas",
+      "finding": "Exigir análise do bundle, SBOM e termos de distribuição/patentes; nem documentação nem assinatura de registry constituem licença universal ou código seguro.",
+      "source_ids": [
+        "mux-registry",
+        "mux-license",
+        "webm-ip",
+        "opus-license",
+        "ffmpeg-legal"
+      ],
+      "kind": "recommendation"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "webcodecs",
+      "rationale": "Codificar áudio/vídeo com timestamp e saída de chunks, filas e recursos por runtime.",
+      "source_ids": [
+        "webcodecs"
+      ]
+    },
+    {
+      "topic": "vp8-reg",
+      "rationale": "Perfil VP8, tipos de chunks e configuração; verificar packet hash, flags e índice real.",
+      "source_ids": [
+        "vp8-reg"
+      ]
+    },
+    {
+      "topic": "opus-reg",
+      "rationale": "Perfil Opus e metadata de decoder, delay/padding e blocos PCM autorados.",
+      "source_ids": [
+        "opus-reg"
+      ]
+    },
+    {
+      "topic": "webm-container",
+      "rationale": "avaliação determinística Web/Desktop: base Matroska de tempos, cluster, blocos e faixas do WebM; conservar guard original e validar perfil específico VP8/Opus no runtime real. Não substitui toda a tabela de suporte de elementos WebM.",
+      "source_ids": [
+        "webm-container"
+      ]
+    },
+    {
+      "topic": "chromium-av",
+      "rationale": "avaliação determinística Web/Desktop browser e Electron; não comprova pacote Electron v45.8.2, inspeção do artefato e notices próprios necessária.",
+      "source_ids": [
+        "chromium-av"
+      ]
+    },
+    {
+      "topic": "webm-ip",
+      "rationale": "avaliação determinística Web/Desktop: concessão de patentes limitada a implementações WebM distribuídas pelo titular, pertinente à avaliação do VP8/libvpx. Identificar versão e distribuição efetivas, avisos e termos do runtime; não presumir cobertura de Electron, outros encoders ou todas as patentes.",
+      "source_ids": [
+        "webm-ip"
+      ]
+    },
+    {
+      "topic": "opus-license",
+      "rationale": "avaliação determinística Web/Desktop Opus e configuração do runtime; revisar termos e distribuição real.",
+      "source_ids": [
+        "opus-license"
+      ]
+    },
+    {
+      "topic": "mux-registry",
+      "rationale": "Origem, versão, gitHead, integridade e dependências do muxer candidato.",
+      "source_ids": [
+        "mux-registry"
+      ]
+    },
+    {
+      "topic": "mux-license",
+      "rationale": "Termos de distribuição, fonte correspondente e avisos do pacote candidato.",
+      "source_ids": [
+        "mux-license"
+      ]
+    },
+    {
+      "topic": "mux-matroska",
+      "rationale": "Verificar TimecodeScale, flags, CodecDelay/SeekPreRoll, arredondamento, duração e packet identity.",
+      "source_ids": [
+        "mux-matroska"
+      ]
+    },
+    {
+      "topic": "mux-api",
+      "rationale": "Entradas encoded packet de ambas faixas, metadados e backpressure.",
+      "source_ids": [
+        "mux-api"
+      ]
+    },
+    {
+      "topic": "ffmpeg-legal",
+      "rationale": "Confrontar opção nativa/WASM somente se escolhida após bloqueio, sem promover ferramenta QA a dependência de produto.",
+      "source_ids": [
+        "ffmpeg-legal"
+      ]
+    }
+  ],
+  "risks": [
+    "A carteira de 12 fontes é para avaliação Web/Desktop, sem decisão integrada Android/AVC/AAC/currículo; contextos históricos e provas permanecem separados. Se o especialista exigir fontes adicionais, replanejar cobertura legitimamente, não misturar recibos.",
+    "Laboratório Windows Chromium/Electron bruto real WebM demonstra capacidade isolada; bitrate mono e perfil não são produto, Linux bloqueado antes de iniciar por sandbox, app instalado/qualidade de produto e escolha de formato ainda pendentes. Atraso/padding e licença/review precisam avaliação.",
+    "MPL/dependências transitivas, fontes correspondentes, codec/patentes, proveniência SLSA não confirmada e segurança requerem revisão competente; nenhuma instalação/conexão automática."
+  ],
+  "assumptions": [
+    "Intenção essencial da pesquisa de comparação e correção test-only é autorizada; as perguntas abertas são decisão/tecnologia/qualificação, não preenchidas por inferência.",
+    "Evidência independente de laboratório existente apenas orienta avaliação; fonte/gestão e novo plano não aprovados.",
+    "Android, unificação, slides, IA e homologação continuam obrigações, sem reutilização de recibos ou checkpoints."
+  ],
+  "action_plan": [
+    {
+      "id": "avaliar-rotas",
+      "objective": "Pesquisar capacidade, contrato, formatos, dependências e licenças da rota determinística Web/Desktop, sem implementação final.",
+      "depends_on": [],
+      "deliverables": [
+        "Cobertura das fontes selecionadas e contraste de opções, riscos e limites.",
+        "Inventário exato do pacote candidato, configuração real e condição de bloqueio."
+      ],
+      "acceptance_criteria": [
+        "Rodar diagnose/coleta e specialist-check oficiais somente sobre novo contexto, sem assumir direitos definitivos.",
+        "Especialista decide se 12 fontes cobrem o escopo de avaliação e o que deve ser separado."
+      ],
+      "validation": [
+        "Contract, inspectPreparation e capabilities",
+        "Diagnóstico oficial, recibos e especialista após coleta autorizada"
+      ],
+      "risks": [
+        "Sem escolha ou instalação de tecnologia por inferência."
+      ]
+    },
+    {
+      "id": "prova-av",
+      "objective": "Consolidar laboratório audiovisual e comparativo de perfis necessários; delimitar o que falta para seleção formal.",
+      "depends_on": [
+        "avaliar-rotas"
+      ],
+      "deliverables": [
+        "Medições reais de frames/PTS/DTS/PCM, codec, bytes, QoS e licença/proveniência no perfil candidato.",
+        "Oráculos sucessores propostos acessibilidade e SAF com critérios históricos preservados."
+      ],
+      "acceptance_criteria": [
+        "Prova independente sem remux, 180s/4320 e 1080p4s/96 exatos no laboratório; nenhum critério anterior relaxado.",
+        "Capacidade web/desktop, limitações AAC e atraso/padding transparentes; sem homologação ou produto alterado."
+      ],
+      "validation": [
+        "Conferência de evidências observadas",
+        "Provas por runtime e configuração exata, relatório de limites"
+      ],
+      "risks": [
+        "Não repetir tentativas inalteradas ou promover laboratório como E2E."
+      ]
+    },
+    {
+      "id": "coherence",
+      "objective": "Entregar recomendação condicionada e plano de continuidade para novo aceite formal, sem activar estado ou aprovar tecnologia.",
+      "depends_on": [
+        "prova-av"
+      ],
+      "deliverables": [
+        "Decisão comparativa proposta, cobertura/recibos e pendências de qualificação, compatibilidade e rollback.",
+        "Continuidade obrigatória Android/EC04 integrado, UVD, EC05, EC06, EC07 e histórico intacto."
+      ],
+      "acceptance_criteria": [
+        "Todas as fontes selecionadas verificadas no escopo, questões abertas explícitas e revisão/aceite necessários para etapa posterior.",
+        "Não declarar stack, licença, produto, distribuição ou gate aprovados pelo laboratório."
+      ],
+      "validation": [
+        "Checagem documental oficial e pareceres competentes",
+        "Conferência de source binding, escopo e histórico apenas no próximo ciclo autorizado"
+      ],
+      "risks": [
+        "Nenhum gate por inferência; nova proposta requer aceite exato."
+      ]
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum plugin adicional necessário para pesquisa local/offline. Não conectar serviço de mídia, não enviar dados de crianças.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Conjunto interno conferido no toolkit existente; arquitetura, interface, aplicação, QA, segurança, UX e rastreabilidade, somente dentro de gates e escopo aprovado.",
+        "item_ids": [
+          "planejatech-arquitetura",
+          "planejatech-interface-contextual",
+          "planejatech-aplicacao",
+          "planejatech-qa",
+          "planejatech-seguranca",
+          "planejatech-ux-review",
+          "planejatech-rastreabilidade"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Papéis internos do catálogo, separados entre execução e revisão; recomendações candidatas não despacham agente nem autorizam operação externa.",
+        "item_ids": [
+          "architecture-analyst",
+          "system-design-analyst",
+          "application-engineer",
+          "ui-engineer",
+          "qa-engineer",
+          "security-reviewer",
+          "data-migration-reviewer",
+          "code-reviewer",
+          "ux-accessibility-reviewer"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "evaluate",
+        "rationale": "Avaliar somente ferramentas e APIs da alternativa Web/Desktop; materiais e fontes exigem recibos novos. Android permanece no contexto anterior e validação integrada posterior.",
+        "item_ids": [
+          "webcodecs-av",
+          "webm-mux",
+          "native-wasm"
+        ]
+      }
+    ],
+    "items": [
+      {
+        "id": "planejatech-arquitetura",
+        "category": "skills",
+        "name": "planejatech-arquitetura",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar fronteiras e evolução do compositor local, contratos de snapshot, recuperação, impacto de unificar entradas; não atesta aprovação N4.",
+        "context_refs": [
+          "scope",
+          "constraints",
+          "data"
+        ],
+        "alternatives": [
+          "Manter dois fluxos preservaria duplicação; adiar unificação se gates não satisfeitos."
+        ],
+        "risks": [
+          "Sem alteração de código em revisão; baseline e gates próprios."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-interface-contextual",
+        "category": "skills",
+        "name": "planejatech-interface-contextual",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Verificar perfil e interface aprovada, rota semântica para criação de vídeo e IA e responsividade.",
+        "context_refs": [
+          "scope",
+          "success_criteria",
+          "constraints"
+        ],
+        "alternatives": [
+          "Preservar interface existente enquanto candidata não validada."
+        ],
+        "risks": [
+          "Sem mudança visual por inferência; preservar paridade."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-aplicacao",
+        "category": "skills",
+        "name": "planejatech-aplicacao",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Após aprovações formais, orientar menor mudança do produto compatível com tecnologia e arquitetura escolhidas.",
+        "context_refs": [
+          "scope",
+          "known_rules"
+        ],
+        "alternatives": [
+          "Bloquear implementação até plano e gates exatos."
+        ],
+        "risks": [
+          "Não altera escopo, não instala ferramentas."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-qa",
+        "category": "skills",
+        "name": "planejatech-qa",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Testar conteúdo audiovisual, cadência, áudio derivado, cancelar, reabrir, preservar hash, realmente executar nas superfícies.",
+        "context_refs": [
+          "success_criteria",
+          "data",
+          "constraints"
+        ],
+        "alternatives": [
+          "Provas laboratoriais apenas como diagnóstico."
+        ],
+        "risks": [
+          "Não transferir resultados entre candidatos; usar massa fictícia, sem música protegida."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-seguranca",
+        "category": "skills",
+        "name": "planejatech-seguranca",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar origem/autorizações de mídia, IPC/WebView e dependências, segredos, autorização humana e fronteiras de exportação.",
+        "context_refs": [
+          "known_rules",
+          "data",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter bloqueio se revisão independente não disponível."
+        ],
+        "risks": [
+          "Não usar dados reais ou inferir rede isolada."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-ux-review",
+        "category": "skills",
+        "name": "planejatech-ux-review",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar independente acessibilidade e interação real da experiência única nas três superfícies.",
+        "context_refs": [
+          "stakeholders",
+          "desired_outcomes",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisão de código apenas não prova visual."
+        ],
+        "risks": [
+          "Necessária evidência de execução."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-rastreabilidade",
+        "category": "skills",
+        "name": "planejatech-rastreabilidade",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Conservar vínculo entre contexto e evidências, propostas posteriores e histórico; reavaliar divergência sem substituir aprovação.",
+        "context_refs": [
+          "scope",
+          "known_rules",
+          "constraints"
+        ],
+        "alternatives": [
+          "Preservar história e bloquear vínculos ambíguos."
+        ],
+        "risks": [
+          "Não escrever estado/gates nesta análise."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "architecture-analyst",
+        "category": "agents",
+        "name": "architecture-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Examinar decisão de integração, dependências, migração desnecessária e N4.",
+        "context_refs": [
+          "problem",
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter arquitetura existente quando suficiente."
+        ],
+        "risks": [
+          "Sem aprovação em nome do responsável."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "system-design-analyst",
+        "category": "agents",
+        "name": "system-design-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Examinar estados de falha, compositor, persistência, UX e prova de áudio, mantendo desenho incluído.",
+        "context_refs": [
+          "scope",
+          "data",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Reutilizar contratos locais existentes."
+        ],
+        "risks": [
+          "Não reduzir revisão por recorte da etapa."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "application-engineer",
+        "category": "agents",
+        "name": "application-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Implementação futura somente após aprovação formal; manter contrato de dados e efeitos.",
+        "context_refs": [
+          "scope",
+          "known_rules"
+        ],
+        "alternatives": [
+          "Sem implementação nesta pesquisa."
+        ],
+        "risks": [
+          "Não presumir codec disponível."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ui-engineer",
+        "category": "agents",
+        "name": "ui-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Paridade de entradas, editor único, escolha explícita som/formato e recuperação.",
+        "context_refs": [
+          "stakeholders",
+          "scope",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Manter entrada atual até prova semântica equivalente."
+        ],
+        "risks": [
+          "Sem prometer IA paga ou automática."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "qa-engineer",
+        "category": "agents",
+        "name": "qa-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Provar áudio/vídeo real, instalação/runtime, cadência original e oráculos independentes.",
+        "context_refs": [
+          "success_criteria",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear sem capacidade de ensaio."
+        ],
+        "risks": [
+          "Prova em cada candidato; nenhuma flexibilização de testes."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "security-reviewer",
+        "category": "agents",
+        "name": "security-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Parecer independente sobre mídia, fronteiras nativas, confiança e dependências.",
+        "context_refs": [
+          "constraints",
+          "known_rules",
+          "data"
+        ],
+        "alternatives": [
+          "Bloquear se acesso restrito/evidência insuficiente."
+        ],
+        "risks": [
+          "Somente leitura; não inferir isolamento."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "data-migration-reviewer",
+        "category": "agents",
+        "name": "data-migration-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar persistência, snapshot, reabertura e ausência de migração obrigatória de projetos externos; não apagar dados.",
+        "context_refs": [
+          "data",
+          "out_of_scope",
+          "scope"
+        ],
+        "alternatives": [
+          "Manter esquema compatível e backups quando aplicáveis."
+        ],
+        "risks": [
+          "Não alterar banco nesta pesquisa."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "code-reviewer",
+        "category": "agents",
+        "name": "code-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar diffs/oráculos e efeito real do guard de cadência/expectativa sonora.",
+        "context_refs": [
+          "success_criteria",
+          "known_rules"
+        ],
+        "alternatives": [
+          "Solicitar correção vinculada ao candidato."
+        ],
+        "risks": [
+          "Nenhum autoaceite."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ux-accessibility-reviewer",
+        "category": "agents",
+        "name": "ux-accessibility-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Avaliar interfaces realmente executadas, estados, responsividade e foco; parecer independente.",
+        "context_refs": [
+          "stakeholders",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Bloquear ausência de evidência."
+        ],
+        "risks": [
+          "Não usar caminho de captura como prova visual."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "webcodecs-av",
+        "category": "tools",
+        "name": "WebCodecs VideoEncoder e AudioEncoder",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Avaliar codec e tempo explícito da timeline em runtime real, sem start automático ou mudar produto.",
+        "context_refs": [
+          "integrations",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Encoder local nativo/WASM somente após evidência/decisão.",
+          "Bloquear perfil sem capacidade ou licença."
+        ],
+        "risks": [
+          "Suporte/config declarado não demonstra quadros e áudio reais.",
+          "AAC indisponível no laboratório observado, não habilitar MP4 por inferência."
+        ],
+        "source_ids": [
+          "webcodecs",
+          "vp8-reg",
+          "opus-reg",
+          "chromium-av",
+          "webm-ip",
+          "opus-license"
+        ]
+      },
+      {
+        "id": "webm-mux",
+        "category": "tools",
+        "name": "Mediabunny 1.66.8 (candidato de laboratório)",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Avaliar mux de chunks reais preservando índices, conteúdo e representação declarada do contêiner, pacote e origem exatos.",
+        "context_refs": [
+          "integrations",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Alternativa local auditada dependente de decisão e prova; não instalar automaticamente.",
+          "Bloquear se perfil/muxer não satisfizer guard ou licença."
+        ],
+        "risks": [
+          "MPL e direitos de codec distintos; prova AV de produto e lock/SBOM pendentes.",
+          "Não usar fallback, remux ou reescrever timestamps."
+        ],
+        "source_ids": [
+          "webm-container",
+          "mux-registry",
+          "mux-license",
+          "mux-matroska",
+          "mux-api"
+        ]
+      },
+      {
+        "id": "native-wasm",
+        "category": "tools",
+        "name": "Encoder local nativo/WASM (família FFmpeg, comparação)",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Comparar opção de distribuição/isolamento/custo apenas se evidência do primeiro caminho for insuficiente.",
+        "context_refs": [
+          "integrations",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Preferir alternativa WebCodecs se qualificada.",
+          "Ferramenta QA externa permanece fora do produto."
+        ],
+        "risks": [
+          "Escolha de build/binário e termos específicos pendentes, não sugerir instalação.",
+          "Nova fronteira local/worker e dependências exigem prova e aceite."
+        ],
+        "source_ids": [
+          "ffmpeg-legal"
+        ]
+      }
+    ]
+  }
+}
