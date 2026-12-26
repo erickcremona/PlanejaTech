@@ -45,7 +45,13 @@ test('vídeo: progresso sem roubar foco, cancelar por teclado e preservar revis�
   await h.api(e,{action:'approve',operationId:id(),projectId:p.id,expectedRevision:p.revision});
   const accepted=await h.api(e,{action:'get',projectId:p.id});
   await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
-  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
+  // At 390 px the actual navigation starts collapsed. Open and select it by
+  // keyboard, as a teacher would, without forcing visibility or bypassing UI.
+  const menu=page.getByRole('button',{name:'Menu de navegação'}),nav=page.getByRole('navigation',{name:'Menu principal'});
+  await expect(menu).toBeVisible();await expect(menu).toHaveAttribute('aria-expanded','false');await expect(nav).toBeHidden();
+  await visibility(menu);await page.keyboard.press('Enter');await expect(menu).toHaveAttribute('aria-expanded','true');await expect(nav).toBeVisible();
+  const studioEntry=nav.getByRole('button',{name:'Estúdio Criativo',exact:true});await studioEntry.focus();await expect(studioEntry).toBeFocused();await page.keyboard.press('Enter');
+  await expect(menu).toHaveAttribute('aria-expanded','false');await expect(nav).toBeHidden();
   await page.getByRole('button',{name:'Estúdio Criativo 2.2',exact:true}).click();await page.getByRole('button',{name:'Biblioteca de projetos',exact:true}).click();
   await page.getByRole('button',{name:'Abrir Composição acessível QA',exact:true}).click();await page.getByRole('button',{name:'Vídeo',exact:true}).click();
   const panel=page.getByRole('region',{name:'Vídeo do projeto',exact:true}),format=panel.getByLabel('Formato do vídeo',{exact:true});
