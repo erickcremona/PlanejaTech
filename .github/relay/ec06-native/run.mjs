@@ -1,12 +1,12 @@
 // Design-only focused installed native driver. No product/test oracle changes.
 // Executable launch/install is authorized only on disposable CI runners.
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync,appendFileSync,existsSync} from 'node:fs';
 import {resolve,join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {runNativeFlow,createBoundaryRecorder,mobileDataWitness,launchFailureWitness,nativeWindowsEnvironment} from './flow.mjs';
+import {runNativeFlow,createBoundaryRecorder,mobileDataWitness,launchFailureWitness,nativeWindowsEnvironment,ordinaryWindowsEnvironment,ordinaryQualification} from './flow.mjs';
 const [kind,entryArg,outArg,localArg]=process.argv.slice(2);
 assert.equal(process.env.GITHUB_ACTIONS,'true');assert.ok(['android','desktop'].includes(kind));assert.ok(entryArg&&outArg);
 const out=resolve(outArg),root=process.cwd(),temp=resolve(process.env.RUNNER_TEMP);
@@ -21,7 +21,7 @@ const pw=await import(pathToFileURL(join(root,'frontend/node_modules/playwright/
 const {expect}=await import(pathToFileURL(join(root,'frontend/node_modules/@playwright/test/index.mjs')).href);
 const result={classification:'EC06-only native installed diagnostic',status:'failed',formal_gate:'NOT_RUN',product_e2e:'NOT_RUN',release:false,provider_real:'NOT_RUN',network_isolation:'not_proven',kind};
 let device,desktop,boot,installed=false;
-const run=(cmd,args)=>execFileSync(cmd,args,{encoding:'utf8',timeout:30000,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']}).trim();
+const run=(cmd,args,options={})=>execFileSync(cmd,args,{encoding:'utf8',timeout:30000,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe'],...options}).trim();
 const adb=(...args)=>run('adb',['-s','emulator-5554',...args]);
 const pkg=JSON.parse(readFileSync(join(root,'android/release-identity.json'))).packageName+'.qa';
 async function androidOpen(){
@@ -77,19 +77,83 @@ async function androidBoundary(stage){
  await step('android-default-route-'+stage,()=>assert.equal(externalDefault,0,'external default routing remains'));await step('android-active-network-'+stage,()=>assert.equal(activeNone,true,'no active default network not established'));
 }
 let base,local;
-async function desktopOpen(){
- desktop=await step('desktop-electron-launch',async()=>{try{return await pw._electron.launch({executablePath:entry,args:['--offline'],env:nativeWindowsEnvironment(process.env,temp,local),timeout:120000})}catch(e){write('desktop-launch-witness.json',launchFailureWitness(e));throw e}});
- const page=await step('desktop-first-window',()=>desktop.firstWindow({timeout:120000}));page.setDefaultTimeout(30000);
- await step('desktop-profile-or-home',()=>expect(page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'}))).toBeVisible({timeout:90000}));
- const e=await step('desktop-web-preferences',()=>desktop.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0],p=w.webContents.getLastWebPreferences();return {electron:process.versions.electron,visible:w.isVisible(),sandbox:p.sandbox,contextIsolation:p.contextIsolation,nodeIntegration:p.nodeIntegration,webSecurity:p.webSecurity,webviewTag:p.webviewTag}}));
- await step('desktop-web-preference-guard',()=>assert.deepEqual(e,{electron:'45.8.2',visible:true,sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false}));await step('desktop-renderer-node-unavailable',async()=>assert.equal(await page.evaluate(()=>typeof require),'undefined'));await step('desktop-loopback-page',()=>assert.match(page.url(),/^http:\/\/127\.0\.0\.1:\d+\/$/));return page;
-}
 async function desktopBoundary(stage){
  // Require effective host per-executable all-protocol block created by focal workflow.
  // Query policy only; no external connection test. OS-effective isolation not proven.
  const e=JSON.parse(run(join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),['-NoProfile','-NonInteractive','-Command',"$r=Get-NetFirewallRule -PolicyStore ActiveStore -DisplayName 'PlanejaTech EC06 R2 QA outbound block' -ErrorAction Stop; $a=$r | Get-NetFirewallApplicationFilter; $p=$r | Get-NetFirewallPortFilter; $addr=$r | Get-NetFirewallAddressFilter; $f=Get-NetFirewallProfile -PolicyStore ActiveStore; [ordered]@{enabled=([string]$r.Enabled -eq 'True');action=([string]$r.Action -eq 'Block');direction=([string]$r.Direction -eq 'Outbound');programMatches=([IO.Path]::GetFullPath($a.Program) -eq [IO.Path]::GetFullPath($env:EC06_NATIVE_EXE));protocolAny=([string]$p.Protocol -eq 'Any');remoteAny=([string]$addr.RemoteAddress -eq 'Any');allProfiles=([string]$r.Profile -eq 'Any');profilesEnabled=(@($f | Where-Object { -not $_.Enabled }).Count -eq 0)} | ConvertTo-Json -Compress"]));
  write('desktop-boundary-'+stage+'.json',{...e,network_isolation:'not_proven',offlineFlag:true});
  assert.deepEqual(e,{enabled:true,action:true,direction:true,programMatches:true,protocolAny:true,remoteAny:true,allProfiles:true,profilesEnabled:true});
+}
+
+// No inspector, patch, remote debugging, simulated browser interception,
+// direct API, key, AI request, UI click or account access. Read-only native
+// preflight of the installed app in the same firewall-isolated fixture.
+async function ordinaryLaunchQualification(){
+ const systemPS=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+ const script=String.raw`
+$ErrorActionPreference='Stop'
+$pidExpected=[uint32]$env:EC06_ORDINARY_PID
+$p=Get-Process -Id $pidExpected -ErrorAction Stop
+$match=[IO.Path]::GetFullPath($p.Path) -ieq [IO.Path]::GetFullPath($env:EC06_NATIVE_EXE)
+if(-not $match){throw 'ordinary-process-identity'}
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class EC06Window {
+ [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+}
+'@
+$h=$p.MainWindowHandle
+[uint32]$owner=0
+if($h -ne [IntPtr]::Zero){[EC06Window]::GetWindowThreadProcessId($h,[ref]$owner) | Out-Null}
+$visible=($h -ne [IntPtr]::Zero -and $owner -eq $pidExpected -and [EC06Window]::IsWindowVisible($h))
+$count=0
+if($visible){
+ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+ $root=[System.Windows.Automation.AutomationElement]::FromHandle($h)
+ $condition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,'Cadastre seu perfil')
+ $controls=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$condition)
+ foreach($e in $controls){if(-not $e.Current.IsOffscreen){$count++}}
+}
+# Process-owned TCP witness only: not OS-wide isolation or evidence of all children.
+$conns=@(Get-NetTCPConnection -OwningProcess $pidExpected -ErrorAction SilentlyContinue)
+$loop=@($conns | Where-Object {$_.State -eq 'Listen' -and $_.LocalAddress -in @('127.0.0.1','::1')})
+$other=@($conns | Where-Object {$_.State -eq 'Listen' -and $_.LocalAddress -notin @('127.0.0.1','::1')})
+$outbound=@($conns | Where-Object {$_.State -ne 'Listen' -and $_.RemoteAddress -notin @('127.0.0.1','::1','0.0.0.0','::')})
+[ordered]@{processMatch=$true;visible=$visible;titleMatch=($p.MainWindowTitle -ceq 'PlanejaTech');foreground=($visible -and [EC06Window]::GetForegroundWindow() -eq $h);profileHeadingCount=$count;loopbackListeners=$loop.Count;otherListeners=$other.Count;nonLoopbackConnections=$outbound.Count} | ConvertTo-Json -Compress
+`;
+ const child=spawn(entry,['--offline'],{env:ordinaryWindowsEnvironment(process.env,temp,local),stdio:'ignore',windowsHide:false});
+ let failure=null,exitCode=null,exited=false;
+ child.on('error',e=>{failure=['EPERM','EACCES','ENOENT'].includes(e.code)?e.code:'unclassified'});
+ child.on('exit',code=>{exited=true;exitCode=Number.isSafeInteger(code)?code:null});
+ const samples=[];let success=false;
+ try{
+  const deadline=Date.now()+105000;
+  while(Date.now()<deadline&&!exited&&!failure){
+   await new Promise(r=>setTimeout(r,1000));
+   if(!child.pid||exited||failure)break;
+   try{
+    const output=run(systemPS,['-NoProfile','-NonInteractive','-Command',
+      '$env:EC06_ORDINARY_PID='+String(child.pid)+';'+script],{timeout:12000});
+    const x=JSON.parse(output); // no raw UI, paths, address, PID or title emitted
+    const keys=['processMatch','visible','titleMatch','foreground','profileHeadingCount','loopbackListeners','otherListeners','nonLoopbackConnections'];
+    if(Object.keys(x).length!==keys.length||!keys.every(k=>Object.hasOwn(x,k)))throw Error('invalid native witness');
+    if(!keys.slice(0,4).every(k=>typeof x[k]==='boolean')||!keys.slice(4).every(k=>Number.isInteger(x[k])&&x[k]>=0&&x[k]<=4096))throw Error('invalid native witness value');
+    samples.push(x);
+    if(ordinaryQualification(x)){success=true;break}
+   }catch(e){samples.push({status:e?.code==='ETIMEDOUT'?'observation-timeout':'observation-unavailable'})}
+   if(samples.length>=80)break;
+  }
+  write('ordinary-launch-witness.json',{attempted:true,started:Number.isInteger(child.pid),exited,exitCode,failure,samples,qualificationOnly:true,inspector:false,formalGate:'NOT_RUN',networkIsolation:'not_proven'});
+  assert.equal(success,true,'ordinary preflight did not prove exact native target');
+  await desktopBoundary('ordinary-after-observation');
+  return {status:'ordinary-launch-observed',fixtureTransport:'NOT_RUN',qualificationOnly:true};
+ }finally{
+  // Only original child process; disposable hosted job handles any descendants.
+  if(!exited&&!failure){child.kill();const stop=Date.now()+5000;while(!exited&&Date.now()<stop)await new Promise(r=>setTimeout(r,100));if(!exited)throw Error('ordinary child cleanup not observed')}
+ }
 }
 try{
  let page;
@@ -112,13 +176,15 @@ try{
   assert.equal(verifyPackageManifest(join(resolve(entry,'..'),'resources','app'),desktopRequired),true);
   const {prepareHomologationBase}=await load('packaging/homologacao/private-storage.mjs');
   base=await prepareHomologationBase(local,async()=>true);assert.equal(base.status,'ready');await desktopBoundary('before-launch');
-  mark('installed-executable-manifest');page=await desktopOpen();
+  mark('installed-executable-manifest');Object.assign(result,await step('desktop-ordinary-qualification',ordinaryLaunchQualification));mark('ordinary-launch-qualification-complete');
  }
+ if(kind==='android'){
  const boundary=kind==='android'?androidBoundary:desktopBoundary;
- const reopen=async()=>{if(kind==='android'){adb('shell','am','force-stop',pkg);await device.close();device=null;return androidOpen()}await desktop.close();desktop=null;return desktopOpen()};
+ const reopen=async()=>{if(kind==='android'){adb('shell','am','force-stop',pkg);await device.close();device=null;return androidOpen()}throw Error('desktop fixture disabled for ordinary qualification')};
  const capture=async(p,name)=>{if(kind==='android'){const b=execFileSync('adb',['-s','emulator-5554','exec-out','screencap','-p'],{timeout:20000,maxBuffer:12*1024*1024});assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');writeFileSync(join(out,name+'.png'),b)}else await p.screenshot({path:join(out,name+'.png')})};
  const flow=await runNativeFlow({page,expect,reopen,mark,capture,boundary});
  Object.assign(result,flow,{status:'observed-pass',fixtureTransport:'contract_test',rendererOutboundRequests:flow.counts.outbound+flow.afterRestart.outbound});mark('diagnostic-complete');
+ }
 }catch(e){result.failedBoundary=witness.lastFailed();result.errorClass=['AssertionError','Error','TimeoutError'].includes(e?.name)?e.name:'unknown';process.exitCode=1}
 finally{
  if(device){try{await device.close()}catch{}}

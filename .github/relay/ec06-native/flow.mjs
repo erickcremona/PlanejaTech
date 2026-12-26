@@ -184,3 +184,16 @@ export function nativeWindowsEnvironment(host,temp,local) {
  if(sys.COMSPEC.toLowerCase()!==(host.SystemRoot+'\\System32\\cmd.exe').toLowerCase())throw Error('unexpected command interpreter');
  return {SystemRoot:host.SystemRoot,WINDIR:host.SystemRoot,PATH:host.SystemRoot+'\\System32;'+host.SystemRoot,TEMP:temp,TMP:temp,USERPROFILE:local,APPDATA:local,LOCALAPPDATA:local,ELECTRON_RUN_AS_NODE:'1',SystemDrive:host.SystemDrive,...sys};
 }
+
+export function ordinaryWindowsEnvironment(host,temp,local){
+ const env=nativeWindowsEnvironment(host,temp,local);
+ delete env.ELECTRON_RUN_AS_NODE;
+ return env;
+}
+// Qualification only: these are bounded host observations, not WebContents,
+// policy, fixture, session, CSRF, content or product E2E assertions.
+export function ordinaryQualification(v){
+ if(!v||typeof v!=='object'||Array.isArray(v))return false;
+ const expected={processMatch:true,visible:true,titleMatch:true,foreground:true,profileHeadingCount:1,loopbackListeners:1,otherListeners:0,nonLoopbackConnections:0};
+ return Object.keys(v).length===Object.keys(expected).length&&Object.entries(expected).every(([k,x])=>v[k]===x);
+}
