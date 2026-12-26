@@ -1,0 +1,40 @@
+name: Bussola - verificacao diagnostica de conteudo R3
+on:
+  push:
+    branches: [dot/bussola-pesquisa-r1]
+    paths: ['.github/workflows/bussola-content-diagnose.yml', '.github/diagnostic/bussola-r3-content/**']
+permissions:
+  contents: read
+jobs:
+  content:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Diagnostico unico sem coleta
+        shell: bash
+        run: |
+          set -euo pipefail
+          D="$GITHUB_WORKSPACE/.github/diagnostic/bussola-r3-content"
+          printf '%s  %s\n' '6f0b3749bffe67e1993cc432971dd129b39cf86faa3335ad34a63bbd0a3f279e' "$D/diagnostic-content-r3.mjs" '7ac2b09a8db018453a0dee8a7088632cba5d5602f3f76a4b5ece3d55736f03d1' "$D/diagnostic-content-r3.test.mjs" | sha256sum -c -
+          OUT="$RUNNER_TEMP/bussola-r3-content"
+          mkdir -p "$OUT"
+          git rev-parse HEAD > "$OUT/head.txt"
+          node --check "$D/diagnostic-content-r3.mjs"
+          node --test "$D/diagnostic-content-r3.test.mjs" > "$OUT/synthetic-tests.txt"
+          node "$D/diagnostic-content-r3.mjs" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.github/relay/bussola-research/research-preparation.preflight-draft.json" > "$OUT/diagnostic.json"
+          cd "$OUT"
+          sha256sum head.txt synthetic-tests.txt diagnostic.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bussola-r3-content-diagnostic
+          path: ${{ runner.temp }}/bussola-r3-content/
+          retention-days: 7
+          if-no-files-found: error
+
