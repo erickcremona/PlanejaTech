@@ -6,7 +6,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  desktop-existing-file:
+  android-existing-file:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -19,43 +19,43 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh api repos/erickcremona/PlanejaTech/actions/artifacts/17882526519 --jq '.digest,.workflow_run.id,.workflow_run.head_sha' > "$RUNNER_TEMP/observed-origin.txt"
+          gh api repos/erickcremona/PlanejaTech/actions/artifacts/17882681716 --jq '.digest,.workflow_run.id,.workflow_run.head_sha' > "$RUNNER_TEMP/observed-origin.txt"
           mapfile -t v < "$RUNNER_TEMP/observed-origin.txt"
-          test "${v[0]}" = 'sha256:c93386c208ec78a844bebf7f3c4aae2587086251b6ee24e4116c25b56101ad38'
-          test "${v[1]}" = '51871869700'
-          test "${v[2]}" = '9c55778ac98d6fa9cb02ea432e91f969391423ec'
+          test "${v[0]}" = 'sha256:405084ca3aa624c42a40d3e43f145b15851e63f87ae69fb5029a0f15c9dc4609'
+          test "${v[1]}" = '51871667829'
+          test "${v[2]}" = '8cc63ead2cd591aa9a50b053b850326bfc3dca5d'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: planeja-desktop-windows-homologacao
-          run-id: 51871869700
+          name: planeja-android-homologacao
+          run-id: 51871667829
           github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/desktop-existing
+          path: ${{ runner.temp }}/android-existing
       - name: Preserve only exact fictional media and observations
         shell: bash
         run: |
           python - <<'PY'
           import os,json,hashlib,shutil
           from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])/'desktop-existing'
+          root=Path(os.environ['RUNNER_TEMP'])/'android-existing'
           out=Path(os.environ['RUNNER_TEMP'])/'ec04-existing-media'
           out.mkdir()
           def get(name):
               files=list(root.rglob(name));assert len(files)==1, name
               assert not files[0].is_symlink();return files[0]
-          m=get('media-ec04-desktop-720p-short.json')
+          m=get('media-ec04-android-720p-short.json')
           v=json.loads(m.read_text(encoding='utf-8-sig'))
-          assert v['nativeSaveAs'] and v['reopened'] and v['originalsPreserved']
+          assert v['native']['videoDecodedFrames']==96 and v['reopened'] and v['originalsPreserved']
           f=get(v['artifact'])
-          assert f.name in ('media-ec04-desktop-720p-short.mp4','media-ec04-desktop-720p-short.webm')
+          assert f.name in ('media-ec04-android-720p-short.mp4','media-ec04-android-720p-short.webm')
           assert f.stat().st_size==v['bytes'] and hashlib.sha256(f.read_bytes()).hexdigest()==v['sha256']==v['preview']['sha256']
-          for x in [f,m,get('desktop-ec04-720p-short-preview.png'),get('desktop-ec04-720p-short-save-dialog.png'),get('desktop-ec04-720p-short-reopened.png'),get('result.json'),get('upgrade-result.json')]:
+          for x in [f,m,get('android-ec04-720p-short-preview.png'),get('android-ec04-720p-short-picker.png'),get('android-ec04-720p-short-reopened.png'),get('result.json'),get('upgrade-result.json')]:
               shutil.copyfile(x,out/x.name)
           shutil.copyfile(Path(os.environ['RUNNER_TEMP'])/'observed-origin.txt',out/'observed-origin.txt')
-          print(json.dumps({'sha256':v['sha256'],'format':v['format'],'bytes':v['bytes'],'frameCount':v['frameCount']}))
+          print(json.dumps({'sha256':v['sha256'],'format':v['format'],'bytes':v['bytes'],'frameCount':v['native']['videoDecodedFrames']}))
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ec04-native-desktop-observed-media
+          name: ec04-native-android-observed-media
           path: ${{ runner.temp }}/ec04-existing-media
           retention-days: 7
           if-no-files-found: error
