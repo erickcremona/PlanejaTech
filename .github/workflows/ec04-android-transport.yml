@@ -113,7 +113,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libpulse0
           # Raw ldd does not apply the emulator launcher's bundled library paths; only attest the observed missing system dependency here. Actual launcher -version, capability and boot are required.
-          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | tee "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          # Keep the raw loader diagnostic (Ubuntu 22's libc++.so linker script).
+          # Official emulator launcher supplies its bundled lib64 before QEMU.
+          raw_status=0
+          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt" 2>&1 || raw_status=$?
+          printf 'raw_ldd_exit=%s\n' "$raw_status" >> "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt"
+          cat "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt"
+          test -d "$ANDROID_HOME/emulator/lib64"
+          LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64" ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | tee "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          if grep -Eq 'not found|file too short|error while loading' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"; then exit 1; fi
           grep -Eq 'libpulse\.so\.0 => /' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
           emulator -version > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-version.txt" 2>&1
           emulator -help-gpu > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt" 2>&1
