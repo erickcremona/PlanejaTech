@@ -76,9 +76,9 @@ export async function exportAnimation(scenes,{signal,onProgress=()=>{}}={}){
   if(stream.getVideoTracks().length!==1||stream.getAudioTracks().length!==0)throw Error('Não foi possível obter uma faixa de vídeo silenciosa.');
   recorder=new globalThis.MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:BITRATE});
   const blob=await new Promise((resolve,reject)=>{
-   let done=false,timer,watchdog,start=0,last=0,size=0;
+   let done=false,timer,watchdog,startDeadline,start=null,last=0,size=0;
    const chunks=[];
-   const clear=()=>{clearTimeout(timer);clearTimeout(watchdog);signal?.removeEventListener('abort',cancel);document.removeEventListener('visibilitychange',visibility);recorder.removeEventListener('dataavailable',data);recorder.removeEventListener('error',failed);recorder.removeEventListener('stop',stopped)};
+   const clear=()=>{clearTimeout(timer);clearTimeout(watchdog);clearTimeout(startDeadline);recorder.removeEventListener('start',started);signal?.removeEventListener('abort',cancel);document.removeEventListener('visibilitychange',visibility);recorder.removeEventListener('dataavailable',data);recorder.removeEventListener('error',failed);recorder.removeEventListener('stop',stopped)};
    const finish=error=>{
     if(done)return;done=true;clear();if(error){try{if(recorder.state!=='inactive')recorder.stop()}catch{}chunks.length=0;reject(error);return}
     try{resolve(new Blob(chunks,{type:recorder.mimeType||mime}));chunks.length=0}catch(e){reject(e)}
@@ -92,7 +92,7 @@ export async function exportAnimation(scenes,{signal,onProgress=()=>{}}={}){
     if(size>MAX_BYTES){finish(Error('O vídeo excedeu 16 MB. Reduza a duração e tente novamente.'));return}
     chunks.push(e.data);
    };
-   const stopped=()=>{if(last<duration||size<16)finish(Error('A gravação foi interrompida antes de concluir.'));else finish()};
+   const stopped=()=>{if(start===null||last<duration||size<16)finish(Error('A gravação foi interrompida antes de concluir.'));else finish()};
    const tick=()=>{
     if(done)return;
     try{
@@ -106,11 +106,22 @@ export async function exportAnimation(scenes,{signal,onProgress=()=>{}}={}){
      timer=setTimeout(tick,Math.max(0,1000/FPS-(performance.now()-now)));
     }catch(error){finish(error)}
    };
+   // MediaRecorder.start() requests startup; the asynchronous start event is
+   // the first observed readiness boundary. Until then hold the initial frame.
+   // Never backdate the capture clock or modify encoded timestamps.
+   const started=()=>{
+    if(done||start!==null)return;
+    if(recorder.state!=='recording'){failed();return}
+    clearTimeout(startDeadline);start=performance.now();tick();
+   };
+   recorder.addEventListener('start',started,{once:true});
    recorder.addEventListener('dataavailable',data);recorder.addEventListener('error',failed);recorder.addEventListener('stop',stopped);
    signal?.addEventListener('abort',cancel,{once:true});document.addEventListener('visibilitychange',visibility);
    try{
     checkAbort(signal);if(document.hidden)throw Error('Mantenha o aplicativo aberto durante a exportação.');
-    recorder.start(250);start=performance.now();watchdog=setTimeout(()=>finish(Error('Tempo limite da gravação atingido.')),duration*1000+5000);onProgress(0);tick();
+    startDeadline=setTimeout(()=>finish(Error('Tempo limite para iniciar a gravação.')),5000);
+    watchdog=setTimeout(()=>finish(Error('Tempo limite da gravação atingido.')),duration*1000+5000);
+    onProgress(0);if(done)return;checkAbort(signal);if(document.hidden){visibility();return}recorder.start(250);
    }catch(error){finish(error)}
   });
   checkAbort(signal);await validateVideoBlob(blob);

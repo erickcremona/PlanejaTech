@@ -398,7 +398,24 @@ async function nativeClipScenario(){
 
 try{
  adb('install','-r',apk);adb('shell','pm','clear',pkg);adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');await start();
- if(process.env.PLANEJA_EC04_CLIP_ONLY==='1'){
+ if(process.env.PLANEJA_EC04_LEGACY_ONLY==='1'){
+  assert.equal(process.env.GITHUB_ACTIONS,'true');assert.equal(adb('shell','getprop','ro.kernel.qemu'),'1');
+  const proof=JSON.parse(adb('shell','run-as',pkg,'cat','no_backup/qa-proof.json'));assert.equal(proof.runtime,'v24.24.0');assert.equal(proof.platform,'android');assert.equal(proof.live,false);assert.equal(proof.vaultVerified,true);
+  results.mode='ec04-legacy-only';results.product_e2e='NOT_RUN';results.formal_gate='NOT_RUN';results.release=false;
+  await scenario('perfil fictício da execução legacy independente',async()=>{await expect(page.getByRole('heading',{name:'Cadastre seu perfil'})).toBeVisible();await fill('Nome completo para os documentos','Professora QA Fictícia');await fill('Como prefere ser chamado(a)','Professora QA');await click('Salvar perfil');await expect(button('Começar planejamento')).toBeEnabled();});
+ await scenario('ateliê: edição animada, revisão e exportação de vídeo local',async()=>{
+  await nav('Estúdio Criativo');await click('Vídeos animados');await click('Começar do zero');await fill('Título do filme','Filme Android QA');await fill('Texto da cena','Amizade QA');await select('Duração','1');await click('Adicionar cena');await fill('Texto da cena','Brincar juntos QA');await select('Duração','1');await click('Mover cena para cima');
+  await click('Sugerir roteiro');await click('Pedir nova proposta');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');await click('Recusar proposta');await click('Salvar projeto');await expect(page.locator('.film-export [role=status]')).toContainText('Projeto guardado');await label('Conferi o filme para uso pedagógico').check();await click('Confirmar revisão');await expect(button('Exportar vídeo')).toBeEnabled();
+  await click('Exportar vídeo');const movie=page.locator('.film-export video');await expect(movie).toBeVisible({timeout:30000});await expect.poll(()=>movie.evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);assert.ok(await movie.evaluate(v=>v.videoWidth===640&&v.videoHeight===360));capture('android-filme.png');
+  const legacyBytes=await page.locator('.film-export video').evaluate(async v=>{const r=await fetch(v.currentSrc||v.src),b=await r.blob();return {bytes:b.size,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join(''),mime:b.type};});
+  assert.ok(legacyBytes.bytes>0&&/^video\/(?:webm|mp4)(?:;|$)/.test(legacyBytes.mime));const legacyFile='Filme-Android-QA.'+(legacyBytes.mime.startsWith('video/webm')?'webm':'mp4');assert.deepEqual(matchingNativePaths(legacyFile),[]);
+  await guardedSave({buttonName:'Salvar arquivo de vídeo',expectedFile:legacyFile,key:'legacy'});await expect(page.locator('.film-export [role=status]')).toContainText('Vídeo salvo',{timeout:30000});
+  const legacyPath=await poll(()=>{const paths=matchingNativePaths(legacyFile);assert.ok(paths.length<=1);return paths[0]||false},120000);const legacyTarget=join(out,'media-ec04-legacy-'+legacyFile);adb('pull',legacyPath,legacyTarget);const copiedLegacy=readFileSync(legacyTarget);assert.equal(copiedLegacy.length,legacyBytes.bytes);assert.equal(createHash('sha256').update(copiedLegacy).digest('hex'),legacyBytes.sha256);
+  writeFileSync(join(out,'media-ec04-legacy-proof.json'),JSON.stringify({...legacyBytes,artifact:'media-ec04-legacy-'+legacyFile,saved:true,reopened:false},null,2));
+  await stop();await start();await nav('Estúdio Criativo');await click('Vídeos animados');await click('Abrir Filme Android QA');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(adb('shell','sha256sum',legacyPath).split(/\s+/)[0],legacyBytes.sha256);writeFileSync(join(out,'media-ec04-legacy-proof.json'),JSON.stringify({...legacyBytes,artifact:'media-ec04-legacy-'+legacyFile,saved:true,reopened:true,reopenScope:"legacy-project-and-native-file-hash"},null,2));
+ });
+  results.longNative={status:'not_run',reason:'Legacy-only diagnostic'};
+ }else if(process.env.PLANEJA_EC04_CLIP_ONLY==='1'){
   results.mode='ec04-native-clip-only';
   await scenario('perfil fictício da execução de clipes independente',async()=>{await expect(page.getByRole('heading',{name:'Cadastre seu perfil'})).toBeVisible();await fill('Nome completo para os documentos','Professora QA Fictícia');await fill('Como prefere ser chamado(a)','Professora QA');await click('Salvar perfil');await expect(button('Começar planejamento')).toBeEnabled();});
   await scenario('EC04: clipe próprio, seletor nativo, mix, trim silencioso e original preservado',nativeClipScenario);
