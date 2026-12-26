@@ -23,11 +23,45 @@ async function waitFor(test,ms){const end=Date.now()+ms;while(Date.now()<end){co
 const permitted=s=>{try{const u=new URL(s);return u.protocol==='pt-fixture:'&&u.host==='studio'&&!u.username&&!u.password&&!u.search&&!u.hash&&allowed.has(u.pathname)}catch{return false}};
 const blob=s=>/^blob:pt-fixture:\/\/studio\/[a-f0-9-]{36}$/i.test(s);
 const digest=x=>createHash('sha256').update(x).digest('hex');
-async function click(selector){const r=await timeout(win.webContents.executeJavaScript('(()=>{const e=document.querySelector('+JSON.stringify(selector)+');if(!e||e.hidden||e.disabled)return null;const r=e.getBoundingClientRect();return {x:Math.floor(r.x+r.width/2),y:Math.floor(r.y+r.height/2),visible:!document.hidden&&document.elementFromPoint(Math.floor(r.x+r.width/2),Math.floor(r.y+r.height/2))===e};})()',false),3000);
- invariant(r?.visible&&r.x>0&&r.y>0&&win.isVisible()&&win.isFocused());
- win.webContents.sendInputEvent({type:'mouseMove',x:r.x,y:r.y});
- win.webContents.sendInputEvent({type:'mouseDown',x:r.x,y:r.y,button:'left',clickCount:1});
- win.webContents.sendInputEvent({type:'mouseUp',x:r.x,y:r.y,button:'left',clickCount:1});
+async function click(selector){
+ const kind=selector==='#run'?'run':selector==='#save'?'ivf':selector==='#metadata'?'json':null;
+ invariant(kind!==null);
+ const inspect=(sel,scroll)=>{
+  const e=document.querySelector(sel),exists=!!e,hidden=!!e?.hidden,disabled=!!e?.disabled,documentVisible=!document.hidden;
+  if(scroll&&exists&&!hidden&&!disabled&&documentVisible)e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+  const rect=e?.getBoundingClientRect(),x=rect?Math.floor(rect.x+rect.width/2):0,y=rect?Math.floor(rect.y+rect.height/2):0;
+  const geometry=!!rect&&Number.isFinite(x)&&Number.isFinite(y)&&rect.width>0&&rect.height>0;
+  const centerPositive=geometry&&x>0&&y>0,insideViewport=centerPositive&&x<innerWidth&&y<innerHeight;
+  const hitTarget=exists&&insideViewport&&document.elementFromPoint(x,y)===e;
+  return {exists,hidden,disabled,documentVisible,geometry,centerPositive,insideViewport,hitTarget,x,y};
+ };
+ async function probe(scroll){
+  record('click-probe-start',{kind,scroll});
+  let r;
+  try{r=await timeout(win.webContents.executeJavaScript('('+inspect.toString()+')('+JSON.stringify(selector)+','+JSON.stringify(scroll)+')',false),3000)}
+  catch(e){record('click-probe-error',{kind,scroll,category:e?.message==='deadline'?'deadline':'execute-js-failure'});throw e}
+  const fields={kind,scroll};
+  for(const key of ['exists','hidden','disabled','documentVisible','geometry','centerPositive','insideViewport','hitTarget'])fields[key]=r?.[key]===true;
+  fields.windowVisible=win.isVisible();fields.windowFocused=win.isFocused();
+  record('click-probe-result',fields);
+  return {r,fields};
+ }
+ const usable=f=>f.exists&&!f.hidden&&!f.disabled&&f.documentVisible&&f.geometry&&f.windowVisible&&f.windowFocused;
+ let {r,fields}=await probe(false);
+ // Scroll once only when the independently measured center is outside the viewport,
+ // never for an obscured in-viewport target or unavailable/unfocused window.
+ if(kind!=='run'&&usable(fields)&&!fields.insideViewport){
+  record('click-scroll',{kind,reason:'measured-center-outside-viewport'});
+  ({r,fields}=await probe(true));
+ }
+ invariant(usable(fields)&&fields.centerPositive&&fields.insideViewport&&fields.hitTarget&&win.isVisible()&&win.isFocused());
+ record('click-inject-start',{kind});
+ try{
+  win.webContents.sendInputEvent({type:'mouseMove',x:r.x,y:r.y});
+  win.webContents.sendInputEvent({type:'mouseDown',x:r.x,y:r.y,button:'left',clickCount:1});
+  win.webContents.sendInputEvent({type:'mouseUp',x:r.x,y:r.y,button:'left',clickCount:1});
+ }catch(e){record('click-inject-error',{kind});throw e}
+ record('click-inject-end',{kind});
 }
 record('main-entry');
 process.on('uncaughtException',()=>fail('uncaught'));
@@ -52,8 +86,10 @@ try {
  });record('protocol-ready');
  ses.on('will-download',(e,item,wc)=>{
  const name=item.getFilename(),ext=name==='qa-interframe.ivf'?'ivf':name==='qa-interframe.json'?'json':null;
- if(wc!==win.webContents||!ext||!blob(item.getURL())||downloads.has(ext)||item.getTotalBytes()>limit){e.preventDefault();denied++;return}
- downloads.set(ext,'started');record('download-start',{kind:ext});item.setSavePath(path.join(out,'raw-1.'+ext));
+ const ownSource=wc===win.webContents,allowedName=!!ext,allowedBlob=blob(item.getURL()),duplicate=downloads.has(ext),withinLimit=!(item.getTotalBytes()>limit);
+ record('download-handler',{kind:ext||'unknown',ownSource,allowedName,allowedBlob,duplicate,withinLimit});
+ if(!ownSource||!allowedName||!allowedBlob||duplicate||!withinLimit){e.preventDefault();denied++;record('download-denied',{kind:ext||'unknown',category:!ownSource?'source':!allowedName?'name':!allowedBlob?'blob':duplicate?'duplicate':'size'});return}
+ downloads.set(ext,'started');record('download-start',{kind:ext});item.setSavePath(path.join(out,'raw-1.'+ext));record('download-save-path-set',{kind:ext});
  item.once('done',(_e,state)=>{downloads.set(ext,state);record('download-end',{kind:ext,completed:state==='completed'})});
  });
  phase='window';record('window-create');win=new BrowserWindow({show:true,width:1000,height:820,webPreferences:{session:ses,sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,devTools:false,webviewTag:false}});record('window-created');
