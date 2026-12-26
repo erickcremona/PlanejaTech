@@ -271,8 +271,10 @@ test('modo aula histórico misto exige decisão explícita, sem perder originais
 const caughtPrint=new WeakMap();
 test.beforeEach(async({page},info)=>{
  if(!/PDF estático/i.test(info.title))return;
- const session=await page.context().newCDPSession(page),events=[];
- caughtPrint.set(page,{session,events});
+ const session=await page.context().newCDPSession(page),events=[],stages=[];
+ const captureStage=message=>{if(message.type()==='warning'&&message.text().startsWith('EC05_PRINT_STAGE ')&&stages.length<8){const raw=message.text().slice('EC05_PRINT_STAGE '.length);if(raw.length<=4000)stages.push(JSON.parse(raw));}};
+ page.on('console',captureStage);
+ caughtPrint.set(page,{session,events,stages,captureStage});
  await session.send('Debugger.enable');
  session.on('Debugger.paused',async event=>{
   try{if(events.length<64&&event.reason==='exception')events.push({reason:event.reason,description:String(event.data?.description??event.data?.value??'').slice(0,500),frames:event.callFrames.slice(0,4).map(x=>({name:x.functionName,url:x.url,line:x.location.lineNumber,column:x.location.columnNumber}))});}
@@ -284,7 +286,9 @@ test.afterEach(async({page},info)=>{
  const record=caughtPrint.get(page);if(!record)return;caughtPrint.delete(page);
  await record.session.send('Debugger.setPauseOnExceptions',{state:'none'}).catch(()=>{});
  await record.session.detach().catch(()=>{});
+ page.off('console',record.captureStage);
  await info.attach('caught-print-exceptions',{body:JSON.stringify(record.events),contentType:'application/json'});
+ await info.attach('print-failure-stages',{body:JSON.stringify(record.stages),contentType:'application/json'});
 });
 
 test('cópia aprovada reutiliza mídias autorizadas no modo aula e exporta PPTX sem mudar originais',async({page})=>{

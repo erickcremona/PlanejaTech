@@ -38,8 +38,8 @@
   {
     "path": "frontend/src/studio2/PresentationPanel.jsx",
     "base": null,
-    "candidate": "a939c79e5bd2db9ffc576e39372812adf9c7d902ffcadc7e68aaa845d7791f2e",
-    "bytes": 11709
+    "candidate": "3415afe63d85a4bfa59954337c23e9c070de2ef906c0763b78ce271add1b7d48",
+    "bytes": 12550
   },
   {
     "path": "frontend/src/studio2/StudioPage.jsx",
@@ -86,8 +86,8 @@
   {
     "path": "frontend/tests/estudio2-slides.spec.mjs",
     "base": null,
-    "candidate": "79eeb47cd4f6d40cd34d25aef1a3d0cdcf3045ebbb9f2f299210783c919588bb",
-    "bytes": 62831
+    "candidate": "d3e8fc81de1ba1bf0f0efea20881c883c3443aa28899f182e64dbced9d2205c4",
+    "bytes": 63287
   },
   {
     "path": "frontend/tests/estudio2-slides.a11y.spec.mjs",
