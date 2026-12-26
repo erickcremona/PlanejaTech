@@ -1,12 +1,12 @@
-name: Bussola R5 - rota Windows hospedada (tentativa unica)
+name: Bussola R6 - rota Windows hospedada (tentativa unica)
 on:
   push:
     branches: [dot/bussola-pesquisa-r1]
-    paths: ['.github/workflows/bussola-research-windows.yml', '.github/diagnostic/bussola-r5-windows/**']
+    paths: ['.github/workflows/bussola-research-windows.yml', '.github/diagnostic/bussola-r6-windows/**']
 permissions:
   contents: read
 concurrency:
-  group: bussola-r5-windows-${{ github.ref }}
+  group: bussola-r6-windows-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   research:
@@ -24,16 +24,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $false
-          $D = Join-Path $env:GITHUB_WORKSPACE '.github/diagnostic/bussola-r5-windows'
-          $S = Join-Path $D 'windows-research-r5.mjs'
-          $T = Join-Path $D 'windows-research-r5.test.mjs'
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $S).Hash.ToLowerInvariant() -ne '69af9ef894ff6a6c04972150fe6cdad56ef25211a031581d96ed11a7d7a506a6') { throw 'script hash mismatch' }
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $T).Hash.ToLowerInvariant() -ne '030a40b77013a52c7f89781576c8a5e988debfd2683d76c3e64917d2b110efe7') { throw 'test hash mismatch' }
+          $D = Join-Path $env:GITHUB_WORKSPACE '.github/diagnostic/bussola-r6-windows'
+          $S = Join-Path $D 'windows-research-r6.mjs'
+          $T = Join-Path $D 'windows-research-r6.test.mjs'
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $S).Hash.ToLowerInvariant() -ne '7f839abc89797614f6d052e89fb9d6728729e94bc5ae2a18cea8407522e389ab') { throw 'script hash mismatch' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $T).Hash.ToLowerInvariant() -ne 'd05762b81b2d36cb145119e3c888352214622763a8a395e806e04ee71ecdd28a') { throw 'test hash mismatch' }
           node --check $S
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --test $T
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $O = Join-Path $env:RUNNER_TEMP 'bussola-r5-windows-evidence'
+          $O = Join-Path $env:RUNNER_TEMP 'bussola-r6-windows-evidence'
           node $S $env:GITHUB_WORKSPACE $O
           $rc = $LASTEXITCODE
           if (-not (Test-Path -LiteralPath $O)) { New-Item -ItemType Directory -Path $O | Out-Null }
@@ -46,15 +46,15 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $O = Join-Path $env:RUNNER_TEMP 'bussola-r5-windows-evidence'
+          $O = Join-Path $env:RUNNER_TEMP 'bussola-r6-windows-evidence'
           if (-not (Test-Path -LiteralPath $O)) { New-Item -ItemType Directory -Path $O | Out-Null }
           $lines = Get-ChildItem -LiteralPath $O -File | Where-Object Name -ne 'SHA256SUMS' | Sort-Object Name | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)" }
           [IO.File]::WriteAllLines((Join-Path $O 'SHA256SUMS'), [string[]]$lines, [Text.UTF8Encoding]::new($false))
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: bussola-r5-windows-evidence
-          path: ${{ runner.temp }}/bussola-r5-windows-evidence/
+          name: bussola-r6-windows-evidence
+          path: ${{ runner.temp }}/bussola-r6-windows-evidence/
           retention-days: 7
           if-no-files-found: error
 
