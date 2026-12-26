@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "drivers": [
+    "Direção de produto aceita em 2026-12-26 19:35:27 BRT: três interfaces atuais, local/offline, sem custo adicional; não é aprovação técnica.",
+    "Dados de menores minimizados, IA opcional sem identificáveis nem fallback pago, professor controla hipóteses e recuperação.",
+    "Integrar após Estúdio e LGPD, sem duplicação de tela/serviço ou troca arbitrária de stack."
+  ],
+  "options": [
+    {
+      "id": "preservar-stack-local",
+      "stack": "React/Vite, Node.js/SQLite, Electron e Android WebView existentes",
+      "presentation": "Web local Windows, desktop Windows 10/11 x64 e Android",
+      "technologies": [
+        "React e React DOM 19.3.1, Vite 8.3.7 declarados no snapshot witness 3a1db819; baseline final a verificar",
+        "Node.js 24.24.0 declarado no workflow histórico, node:sqlite local adaptado; estabilidade RC e compatibilidade efetiva a provar",
+        "Electron 45.8.2 declarado no workflow histórico; Windows 10/11 x64 condicionado a suporte, assinatura e teste instalado",
+        "Android WebView existente, min26/target35 históricos, ponte segura efetiva condicionada a revisão e tip pós-Estúdio; sem novo SDK ou AAR proposto"
+      ],
+      "rationale": "Preservar interface compartilhada, componentes semânticos e CSS da identidade Bússola aprovada, adaptação mínima ao produto que já existe. Sem gerar scaffold, instalar, trocar provider, rede adicional ou duplicar lógica. Parâmetros exatos do snapshot documentam seleção candidata, não versão futura garantida.",
+      "consequences": [
+        "Um build frontend compartilhado e três entregas sincronizadas; separar prova web loopback, Windows desktop instalado e Android APK/atualização com identidade estável.",
+        "Nenhum pin definitivo até tip pós-Estúdio e LGPD; atualizar proposta/recibos se versão efetiva divergir. Verificar lockfile/licenças/SBOM/custos/SDK/moções reduzidas/semântica e acessibilidade antes de aceitar.",
+        "Node/SQLite local sem serviço adicional; transações/escopo/backup/restore e migração contígua a partir do baseline real, sem reservar número.",
+        "Android sem novos bridges de origem ambígua; validar ponte nativa realmente integrada, não preservar addJavascriptInterface por inércia. Electron sandbox, sender/IPC, navegação e exportação local com autorização.",
+        "Alternativa distribuída/native separada não recomendada por duplicar UX/QA, custódia, rede e custo; reavaliar só se medida concreta tornar opção local insuficiente."
+      ],
+      "source_urls": [
+        "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
+        "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf",
+        "https://udlguidelines.cast.org/static/udlg3-graphicorganizer-digital-numbers-a11y-portuguese-brazil.pdf",
+        "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+        "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+        "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+        "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+        "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/core/java/android/webkit/WebView.java"
+      ],
+      "required_tools": [
+        {
+          "id": "node",
+          "minimum_version": "24.14.0",
+          "reason": "Candidate previous stack minimum to verify against actual build/node runtime."
+        },
+        {
+          "id": "npm",
+          "minimum_version": "11.0.0",
+          "reason": "Candidate frontend lockfile dependency mechanism existing; verify actual pin, no download inferred."
+        }
+      ],
+      "interface": {
+        "platform": "web",
+        "framework": "react-vite",
+        "version": "19.3.1",
+        "rendering": "client",
+        "source_roots": [
+          "frontend"
+        ],
+        "component_library": "none",
+        "style_strategy": "css",
+        "design_system": "Identidade própria Bússola: cinco visuais aceitos preservados; tokens e componentes existentes, sem gerar scaffold; estados insuficiente/stale/voz/relatório precisam complemento específico.",
+        "targets": [
+          "Web local/portátil Windows 10/11 x64, browser mantido, loopback offline",
+          "Desktop Electron Windows 10/11 x64 instalado, APIs locais autorizadas",
+          "Android WebView APK, identidade/atualização preservadas, dispositivo físico além do emulador"
+        ],
+        "accessibility": [
+          "Semântica de formulários/tabelas e ações, navegação teclado/foco/restauração, leitor de tela, contraste, reflow 320–390 e paisagem, 200% fonte, estado textual sem depender da cor, controles 44px, reduzir animações, sem rolagem horizontal indevida",
+          "WCAG 2.2 referência de verificação; resultado conformidade não inferido"
+        ],
+        "validation": [
+          "E2E real nas três superfícies com os mesmos fixtures, relatórios e ações; zero vs ausente; Infantil narrativo; estados offline/insuficiente/stale, transferências, atualização/restore/expurgo.",
+          "Provar janela real/picker/teclado e leitor de tela nas plataformas alvo; captura e trilha de navegação, não simulação de innerHeight; sem nova dependência/gerador.",
+          "Confirmar build/lock/versions/security/licenças/compatibilidade no tip pós-Estúdio/LGPD; divergência exige reavaliação."
+        ],
+        "source_urls": [
+          "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+          "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+          "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+          "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+          "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/core/java/android/webkit/WebView.java"
+        ]
+      }
+    }
+  ],
+  "selected_option": "preservar-stack-local",
+  "research": [
+    {
+      "url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
+      "accessed_at": "2026-12-26",
+      "findings": "Restrição contextual de domínio, não atestação de compatibilidade tecnológica: Arts.6,14,15,16,18,46: princípios e minimização, melhor interesse, direitos, término/conservação e segurança. Texto legislativo atualizado consultado; consentimento específico de responsável quando aplicável e análise com Enunciado ANPD. Aceite do professor não determina base legal do menor nem comprova conformidade.",
+      "status": "consulted"
+    },
+    {
+      "url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf",
+      "accessed_at": "2026-12-26",
+      "findings": "Restrição contextual de domínio, não atestação de compatibilidade tecnológica: Enunciado prevê hipóteses legais dos arts.7 ou 11 da LGPD se prevalecer o melhor interesse de crianças e adolescentes, avaliado no caso concreto conforme art.14. A página DOU 24/05/2023 edição 98 seção 1 pág.129 arquivada pelo MJSP contém o texto integral e indicação de autenticidade 05152023052400129. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente.",
+      "status": "consulted"
+    },
+    {
+      "url": "https://udlguidelines.cast.org/static/udlg3-graphicorganizer-digital-numbers-a11y-portuguese-brazil.pdf",
+      "accessed_at": "2026-12-26",
+      "findings": "Restrição contextual de domínio, não atestação de compatibilidade tecnológica: Três dimensões de engajamento, representação e ação/expressão; variedade de formas, recursos acessíveis, objetivos significativos, suporte gradual, feedback e reflexão. Não há formato único adequado a todos. Três caminhos no app são opção de UX, não número prescrito.",
+      "status": "consulted"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Tag versão 19.3.1 e licença MIT declaradas; biblioteca UI. Não é prova de lockfile final, build ou licenças transitivas."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Build estático distinto do servidor de desenvolvimento, alvo de browsers moderno configurável. Verificar configuração, engine WebView e bundle concretos; não adicionar plugin por presunção."
+    },
+    {
+      "url": "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Critérios verificáveis independentes da tecnologia: semântica, teclado/foco, contraste, ampliação/reflow, identificação de estado, tamanho alvo; produto preserva 44px e reduzir animações como escolhas próprias. Não certifica conformidade."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "node:sqlite fornece API incorporada, prepared statements, backup; estabilidade 1.2 release candidate. Reutilizar adaptador existente se compatibilidade, durabilidade e licenças verificadas; não prometer API estável."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Runtime desktop tem capacidades nativas além do browser; avaliar dependências, atualizações, sandbox/context isolation, sender/IPC e navegação. Não significa versão historicamente declarada segura hoje."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/core/java/android/webkit/WebView.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "API WebView.java do AOSP em commit imutável: objetos expostos por addJavascriptInterface ficam acessíveis aos frames e a origem da chamada não é identificada pelo app; postWebMessage admite origem alvo específica e recomenda evitar wildcard. Origem, frame, porta e epoch devem ser validados na ponte real; não é prova de configuração, compatibilidade ou novo SDK."
+    }
+  ],
+  "validation": [
+    "Coleta R6 ready, especialista materializado e 10 consultas distintas registradas/checadas em cópia isolada. Pesquisa de domínio não comprova compatibilidade/pin de stack; validar tecnologia e baseline efetivos antes de aceite ou instalação.",
+    "Three surfaces real E2E, offline and synthetic data, update/rollback, separate LGPD gate.",
+    "Gate técnico exige recibos oficiais independentes do suplemento de seis fontes, mantendo a preparação de domínio de 12 fontes e seus comprovantes intactos; vínculo formal e aceites independentes permanecem exigidos.",
+    "Prova segurança, ferramentas e distribuição real nas três plataformas; nenhuma instalação, versão futura, conformidade ou aprovação deduzida."
+  ],
+  "approval": {
+    "status": "proposed",
+    "source_reference": null
+  },
+  "research_mode": "supplemental-v1"
+}

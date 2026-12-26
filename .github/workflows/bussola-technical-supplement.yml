@@ -1,0 +1,108 @@
+name: Bussola - pesquisa tecnica suplementar proposta
+on:
+  push:
+    branches: [dot/bussola-research-supplement-r2]
+    paths: ['.github/workflows/bussola-technical-supplement.yml', '.github/relay/bussola-technical-supplement/**']
+permissions:
+  contents: read
+concurrency:
+  group: bussola-research-supplement-r2
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/bussola-research-supplement-r2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: planeja
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: erickcremona/IntegraTech
+          ref: '624e222c872b17cc0f942ec7965c473588080cf8'
+          path: canonical
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Verify exact project parent, toolkit and proposal
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C planeja rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C planeja rev-parse HEAD^)" = f49de17018570a6c99e8df5f32c069424724cde0
+          test "$(git -C planeja rev-parse 'HEAD^^{tree}')" = 5d715d0993a6bd8786d4173987e6c87ff50399fa
+          test "$(git -C canonical rev-parse HEAD)" = 624e222c872b17cc0f942ec7965c473588080cf8
+          test "$(git -C canonical rev-parse HEAD^{tree})" = c8bf090942518a5a6cf1ba0fa0e9936730ed805e
+          test -z "$(git -C planeja status --porcelain)" && test -z "$(git -C canonical status --porcelain)"
+          python3 - <<'PY'
+          import subprocess
+          e={'.github/workflows/bussola-technical-supplement.yml',*('.github/relay/bussola-technical-supplement/'+n for n in ['context.json','domain-actual.json','technology-proposed.json','technical-draft.json','prior-collected.json','run.mjs'])}
+          x=subprocess.check_output(['git','-C','planeja','diff','--name-status','-z','HEAD^','HEAD']).decode().split('\0')
+          assert len(x)==15 and x[-1]=='' and all(s=='A' for s,n in zip(x[0:-1:2],x[1:-1:2])) and {n for s,n in zip(x[0:-1:2],x[1:-1:2])}==e
+          PY
+          cd planeja/.github/relay/bussola-technical-supplement
+          echo '5204e829fb43aaeb7162e7628a3c7acad926bb944f07119ccaf64c8f138f9e4c  run.mjs' | sha256sum -c -
+      - name: Collect and revalidate only six technical sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
+          test "$(node --version)" = v24.24.0
+          umask 077
+          OUT="$RUNNER_TEMP/bussola-technical-supplement"
+          mkdir "$OUT"
+          D="$GITHUB_WORKSPACE/planeja/.github/relay/bussola-technical-supplement"
+          node --check "$D/run.mjs"
+          RC=0
+          timeout 690s node "$D/run.mjs" "$GITHUB_WORKSPACE/canonical" "$D" "$OUT" >/dev/null 2>&1 || RC=$?
+          if [ ! -f "$OUT/status.json" ]; then
+            test -z "$(find "$OUT" -mindepth 1 -maxdepth 1 -print -quit)"
+            python3 - "$OUT/status.json" "$RC" <<'PY'
+          import json,sys
+          d=dict(schema='bussola-supplement-research-v1',base='624e222c872b17cc0f942ec7965c473588080cf8',tree='c8bf090942518a5a6cf1ba0fa0e9936730ed805e',classification='research_proposal_only',approval=False,activation=False,provider_invoked=False,product_changed=False,domain_recollected=False,steps=[],result='blocked',artifacts={},failure={'phase':'runner','reason':'timeout' if sys.argv[2]=='124' else 'no_safe_report'})
+          open(sys.argv[1],'x').write(json.dumps(d,indent=2)+'\n')
+          PY
+            exit 2
+          fi
+          test "$RC" = 0
+      - name: Validate receipt-only evidence
+        id: evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git -C planeja status --porcelain)" && test -z "$(git -C canonical status --porcelain)"
+          OUT="$RUNNER_TEMP/bussola-technical-supplement"
+          python3 - "$OUT" <<'PY'
+          import hashlib,json,pathlib,re,sys
+          p=pathlib.Path(sys.argv[1]); allow={'status.json','technical-collected.json','technical-revalidated.json'}
+          names={q.name for q in p.iterdir()};assert 'status.json' in names and names<=allow
+          for q in p.iterdir():
+           assert q.is_file() and not q.is_symlink() and q.stat().st_size<=131072
+           assert not re.search(r'(?i)(github_pat_|gh[pousr]_[A-Za-z0-9]{20,}|/home/runner/|/workspace/|BEGIN .*PRIVATE KEY|Sentinel_)',q.read_text('utf-8'))
+          x=json.loads((p/'status.json').read_text());assert x['schema']=='bussola-supplement-research-v1' and x['base']=='624e222c872b17cc0f942ec7965c473588080cf8'
+          assert all(x[k] is False for k in ('approval','activation','provider_invoked','product_changed','domain_recollected'))
+          assert set(x['artifacts'])==names-{'status.json'}
+          for n,v in x['artifacts'].items():
+           b=(p/n).read_bytes();assert hashlib.sha256(b).hexdigest()==v['sha256'] and len(b)==v['bytes']
+           j=json.loads(b);assert j['context_sha256']=='d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090' and j['technology_sha256']=='8c7f93d64370bb0a789c8292b8096997db7bb3a169faa5d0916b86f0027570b5' and len(j['sources'])==6
+          if x['result']=='verified_record_proposed_only':
+           assert x['prior_android_diagnostic']['changed'] is True and names==allow and x['domain_receipts']==12 and x['technical_receipts']==6 and x['transport']=='guarded-https-v1' and x['authenticity']=='local_record_not_authenticated'
+          else: assert x['result']=='blocked'
+          PY
+          cd "$OUT"
+          find . -maxdepth 1 -type f -name '*.json' -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo 'safe=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.evidence.outputs.safe == 'true'
+        with:
+          name: bussola-technical-supplement
+          path: ${{ runner.temp }}/bussola-technical-supplement/
+          retention-days: 7
+          if-no-files-found: error
