@@ -71,34 +71,23 @@
     },
     {
       "id": "android-webviewcompat",
-      "url": "https://developer.android.com/reference/androidx/webkit/WebViewCompat",
-      "title": "WebViewCompat",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
-      "relevance": "Registro do listener e regras",
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewCompat.java",
+      "title": "AndroidX WebViewCompat e interface WebMessageListener — fonte Java",
+      "publisher": "Android Open Source Project / AndroidX",
+      "authority": "Código-fonte oficial primário AndroidX no espelho oficial androidx/androidx, commit imutável 81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32 (head consultado de androidx-main, não release/AAR selecionado). Inspeção preliminar local, coleta oficial, versão/artefato e capacidade runtime permanecem pendentes.",
+      "relevance": "Registro do listener, regras de origem e callback do frame/reply",
       "findings": [
-        "addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente."
-      ],
-      "required": true
-    },
-    {
-      "id": "android-message-listener",
-      "url": "https://developer.android.com/reference/androidx/webkit/WebViewCompat.WebMessageListener",
-      "title": "WebMessageListener",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
-      "relevance": "Caller frame e reply",
-      "findings": [
+        "addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente.",
         "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal."
       ],
       "required": true
     },
     {
       "id": "android-reply-proxy",
-      "url": "https://developer.android.com/reference/androidx/webkit/JavaScriptReplyProxy",
-      "title": "JavaScriptReplyProxy",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/JavaScriptReplyProxy.java",
+      "title": "AndroidX JavaScriptReplyProxy — fonte Java",
+      "publisher": "Android Open Source Project / AndroidX",
+      "authority": "Código-fonte oficial primário AndroidX no espelho oficial androidx/androidx, commit imutável 81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32 (head consultado de androidx-main, não release/AAR selecionado). Inspeção preliminar local, coleta oficial, versão/artefato e capacidade runtime permanecem pendentes.",
       "relevance": "Resposta caller-bound",
       "findings": [
         "postMessage envia à instância JS emissora do proxy; vincular a request/epoch e revalidar antes de responder, sem executeJavaScript arbitrário."
@@ -107,10 +96,10 @@
     },
     {
       "id": "android-feature",
-      "url": "https://developer.android.com/reference/androidx/webkit/WebViewFeature",
-      "title": "WebViewFeature",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewFeature.java",
+      "title": "AndroidX WebViewFeature — fonte Java",
+      "publisher": "Android Open Source Project / AndroidX",
+      "authority": "Código-fonte oficial primário AndroidX no espelho oficial androidx/androidx, commit imutável 81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32 (head consultado de androidx-main, não release/AAR selecionado). Inspeção preliminar local, coleta oficial, versão/artefato e capacidade runtime permanecem pendentes.",
       "relevance": "Disponibilidade runtime",
       "findings": [
         "WEB_MESSAGE_LISTENER e navegação exigem isFeatureSupported por WebView instalado; ausência bloqueia sem fallback, SDK/versão biblioteca não garantem feature."
@@ -219,7 +208,7 @@
       "topic": "android-message-listener",
       "finding": "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal.",
       "source_ids": [
-        "android-message-listener"
+        "android-webviewcompat"
       ],
       "kind": "external_finding"
     },
@@ -294,7 +283,6 @@
         "android-bridge-risk",
         "android-bridge-guide",
         "android-webviewcompat",
-        "android-message-listener",
         "android-reply-proxy",
         "android-feature",
         "android-webkit-release",
@@ -340,7 +328,7 @@
       "topic": "android-message-listener",
       "rationale": "Caller frame e reply",
       "source_ids": [
-        "android-message-listener"
+        "android-webviewcompat"
       ]
     },
     {
@@ -842,7 +830,6 @@
           "android-bridge-risk",
           "android-bridge-guide",
           "android-webviewcompat",
-          "android-message-listener",
           "android-reply-proxy",
           "android-feature",
           "android-webkit-release",

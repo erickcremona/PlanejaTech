@@ -29,7 +29,7 @@ jobs:
           T="$GITHUB_WORKSPACE/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
           cd "$P"
           echo 'a4dd495f67bd2854571555e440f80716a907be0f2f318de1fbd401f555a35c5d  context-candidate.json' | sha256sum -c -
-          echo '21af1a90b507373908ee0955c622cdbe39492c2d039016662e9bed6836bac69e  research-preparation.preflight-draft.json' | sha256sum -c -
+          echo '400ab0e912a00d448dcf335db919b819a37afe1771c0db6eddfb7d4dd75c908d  research-preparation.preflight-draft.json' | sha256sum -c -
           sha256sum -c SHA256SUMS
           git -C "$GITHUB_WORKSPACE" rev-parse HEAD > "$OUT/head.txt"
           git -C "$GITHUB_WORKSPACE" hash-object tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs > "$OUT/runtime-blob.txt"
@@ -45,7 +45,7 @@ jobs:
             echo 'Blocked by real required-source access; no collection or approval.' > "$OUT/outcome.txt"
             exit "$rc"
           fi
-          node -e 'const x=require(process.argv[1]);if(x.status!=="observed"||x.approval!==false||x.sources.length!==12||x.sources.some(s=>s.status!=="accessible"))process.exit(1)' "$OUT/network-diagnose.json"
+          node -e 'const x=require(process.argv[1]);if(x.status!=="observed"||x.approval!==false||x.sources.length!==11||x.sources.some(s=>s.status!=="accessible"))process.exit(1)' "$OUT/network-diagnose.json"
           set +e
           node "$T" research-collect --context-file "$P/context-candidate.json" --preparation-file "$P/research-preparation.preflight-draft.json" --output "$OUT/domain-preparation-with-receipts.json" > "$OUT/collect.log" 2>"$OUT/collect.stderr"
           rc=$?
@@ -55,7 +55,7 @@ jobs:
           node --input-type=module - "$OUT/domain-preparation-with-receipts.json" <<'JS'
           import fs from 'node:fs';
           const p=JSON.parse(fs.readFileSync(process.argv[2]));
-          if(p.context_sha256!=='d9a48fca17f842ac2da251d4bfde83ae1bacd65c27abad9b491d5fadcbf197cc'||p.sources.length!==12||p.sources.some(s=>!s.required||!s.receipt||! /^[a-f0-9]{64}$/.test(s.receipt.content_sha256)))throw Error('Receipts divergem');
+          if(p.context_sha256!=='d9a48fca17f842ac2da251d4bfde83ae1bacd65c27abad9b491d5fadcbf197cc'||p.sources.length!==11||p.sources.some(s=>!s.required||!s.receipt||! /^[a-f0-9]{64}$/.test(s.receipt.content_sha256)))throw Error('Receipts divergem');
           JS
           set +e
           node "$T" specialist-check --context-file "$P/context-candidate.json" --preparation-file "$OUT/domain-preparation-with-receipts.json" > "$OUT/specialist-check.json" 2>"$OUT/specialist-check.stderr"
