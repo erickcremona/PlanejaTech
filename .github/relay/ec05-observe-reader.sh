@@ -4,8 +4,8 @@ set -Eeuo pipefail
 mode=setup; stage=initializing
 out="$RUNNER_TEMP/ec05-reader-observed"
 mkdir -p "$out" "$RUNNER_TEMP/ec05-fixtures"
-printf '%s  %s\n' 5c80b6e5040d9789d33449eb6c43d1dce0c36f2953fd8faadec6c6afb5293e6b .github/relay/ec05-fixtures/global.pptx | sha256sum -c
-printf '%s  %s\n' 38e0803482fd47b4c5bfbaabee322cbb78c16e8381432ced58913217c239e19d .github/relay/ec05-fixtures/perSlide.pptx | sha256sum -c
+printf '%s  %s\n' 603edade21abb930b90a595ed3fa3b8d436eb3daba5b207fe6539442a740f30d .github/relay/ec05-fixtures/global.pptx | sha256sum -c
+printf '%s  %s\n' 83a210d6040e835298ebb66c0516ea8bd958b57ec57e5b3f9ce87be8fc58bb00 .github/relay/ec05-fixtures/perSlide.pptx | sha256sum -c
 cp .github/relay/ec05-fixtures/{global,perSlide}.pptx "$RUNNER_TEMP/ec05-fixtures/"
 libreoffice --version > "$out/reader-version.txt"
 ffmpeg -version | sed -n '1p' > "$out/decoder-version.txt"
