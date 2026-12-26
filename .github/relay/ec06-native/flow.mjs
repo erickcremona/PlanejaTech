@@ -168,3 +168,19 @@ export function launchFailureWitness(error) {
   accessDenied:/access is denied|EPERM|EACCES/i.test(m),
   nativeCrashMarker:/0xc0000005|STATUS_ACCESS_VIOLATION/i.test(m)};
 }
+
+// Additional system-path group explicitly forwarded by the product's own
+// Windows ACL/storage helper. Keep the fictional profile and restricted PATH.
+export function nativeWindowsEnvironment(host,temp,local) {
+ const path=value=>typeof value==='string'&&/^[A-Za-z]:\\[^\r\n;]*$/.test(value)&&!value.includes('..');
+ for(const value of [host.SystemRoot,temp,local])if(!path(value))throw Error('invalid native environment path');
+ if(!/^[A-Za-z]:$/.test(host.SystemDrive??''))throw Error('missing system volume');
+ const sys={};
+ for(const key of ['ProgramData','ProgramFiles','CommonProgramFiles','COMSPEC']){
+  const value=host[key];
+  if(!path(value)||value.slice(0,2).toLowerCase()!==host.SystemDrive.toLowerCase())throw Error('required OS path unavailable');
+  sys[key]=value;
+ }
+ if(sys.COMSPEC.toLowerCase()!==(host.SystemRoot+'\\System32\\cmd.exe').toLowerCase())throw Error('unexpected command interpreter');
+ return {SystemRoot:host.SystemRoot,WINDIR:host.SystemRoot,PATH:host.SystemRoot+'\\System32;'+host.SystemRoot,TEMP:temp,TMP:temp,USERPROFILE:local,APPDATA:local,LOCALAPPDATA:local,ELECTRON_RUN_AS_NODE:'1',SystemDrive:host.SystemDrive,...sys};
+}

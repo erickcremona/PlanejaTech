@@ -6,7 +6,7 @@ import {mkdirSync,readFileSync,writeFileSync,appendFileSync,existsSync} from 'no
 import {resolve,join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {runNativeFlow,createBoundaryRecorder,mobileDataWitness,launchFailureWitness} from './flow.mjs';
+import {runNativeFlow,createBoundaryRecorder,mobileDataWitness,launchFailureWitness,nativeWindowsEnvironment} from './flow.mjs';
 const [kind,entryArg,outArg,localArg]=process.argv.slice(2);
 assert.equal(process.env.GITHUB_ACTIONS,'true');assert.ok(['android','desktop'].includes(kind));assert.ok(entryArg&&outArg);
 const out=resolve(outArg),root=process.cwd(),temp=resolve(process.env.RUNNER_TEMP);
@@ -78,7 +78,7 @@ async function androidBoundary(stage){
 }
 let base,local;
 async function desktopOpen(){
- desktop=await step('desktop-electron-launch',async()=>{try{return await pw._electron.launch({executablePath:entry,args:['--offline'],env:{SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot,PATH:process.env.SystemRoot+'\\System32;'+process.env.SystemRoot,TEMP:temp,TMP:temp,USERPROFILE:local,APPDATA:local,LOCALAPPDATA:local,ELECTRON_RUN_AS_NODE:'1'},timeout:120000})}catch(e){write('desktop-launch-witness.json',launchFailureWitness(e));throw e}});
+ desktop=await step('desktop-electron-launch',async()=>{try{return await pw._electron.launch({executablePath:entry,args:['--offline'],env:nativeWindowsEnvironment(process.env,temp,local),timeout:120000})}catch(e){write('desktop-launch-witness.json',launchFailureWitness(e));throw e}});
  const page=await step('desktop-first-window',()=>desktop.firstWindow({timeout:120000}));page.setDefaultTimeout(30000);
  await step('desktop-profile-or-home',()=>expect(page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'}))).toBeVisible({timeout:90000}));
  const e=await step('desktop-web-preferences',()=>desktop.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0],p=w.webContents.getLastWebPreferences();return {electron:process.versions.electron,visible:w.isVisible(),sandbox:p.sandbox,contextIsolation:p.contextIsolation,nodeIntegration:p.nodeIntegration,webSecurity:p.webSecurity,webviewTag:p.webviewTag}}));
