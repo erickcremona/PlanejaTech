@@ -1,0 +1,10 @@
+{
+ "classification":"isolated diagnostic dependency inventory; not approved for product",
+ "components":[
+  {"name":"mediabunny","version":"1.66.8","type":"library","purl":"pkg:npm/mediabunny@1.66.8","license":"MPL-2.0","source":"https://github.com/Vanilagy/mediabunny/tree/v1.66.8","sourceCommit":"4a470008c6ec73c0ae614d7446e84374f78770ac","tarSha256":"250b5175d647f969745d4eab351d39a3a0bd2039eac1c0444ebe87e4d301b2c2","bundleSha256":"1da140cda11ea3e56f377872b1bacef78e736bb246faa99cfdf9dd7e710299bf","runtime":"existing self-contained bundle only","declaredTypesNotLoaded":["@types/dom-webcodecs","@types/dom-mediacapture-transform"]},
+  {"name":"playwright","type":"diagnostic driver","versionLocal":"1.62.1","versionProposedCI":"1.65.0 existing locked project tools, not installed locally"},
+  {"name":"Chromium","type":"host browser","versionLocal":"unavailable (broken wrapper), PROPOSED existing CI full pinned binary, record exact revision before run"},
+  {"name":"FFmpeg","type":"independent QA-only host binary","versionLocal":"7.1.6-0+deb13u1","distribution":"not included in product"}
+ ],
+ "licenseNotice":"Exact covered source + full MPL and corresponding notices necessary when distributing. Existing tar retained for corresponding source, not product integration. Registry signatures prior independently checked; provenance attestation and vulnerability/patent review remain pending."
+}
