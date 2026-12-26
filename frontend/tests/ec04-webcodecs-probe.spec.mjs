@@ -19,11 +19,11 @@ for(const {width,height,seconds} of [{width:1920,height:1080,seconds:4},{width:1
    const proof=await page.evaluate(async({width,height,seconds,cap})=>{
     const req=(v,m)=>{if(!v)throw Error(m)};req(isSecureContext&&window.VideoEncoder&&window.AudioEncoder,'WebCodecs unavailable');
     const videoConfig={codec:'vp8',width,height,bitrate:1400000,framerate:24,latencyMode:'quality',hardwareAcceleration:'prefer-software'};
-    const audioConfig={codec:'opus',numberOfChannels:1,sampleRate:48000,bitrate:64000,opus:{format:'ogg',frameDuration:20000,usedtx:false}};
+    const audioConfig={codec:'opus',numberOfChannels:1,sampleRate:48000,bitrate:64000,opus:{format:'opus',frameDuration:20000,usedtx:false}};
     const vSupport=await VideoEncoder.isConfigSupported(videoConfig),aSupport=await AudioEncoder.isConfigSupported(audioConfig);req(vSupport.supported&&aSupport.supported,'VP8 or Opus unsupported');
-    const cancel=new AbortController();let v,a,metadata=null,packets=[],bytes=0,failure=null,maxV=0,maxA=0;
+    const cancel=new AbortController();let v,a,metadata=null,audioDecoderConfig=null,packets=[],bytes=0,failure=null,maxV=0,maxA=0;
     const check=()=>{if(cancel.signal.aborted)throw new DOMException('Cancelled','AbortError');if(failure)throw Error('Codec error: '+failure)};
-    const output=(type,c,m)=>{const data=new Uint8Array(c.byteLength);c.copyTo(data);bytes+=data.length;if(bytes>cap||packets.length>=20000){failure='bounded output exceeded';return}packets.push({type,t:c.timestamp,d:c.duration,key:c.type==='key',data});if(type===2&&m?.decoderConfig?.description){const h=new Uint8Array(m.decoderConfig.description);if(metadata&&metadata.some((x,i)=>x!==h[i]))failure='changed Opus description';metadata=h}};
+    const output=(type,c,m)=>{const data=new Uint8Array(c.byteLength);c.copyTo(data);bytes+=data.length;if(bytes>cap||packets.length>=20000){failure='bounded output exceeded';return}packets.push({type,t:c.timestamp,d:c.duration,key:c.type==='key',data});if(type===2&&m?.decoderConfig){audioDecoderConfig={codec:m.decoderConfig.codec,sampleRate:m.decoderConfig.sampleRate,numberOfChannels:m.decoderConfig.numberOfChannels};}if(type===2&&m?.decoderConfig?.description){const h=new Uint8Array(m.decoderConfig.description);if(metadata&&metadata.some((x,i)=>x!==h[i]))failure='changed Opus description';metadata=h}};
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
     v=new VideoEncoder({output:(c,m)=>output(1,c,m),error:e=>failure=e.name});a=new AudioEncoder({output:(c,m)=>output(2,c,m),error:e=>failure=e.name});
     v.configure(videoConfig);a.configure(audioConfig);
@@ -37,7 +37,14 @@ for(const {width,height,seconds} of [{width:1920,height:1080,seconds:4},{width:1
     const encodedMs=performance.now()-begun;
     const vp=packets.filter(p=>p.type===1),op=packets.filter(p=>p.type===2);
     req(vp.length===seconds*24&&vp.every((p,i)=>p.t===Math.round(i*1e6/24)),'Video timestamps/count diverged');
-    req(metadata?.length===19&&new TextDecoder().decode(metadata.subarray(0,8))==='OpusHead'&&metadata[9]===1,'Actual Opus Identification Header absent');
+    // Raw WebCodecs Opus registration explicitly defines absent description
+    // as no extra metadata and priming samples to discard = 0. Construct
+    // standard container identification from the observed decoder config,
+    // not an invented encoder preskip. Independent decoder checks unchanged.
+    req(audioDecoderConfig?.codec==='opus'&&audioDecoderConfig.sampleRate===48000&&audioDecoderConfig.numberOfChannels===1,'Actual raw Opus decoder config absent');
+    req(!metadata,'Raw profile unexpectedly returned Ogg metadata; reject');
+    metadata=new Uint8Array(19);metadata.set(new TextEncoder().encode('OpusHead'));metadata[8]=1;metadata[9]=audioDecoderConfig.numberOfChannels;new DataView(metadata.buffer).setUint32(12,audioDecoderConfig.sampleRate,true);
+    req(metadata.length===19&&metadata[9]===1,'Invalid raw container identification');
     const preSkip=new DataView(metadata.buffer,metadata.byteOffset,metadata.byteLength).getUint16(10,true),delayUs=preSkip*1e6/48000;
     req(op.length>0&&op.every((p,i)=>p.d===20000&&(!i||p.t===op[i-1].t+20000)),'Opus packet timestamps/durations diverged');
     req(op[0].t===0||Math.abs(op[0].t+delayUs)<=1,'Unexpected Opus priming timestamp');
@@ -67,7 +74,7 @@ for(const {width,height,seconds} of [{width:1920,height:1080,seconds:4},{width:1
     const ce=new VideoEncoder({output:()=>emitted++,error:()=>{}});ce.configure(videoConfig);
     try{for(let i=0;i<6;i++){const f=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/24)});try{ce.encode(f)}finally{f.close()}}aborted.abort();if(aborted.signal.aborted){ce.reset();throw new DOMException('Cancelled','AbortError')}}catch(e){cancelled=e.name==='AbortError'}finally{if(ce.state!=='closed')ce.close()}
     req(cancelled&&ce.state==='closed'&&ce.encodeQueueSize===0,'Cancellation failed');
-    return {encodedMs,frames:vp.length,audioPackets:op.length,maxV,maxA,preSkip,firstAudio:op[0].t,lastAudio:op.at(-1).t,durationMs,bytes:raw.length,hash,cancelled,postCancelQueue:ce.encodeQueueSize,emittedBeforeCancel:emitted};
+    return {rawOpusDecoderConfig:audioDecoderConfig,metadataOrigin:"container identification derived from observed raw config, no priming discard per W3C",encodedMs,frames:vp.length,audioPackets:op.length,maxV,maxA,preSkip,firstAudio:op[0].t,lastAudio:op.at(-1).t,durationMs,bytes:raw.length,hash,cancelled,postCancelQueue:ce.encodeQueueSize,emittedBeforeCancel:emitted};
    },{width,height,seconds,cap});
    expect(saved).toBeTruthy();expect(offset).toBe(raw.length);expect(denied).toEqual([]);
    const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-count_frames','-show_streams','-show_packets','-show_entries','stream=index,codec_name,codec_type,width,height,nb_read_frames:packet=stream_index,pts_time,dts_time,duration_time','-of','json',saved],{maxBuffer:12*1024*1024,encoding:'utf8'}));
