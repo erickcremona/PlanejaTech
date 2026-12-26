@@ -1,7 +1,7 @@
 name: EC04 exact source map Desktop diagnostic
 on:
   push:
-    branches: ['dot/estudio2-ec04-exact-map-proof']
+    branches: ['dot/estudio2-ec04-exact-map-windows']
 permissions:
   contents: read
 concurrency:

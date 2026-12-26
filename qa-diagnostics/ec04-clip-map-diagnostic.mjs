@@ -2,7 +2,7 @@
 // Apply only a disposable branch before package/build. No PTS or behavior changes.
 import {readFile,writeFile} from 'node:fs/promises';import {resolve,join} from 'node:path';
 const root=resolve(process.argv[2]??'.');if(process.argv[3]!=='--isolated-diagnostic-copy'||/(?:^|\/)(planeja-ec02-source|ec04-clip-pts-ui|ec04-clip-pts-map)$/.test(root))throw Error('Disposable QA clone required.');
-async function patch(name,pairs){const f=join(root,name);let s=await readFile(f,'utf8');for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error('Unexpected source '+name+' '+a.slice(0,100));s=s.replace(a,b)}await writeFile(f,s)}
+async function patch(name,pairs){const f=join(root,name);let s=(await readFile(f,'utf8')).replace(/\r\n/g,'\n');for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error('Unexpected source '+name+' '+a.slice(0,100));s=s.replace(a,b)}await writeFile(f,s)}
 await patch('frontend/src/studio2/clip-pts-fence.mjs',[
  ['const toleranceUs=1000;', 'let traceCount=0;const trace=(data)=>{if(traceCount++<1200)console.info("EC04_MAP_DIAG "+JSON.stringify(data));};\nconst toleranceUs=1000;'],
  ['const {index,expectedUs}=coveringFrame(map,seconds);','const {index,expectedUs,targetUs}=coveringFrame(map,seconds);const note=(stage,extra={})=>trace({stage,index,expectedUs,targetUs,currentUs:Math.round(video.currentTime*1e6),ready:video.readyState,seeking:video.seeking,...extra});note("seekRequested");'],
