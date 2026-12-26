@@ -8,7 +8,7 @@
     "dimensions": [
       {
         "topic": "rules",
-        "conclusion": "Direção e jornada completas escolhidas e visual R2 aprovado; domínio precisa validar regras comparáveis e práticas; LDB/DCNEI e BNCC/regimento contextualizam, sem classificação Infantil ou decisões oficiais.",
+        "conclusion": "Direção e jornada completas escolhidas e visual R2 aprovado; domínio precisa validar regras comparáveis e práticas; LDB, diretrizes operacionais nacionais EI2024 e BNCC/regimento contextualizam, sem classificação Infantil ou decisões oficiais.",
         "origin": "user",
         "open_questions": [
           "Validação especialista de política n3/14d/60d/5pp e ordinal/oscilações, regimento local, revisão espaçada e exemplos por idade. Não se trata de dúvida do objetivo de negócio."
@@ -49,13 +49,13 @@
   "sources": [
     {
       "id": "ldb",
-      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9394compilado.htm",
-      "title": "Lei 9.394/1996 compilada",
-      "publisher": "Presidência da República",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "url": "https://legis.senado.leg.br/norma/551270/publicacao/34619663",
+      "title": "Lei 9.394/1996 — texto atualizado na publicação legislativa",
+      "publisher": "Senado Federal, Legislação Federal",
+      "authority": "Publicação primária oficial ou reprodução institucional da norma; corpo consultado publicamente, cobertura relevante verificada, recibo oficial ainda pendente.",
       "relevance": "CER-01,02,03,04,05: regras avaliação e recuperação, escopo institucional",
       "findings": [
-        "Art.24 V orienta avaliação contínua/cumulativa com ênfase qualitativa e recuperação preferencialmente paralela, conforme regimento; art.31 I e V exige acompanhamento e documentação Infantil sem promoção. Art.26 preserva diversidade local. Não determina n3/delta/tempo nem permite app substituir instituição."
+        "Arts.24 V, 26 e 31 I/V dessa publicação oficial confirmam avaliação contínua qualitativa, recuperação preferencialmente paralela conforme regimento, diversidade curricular local e acompanhamento/documentação Infantil sem promoção. Texto de publicação identificado; verificar alterações posteriores quando aplicáveis. Não fixa n3/delta/tempo nem substitui instituição."
       ],
       "required": true
     },
@@ -72,14 +72,14 @@
       "required": true
     },
     {
-      "id": "dcnei",
-      "url": "https://portal.mec.gov.br/docman/dezembro-2009-pdf/2296-cne-resolucao005-2009-pdf",
-      "title": "Resolução CNE/CEB 5/2009 (DCNEI)",
-      "publisher": "CNE/MEC",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "id": "cne-ei-2024",
+      "url": "https://www.criciuma.sc.gov.br/files/legislacao_orientacao/diretrizes/nacional/2024_Resolucao_CNE_CEB_N%C2%BA_1_2024_Diretrizes_Operacionais_para_Educacao_Infantil.pdf",
+      "title": "Resolução CNE/CEB 1/2024 — Diretrizes Operacionais de Qualidade e Equidade para a Educação Infantil",
+      "publisher": "CNE/MEC, DOU 22/10/2024, reprodução institucional da Prefeitura de Criciúma",
+      "authority": "Publicação primária oficial ou reprodução institucional da norma; corpo consultado publicamente, cobertura relevante verificada, recibo oficial ainda pendente.",
       "relevance": "CER-03 BAP-12: observações, brincar, registros e não classificar",
       "findings": [
-        "Arts.4,9,10: criança sujeito de direitos, vivências lúdicas e interações, registros múltiplos e continuidade dos processos. Avaliação não voltada a seleção, promoção ou classificação. Fotografias são um tipo possível de registro, não exigência nem licença para coleta; produto adota narrativa e não captura por padrão."
+        "Arts.2, 22–24: acompanhar aprendizagens e desenvolvimento, ambientes para explorar/brincar/interagir, materiais inclusivos e registro contínuo individualizado, sem selecionar, promover, classificar ou parametrizar acesso ao Fundamental. Art.32 exige atender DCNEI vigentes; esta norma complementa, não revoga ou equivale integralmente à de 2009. Não impõe coleta de foto/voz; manter narrativa local."
       ],
       "required": true
     },
@@ -132,50 +132,50 @@
       "required": true
     },
     {
-      "id": "eef-feedback",
-      "url": "https://d2tic4wvo1iusb.cloudfront.net/production/eef-guidance-reports/feedback/EEF_Feedback_Recommendations_Poster.pdf",
-      "title": "Teacher Feedback to Improve Pupil Learning — summary of recommendations",
-      "publisher": "Education Endowment Foundation",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "id": "ies-data",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/12",
+      "title": "Using Student Achievement Data to Support Instructional Decision Making (2009)",
+      "publisher": "Institute of Education Sciences / What Works Clearinghouse",
+      "authority": "Publicação primária oficial ou reprodução institucional da norma; corpo consultado publicamente, cobertura relevante verificada, recibo oficial ainda pendente.",
       "relevance": "CER-02,04,05 BAP-07,08,09,10,13: avaliação formativa e ação",
       "findings": [
-        "Material oficial EEF vinculado à página de orientação: usar avaliação formativa para orientar objetivos/lacunas, feedback focado tarefa e ação, criar oportunidade de uso, adequar timing e evitar carga escrita desproporcional. Não rotular características pessoais nem impor frequência única."
+        "Guia oficial recomenda incorporar dados a ciclo de aperfeiçoamento da instrução e ensinar estudantes a examinar seus dados e estabelecer objetivos (ambas recomendações com evidência mínima). Não demonstra benefício causal do app, não prescreve frequência, método feedback ou parâmetros de alerta; usar somente para orientar ciclo formativo e professor adaptar tarefas. Não carregar dados externos ou classificar pessoas."
       ],
       "required": true
     },
     {
-      "id": "eef-meta",
-      "url": "https://d2tic4wvo1iusb.cloudfront.net/production/eef-guidance-reports/metacognition/metacognitive-summary-of-recommendations_v.1.0.0_2025-11-10-154829_rjgg.pdf",
-      "title": "Metacognition and Self-Regulated Learning — summary v1 (2025)",
-      "publisher": "Education Endowment Foundation",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "id": "ies-reflection",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/16",
+      "title": "Improving Mathematical Problem Solving in Grades 4 Through 8 (2012; revisão 2018)",
+      "publisher": "Institute of Education Sciences / What Works Clearinghouse",
+      "authority": "Publicação primária oficial ou reprodução institucional da norma; corpo consultado publicamente, cobertura relevante verificada, recibo oficial ainda pendente.",
       "relevance": "BAP-09,10,11: reflexão, planejamento e apoio docente",
       "findings": [
-        "Material oficial EEF recomenda ensinar/modelar estratégias para planejar, monitorar e avaliar tarefas contextualizadas, diálogo mediado e apoio graduado. Reflexão é contribuição educativa e não avaliação psicológica ou nota; considerar tempo/carga docente."
+        "Guia oficial recomenda auxiliar aluno a monitorar/refletir durante resolução de problema matemático (evidência forte), múltiplas estratégias e articulação de conceitos (moderada), representações visuais (forte). Contexto específico anos 4–8 e matemática, não generalizar para todas áreas/idades nem inferir personalidade/emoção, eficácia ou nota da reflexão."
       ],
       "required": true
     },
     {
-      "id": "eef-play",
-      "url": "https://educationendowmentfoundation.org.uk/early-years/toolkit/play-based-learning",
-      "title": "Play-based learning — Early Years Toolkit",
-      "publisher": "Education Endowment Foundation",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "id": "ies-young-play",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/30",
+      "title": "Preparing Young Children for School (2022)",
+      "publisher": "Institute of Education Sciences / What Works Clearinghouse",
+      "authority": "Publicação primária oficial ou reprodução institucional da norma; corpo consultado publicamente, cobertura relevante verificada, recibo oficial ainda pendente.",
       "relevance": "BAP-08,12: opções lúdicas e incerteza",
       "findings": [
-        "Síntese oficial descreve continuum de brincar livre, orientado e atividades estruturadas, ambiente e materiais; evidência de efeitos heterogênea e limitada. Não prometer resultado, indicar classificação Infantil ou escolher prática automaticamente."
+        "Guia oficial pre-K recomenda jogos/atividades específicas para funções executivas (evidência moderada), atividades de linguagem, leitura compartilhada e experiências matemáticas (níveis variados). Inspira brincadeiras e possibilidades de interação guiadas pelo professor, adequadas à faixa. Não mede eficácia geral de brincar livre ou garante resultado/diagnóstico; não antecipar Fundamental ou aplicar score Infantil. Normas brasileiras prevalecem."
       ],
       "required": true
     },
     {
       "id": "lgpd",
-      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
-      "title": "Lei 13.709/2018 compilada (LGPD)",
-      "publisher": "Presidência da República",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
+      "title": "Lei 13.709/2018 — texto atualizado",
+      "publisher": "Câmara dos Deputados, Legislação Informatizada",
+      "authority": "Publicação primária oficial ou reprodução institucional da norma; corpo consultado publicamente, cobertura relevante verificada, recibo oficial ainda pendente.",
       "relevance": "CER-06 BAP-07..13: minimização, melhor interesse, direitos e segurança",
       "findings": [
-        "Arts.6,14,15,16,18 e 46 exigem princípios/finalidade/necessidade, melhor interesse, direitos, término/hipóteses de conservação e segurança. Art.14 trata consentimento específico de responsável quando aplicável. Não presumir termos do professor como base legal de dados de menores ou adequação automática."
+        "Arts.6,14,15,16,18,46: princípios e minimização, melhor interesse, direitos, término/conservação e segurança. Texto legislativo atualizado consultado; consentimento específico de responsável quando aplicável e análise com Enunciado ANPD. Aceite do professor não determina base legal do menor nem comprova conformidade."
       ],
       "required": true
     },
@@ -195,7 +195,7 @@
   "synthesis": [
     {
       "topic": "ldb",
-      "finding": "Art.24 V orienta avaliação contínua/cumulativa com ênfase qualitativa e recuperação preferencialmente paralela, conforme regimento; art.31 I e V exige acompanhamento e documentação Infantil sem promoção. Art.26 preserva diversidade local. Não determina n3/delta/tempo nem permite app substituir instituição.",
+      "finding": "Arts.24 V, 26 e 31 I/V dessa publicação oficial confirmam avaliação contínua qualitativa, recuperação preferencialmente paralela conforme regimento, diversidade curricular local e acompanhamento/documentação Infantil sem promoção. Texto de publicação identificado; verificar alterações posteriores quando aplicáveis. Não fixa n3/delta/tempo nem substitui instituição.",
       "source_ids": [
         "ldb"
       ],
@@ -210,10 +210,10 @@
       "kind": "external_finding"
     },
     {
-      "topic": "dcnei",
-      "finding": "Arts.4,9,10: criança sujeito de direitos, vivências lúdicas e interações, registros múltiplos e continuidade dos processos. Avaliação não voltada a seleção, promoção ou classificação. Fotografias são um tipo possível de registro, não exigência nem licença para coleta; produto adota narrativa e não captura por padrão.",
+      "topic": "cne-ei-2024",
+      "finding": "Arts.2, 22–24: acompanhar aprendizagens e desenvolvimento, ambientes para explorar/brincar/interagir, materiais inclusivos e registro contínuo individualizado, sem selecionar, promover, classificar ou parametrizar acesso ao Fundamental. Art.32 exige atender DCNEI vigentes; esta norma complementa, não revoga ou equivale integralmente à de 2009. Não impõe coleta de foto/voz; manter narrativa local.",
       "source_ids": [
-        "dcnei"
+        "cne-ei-2024"
       ],
       "kind": "external_finding"
     },
@@ -250,32 +250,32 @@
       "kind": "external_finding"
     },
     {
-      "topic": "eef-feedback",
-      "finding": "Material oficial EEF vinculado à página de orientação: usar avaliação formativa para orientar objetivos/lacunas, feedback focado tarefa e ação, criar oportunidade de uso, adequar timing e evitar carga escrita desproporcional. Não rotular características pessoais nem impor frequência única.",
+      "topic": "ies-data",
+      "finding": "Guia oficial recomenda incorporar dados a ciclo de aperfeiçoamento da instrução e ensinar estudantes a examinar seus dados e estabelecer objetivos (ambas recomendações com evidência mínima). Não demonstra benefício causal do app, não prescreve frequência, método feedback ou parâmetros de alerta; usar somente para orientar ciclo formativo e professor adaptar tarefas. Não carregar dados externos ou classificar pessoas.",
       "source_ids": [
-        "eef-feedback"
+        "ies-data"
       ],
       "kind": "external_finding"
     },
     {
-      "topic": "eef-meta",
-      "finding": "Material oficial EEF recomenda ensinar/modelar estratégias para planejar, monitorar e avaliar tarefas contextualizadas, diálogo mediado e apoio graduado. Reflexão é contribuição educativa e não avaliação psicológica ou nota; considerar tempo/carga docente.",
+      "topic": "ies-reflection",
+      "finding": "Guia oficial recomenda auxiliar aluno a monitorar/refletir durante resolução de problema matemático (evidência forte), múltiplas estratégias e articulação de conceitos (moderada), representações visuais (forte). Contexto específico anos 4–8 e matemática, não generalizar para todas áreas/idades nem inferir personalidade/emoção, eficácia ou nota da reflexão.",
       "source_ids": [
-        "eef-meta"
+        "ies-reflection"
       ],
       "kind": "external_finding"
     },
     {
-      "topic": "eef-play",
-      "finding": "Síntese oficial descreve continuum de brincar livre, orientado e atividades estruturadas, ambiente e materiais; evidência de efeitos heterogênea e limitada. Não prometer resultado, indicar classificação Infantil ou escolher prática automaticamente.",
+      "topic": "ies-young-play",
+      "finding": "Guia oficial pre-K recomenda jogos/atividades específicas para funções executivas (evidência moderada), atividades de linguagem, leitura compartilhada e experiências matemáticas (níveis variados). Inspira brincadeiras e possibilidades de interação guiadas pelo professor, adequadas à faixa. Não mede eficácia geral de brincar livre ou garante resultado/diagnóstico; não antecipar Fundamental ou aplicar score Infantil. Normas brasileiras prevalecem.",
       "source_ids": [
-        "eef-play"
+        "ies-young-play"
       ],
       "kind": "external_finding"
     },
     {
       "topic": "lgpd",
-      "finding": "Arts.6,14,15,16,18 e 46 exigem princípios/finalidade/necessidade, melhor interesse, direitos, término/hipóteses de conservação e segurança. Art.14 trata consentimento específico de responsável quando aplicável. Não presumir termos do professor como base legal de dados de menores ou adequação automática.",
+      "finding": "Arts.6,14,15,16,18,46: princípios e minimização, melhor interesse, direitos, término/conservação e segurança. Texto legislativo atualizado consultado; consentimento específico de responsável quando aplicável e análise com Enunciado ANPD. Aceite do professor não determina base legal do menor nem comprova conformidade.",
       "source_ids": [
         "lgpd"
       ],
@@ -297,20 +297,20 @@
         "bncc",
         "ies-reading",
         "ies-math",
-        "eef-feedback"
+        "ies-data"
       ],
       "kind": "recommendation"
     },
     {
       "topic": "oficina-e-intervencao",
-      "finding": "CER-04, BAP-08..09: elicitar objetivo, tempo, material e acessibilidade; caminhos editáveis, oportunidade de usar feedback, sessão factual, reavaliar. Três caminhos e datas de revisão são opções produto, não exigências científicas. Utilizar opções offline e material autorizado.",
+      "finding": "CER-04, BAP-08..09: elicitar objetivo, tempo, material e acessibilidade; caminhos editáveis, oportunidade de usar feedback, sessão factual, reavaliar. Três caminhos e datas de revisão são opções produto, não exigências científicas. Utilizar opções offline e material autorizado. Evidencia atual IES contextual e não comprova timing ideal do feedback, número de caminhos ou redução de carga.",
       "source_ids": [
         "cast-udl",
         "ies-reading",
         "ies-math",
         "ies-spacing",
-        "eef-feedback",
-        "eef-meta"
+        "ies-data",
+        "ies-reflection"
       ],
       "kind": "recommendation"
     },
@@ -318,8 +318,8 @@
       "topic": "memoria-e-voz",
       "finding": "BAP-10..11: registrar observações e condições, reflexão mediada voluntária, não inferir causa/emoção/diagnóstico nem pedir gravação. Docente revisa registro e relatório; não transportar dados pessoais quando reusar estratégia.",
       "source_ids": [
-        "eef-feedback",
-        "eef-meta",
+        "ies-data",
+        "ies-reflection",
         "cast-udl",
         "lgpd",
         "anpd"
@@ -328,12 +328,12 @@
     },
     {
       "topic": "mapa-infantil",
-      "finding": "CER-03/BAP-12: narrativa lúdica contextual, interações, múltiplas vivências, documentação qualitativa, sem nota/ranking. Frequência separada. Não converter atividade ou reflexão em instrumento classificatório.",
+      "finding": "CER-03/BAP-12: narrativa lúdica contextual, interações, múltiplas vivências, documentação qualitativa, sem nota/ranking. Frequência separada. Não converter atividade ou reflexão em instrumento classificatório. Norma nacional 2024 complementa DCNEI histórica e fundamenta registros/não classificação, IES pré-K jogos específicos não comprova eficácia ampla do brincar; professor escolhe e não aplica score.",
       "source_ids": [
         "ldb",
-        "dcnei",
+        "cne-ei-2024",
         "bncc",
-        "eef-play",
+        "ies-young-play",
         "cast-udl"
       ],
       "kind": "recommendation"
@@ -345,8 +345,8 @@
         "lgpd",
         "anpd",
         "ldb",
-        "dcnei",
-        "eef-feedback"
+        "cne-ei-2024",
+        "ies-data"
       ],
       "kind": "recommendation"
     }
@@ -368,7 +368,7 @@
         "ldb",
         "ies-reading",
         "ies-math",
-        "eef-feedback"
+        "ies-data"
       ],
       "rationale": "Acompanhamento formativo orienta retomada humana; dados insuficientes e grupos temporários sem ranking."
     },
@@ -377,8 +377,8 @@
       "source_ids": [
         "ldb",
         "bncc",
-        "dcnei",
-        "eef-play",
+        "cne-ei-2024",
+        "ies-young-play",
         "cast-udl"
       ],
       "rationale": "Observações narrativas, vivências lúdicas, contexto e acessibilidade, sem classificação ou diagnóstico."
@@ -390,7 +390,7 @@
         "cast-udl",
         "ies-reading",
         "ies-math",
-        "eef-feedback"
+        "ies-data"
       ],
       "rationale": "Estratégias adequadas ao objetivo, professor escolhe, sessão e reavaliação distinguem plano de observação."
     },
@@ -398,8 +398,8 @@
       "topic": "BAP-09 Missões e revisão",
       "source_ids": [
         "ies-spacing",
-        "eef-feedback",
-        "eef-meta",
+        "ies-data",
+        "ies-reflection",
         "cast-udl"
       ],
       "rationale": "Revisão espaçada e prática intencional, agenda configurável sem garantia de eficácia."
@@ -407,8 +407,8 @@
     {
       "topic": "BAP-10 Memória e BAP-11 Voz",
       "source_ids": [
-        "eef-meta",
-        "eef-feedback",
+        "ies-reflection",
+        "ies-data",
         "cast-udl",
         "lgpd",
         "anpd"
@@ -419,9 +419,9 @@
       "topic": "CER-05/BAP-13 Relatório e carga docente",
       "source_ids": [
         "ldb",
-        "dcnei",
-        "eef-feedback",
-        "eef-meta",
+        "cne-ei-2024",
+        "ies-data",
+        "ies-reflection",
         "lgpd"
       ],
       "rationale": "Relatório local revisável e fonte segura; evitar trabalho escrito redundante."
@@ -437,13 +437,14 @@
   ],
   "risks": [
     "Fontes brasileiras são normativas e regras de rede/escola variam; nenhuma certifica currículo ou base legal local. Resolução BNCC-EM 2018 é fundamento histórico, não substitui verificação de mudanças posteriores. Se necessidade de critérios específicos, nova fonte/consulta competente antes das decisões dependentes.",
-    "Guias IES leitura/matemática contextuais norte-americanos, EEF britânico e CAST são orientações; magnitude/tempo/cortes/diagnóstico não generalizáveis. Regra n3/14d/60d/5pp e revisões 2/7/14 são hipóteses. EEF brincar evidência limitada, IES matemática monitoramento evidência mínima; não inferir causalidade.",
+    "Guias IES são orientações norte-americanas contextuais por tarefa, faixa e área, CAST é orientação de acessibilidade. Recomendações de ciclo de dados/metas no IES 2009 têm evidência mínima; reflexão IES matemática anos4–8 tem evidência forte para aquela tarefa, jogos pré-K IES2022 moderada para funções executivas. Não generalizar, não inferir eficácia causal, brincar livre, corte ou classificação. Regra n3/14d/60d/5pp e 2/7/14 são hipóteses.",
     "Páginas e leis oficiais podem variar bytes, limites e acesso da coleta. Exigir diagnóstico oficial e recibos verificáveis/hashes; se fonte falhar, não apagar, substituir apenas por equivalente primária revisada e renovar contexto/prep/recibos conforme toolkit.",
-    "Privacidade menores/IA, reidentificação e export cross-scope, grupos virando rótulos, policy stale/erro/migration conflitada, referências Estúdio inválidas, regressões e custo de trabalho docente. Nenhuma aplicação automática, seleção de stack ou publicação."
+    "Privacidade menores/IA, reidentificação e export cross-scope, grupos virando rótulos, policy stale/erro/migration conflitada, referências Estúdio inválidas, regressões e custo de trabalho docente. Nenhuma aplicação automática, seleção de stack ou publicação.",
+    "R1 diagnosticou seis fontes inacessíveis, sem coleta. Substituição da DCNEI2009 por norma nacional complementar 2024 para os aspectos específicos de registro e não classificação; a norma 2024 exige DCNEI vigentes no art.32. R1 fonte 2009 continua inventariada e deverá ser conferida diretamente se algum requisito depender de artigo não coberto. EEF previa feedback/metacognição/play, substituídas por IES escopo formativo/reflexão/jogos; não afirmar resultados EEF como evidência atual nem efeito geral de brincar livre ou timing/carga de feedback. Limitação específica submetida a consulta pedagógica."
   ],
   "assumptions": [
     "Escopo escolhido Bússola completa; visual R2 aprovado; regras de domínio, plano formal, revisão técnica e baselines ainda pendentes. Pesquisa preliminar não é recibo nem avaliação legal final.",
-    "12 fontes equilibram normas brasileiras, intervenção formativa, acessibilidade, revisão/autorreflexão, brincar e privacidade. Não carregam catálogos de habilidades oficiais nem regimentos; essas fontes específicas são requeridas quando implementação depender da correspondência e não foram silenciosamente consideradas verificadas.",
+    "12 fontes equilibram normas brasileiras, intervenção formativa, acessibilidade, revisão/reflexão guiada, jogos e privacidade. Não incluem regimento, catálogo completo e articulação curricular específica. As mudanças R2 mantêm cobertura necessária e registram limites de equivalência; EEF e DCNEI2009 permanecem história, sem alegar seus recibos.",
     "Dados sintéticos e offline no desenvolvimento/QA, nenhum custo ou mudança/compartilhamento de dado real; nenhum dependency/provider ou formato novo sem revisão."
   ],
   "action_plan": [
