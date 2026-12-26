@@ -143,7 +143,7 @@ public final class MainActivity extends Activity {
    int amount=Math.min(STUDIO_CLIP_CHUNK,studioClipLength-offset);byte[] part=new byte[amount];
    try(RandomAccessFile in=new RandomAccessFile(studioClipFile,"r")){
     if(in.length()!=studioClipLength)throw new IOException();in.seek(offset);in.readFully(part);studioClipOffset+=amount;
-    studioClipEvent(id,"chunk",offset,Base64.encodeToString(part,Base64.NO_WRAP));if(studioClipOffset==studioClipLength)clearStudioClip();else refreshStudioClipExpiry(id);
+    studioClipEvent(id,"chunk",offset,Base64.encodeToString(part,Base64.NO_WRAP));if(studioClipOffset==studioClipLength){clipQA("last-chunk",null);clearStudioClip();}else refreshStudioClipExpiry(id);
    }catch(Exception e){clearStudioClip();studioClipEvent(id,"failed",0,null);}finally{Arrays.fill(part,(byte)0);}
   });}
   @JavascriptInterface public void closeStudioClip(String id){runOnUiThread(()->{if(validStudioClipId(id)&&id.equals(studioClipId)){cancelStudioClipRead();clearStudioClip();}});}
@@ -297,6 +297,13 @@ public final class MainActivity extends Activity {
    ready=true;return f;
   }finally{Arrays.fill(buffer,(byte)0);if(!ready)f.delete();}
  }
+ private static void clipQA(String stage,Exception e){
+  if(!(BuildConfig.DEBUG&&BuildConfig.FIXTURE))return;
+  String kind=e==null?"ok":e instanceof IOException?"io":e instanceof android.media.MediaCodec.CodecException?"codec":e instanceof SecurityException?"permission":e instanceof IllegalArgumentException?"argument":"other";
+  String msg=e==null?"":e.getMessage();
+  String reason=msg!=null&&java.util.Set.of("clip size","clip tracks","clip resolution","clip audio profile","clip codec","clip missing video","clip sample order","clip frame timing","clip duration","clip decoded timing","clip audio timing","sample order","decoded PTS","decoded size","decoder input","decode timeout","extra frames","extra audio","decoded audio format","decoded PCM","decoded PCM length","decoder output","decoded PCM amplitude","container","cancelled").contains(msg)?msg:"other";
+  android.util.Log.i("PlanejaClipQA",stage+" kind="+kind+" reason="+reason+(e instanceof android.media.MediaCodec.CodecException?" codec="+((android.media.MediaCodec.CodecException)e).getErrorCode():""));
+ }
  private static final class StudioClipRequest {
   String mime,hash;final String id;final CancellationSignal signal=new CancellationSignal();
   volatile boolean cancelled;volatile InputStream stream;volatile AssetFileDescriptor descriptor;
@@ -326,14 +333,14 @@ public final class MainActivity extends Activity {
      out.flush();
     }finally{r.stream=null;}
    }finally{r.descriptor=null;}
-   if(r.cancelled||destroyed||length<16)throw new IOException();
+   if(r.cancelled||destroyed||length<16)throw new IOException();clipQA("spool-ok",null);
    // Actual container, bounded source track decode and SHA before exposing the permitted original.
    try(RandomAccessFile in=new RandomAccessFile(f,"r")){
     int first=in.readInt(),second=in.readInt();
     if(second==0x66747970)r.mime="video/mp4";else if(first==0x1a45dfa3)r.mime="video/webm";else throw new IOException("container");
    }
-   StudioVideoComposer.probeClip(f,r.mime,()->destroyed||r.cancelled);
-   r.hash=StudioVideoComposer.digest(f,()->destroyed||r.cancelled);
+   clipQA("signature-ok",null);try{StudioVideoComposer.probeClip(f,r.mime,()->destroyed||r.cancelled);}catch(Exception e){clipQA("probe-failure",e);throw e;}clipQA("probe-ok",null);
+   r.hash=StudioVideoComposer.digest(f,()->destroyed||r.cancelled);clipQA("hash-ok",null);
    ready=true;return f;
   }finally{Arrays.fill(buffer,(byte)0);if(!ready)f.delete();}
  }
@@ -381,17 +388,17 @@ public final class MainActivity extends Activity {
     studioWavFile=ready;studioWavLength=(int)ready.length();studioWavOffset=0;refreshStudioWavExpiry(id);studioWavEvent(id,"ready",studioWavLength,null);
    });},"PlanejaTech-studio-wav").start();return;
   }
-  if(request==IMPORT_STUDIO_CLIP){studioClipPicking=false;String id=studioClipId;if(id==null)return;
+  if(request==IMPORT_STUDIO_CLIP){clipQA(result==RESULT_OK?"picker-ok":"picker-cancel",null);studioClipPicking=false;String id=studioClipId;if(id==null)return;
    if(result!=RESULT_OK||intent==null||intent.getData()==null){clearStudioClip();studioClipEvent(id,"cancelled",0,null);return;}
    Uri uri=intent.getData();StudioClipRequest read=new StudioClipRequest(id);studioClipRequest=read;
    read.timeout=()->{if(studioClipRequest==read&&!read.cancelled&&id.equals(studioClipId)){cancelStudioClipRead();clearStudioClip();studioClipEvent(id,"failed",0,null);}};
    handler.postDelayed(read.timeout,STUDIO_CLIP_TIMEOUT_MS);
-   new Thread(()->{File file=null;try{file=readStudioClipOriginal(uri,read);}catch(Exception ignored){}final File ready=file;runOnUiThread(()->{
+   new Thread(()->{File file=null;try{file=readStudioClipOriginal(uri,read);}catch(Exception e){clipQA("worker-failure",e);}final File ready=file;runOnUiThread(()->{
     handler.removeCallbacks(read.timeout);if(studioClipRequest!=read){if(ready!=null)ready.delete();return;}
     read.workerFinished=true;releaseStudioClipWorker(read);
     if(read.cancelled||!studioPngOrigin()||!id.equals(studioClipId)){if(ready!=null)ready.delete();return;}
     if(ready==null||ready.length()<16||ready.length()>MAX_STUDIO_CLIP){if(ready!=null)ready.delete();clearStudioClip();studioClipEvent(id,"failed",0,null);return;}
-    studioClipMime=read.mime;studioClipSha=read.hash;studioClipFile=ready;studioClipLength=(int)ready.length();studioClipOffset=0;refreshStudioClipExpiry(id);studioClipEvent(id,"ready",studioClipLength,null);
+    studioClipMime=read.mime;studioClipSha=read.hash;studioClipFile=ready;studioClipLength=(int)ready.length();studioClipOffset=0;refreshStudioClipExpiry(id);clipQA("emit-ready",null);studioClipEvent(id,"ready",studioClipLength,null);
    });},"PlanejaTech-studio-clip").start();return;
   }
   if(request==IMPORT_STUDIO_PNG){studioPngPicking=false;String id=studioPngId;if(id==null)return;

@@ -1,7 +1,7 @@
-name: EC04 android clip capability proof only
+name: EC04 android clip bounded diagnostic
 on:
   push:
-    branches: ['dot/estudio2-ec04-clip-probe']
+    branches: ['dot/estudio2-ec04-native-clip-diag']
 permissions:
   contents: read
 concurrency:
@@ -270,6 +270,7 @@ jobs:
           path: |
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.mp4
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.json
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.txt
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.xml
             ${{ runner.temp }}/planeja-android-evidence/android-ec04-clip-*.png
             ${{ runner.temp }}/planeja-android-evidence/result.json

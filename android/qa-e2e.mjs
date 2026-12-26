@@ -221,6 +221,9 @@ async function nativeClipScenario(){
  await click(selectButton);await poll(async()=>classifyPickerWindow(await freshPickerDump(),pkg).kind==='documents',30000);
  let returned=false,backs=0;for(let i=0;i<=4;i++){const x=await freshPickerDump(),state=classifyPickerWindow(x,pkg);if(state.kind==='app'){returned=true;break;}assert.equal(state.kind,'documents');assert.ok(i<4);adb('shell','input','keyevent','4');backs++;await sleep(600);}
  assert.ok(returned&&backs>0);await text('Importação de clipe cancelada.');assert.deepEqual(await assets(),[]);
+ const consoleLog=[],apiLog=[];page.on('console',m=>{if(m.text().startsWith('CLIP_QA ')&&consoleLog.length<32)consoleLog.push(m.text());});
+ page.on('response',r=>{try{if(new URL(r.url()).pathname!='/api/studio2/assets'||apiLog.length>=32)return;const action=r.request().postDataJSON()?.action;if(['begin','append','complete','abort','read','list','inspect'].includes(action))apiLog.push({action,status:r.status()})}catch{}});
+ await page.evaluate(()=>{window.__planejaClipQa=true;window.__qaClipBridge={states:[],chunks:0,bytes:0};window.addEventListener('planeja-android-studio-clip',e=>{const d=e.detail;if(d.state==='chunk'){window.__qaClipBridge.chunks++;window.__qaClipBridge.bytes+=Math.floor(d.data.length*3/4)-(d.data.endsWith('==')?2:d.data.endsWith('=')?1:0);}else if(window.__qaClipBridge.states.length<8)window.__qaClipBridge.states.push({state:d.state,bytes:d.bytes??null,mime:d.mime??null});});});
  await click(selectButton);
  const waitDocuments=predicate=>poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'&&predicate(x)?x:false},30000);
  const nodes=x=>x.match(/<node\b[^>]*>/g)??[],active=node=>/enabled="true"/.test(node)&&(()=>{const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);return b&&+b[3]>+b[1]&&+b[4]>+b[2]})();
@@ -235,7 +238,9 @@ async function nativeClipScenario(){
   picker=await waitDocuments(x=>drawer(x)&&nodes(x).filter(n=>dl(n)&&active(n)).length===1);tap(picker,dl);picker=await waitDocuments(destination);
  }
  writeFileSync(join(out,'media-ec04-clip-picker.xml'),picker);capture('android-ec04-clip-picker.png');tap(picker,file);
- await expect(page.getByText('Clipe pronto para revisão',{exact:true})).toBeVisible({timeout:180000});
+ try{await expect(page.getByText('Clipe pronto para revisão',{exact:true})).toBeVisible({timeout:180000});}
+ finally{try{writeFileSync(join(out,'media-ec04-clip-native-diagnostic.txt'),adb('logcat','-d','-s','PlanejaClipQA:I','*:S'))}catch{}try{const bridge=await page.evaluate(()=>window.__qaClipBridge),status=(await assets()).map(({kind,status,bytes,received,mime,audioCodec,videoCodec})=>({kind,status,bytes,received,mime,audioCodec,videoCodec}));writeFileSync(join(out,'media-ec04-clip-stage.json'),JSON.stringify({bridge,status,consoleLog,apiLog},null,2))}catch{}}
+
  const raw=(await assets()).find(x=>x.kind==='clip'&&x.sha256===hash);assert.ok(raw);assert.equal(raw.bytes,fixture.length);
  const rawRead=await api(ap,{action:'read',assetId:raw.id,offset:0,length:fixture.length});assert.deepEqual(Buffer.from(rawRead.data,'base64'),fixture);
  await select('Áudio original do clipe da cena 1','mix');await fill('Início do clipe da cena 1 (ms)','0');await click('Usar clipe nesta cena 1');await click('Guardar rascunho');await text('Rascunho guardado.');
