@@ -98,6 +98,11 @@ jobs:
           # Previous emulator 37.3.10 process itself exited 139 using
           # deprecated swiftshader_indirect. Probe the officially supported
           # Mesa software backend before running the same actual fixtures.
+          # The exact runner log failed before GPU probing: qemu could not load libpulse.so.0.
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
+          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | tee "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          ! grep -q 'not found' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
           emulator -version > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-version.txt" 2>&1
           emulator -help-gpu > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt" 2>&1
           grep -qi 'lavapipe' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt"
