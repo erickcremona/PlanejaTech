@@ -18,3 +18,24 @@ export async function saveNativePresentation({manifest:m,readPart,signal}){
   await wait(()=>n.finishStudioPresentation(id),d=>d.state==='saved'&&d.bytes===m.bytes&&d.sha256===m.sha256,90000);return {saved:true};
  }finally{pending?.done(Error('Exportação encerrada.'));window.removeEventListener(event,receive);try{n.closeStudioPresentation(id);}catch{}}
 }
+
+
+// Exact reviewed effective media only. The library intentionally shares
+// immutable assets with copied projects; a foreign owner is accepted only
+// when the existing project-scoped listing confirms that exact reference.
+export async function presentationAssetBlob(post,id,project,kind,signal){
+ const d=project?.draft,allowed=new Map(),add=(k,v)=>{if(k){if(allowed.has(k)&&allowed.get(k)!==v)throw Error('Mídia inválida.');allowed.set(k,v);}};
+ if(!project?.reviewed||d?.kind!=='slides'||!Array.isArray(d.slides)||!Array.isArray(d.characters)||!Array.isArray(d.tracks))throw Error('Mídia indisponível.');
+ for(const s of d.slides){add(s.imageAssetId??d.characters.find(c=>c.id===s.characterVersionId)?.approvedAssetId,'image');add(s.videoAssetId,'clip');add(s.audioAssetId,'audio');}
+ add(d.tracks[0]?.assetId,'audio');
+ if(allowed.get(id)!==kind)throw Error('Mídia indisponível.');
+ signal?.throwIfAborted();const endpoint='/api/studio2/assets',a=await post(endpoint,{action:'inspect',assetId:id}),cap={image:8,audio:20,clip:50}[kind]*1024*1024;
+ if(a.id!==id||a.kind!==kind||a.status!=='ready'||!Number.isSafeInteger(a.bytes)||a.bytes<=0||a.bytes>cap||!['own','original','authorized'].includes(a.authorization))throw Error('Mídia indisponível.');
+ if(a.projectId!==project.id){
+  const rows=await post(endpoint,{action:'list',projectId:project.id});const row=Array.isArray(rows)&&rows.find(x=>x.id===id);
+  if(!row||row.projectId!==a.projectId||row.kind!==kind||row.status!=='ready'||row.sha256!==a.sha256||row.bytes!==a.bytes||row.authorization!==a.authorization)throw Error('Mídia indisponível.');
+ }
+ const bytes=new Uint8Array(a.bytes);
+ for(let offset=0;offset<a.bytes;offset+=chunk){signal?.throwIfAborted();const length=Math.min(chunk,a.bytes-offset),r=await post(endpoint,{action:'read',assetId:id,offset,length});bytes.set(decode(r,a,offset,length),offset);}
+ const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');signal?.throwIfAborted();if(h!==a.sha256)throw Error('Mídia inválida.');return new Blob([bytes],{type:a.mime});
+}

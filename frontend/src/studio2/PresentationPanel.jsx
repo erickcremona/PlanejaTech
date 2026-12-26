@@ -1,18 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,useRead} from '../acomp-common.jsx';
-import {presentationBlob,saveNativePresentation} from './presentation-media.mjs';
-const endpoint='/api/studio2',assetsEndpoint=endpoint+'/assets',mime='application/vnd.openxmlformats-officedocument.presentationml.presentation',chunk=256*1024;
-async function assetBlob(post,id,projectId,kind,signal){
- const a=await post(assetsEndpoint,{action:'inspect',assetId:id});
- const limit={image:8,audio:20,clip:50}[kind]*1024*1024;
- if(a.projectId!==projectId||a.kind!==kind||a.status!=='ready'||!Number.isSafeInteger(a.bytes)||a.bytes<=0||a.bytes>limit||!['own','original','authorized'].includes(a.authorization))throw Error('Mídia indisponível.');
- const bytes=new Uint8Array(a.bytes);
- for(let offset=0;offset<a.bytes;offset+=chunk){signal.throwIfAborted();const length=Math.min(chunk,a.bytes-offset),r=await post(assetsEndpoint,{action:'read',assetId:id,offset,length});const b=atob(r.data);if(r.offset!==offset||r.sha256!==a.sha256||b.length!==length||btoa(b)!==r.data)throw Error('Mídia inválida.');bytes.set(Uint8Array.from(b,c=>c.charCodeAt(0)),offset);}
- const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');if(h!==a.sha256)throw Error('Mídia inválida.');return new Blob([bytes],{type:a.mime});
-}
-function Media({post,projectId,id,kind,label,paused,muted,onError}){
+import {presentationBlob,presentationAssetBlob,saveNativePresentation} from './presentation-media.mjs';
+const endpoint='/api/studio2',assetsEndpoint=endpoint+'/assets',mime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
+function Media({post,project,id,kind,label,paused,muted,onError}){
  const [src,setSrc]=useState(''),ref=useRef(null),url=useRef('');
- useEffect(()=>{const c=new AbortController();let active=true;setSrc('');assetBlob(post,id,projectId,kind,c.signal).then(b=>{if(active){url.current=URL.createObjectURL(b);setSrc(url.current);}}).catch(()=>{if(active)onError('Não foi possível abrir a mídia local.');});return()=>{active=false;c.abort();const el=ref.current;el?.pause?.();if(el?.removeAttribute){el.removeAttribute('src');el.load?.();}if(url.current){URL.revokeObjectURL(url.current);url.current='';}};},[id,projectId,kind,post]);
+ useEffect(()=>{const c=new AbortController();let active=true;setSrc('');presentationAssetBlob(post,id,project,kind,c.signal).then(b=>{if(active){url.current=URL.createObjectURL(b);setSrc(url.current);}}).catch(()=>{if(active)onError('Não foi possível abrir a mídia local.');});return()=>{active=false;c.abort();const el=ref.current;el?.pause?.();if(el?.removeAttribute){el.removeAttribute('src');el.load?.();}if(url.current){URL.revokeObjectURL(url.current);url.current='';}};},[id,project,kind,post]);
  useEffect(()=>{if(kind==='image'||!ref.current||!src)return;const el=ref.current;if(paused)el.pause();else el.play().catch(()=>onError('Não foi possível reproduzir. Pause e tente retomar.'));return()=>{el.pause();};},[paused,src,kind]);
  if(!src)return <span role="status">Abrindo mídia local…</span>;
  if(kind==='image')return <img src={src} alt={label}/>;
@@ -23,13 +15,14 @@ export function PresentationPanel({post,saved,draft,dirty,busy,onBusy,onDraft,he
  const enter=useRef(null),classRoom=useRef(null),operation=useRef(null),dialog=useRef(null),printUrls=useRef([]),printRef=useRef(null);
  const rows=useRead(post,assetsEndpoint,saved?.id?{action:'list',projectId:saved.id}:null);
  const all=Array.isArray(rows.data)?rows.data.filter(x=>x.status==='ready'):[];
- const mode=audioMode??(draft.tracks.length?'global':'perSlide');
- const approved=Boolean(saved?.reviewed&&!dirty&&saved.draft.kind==='slides'&&saved.draft.slides.length),validMode=!(draft.tracks.length&&draft.slides.some(s=>s.audioAssetId))&&draft.tracks.length<=1,allow=approved&&validMode&&!busy;
- const playing=index>=0&&approved,slide=playing?saved.draft.slides[index]:null,character=slide&&saved.draft.characters.find(c=>c.id===slide.characterVersionId);
+ const mixed=Boolean(draft.tracks.length&&draft.slides.some(s=>s.audioAssetId));
+ const mode=mixed?null:audioMode??(draft.tracks.length?'global':'perSlide');
+ const approved=Boolean(saved?.reviewed&&!dirty&&saved.draft.kind==='slides'&&saved.draft.slides.length),validMode=!mixed&&draft.tracks.length<=1,allow=approved&&validMode&&!busy;
+ const playing=index>=0&&approved&&validMode,slide=playing?saved.draft.slides[index]:null,character=slide&&saved.draft.characters.find(c=>c.id===slide.characterVersionId);
  const global=playing?saved.draft.tracks[0]?.assetId:null;
  function end(){if(document.fullscreenElement===classRoom.current)document.exitFullscreen()?.catch(()=>{});setIndex(-1);setPaused(false);requestAnimationFrame(()=>enter.current?.focus());}
  useEffect(()=>{const change=()=>setFull(document.fullscreenElement===classRoom.current);document.addEventListener('fullscreenchange',change);return()=>{document.removeEventListener('fullscreenchange',change);operation.current?.abort();for(const u of printUrls.current)URL.revokeObjectURL(u);if(document.fullscreenElement===classRoom.current)document.exitFullscreen()?.catch(()=>{});};},[]);
- useEffect(()=>{if(index>=0&&!approved)end();},[approved,index]);
+ useEffect(()=>{if(index>=0&&(!approved||!validMode))end();},[approved,validMode,index]);
  useEffect(()=>{setElapsed(0);},[index]);
  useEffect(()=>{if(!playing||paused)return;const t=setInterval(()=>setElapsed(e=>Math.min(slide.duration,e+1)),1000);return()=>clearInterval(t);},[playing,paused,index]);
  useEffect(()=>{if(modal)dialog.current?.showModal();else dialog.current?.close();},[modal]);
@@ -43,7 +36,7 @@ export function PresentationPanel({post,saved,draft,dirty,busy,onBusy,onDraft,he
  }catch{setError('Não foi possível exportar ou salvar. Confira o formato e tente novamente.');}finally{if(operation.current===c){operation.current=null;onBusy(false);}}}
  function requestPptx(){if(draft.slides.some(s=>s.videoAssetId))setModal({kind:'video'});else void exportPptx();}
  async function pdf(){if(!allow||operation.current)return;const c=new AbortController();operation.current=c;onBusy(true);setError('');for(const u of printUrls.current)URL.revokeObjectURL(u);printUrls.current=[];setPrint(null);
- try{const data=[];for(const s of saved.draft.slides){const char=saved.draft.characters.find(x=>x.id===s.characterVersionId),id=s.imageAssetId??char?.approvedAssetId,url=id?URL.createObjectURL(await assetBlob(post,id,saved.id,'image',c.signal)):null;if(url)printUrls.current.push(url);data.push({...s,url,alt:char?.name??'Imagem autorizada'});}c.signal.throwIfAborted();setPrint(data);
+ try{const data=[];for(const s of saved.draft.slides){const char=saved.draft.characters.find(x=>x.id===s.characterVersionId),id=s.imageAssetId??char?.approvedAssetId,url=id?URL.createObjectURL(await presentationAssetBlob(post,id,saved,'image',c.signal)):null;if(url)printUrls.current.push(url);data.push({...s,url,alt:char?.name??'Imagem autorizada'});}c.signal.throwIfAborted();setPrint(data);
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await Promise.all([...printRef.current.querySelectorAll('img')].map(img=>img.decode()));c.signal.throwIfAborted();
  if(window.PlanejaAndroid)window.PlanejaAndroid.print();else window.print();
  }catch{setError('Não foi possível preparar a impressão estática.');setPrint(null);}finally{if(operation.current===c){operation.current=null;onBusy(false);}}}
@@ -57,12 +50,12 @@ export function PresentationPanel({post,saved,draft,dirty,busy,onBusy,onDraft,he
  <div className="studio2-actions"><button ref={enter} disabled={!allow||playing} onClick={()=>{setError('');setPrint(null);for(const u of printUrls.current)URL.revokeObjectURL(u);printUrls.current=[];setIndex(0);setPaused(false);setMuted(false);}}>Iniciar apresentação</button><button disabled={!allow||playing} onClick={requestPptx}>Exportar PPTX editável</button><button disabled={!allow||playing} onClick={pdf}>Exportar PDF estático</button></div>
  {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
  {playing&&slide&&<section ref={classRoom} className="studio2-classroom" role="region" aria-label="Modo aula"><h3>{slide.title}</h3><p>Slide {index+1} de {saved.draft.slides.length} · {elapsed} / {slide.duration} s</p><p>{slide.text}</p>{slide.question&&<p>{slide.question}</p>}
- {(slide.imageAssetId||character?.approvedAssetId)&&<Media key={'image-'+(slide.imageAssetId??character.approvedAssetId)} post={post} projectId={saved.id} id={slide.imageAssetId??character.approvedAssetId} kind="image" label={character?.name??'Imagem do slide'} onError={setError}/>}
- {slide.videoAssetId&&<Media key={'video-'+slide.id} post={post} projectId={saved.id} id={slide.videoAssetId} kind="clip" label="Vídeo deste slide" muted={muted} paused={paused} onError={setError}/>}
- {global&&<Media key={'global-'+global} post={post} projectId={saved.id} id={global} kind="audio" label="Trilha global" muted={muted||Boolean(slide.videoAssetId)} paused={paused} onError={setError}/>}
- {!global&&slide.audioAssetId&&!slide.videoAssetId&&<Media key={'local-'+slide.id} post={post} projectId={saved.id} id={slide.audioAssetId} kind="audio" label="Áudio deste slide" muted={muted} paused={paused} onError={setError}/>}
+ {(slide.imageAssetId||character?.approvedAssetId)&&<Media key={'image-'+(slide.imageAssetId??character.approvedAssetId)} post={post} project={saved} id={slide.imageAssetId??character.approvedAssetId} kind="image" label={character?.name??'Imagem do slide'} onError={setError}/>}
+ {slide.videoAssetId&&<Media key={'video-'+slide.id} post={post} project={saved} id={slide.videoAssetId} kind="clip" label="Vídeo deste slide" muted={muted} paused={paused} onError={setError}/>}
+ {global&&<Media key={'global-'+global} post={post} project={saved} id={global} kind="audio" label="Trilha global" muted={muted||Boolean(slide.videoAssetId)} paused={paused} onError={setError}/>}
+ {!global&&slide.audioAssetId&&!slide.videoAssetId&&<Media key={'local-'+slide.id} post={post} project={saved} id={slide.audioAssetId} kind="audio" label="Áudio deste slide" muted={muted} paused={paused} onError={setError}/>}
  <div className="studio2-actions"><button disabled={index<=0} onClick={()=>setIndex(i=>i-1)}>Slide anterior</button><button disabled={index>=saved.draft.slides.length-1} onClick={()=>setIndex(i=>i+1)}>Próximo slide</button><button onClick={()=>setPaused(x=>!x)}>{paused?'Retomar apresentação':'Pausar apresentação'}</button><button onClick={()=>setMuted(x=>!x)}>{muted?'Ativar som':'Silenciar'}</button><button disabled={!document.fullscreenEnabled} onClick={fullscreen}>{full?'Sair da tela cheia':'Tela cheia'}</button><button onClick={end}>Encerrar apresentação</button></div>{!document.fullscreenEnabled&&<p>Tela cheia indisponível neste ambiente.</p>}</section>}
  {print&&<section ref={printRef} className="studio2-slide-print" aria-label="Slides para impressão"><p>PDF estático, sem áudio ou animações</p>{print.map(s=><article key={s.id}><h2>{s.title}</h2><p>{s.text}</p><p>{s.question}</p>{s.url&&<img src={s.url} alt={s.alt}/>}</article>)}</section>}
- <dialog ref={dialog} onCancel={e=>{e.preventDefault();setModal(null);}} aria-label={modal?.kind==='audio'?'Confirmar mudança de áudio':'Compatibilidade do leitor'}>{modal?.kind==='audio'?<><h3>Mudar áudio {mode==='global'?'global':'por slide'}</h3><p>Os arquivos originais continuam no acervo. A mudança exige nova revisão.</p><button onClick={confirmMode}>Confirmar alteração</button></>:<><h3>Compatibilidade de vídeo no leitor</h3><p>O leitor de PPTX pode não reproduzir vídeo. Exporte uma cópia sem vídeo ou cancele. O projeto original mantém a mídia.</p><button onClick={()=>void exportPptx(true)}>Exportar sem vídeo</button></>}<button onClick={()=>setModal(null)}>Cancelar</button></dialog>
+ <dialog ref={dialog} onCancel={e=>{e.preventDefault();setModal(null);}} aria-label={modal?.kind==='audio'?'Confirmar mudança de áudio':'Compatibilidade do leitor'}>{modal?.kind==='audio'?<><h3>{mixed?'Escolher áudio '+(modal.mode==='global'?'global':'por slide'):'Mudar áudio '+(mode==='global'?'global':'por slide')}</h3><p>Os arquivos originais continuam no acervo. A mudança exige nova revisão.</p><button onClick={confirmMode}>Confirmar alteração</button></>:<><h3>Compatibilidade de vídeo no leitor</h3><p>O leitor de PPTX pode não reproduzir vídeo. Exporte uma cópia sem vídeo ou cancele. O projeto original mantém a mídia.</p><button onClick={()=>void exportPptx(true)}>Exportar sem vídeo</button></>}<button onClick={()=>setModal(null)}>Cancelar</button></dialog>
  </section>;
 }

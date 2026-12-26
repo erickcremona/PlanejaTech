@@ -24,13 +24,21 @@ export function openPresentationStore(dir){
    if(d.tracks.length&&d.slides.some(s=>s.audioAssetId)||d.tracks.length>1)invalid('slideAudioMode');
    if(d.tracks.some(t=>t.slideId||t.startMs!==0||t.volume!==100||t.fadeInMs||t.fadeOutMs||t.ducking))invalid('unsupportedPresentationAudio');
    verifyAssetReferences(db,d,id);
-   const range=assetRangeReader(db),getAsset=assetId=>{const row=db.prepare("SELECT * FROM studio_assets WHERE id=? AND project_id=? AND status='ready'").get(assetId,id);if(!row)invalid('asset');return row;};
+   // The library deliberately shares immutable ready media across project
+   // copies by reference. Restrict the exporter to the effective media of
+   // this exact reviewed revision, not ownership of an upload or all assets
+   // of the source project. The request cannot supply any asset IDs.
+   const slides=d.slides.map(s=>({...s,image:s.imageAssetId??d.characters.find(c=>c.id===s.characterVersionId)?.approvedAssetId??null}));
+   const allowed=new Map(),allow=(assetId,kind)=>{if(!assetId)return;if(allowed.has(assetId)&&allowed.get(assetId)!==kind)invalid('asset');allowed.set(assetId,kind);};
+   for(const s of slides){allow(s.image,'image');allow(s.audioAssetId,'audio');}
+   allow(d.tracks[0]?.assetId,'audio');
+   const range=assetRangeReader(db),findAsset=db.prepare("SELECT * FROM studio_assets WHERE id=? AND status='ready'");
+   const getAsset=assetId=>{const kind=allowed.get(assetId);if(!kind)invalid('asset');const row=findAsset.get(assetId);if(!row||row.kind!==kind||!['own','original','authorized'].includes(row.authorization))invalid('asset');return row;};
    let total=0;const cache=new Map();const read=assetId=>{
     if(cache.has(assetId))return cache.get(assetId);
-    const row=getAsset(assetId);if(row.kind==='audio'&&!canonicalAudio(row,range)||!['image','audio'].includes(row.kind))invalid('asset');
+    const row=getAsset(assetId);if(row.kind==='audio'&&!canonicalAudio(row,range))invalid('asset');
     total+=row.byte_count;if(total>60*MiB)invalid('presentationQuota');
     const b=range(assetId,0,row.byte_count);if(sha(b)!==row.sha256)invalid('asset');cache.set(assetId,b);return b;};
-   const slides=d.slides.map(s=>({...s,image:s.imageAssetId??d.characters.find(c=>c.id===s.characterVersionId)?.approvedAssetId??null}));
    if(d.tracks[0]&&getAsset(d.tracks[0].assetId).duration_ms!==d.tracks[0].durationMs)invalid('unsupportedPresentationAudio');
    const bytes=pptx(slides,read,{globalAudio:d.tracks[0]?.assetId??null});if(!bytes.length||bytes.length>64*MiB)invalid('presentationQuota');
    const totals=db.prepare('SELECT count(*) n,coalesce(sum(byte_count),0) bytes FROM studio_presentation_exports').get();if(totals.n>=100||totals.bytes+bytes.length>250*MiB)invalid('presentationQuota');

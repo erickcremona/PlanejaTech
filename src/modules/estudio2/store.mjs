@@ -47,7 +47,10 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
    }
    case 'duplicate':{
     shape(input,['action','operationId','projectId','sourceId','sourceRevision']);const id=uuid(input.projectId,'projectId'),sourceId=uuid(input.sourceId,'sourceId');integer(input.sourceRevision,'revision',1,Number.MAX_SAFE_INTEGER);
-    return mutateStudio('studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(sourceId,input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';return save(id,1,validateDraft({...source.draft,title}));},replay);
+    return mutateStudio('studio2.duplicate',input,()=>{if(row(id))conflict();const source=historical(sourceId,input.sourceRevision);const title=[...source.draft.title].slice(0,112).join('')+' — cópia';// Historical media is immutable and may contain both audio modes from
+     // earlier supported drafts. Preserve the stored revision when copying;
+     // ordinary save remains strict and playback/export must resolve it.
+     return save(id,1,validateDraft({...source.draft,title},{preserveHistoricalSlideAudio:true}));},replay);
    }
    default:invalid('action');
   }

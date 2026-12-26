@@ -243,3 +243,93 @@ for(const version of [22,23])test('EC05 migration from actual v'+version+' prese
  assert.equal(sha(await readFile(backupPath)),hash);
  const active=new DatabaseSync(join(dir,'planejatech.sqlite3'),{readOnly:true});try{assert.equal(active.prepare('PRAGMA user_version').get().user_version,24);assert.equal(active.prepare('SELECT payload_json FROM studio_projects WHERE id=?').get(projectId).payload_json,payload);assert.equal(active.prepare('SELECT count(*) n FROM studio_presentation_exports').get().n,1);assert.deepEqual(active.prepare('PRAGMA foreign_key_check').all(),[]);}finally{active.close();}
 });
+
+// Existing single-teacher media library explicitly shares ready assets via
+// saved references. An export must authorize exactly its reviewed revision,
+// never arbitrary caller-supplied asset IDs or all media owned by source.
+for(const mode of ['global','perSlide'])test('PPTX cópia '+mode+': mídia compartilhada somente por referências da revisão aprovada',async t=>{
+ const q=await fixture(t,mode),{r}=q.f,source=await approved(r,q.p),originalExport=await good(r,e,start(source)),originalBytes=await readExport(r,originalExport);
+ const unrelated=await good(r,e,{action:'save',operationId:id(),projectId:id(),expectedRevision:0,draft:{...source.draft,title:'Outro projeto QA',slides:[],characters:[],tracks:[]}});
+ const alienBytes=tone(96000,12345),alien=await upload(r,unrelated,alienBytes,'audio','audio/wav');
+ const unusedBytes=tone(96000,23456),unused=await upload(r,source,unusedBytes,'audio','audio/wav');
+ const cp=await good(r,e,{action:'duplicate',operationId:id(),projectId:id(),sourceId:source.id,sourceRevision:source.revision});assert.equal(cp.reviewed,false);
+ assert.deepEqual(cp.draft.slides,source.draft.slides);assert.deepEqual(cp.draft.characters,source.draft.characters);assert.deepEqual(cp.draft.tracks,source.draft.tracks);
+ await reject(r,start(cp));const accepted=await approved(r,cp);
+ // Confirm the existing media-library membership before export; no mutation
+ // of owner, IDs, authorization or lineage is necessary.
+ const list=await good(r,a,{action:'list',projectId:cp.id});assert.ok(list.some(x=>x.id===q.photo.id&&x.sha256===sha(q.png)));
+ for(const x of q.audios)assert.ok(list.some(y=>y.id===x.id&&y.sha256===x.sha256));
+ assert.ok(!list.some(x=>[alien.id,unused.id].includes(x.id)));
+ for(const malicious of [{assetId:alien.id},{assetIds:[unused.id]},{sourceId:unrelated.id},{sourceRevision:1}])await reject(r,start(accepted,malicious));
+ const req=start(accepted),copy=await good(r,e,req),bytes=await readExport(r,copy);
+ assert.notEqual(copy.id,originalExport.id);
+ const proof={titles,photoSha:sha(q.png),...(mode==='global'?{globalSha:sha(q.bytes[0])}:{slideAudioShas:q.bytes.map(sha)})};
+ inspectPresentation(originalBytes,proof);inspectPresentation(bytes,proof);
+ for(const b of zipEntries(bytes).values()){assert.notEqual(sha(b),sha(alienBytes));assert.notEqual(sha(b),sha(unusedBytes));}
+ await reject(r,{action:'readPresentation',exportId:copy.id,offset:0,length:1,assetId:alien.id});
+ const {r:rr}=await q.f.restart();
+ assert.deepEqual(await good(rr,e,{action:'get',projectId:source.id}),source);
+ assert.deepEqual(await good(rr,e,{action:'getRevision',projectId:source.id,revision:source.revision}),source);
+ assert.deepEqual(await good(rr,e,{action:'get',projectId:cp.id}),accepted);
+ assert.deepEqual(await good(rr,e,req),copy);
+ assert.deepEqual(await readExport(rr,copy),bytes);assert.deepEqual(await readExport(rr,originalExport),originalBytes);
+ assert.deepEqual(await original(rr,q.photo),q.png);
+ for(let i=0;i<q.audios.length;i++)assert.deepEqual(await original(rr,q.audios[i]),q.bytes[i]);
+ assert.deepEqual(await original(rr,alien),alienBytes);assert.deepEqual(await original(rr,unused),unusedBytes);
+ for(const asset of [q.photo,...q.audios,alien,unused])assert.deepEqual(await good(rr,a,{action:'inspect',assetId:asset.id}),asset);
+});
+
+// Historical v23 used both fields legitimately. Seed real additive v23
+// SQLite schema, exact canonical PCM originals and historical draft records;
+// start the actual upgraded API, never alter the stored original to bypass
+// the new mode rule. The prior implementation was additionally replayed
+// separately against actual old API in the diagnostic package.
+test('PPTX histórico misto v23 é lido, copiado e revisado sem perda; reprodução/exportação exige resolução explícita',async t=>{
+ const {mkdtemp,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const {openDatabase,studioMigrations}=await import('../src/runtime/database.mjs'),{startLocalApplication}=await import('../src/runtime/local-app.mjs');
+ const dir=await mkdtemp(join(tmpdir(),'ec05-legacy-mixed-'));let app;
+ t.after(async()=>{await app?.close();await rm(dir,{recursive:true,force:true});});
+ const sourceId=id(),globalId=id(),localId=id(),g=tone(192000,1500),l=tone(96000,9000);
+ const draft={title:'Apresentação histórica',kind:'slides',age:'infantil-3',theme:'Imaginação',objectives:'Escuta',scenes:[],characters:[],materials:[],slides:[{id:id(),title:'Quadro misto histórico',text:'Texto preservado',imageAssetId:null,videoAssetId:null,characterVersionId:null,transition:'none',duration:2,audioAssetId:localId,question:''}],tracks:[{id:id(),assetId:globalId,kind:'music',startMs:0,durationMs:4000,volume:100,fadeInMs:0,fadeOutMs:0,slideId:null,ducking:false}]};
+ const legacy=openDatabase(dir,{migrations:studioMigrations.slice(0,23)});
+ try{
+  assert.equal(legacy.prepare('PRAGMA user_version').get().user_version,23);
+  const payload=JSON.stringify(draft);legacy.prepare('INSERT INTO studio_projects VALUES(?,1,1,?)').run(sourceId,payload);legacy.prepare('INSERT INTO studio_revisions VALUES(?,1,1,?)').run(sourceId,payload);
+  const insert=legacy.prepare("INSERT INTO studio_assets(id,project_id,kind,mime,byte_count,sha256,authorization,provenance,status,received,duration_ms) VALUES(?,?,'audio','audio/wav',?,?,'own','Calibração própria não musical histórica','ready',?,?)");
+  for(const [asset,b,ms] of [[globalId,g,4000],[localId,l,2000]]){insert.run(asset,sourceId,b.length,sha(b),b.length,ms);legacy.prepare('INSERT INTO studio_asset_chunks VALUES(?,?,?)').run(asset,0,b);}
+  assert.deepEqual(legacy.prepare('PRAGMA foreign_key_check').all(),[]);
+ }finally{legacy.close();}
+ app=await startLocalApplication({dataDirectory:dir});const base=app.address;
+ const session=await fetch(base+'/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({token:new URL(app.launchUrl).hash.slice(1)})});const {sessionToken,csrfToken}=await session.json();
+ const r=(path,data)=>fetch(base+path,{method:'POST',headers:{Origin:base,'Content-Type':'application/json','Authorization':'Bearer '+sessionToken,'X-CSRF-Token':csrfToken},body:JSON.stringify(data)});
+ await good(r,'/api/profile',{operationId:id(),expectedRevision:0,fullName:'Docente QA Fictício',displayName:'QA',role:'Docente',registration:'',includeRegistration:false});
+ const source={id:sourceId,revision:1,reviewed:true,draft};assert.deepEqual(await good(r,e,{action:'get',projectId:sourceId}),source);
+ await reject(r,start(source));assert.deepEqual(await approved(r,source),source);
+ const duplicate=await good(r,e,{action:'duplicate',operationId:id(),projectId:id(),sourceId,sourceRevision:1});assert.equal(duplicate.reviewed,false);
+ assert.deepEqual(duplicate.draft,{...draft,title:draft.title+' — cópia'});await reject(r,start(duplicate));
+ const copyApproved=await approved(r,duplicate);assert.equal(copyApproved.reviewed,true);await reject(r,start(copyApproved));
+ const save=(p,draft)=>({action:'save',operationId:id(),projectId:p.id,expectedRevision:p.revision,draft});
+ await reject(r,save(copyApproved,{...copyApproved.draft,title:'Mudança sem resolução explícita'}));await reject(r,save(source,{...source.draft,title:'Outra mudança sem resolução'}));
+ assert.deepEqual(await good(r,e,{action:'get',projectId:copyApproved.id}),copyApproved);
+ const resolved=await good(r,e,save(copyApproved,{...copyApproved.draft,tracks:[]}));assert.equal(resolved.reviewed,false);await reject(r,start(resolved));
+ const resolvedApproved=await approved(r,resolved),exp=await good(r,e,start(resolvedApproved)),z=zipEntries(await readExport(r,exp));
+ const embedded=[...z].filter(([name])=>name.endsWith('.wav')).map(([,b])=>sha(b));assert.deepEqual(embedded,[sha(l)]);
+ assert.deepEqual(await good(r,e,{action:'get',projectId:sourceId}),source);assert.deepEqual(await good(r,e,{action:'getRevision',projectId:copyApproved.id,revision:1}),copyApproved);
+ for(const [asset,b] of [[globalId,g],[localId,l]]){const x=await good(r,a,{action:'inspect',assetId:asset});assert.equal(x.projectId,sourceId);assert.equal(x.authorization,'own');assert.equal(x.sha256,sha(b));assert.deepEqual(await original(r,x),b);}
+});
+
+// Browser-side loader with real API, same approved revision and shared asset
+// boundary as PPTX. No mocked asset loader, no new backend permission.
+test('PPTX cópia também carrega mídias efetivas para modo aula/impressão sem acesso a ativos arbitrários',async t=>{
+ const s=await fixture(t,'perSlide'),{r}=s.f,source=await approved(r,s.p);
+ const cp=await good(r,e,{action:'duplicate',operationId:id(),projectId:id(),sourceId:source.id,sourceRevision:source.revision}),accepted=await approved(r,cp);
+ const unused=await upload(r,source,tone(96000,12345),'audio','audio/wav'),post=(path,input)=>good(r,path,input),signal=new AbortController().signal;
+ const {presentationAssetBlob}=await import('../frontend/src/studio2/presentation-media.mjs');
+ for(const [asset,b,kind] of [[s.photo,s.png,'image'],...s.audios.map((x,i)=>[x,s.bytes[i],'audio'])]){
+  const blob=await presentationAssetBlob(post,asset.id,accepted,kind,signal);assert.deepEqual(Buffer.from(await blob.arrayBuffer()),b);
+ }
+ await assert.rejects(presentationAssetBlob(post,unused.id,accepted,'audio',signal));
+ await assert.rejects(presentationAssetBlob(post,s.photo.id,accepted,'audio',signal));
+ await assert.rejects(presentationAssetBlob(post,s.photo.id,{...accepted,reviewed:false},'image',signal));
+ assert.deepEqual(await good(r,e,{action:'get',projectId:source.id}),source);assert.deepEqual(await good(r,e,{action:'get',projectId:cp.id}),accepted);
+});

@@ -263,11 +263,24 @@ for mode in global perSlide; do
   date +%s%N > "$out/$mode-transition-ns"
   record_stage transition-to-slide2
   xdotool key Right
-  sleep .25
+  # V2 captured during the actual fade (global still displayed slide 1;
+  # per-slide screenshot contained overlaid OCR). Observe semantic target
+  # under a bounded deadline without any additional key or tolerance edit.
   [[ "$(xdotool getactivewindow)" == "$((win))" ]]
-  record_stage capture-slide2
-  capture_screen "$out/$mode-slide2.png"
-  date +%s%N > "$out/$mode-slide2-observed-ns"
+  record_stage capture-slide2-semantic
+  semantic_deadline=$(( $(date +%s%N) + 2000000000 ))
+  observed=0
+  for attempt in $(seq 1 8); do
+    [[ "$(xdotool getactivewindow)" == "$((win))" ]]
+    capture_screen "$out/$mode-slide2.png"
+    date +%s%N > "$out/$mode-slide2-observed-ns"
+    ocr="$(tesseract "$out/$mode-slide2.png" stdout -l eng --psm 11 2>/dev/null | tr '\n' ' ' | tr '[:upper:]' '[:lower:]')"
+    printf '%s %s %s\n' "$attempt" "$(cat "$out/$mode-slide2-observed-ns")" "$ocr" >> "$out/$mode-slide2-semantic.txt"
+    if [[ "$ocr" == *'segundo quadro'* && "$ocr" != *'primeiro quadro'* ]]; then observed=1;break;fi
+    [[ $(date +%s%N) -lt $semantic_deadline ]] || break
+    sleep .12
+  done
+  printf '%s\n' "$observed" > "$out/$mode-slide2-semantic-observed.txt"
   pactl list short sink-inputs > "$out/$mode-slide2-streams.txt"
   sleep 4.0
   xdotool key Escape || true

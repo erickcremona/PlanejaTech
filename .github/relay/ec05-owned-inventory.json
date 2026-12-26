@@ -8,14 +8,14 @@
   {
     "path": "src/modules/estudio2/presentation.mjs",
     "base": null,
-    "candidate": "9418ca430974195c04f4741aa54aaefc04271ed2749fb865666e2186280cabf6",
-    "bytes": 4871
+    "candidate": "ce68f0859f9ffe9c2fc5e86600b6b09ccfb4b0dcd596d782cba77dc975803297",
+    "bytes": 5565
   },
   {
     "path": "src/modules/estudio2/validate.mjs",
     "base": "00b2009d3fefd8ae7f73767a213ecd2ab5a5610da7d067940d203804f76230b2",
-    "candidate": "1919eade81a05d15b00adb348f711d26a6c385e2e7ad7cf5f7fce311191db34d",
-    "bytes": 33961
+    "candidate": "765896ef6bfd8697f8a7ff3a30b70a6124b618a5c6a8f71f5e86c916b31cbd67",
+    "bytes": 34032
   },
   {
     "path": "src/runtime/database.mjs",
@@ -38,8 +38,8 @@
   {
     "path": "frontend/src/studio2/PresentationPanel.jsx",
     "base": null,
-    "candidate": "cf508ab2d2bc18a4771b7544d95de304edb04078f41beb52f8983ff122e433e7",
-    "bytes": 12590
+    "candidate": "a939c79e5bd2db9ffc576e39372812adf9c7d902ffcadc7e68aaa845d7791f2e",
+    "bytes": 11709
   },
   {
     "path": "frontend/src/studio2/StudioPage.jsx",
@@ -50,8 +50,8 @@
   {
     "path": "frontend/src/studio2/presentation-media.mjs",
     "base": null,
-    "candidate": "1432fcedcaaad141975286a51deb78fe18e0ccff89a4035df21f8a5a74d38793",
-    "bytes": 3039
+    "candidate": "97f72d54265170284eea47621b07fc3272ed77b4f1e5e820aed4935c42f2226a",
+    "bytes": 5164
   },
   {
     "path": "frontend/src/studio2/studio.css",
@@ -74,8 +74,8 @@
   {
     "path": "tests/estudio2-presentations.test.mjs",
     "base": null,
-    "candidate": "ea973abef63c84e7f55cf1a58321be3cd60aeed33716a24b243eaabd5543526b",
-    "bytes": 50659
+    "candidate": "ad663f16574c08c5134e9d7d554be3dde835202bf62d564f7fd4558d4f25be2b",
+    "bytes": 60371
   },
   {
     "path": "tests/estudio2-native-slides.test.mjs",
@@ -86,13 +86,19 @@
   {
     "path": "frontend/tests/estudio2-slides.spec.mjs",
     "base": null,
-    "candidate": "e58432cc6b00fae949b13fabba5d0c52728e895bd2750480c7c13921ef895502",
-    "bytes": 54183
+    "candidate": "79eeb47cd4f6d40cd34d25aef1a3d0cdcf3045ebbb9f2f299210783c919588bb",
+    "bytes": 62831
   },
   {
     "path": "frontend/tests/estudio2-slides.a11y.spec.mjs",
     "base": null,
     "candidate": "6581953d8e532baa36baef0a5327bc71162cf09dd052df2ba7d834244752b119",
     "bytes": 5066
+  },
+  {
+    "path": "src/modules/estudio2/store.mjs",
+    "base": "d62420de057f9768de9605912b61f1a7f0cce4d4b7be674d1032733672b23364",
+    "candidate": "b4ac3355da16f01681a4030d623e4bd1bab0e4baa73b1b87053be919aa197864",
+    "bytes": 5741
   }
 ]

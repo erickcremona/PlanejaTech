@@ -232,3 +232,73 @@ test('mudar de áudio global para por slide exige escolha explícita e conserva 
   expect(await read(h,local)).toEqual(localBytes);await preserved(h,q,accepted);expect(external).toEqual([]);
  }finally{await h.close();}
 });
+
+// Real historical schema; no mocked transport or manufactured browser state.
+// The teacher must explicitly choose either retained audio mode (no default),
+// and the approved historical project cannot be played/exported beforehand.
+test('modo aula histórico misto exige decisão explícita, sem perder originais',async({page})=>{
+ const {mkdtemp,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const {openDatabase,studioMigrations}=await import('../../src/runtime/database.mjs'),{startLocalApplication}=await import('../../src/runtime/local-app.mjs'),{ensureProfile}=await import('./profile-fixture.mjs');
+ const dir=await mkdtemp(join(tmpdir(),'ec05-legacy-browser-'));let app;
+ const pid=id(),g=id(),l=id(),gb=wav(4,1500),lb=wav(2,9000),draft={title:'Apresentação aula QA',kind:'slides',age:'infantil-3',theme:'Imaginação',objectives:'Escuta',scenes:[],characters:[],materials:[],slides:[{id:id(),title:'Quadro histórico',text:'Texto preservado',imageAssetId:null,videoAssetId:null,characterVersionId:null,transition:'none',duration:2,audioAssetId:l,question:''}],tracks:[{id:id(),assetId:g,kind:'music',startMs:0,durationMs:4000,volume:100,fadeInMs:0,fadeOutMs:0,slideId:null,ducking:false}]};
+ try{
+  const legacy=openDatabase(dir,{migrations:studioMigrations.slice(0,23)});
+  try{expect(legacy.prepare('PRAGMA user_version').get().user_version).toBe(23);const json=JSON.stringify(draft);legacy.prepare('INSERT INTO studio_projects VALUES(?,1,1,?)').run(pid,json);legacy.prepare('INSERT INTO studio_revisions VALUES(?,1,1,?)').run(pid,json);
+   const insert=legacy.prepare("INSERT INTO studio_assets(id,project_id,kind,mime,byte_count,sha256,authorization,provenance,status,received,duration_ms) VALUES(?,?,'audio','audio/wav',?,?,'own','Calibração própria histórica','ready',?,?)");
+   for(const [asset,b,ms] of [[g,gb,4000],[l,lb,2000]]){insert.run(asset,pid,b.length,sha(b),b.length,ms);legacy.prepare('INSERT INTO studio_asset_chunks VALUES(?,?,?)').run(asset,0,b);}
+  }finally{legacy.close();}
+  app=await startLocalApplication({dataDirectory:dir,requireAssets:true});const external=await offline(page);await page.goto(app.launchUrl);await ensureProfile(page);
+  const api=(path,data)=>page.evaluate(async({path,data})=>{const token=sessionStorage.getItem('planejatech.session.v2'),headers={Authorization:'Bearer '+token},session=await(await fetch('/session',{headers})).json(),res=await fetch(path,{method:'POST',headers:{...headers,'X-CSRF-Token':session.csrfToken,'Content-Type':'application/json'},body:JSON.stringify(data)});if(!res.ok)throw Error('Fixture API '+res.status+' '+await res.text());return res.json()},{path,data});
+  const before=await api(e,{action:'get',projectId:pid});expect(before.reviewed).toBe(true);expect(before.draft).toEqual(draft);
+  await open(page);await page.getByRole('button',{name:'Apresentação',exact:true}).click();
+  const p=panel(page),global=p.getByRole('radio',{name:'Áudio global',exact:true}),local=p.getByRole('radio',{name:'Áudio por slide',exact:true});
+  await expect(global).not.toBeChecked();await expect(local).not.toBeChecked();
+  const enter=p.getByRole('button',{name:'Iniciar apresentação',exact:true});await expect(enter).toBeDisabled();await expect(p.getByRole('button',{name:'Exportar PPTX editável',exact:true})).toBeDisabled();await expect(p.getByRole('button',{name:'Exportar PDF estático',exact:true})).toBeDisabled();
+  for(const button of [global,local]){await button.click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('dialog').getByRole('button',{name:'Cancelar',exact:true}).click();await expect(global).not.toBeChecked();await expect(local).not.toBeChecked();expect(await api(e,{action:'get',projectId:pid})).toEqual(before);}
+  await global.click();await page.getByRole('dialog').getByRole('button',{name:'Confirmar alteração',exact:true}).click();await expect(global).toBeChecked();await expect(local).not.toBeChecked();await expect(enter).toBeDisabled();
+  await page.getByRole('button',{name:'Guardar rascunho',exact:true}).click();await expect.poll(async()=> (await api(e,{action:'get',projectId:pid})).draft.slides[0].audioAssetId).toBeNull();
+  const edited=await api(e,{action:'get',projectId:pid});expect(edited.reviewed).toBe(false);expect(edited.draft.tracks[0].assetId).toBe(g);await expect(enter).toBeDisabled();
+  await review(page,{api},edited);await enter.click();const room=classroom(page);await audioProof(room.locator('audio[aria-label="Trilha global"]'),gb);await expect(room.locator('audio[aria-label="Áudio deste slide"]')).toHaveCount(0);await room.getByRole('button',{name:'Encerrar apresentação',exact:true}).click();
+  expect(await api(e,{action:'getRevision',projectId:pid,revision:1})).toEqual(before);
+  for(const [asset,b] of [[g,gb],[l,lb]]){const row=await api(a,{action:'inspect',assetId:asset});expect(row.projectId).toBe(pid);expect(row.sha256).toBe(sha(b));expect(await read({api},row)).toEqual(b);}
+  expect(external).toEqual([]);
+ }finally{await app?.close();await rm(dir,{recursive:true,force:true});}
+});
+
+// Real-browser diagnostic for the V2 observed print failure, without
+// relaxing assertions, changing the product, or replacing print output.
+// Only PDF tests observe caught exceptions; playback timing cases do not.
+const caughtPrint=new WeakMap();
+test.beforeEach(async({page},info)=>{
+ if(!/PDF estático/i.test(info.title))return;
+ const session=await page.context().newCDPSession(page),events=[];
+ caughtPrint.set(page,{session,events});
+ await session.send('Debugger.enable');
+ session.on('Debugger.paused',async event=>{
+  try{if(events.length<64&&event.reason==='exception')events.push({reason:event.reason,description:String(event.data?.description??event.data?.value??'').slice(0,500),frames:event.callFrames.slice(0,4).map(x=>({name:x.functionName,url:x.url,line:x.location.lineNumber,column:x.location.columnNumber}))});}
+  finally{await session.send('Debugger.resume').catch(()=>{});}
+ });
+ await session.send('Debugger.setPauseOnExceptions',{state:'all'});
+});
+test.afterEach(async({page},info)=>{
+ const record=caughtPrint.get(page);if(!record)return;caughtPrint.delete(page);
+ await record.session.send('Debugger.setPauseOnExceptions',{state:'none'}).catch(()=>{});
+ await record.session.detach().catch(()=>{});
+ await info.attach('caught-print-exceptions',{body:JSON.stringify(record.events),contentType:'application/json'});
+});
+
+test('cópia aprovada reutiliza mídias autorizadas no modo aula e exporta PPTX sem mudar originais',async({page})=>{
+ const h=await fixture(page),external=await offline(page);
+ try{
+  const s=await seed(h,'perSlide'),source=await h.api(e,{action:'approve',operationId:id(),projectId:s.p.id,expectedRevision:s.p.revision});
+  const copy=await h.api(e,{action:'duplicate',operationId:id(),projectId:id(),sourceId:source.id,sourceRevision:source.revision});
+  expect(copy.reviewed).toBe(false);
+  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();await page.getByRole('button',{name:'Estúdio Criativo 2.2',exact:true}).click();await page.getByRole('button',{name:'Biblioteca de projetos',exact:true}).click();await page.getByRole('button',{name:'Abrir Apresentação aula QA — cópia',exact:true}).click();
+  await page.getByRole('button',{name:'Apresentação',exact:true}).click();const p=panel(page),enter=p.getByRole('button',{name:'Iniciar apresentação',exact:true});await expect(enter).toBeDisabled();
+  const accepted=await review(page,h,copy);await enter.click();const room=classroom(page);
+  await expect(room.getByRole('img',{name:'Personagem QA',exact:true})).toBeVisible();await audioProof(room.locator('audio[aria-label="Áudio deste slide"]'),s.bytes[0]);await elapsed(room.locator('audio[aria-label="Áudio deste slide"]'));
+  await room.getByRole('button',{name:'Próximo slide',exact:true}).click();await expect(room.getByRole('heading',{name:titles[1],exact:true})).toBeVisible();await audioProof(room.locator('audio[aria-label="Áudio deste slide"]'),s.bytes[1]);await room.getByRole('button',{name:'Encerrar apresentação',exact:true}).click();
+  const [out]=await Promise.all([page.waitForEvent('download'),p.getByRole('button',{name:'Exportar PPTX editável',exact:true}).click()]);expect(await out.failure()).toBeNull();expect((await readFile(await out.path())).length).toBeGreaterThan(2000);
+  await preserved(h,s,source);expect(await h.api(e,{action:'get',projectId:copy.id})).toEqual(accepted);expect(external).toEqual([]);
+ }finally{await h.close();}
+});

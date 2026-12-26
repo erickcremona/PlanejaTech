@@ -14,7 +14,7 @@ const maybeUuid=(v,f)=>v===null||v===undefined?null:uuid(v,f);
 function list(v,f,max){if(!Array.isArray(v)||v.length>max)invalid(f);return v;}
 function enumeration(v,set,f){if(!set.has(v))invalid(f);return v;}
 function unique(items,f){if(new Set(items.map(x=>x.id)).size!==items.length)invalid(f);return items;}
-export function validateDraft(value){
+export function validateDraft(value,{preserveHistoricalSlideAudio=false}={}){
  shape(value,['title','age','kind','theme','objectives','scenes','slides','tracks','characters','notes','materials']);
  const characters=unique(list(value.characters,'characters',24).map(o=>{
   shape(o,['id','revision','name','description','style','approvedAssetId']);
@@ -43,7 +43,7 @@ export function validateDraft(value){
   if(startMs+durationMs>180000||fadeInMs+fadeOutMs>durationMs||o.ducking!==undefined&&typeof o.ducking!=='boolean')invalid('track.duration');
   return {id:uuid(o.id,'track.id'),assetId:uuid(o.assetId,'track.assetId'),kind:enumeration(o.kind,sounds,'track.kind'),startMs,durationMs,volume:integer(o.volume,'track.volume',0,100),fadeInMs,fadeOutMs,slideId,ducking:o.ducking??false};
  }),'tracks');
- if(value.kind==='slides'&&tracks.length&&slides.some(s=>s.audioAssetId))invalid('slideAudioMode');
+ if(!preserveHistoricalSlideAudio&&value.kind==='slides'&&tracks.length&&slides.some(s=>s.audioAssetId))invalid('slideAudioMode');
  const materials=value.materials===undefined?undefined:unique(list(value.materials,'materials',24).map(o=>{
   shape(o,['id','kind','title','text']);
   return {id:uuid(o.id,'material.id'),kind:enumeration(o.kind,new Set(['story','art','cards','play','game','poster','routine']),'material.kind'),title:plain(o.title,'material.title',160,true),text:plain(o.text,'material.text',2200)};
