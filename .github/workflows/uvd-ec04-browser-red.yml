@@ -1,0 +1,59 @@
+name: EC04 new epoch browser RED baseline (diagnostic, no delivery gate)
+on:
+  push:
+    branches: [dot/uvd-ec04-browser-red]
+    paths: ['.github/workflows/uvd-ec04-browser-red.yml', 'frontend/tests/estudio2-video*.spec.mjs']
+permissions:
+  contents: read
+jobs:
+  observed-red:
+    if: github.ref == 'refs/heads/dot/uvd-ec04-browser-red'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact original source and frozen test bytes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/uvd-red"
+          git rev-parse HEAD > "$RUNNER_TEMP/uvd-red/head.txt"
+          test "$(git rev-parse HEAD^)" = d00c32fec8f01c1ab356519df776e99ebe8423dc
+          test "$(git rev-parse 'HEAD^^{tree}')" = 74b12c1c44e33b6957da04414a0013cd83592bc4
+          printf '%s\n' .github/workflows/uvd-ec04-browser-red.yml frontend/tests/estudio2-video.spec.mjs frontend/tests/estudio2-video.a11y.spec.mjs | sort > "$RUNNER_TEMP/expected"
+          git diff --name-only HEAD^ HEAD | sort | diff -u "$RUNNER_TEMP/expected" -
+          git diff --check HEAD^ HEAD
+          printf '%s  %s\n' 30278afc5784fdaff4543752fabdd4929e65b8b101b7ac3a9996cf8f5218e1e9 frontend/tests/estudio2-video.spec.mjs b7aa2798b6885142f2d26bd72218ec9c806a277995edd432cda9d9124f2d9c44 frontend/tests/estudio2-video.a11y.spec.mjs | sha256sum -c | tee "$RUNNER_TEMP/uvd-red/frozen-sha.txt"
+      - name: Prepare locked browser
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/uvd-red-copy"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/uvd-red-copy"
+          cd "$RUNNER_TEMP/uvd-red-copy"
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+          npm --prefix frontend run build
+          printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-red.config.mjs
+      - name: Representative actual browser RED baseline, no retry, not all scenarios
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/uvd-red-copy"
+          set +e
+          npm --prefix frontend run test:browser -- --config playwright.ec04-red.config.mjs estudio2-video.spec.mjs --grep 'jornada real: duas cenas|EC04 falha real induzida premature-stop' --workers=1 --retries=0 --reporter=line > "$RUNNER_TEMP/uvd-red/browser.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/uvd-red/browser.exit"
+          cat "$RUNNER_TEMP/uvd-red/browser.log"
+          exit "$rc"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: uvd-ec04-browser-red-observed
+          path: ${{ runner.temp }}/uvd-red/
+          retention-days: 3
+          if-no-files-found: error
