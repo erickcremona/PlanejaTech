@@ -170,3 +170,39 @@ test('AAC priming is explicitly confined to MP4 source clip decoding, not export
  assert.match(composer,/if\(!negativePriming\)\{r\.peak=/,'negative priming is validated but not counted as playable PCM');
  assert.match(composer,/if\(!negativePriming\)\{r\.frames\+=info\.size\/align/);
 });
+
+// Supplemental presentation fence regression: exact actual frame is required.
+import {createPresentationFence} from '../frontend/src/studio2/clip-presentation-fence.mjs';
+class ClipFenceVideo extends EventTarget{
+ readyState=4;seeking=false;duration=2;time=0;next=0;callbacks=new Map();
+ get currentTime(){return this.time}set currentTime(x){this.time=x;this.seeking=true}
+ requestVideoFrameCallback(cb){this.callbacks.set(++this.next,cb);return this.next}
+ cancelVideoFrameCallback(id){this.callbacks.delete(id)}
+ frame(t){const q=[...this.callbacks];this.callbacks.clear();for(const [,cb] of q)cb(0,{mediaTime:t})}
+ seeked(){this.seeking=false;this.dispatchEvent(new Event('seeked'))}
+}
+const clipFenceTick=()=>new Promise(r=>setTimeout(r,0));
+test('actual stale callback and seeked cannot release exact boundary',async()=>{
+ const v=new ClipFenceVideo(),f=createPresentationFence(v,{timeoutMs:100});let complete=false;const promise=f.seek(1).then(()=>complete=true);
+ v.seeked();v.frame(23/24);await clipFenceTick();assert.equal(complete,false);
+ v.frame(1);await promise;assert.equal(complete,true);assert.equal(v.callbacks.size,0);
+});
+test('correct callback before seeked waits for event; stale latest invalidates it',async()=>{
+ const v=new ClipFenceVideo(),f=createPresentationFence(v,{timeoutMs:100});let complete=false;const p=f.seek(1).then(()=>complete=true);
+ v.frame(1);await clipFenceTick();assert.equal(complete,false);
+ v.frame(23/24);v.seeked();await clipFenceTick();assert.equal(complete,false);
+ v.frame(1);await p;assert.ok(complete);
+});
+test('same frame reused only after genuine presentation; off-grid within CFR frame',async()=>{
+ const v=new ClipFenceVideo(),f=createPresentationFence(v,{timeoutMs:100});const p=f.seek(1.010);v.seeked();v.frame(1);await p;
+ await f.seek(1.020);assert.equal(v.currentTime,1.010);assert.equal(v.callbacks.size,0);
+ const next=f.seek(25/24);v.seeked();v.frame(1);const observed=assert.rejects(next,/Quadro/);await observed;
+});
+test('abort and timeout unregister all observation',async()=>{
+ const v=new ClipFenceVideo(),a=new AbortController(),f=createPresentationFence(v,{signal:a.signal,timeoutMs:50});const p=f.seek(1);a.abort();await assert.rejects(p,{name:'AbortError'});assert.equal(v.callbacks.size,0);
+ const w=new ClipFenceVideo(),g=createPresentationFence(w,{timeoutMs:15});const q=g.seek(1);w.seeked();w.frame(23/24);await assert.rejects(q,/Quadro/);assert.equal(w.callbacks.size,0);
+});
+test('unavailable or off-grid/VFR frame fails closed',async()=>{
+ const v=new ClipFenceVideo();v.requestVideoFrameCallback=undefined;assert.throws(()=>createPresentationFence(v),/apresentação/);
+ const w=new ClipFenceVideo(),f=createPresentationFence(w,{timeoutMs:15});const p=f.seek(1);w.seeked();w.frame(.98);await assert.rejects(p,/Quadro/);
+});

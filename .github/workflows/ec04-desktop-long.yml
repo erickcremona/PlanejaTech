@@ -1,7 +1,7 @@
-name: EC04 installed Desktop long and clip capability proof
+name: EC04 installed Desktop presentation fence clip proof
 on:
   push:
-    branches: ['dot/estudio2-ec04-desktop-long-diag']
+    branches: ['dot/estudio2-ec04-frame-fence-proof']
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [long, clip]
+        mode: [clip]
     runs-on: windows-2025
     timeout-minutes: 45
     env:

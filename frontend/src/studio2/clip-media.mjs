@@ -1,4 +1,5 @@
 import {digest,b64,unb64} from './composer-export.mjs';
+import {createPresentationFence} from './clip-presentation-fence.mjs';
 const endpoint='/api/studio2/assets',chunk=128*1024,max=50*1024*1024;
 const abort=()=>Object.assign(Error('Clipe cancelado.'),{name:'AbortError'});
 export function checkClipSignal(signal){if(signal?.aborted)throw abort();}
@@ -15,9 +16,12 @@ export async function openClip(bytes,mime,signal){
  checkClipSignal(signal);
  const url=URL.createObjectURL(new Blob([bytes],{type:mime})),video=document.createElement('video');
  video.muted=true;video.preload='auto';video.playsInline=true;
- function close(){video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
- async function seek(seconds){checkClipSignal(signal);if(!Number.isFinite(seconds)||seconds<0||seconds>=video.duration)throw Error('Trecho do clipe fora da duração.');if(video.readyState>=2&&Math.abs(video.currentTime-seconds)<.001)return;await waitVideo(video,'seeked',()=>video.currentTime=seconds,signal);if(video.readyState<2||Math.abs(video.currentTime-seconds)>.084)throw Error('Quadro do clipe indisponível no tempo solicitado.');}
+ let fence;
+ function close(){fence?.close();video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
+ async function seek(seconds){return fence.seek(seconds);}
+
  try{
+  fence=createPresentationFence(video,{signal});
   await waitVideo(video,'loadeddata',()=>{video.src=url;video.load();},signal);
   if(!Number.isFinite(video.duration)||video.duration<.5||video.duration>180.25||video.videoWidth<320||video.videoHeight<180||video.videoWidth>1280||video.videoHeight>720||video.videoWidth*9!==video.videoHeight*16)throw Error('Clipe fora do perfil 16:9 até 720p.');
   const canvas=document.createElement('canvas');canvas.width=32;canvas.height=18;const ctx=canvas.getContext('2d');ctx.drawImage(video,0,0,32,18);ctx.getImageData(0,0,32,18);
