@@ -1,4 +1,4 @@
-name: UVD deterministic audiovisual capability lab (not product or SDD)
+name: UVD deterministic audiovisual Windows short capability (not product or SDD)
 on:
   push:
     branches: ['dot/uvd-av-deterministic-lab']
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [windows-2025]
         format: [webm, mp4]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -45,18 +45,7 @@ jobs:
           cp "$d/SBOM.json" "$d/vendor/LICENSE-MPL.txt" av-lab-evidence/
           node -p "require('./frontend/node_modules/playwright/package.json').version" > av-lab-evidence/playwright-version.txt
           test "$(tr -d '\r\n' < av-lab-evidence/playwright-version.txt)" = '1.65.0'
-      - name: Confirm independent decoder availability
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            if [ "$RUNNER_OS" != Linux ]; then echo 'independent decoder missing; no claim of verification' >&2; exit 1; fi
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
-          ffmpeg -version > av-lab-evidence/ffmpeg-version.txt
-          ffprobe -version > av-lab-evidence/ffprobe-version.txt
-      - name: Execute actual short then long with independent decoder (no fallback)
+      - name: Produce actual short clip on Windows, independent decode separately
         shell: bash
         env:
           QA_FORMAT: ${{ matrix.format }}
@@ -67,9 +56,7 @@ jobs:
           node -e "const {createHash}=require('node:crypto');const fs=require('node:fs');let b=fs.readFileSync(process.env.QA_CHROMIUM_EXECUTABLE);console.log(JSON.stringify({sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length,platform:process.platform,architecture:process.arch,node:process.version}))" > av-lab-evidence/browser-binary.json
           d=diagnostic/deterministic-av-lab
           node "$d/run.mjs" av-lab-evidence/short "$QA_FORMAT" 4
-          python "$d/verify.py" av-lab-evidence/short
-          node "$d/run.mjs" av-lab-evidence/long "$QA_FORMAT" 180
-          python "$d/verify.py" av-lab-evidence/long
+          printf '%s\n' 'Independent decode NOT_RUN on Windows; exact byte artifacts required before long diagnostic.' > av-lab-evidence/decode-required.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
