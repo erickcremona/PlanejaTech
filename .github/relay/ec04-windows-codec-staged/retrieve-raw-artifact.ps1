@@ -6,11 +6,11 @@ $root=[IO.Path]::GetFullPath($Root);$base=[IO.Path]::GetFullPath($env:RUNNER_TEM
 if(-not $root.StartsWith($base,[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $root)){throw 'fresh runner temp required'}
 $null=New-Item -ItemType Directory -Path $root
 $receiptDir=Join-Path $root 'receipts';$private=Join-Path $root 'private';$null=New-Item -ItemType Directory -Path $receiptDir,$private
-$script:n=0
+$script:receiptSequence=0
 function Receipt([string]$stage,$fields){
- $script:n++;$v=[ordered]@{classification='exact-origin-acquisition';stage=$stage;sequence=$script:n;productE2E='NOT_RUN'}
+ $script:receiptSequence++;$v=[ordered]@{classification='exact-origin-acquisition';stage=$stage;sequence=$script:receiptSequence;productE2E='NOT_RUN'}
  foreach($k in $fields.Keys){$v[$k]=$fields[$k]}
- $d=[Text.Encoding]::UTF8.GetBytes(($v|ConvertTo-Json -Compress));$f=[IO.File]::Open((Join-Path $receiptDir ('{0:D2}-{1}.json' -f $script:n,$stage)),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+ $d=[Text.Encoding]::UTF8.GetBytes(($v|ConvertTo-Json -Compress));$f=[IO.File]::Open((Join-Path $receiptDir ('{0:D2}-{1}.json' -f $script:receiptSequence,$stage)),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
  try{$f.Write($d,0,$d.Length);$f.Flush($true)}finally{$f.Dispose()}
 }
 $handler=$null;$client=$null;$plain=$null;$cancel=$null;$zip=$null;$phase='metadata'
