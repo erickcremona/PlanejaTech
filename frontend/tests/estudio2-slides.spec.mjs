@@ -24,6 +24,19 @@ async function audioProof(audio,expected){await expect.poll(()=>audio.evaluate(e
  const p=await audio.evaluate(async el=>{const bytes=await(await fetch(el.currentSrc||el.src)).arrayBuffer(),ctx=new AudioContext();try{const pcm=await ctx.decodeAudioData(bytes.slice(0)),v=pcm.getChannelData(0);return {digest:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),rms:Math.sqrt(v.reduce((n,x)=>n+x*x,0)/v.length),duration:pcm.duration,src:el.currentSrc||el.src}}finally{await ctx.close()}});
  expect(p.src).toMatch(/^blob:/);expect(p.digest).toBe(sha(expected));expect(p.rms).toBeGreaterThan(.01);expect(p.duration).toBeCloseTo((expected.length-44)/96000,2);return p;}
 async function elapsed(audio){await expect.poll(()=>audio.evaluate(el=>el.currentTime)).toBeGreaterThan(.1);return audio.evaluate(el=>({time:el.currentTime,paused:el.paused}));}
+// Verify actual print media layout, not merely the visible screen preview.
+async function assertPrintLayout(page,print){
+ await page.emulateMedia({media:'print'});
+ const layout=await print.evaluate(el=>{
+  const chain=[];for(let p=el;p;p=p.parentElement){const css=getComputedStyle(p),r=p.getBoundingClientRect();chain.push({display:css.display,visible:css.visibility,width:r.width,height:r.height});}
+  const cards=[...el.querySelectorAll('article')].map(x=>({text:x.textContent,visible:getComputedStyle(x).visibility,width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height}));
+  const images=[...el.querySelectorAll('img')].map(x=>({width:x.naturalWidth,height:x.naturalHeight,box:x.getBoundingClientRect().width}));return {chain,cards,images};
+ });
+ expect(layout.chain.every(x=>x.display!=='none'&&x.visible==='visible'&&x.width>0&&x.height>0)).toBe(true);
+ expect(layout.cards).toHaveLength(2);expect(layout.cards.every(x=>x.visible==='visible'&&x.width>0&&x.height>0)).toBe(true);
+ expect(layout.images).toHaveLength(2);expect(layout.images.every(x=>x.width===32&&x.height===24&&x.box>0)).toBe(true);
+ await expect(page.getByRole('button',{name:'Guardar rascunho',exact:true})).toBeHidden();
+}
 async function preserved(h,s,accepted){expect(await h.api(e,{action:'get',projectId:s.p.id})).toEqual(accepted);expect(await read(h,s.photo)).toEqual(s.png);for(let i=0;i<s.audios.length;i++)expect(await read(h,s.audios[i])).toEqual(s.bytes[i]);}
 test('modo aula global offline: navegação real, áudio contínuo, pausa/retoma, silenciar e encerrar, personagem preservado',async({page})=>{
  const h=await fixture(page),external=await offline(page);
@@ -67,7 +80,7 @@ test('áudio por slide é trocado e anterior interrompido; PPTX real e PDF está
  expect(await pptx.failure()).toBeNull();expect(pptx.suggestedFilename()).toMatch(/\.pptx$/i);const pptxBytes=await readFile(await pptx.path());expect(pptxBytes.length).toBeGreaterThan(2000);
  const pptxName='ec05-'+sha(pptxBytes)+'.pptx';await pptx.saveAs(test.info().outputPath(pptxName));
  expect(sha(await readFile(test.info().outputPath(pptxName)))).toBe(sha(pptxBytes));
- await test.info().attach('pptx-manifest',{body:JSON.stringify({name:pptxName,sha256:sha(pptxBytes),bytes:pptxBytes.length,titles:[titles[0],'Segundo quadro QA editado'],photoSha:sha(s.png),slideAudioShas:s.bytes.map(sha)}),contentType:'application/json'});
+ const pptxManifest={name:pptxName,sha256:sha(pptxBytes),bytes:pptxBytes.length,titles:[titles[0],'Segundo quadro QA editado'],photoSha:sha(s.png),slideAudioShas:s.bytes.map(sha)};await writeFile(test.info().outputPath('per-slide-pptx-manifest.json'),JSON.stringify(pptxManifest));await test.info().attach('pptx-manifest',{body:JSON.stringify(pptxManifest),contentType:'application/json'});
  // Proposed explicit static print view and browser print boundary. Unlike a
  // fake success, Chromium page.pdf executes the real print engine on that view.
  // If product chooses a direct PDF download reconcile before freeze.
@@ -76,10 +89,10 @@ test('áudio por slide é trocado e anterior interrompido; PPTX real e PDF está
  await expect(page.getByText('PDF estático, sem áudio ou animações',{exact:true})).toBeVisible();
  const print=page.locator('[aria-label="Slides para impressão"]');await expect(print).toContainText(titles[0]);await expect(print).toContainText('Segundo quadro QA editado');
  expect(await print.locator('audio,video').count()).toBe(0);await expect(print.locator('img')).toHaveCount(2);expect(await print.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(async img=>{await img.decode();return {width:img.naturalWidth,height:img.naturalHeight,scheme:new URL(img.src).protocol}})))).toEqual([{width:32,height:24,scheme:'data:'},{width:32,height:24,scheme:'data:'}]);
- const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});expect(pdf.subarray(0,4).toString()).toBe('%PDF');
+ await assertPrintLayout(page,print);const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});await page.emulateMedia({media:'screen'});expect(pdf.subarray(0,4).toString()).toBe('%PDF');
  const pdfName='ec05-'+sha(pdf)+'.pdf';await writeFile(test.info().outputPath(pdfName),pdf);
  const saved=await readFile(test.info().outputPath(pdfName));expect(saved).toEqual(pdf);
- await test.info().attach('pdf-manifest',{body:JSON.stringify({name:pdfName,sha256:sha(saved),bytes:saved.length,static:true}),contentType:'application/json'});
+ const pdfManifest={name:pdfName,sha256:sha(saved),bytes:saved.length,static:true,titles:[titles[0],'Segundo quadro QA editado']};await writeFile(test.info().outputPath('per-slide-pdf-manifest.json'),JSON.stringify(pdfManifest));await test.info().attach('pdf-manifest',{body:JSON.stringify(pdfManifest),contentType:'application/json'});
  await preserved(h,s,accepted);expect(external).toEqual([]);
  }finally{await h.close();}
 });
@@ -154,7 +167,7 @@ test('sem áudio: modo aula silencioso, PPTX editável e PDF estático reais',as
   await page.evaluate(()=>{window.__ec05PrintRequested=0;window.print=()=>window.__ec05PrintRequested++});
   await panel(page).getByRole('button',{name:'Exportar PDF estático',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__ec05PrintRequested)).toBe(1);
   const print=page.locator('[aria-label="Slides para impressão"]');await expect(print).toContainText(titles[0]);await expect(print).toContainText(titles[1]);expect(await print.locator('audio,video').count()).toBe(0);await expect(print.locator('img')).toHaveCount(2);expect(await print.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(async img=>{await img.decode();return {width:img.naturalWidth,height:img.naturalHeight,scheme:new URL(img.src).protocol}})))).toEqual([{width:32,height:24,scheme:'data:'},{width:32,height:24,scheme:'data:'}]);
-  const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true}),name='none-'+sha(pdf)+'.pdf';
+  await assertPrintLayout(page,print);const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true}),name='none-'+sha(pdf)+'.pdf';await page.emulateMedia({media:'screen'});
   expect(pdf.subarray(0,4).toString()).toBe('%PDF');await writeFile(test.info().outputPath(name),pdf);
   await writeFile(test.info().outputPath('none-pdf-manifest.json'),JSON.stringify({name,sha256:sha(pdf),bytes:pdf.length,titles,static:true}));
   await preserved(h,q,accepted);expect(external).toEqual([]);

@@ -54,7 +54,17 @@
 .studio2-clip{min-width:0;border-top:1px solid #d9cff0;padding-top:6px;margin-top:8px}
 .studio2-clip video{display:block;max-width:100%;width:100%;aspect-ratio:16/9;background:#301047}
 .studio2-presentation fieldset{border:1px solid currentColor;padding:.75rem;border-radius:.5rem}.studio2-presentation fieldset label{display:inline-flex;align-items:center;gap:.5rem;margin:.3rem .65rem}.studio2-classroom{background:#fff;color:#172c40;padding:clamp(.5rem,2vw,1.5rem);border:1px solid #567;border-radius:.8rem;max-width:100%;overflow:auto;overflow-wrap:anywhere}.studio2-classroom img,.studio2-classroom video{max-width:100%;height:auto;display:block;margin:0 auto;max-height:45vh}.studio2-classroom .studio2-actions{display:flex;flex-wrap:wrap;gap:.5rem}.studio2-classroom button{min-height:44px;max-width:100%;white-space:normal}.studio2-classroom:fullscreen{width:100%;height:100%;overflow:auto;display:flex;flex-direction:column;justify-content:flex-start}.studio2-slide-print article{aspect-ratio:16/9;padding:1rem;overflow-wrap:anywhere;border:1px solid #8ba8bf;margin:.5rem 0;background:white;color:#172c40}
-@media print{body:has(.studio2-slide-print) *{visibility:hidden!important}body:has(.studio2-slide-print) .studio2-slide-print,body:has(.studio2-slide-print) .studio2-slide-print *{visibility:visible!important}body:has(.studio2-slide-print) .studio2-slide-print{position:absolute;top:0;left:0;width:100%;margin:0}body:has(.studio2-slide-print) .studio2-slide-print>p{display:none}body:has(.studio2-slide-print) .studio2-slide-print article{break-after:page;page-break-after:always;margin:0;border:none;min-height:0;height:100%;aspect-ratio:16/9}body:has(.studio2-slide-print) .studio2-slide-print article:last-child{break-after:auto;page-break-after:auto}}
+/* The general print stylesheet hides main>section except reports.
+   Only while a slide print view exists, restore its exact ancestor chain
+   and exclude unrelated branches from the print layout. Screen unchanged. */
+@media print{
+ body:has(.studio2-slide-print) *:not(:has(.studio2-slide-print)):not(.studio2-slide-print):not(.studio2-slide-print *){display:none!important}
+ body:has(.studio2-slide-print) *:has(.studio2-slide-print){display:block!important;visibility:visible!important;position:static!important;width:100%;max-width:none;min-width:0;height:auto;min-height:0;max-height:none;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:white!important}
+ body:has(.studio2-slide-print) .studio2-slide-print{display:block!important;visibility:visible!important;position:static!important;page:studioPresentation;width:100%;margin:0;padding:0;overflow:visible}
+ body:has(.studio2-slide-print) .studio2-slide-print>p{display:none}
+ body:has(.studio2-slide-print) .studio2-slide-print article{page:studioPresentation;box-sizing:border-box;display:block;position:static;aspect-ratio:auto;width:100%;min-height:0;height:auto;margin:0;border:0;padding:.4in;break-inside:avoid}
+ body:has(.studio2-slide-print) .studio2-slide-print article+article{break-before:page}
+ body:has(.studio2-slide-print) .studio2-slide-print img{display:block;max-width:40%;max-height:2.45in;object-fit:contain;print-color-adjust:exact}
+}
 .studio2-slide-print img{display:block;max-width:40%;max-height:34vh;object-fit:contain}
 @page studioPresentation{size:12.8in 7.2in;margin:0}
-@media print{.studio2-slide-print article{page:studioPresentation;box-sizing:border-box;padding:.4in;min-height:7.2in;break-inside:avoid}}

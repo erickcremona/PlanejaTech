@@ -56,8 +56,8 @@
   {
     "path": "frontend/src/studio2/studio.css",
     "base": "d67245ff1069e4b117dba2e3236862b927d0dcdacb4b0344744588c0175ae34a",
-    "candidate": "8e5568ae9bbcf421912795aeb35d47a9621e329f325764fb2a677f1e3edb783b",
-    "bytes": 6771
+    "candidate": "0e18dfe9574d400a8719bd9056b0938ecad43266866f2fa494848e72ac51fd04",
+    "bytes": 7463
   },
   {
     "path": "android/app/src/main/java/br/com/planejatech/homologacao/StudioPresentationBridge.java",
@@ -86,8 +86,8 @@
   {
     "path": "frontend/tests/estudio2-slides.spec.mjs",
     "base": null,
-    "candidate": "3c0d925f2052fdd0a121ba108d56ded10a40180a355f4fc43845a35051644579",
-    "bytes": 62318
+    "candidate": "1418c7ca2c9deb23c47c094cb038b423066aba56dd1fae0613245928ace25cef",
+    "bytes": 64007
   },
   {
     "path": "frontend/tests/estudio2-slides.a11y.spec.mjs",

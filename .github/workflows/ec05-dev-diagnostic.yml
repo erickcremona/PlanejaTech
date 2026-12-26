@@ -1,42 +1,10 @@
-name: EC05 V3 PDF CSP correction (dev-only) (no promotion)
+name: EC05 V3 PDF print layout correction (dev-only) (no promotion)
 on:
   push:
-    branches: ['dot/estudio2-b7-ec05-pdf-fixed']
+    branches: ['dot/estudio2-b7-ec05-pdf-layout']
 permissions:
   contents: read
 jobs:
-  successor:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: '24.24.0'
-      - run: python3 .github/relay/ec05-check-candidate.py
-      - name: Focused EC05 API and simulated native bridge boundaries
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/ec05-focused"
-          set -o pipefail
-          node --test --test-name-pattern='PPTX|nova edição|vídeo autorizado|seleção de áudio' tests/estudio2-presentations.test.mjs | tee "$RUNNER_TEMP/ec05-focused/api.txt"
-          node --test tests/estudio2-native-slides.test.mjs | tee "$RUNNER_TEMP/ec05-focused/native-boundaries.txt"
-      - name: Separate successor migration oracle (not frozen EC04 approval)
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/ec05-focused"
-          set -o pipefail
-          node --test --test-name-pattern='EC05 migration from actual' tests/estudio2-presentations.test.mjs | tee "$RUNNER_TEMP/ec05-focused/successor.txt"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: ec05-dev-api-successor
-          path: ${{ runner.temp }}/ec05-focused
-          if-no-files-found: warn
-          retention-days: 3
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -56,7 +24,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ec05-web-proof"
           printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true},reporter:[['line'],['json',{outputFile:process.env.RUNNER_TEMP+'/ec05-web-proof/playwright.json'}]]};" > frontend/playwright.ec05-dev.config.mjs
-          npm --prefix frontend run test:browser -- --config playwright.ec05-dev.config.mjs tests/estudio2-slides.spec.mjs tests/estudio2-slides.a11y.spec.mjs
+          npm --prefix frontend run test:browser -- --config playwright.ec05-dev.config.mjs --grep 'PDF estático' tests/estudio2-slides.spec.mjs
       - name: Inspect exact real browser exports with independent readers
         if: always()
         shell: bash
@@ -64,7 +32,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ec05-web-proof"
           python3 -m venv "$RUNNER_TEMP/ec05-verifier"
           "$RUNNER_TEMP/ec05-verifier/bin/python" -m pip install --disable-pip-version-check 'python-pptx==1.0.2' 'pypdf==6.21.4'
-          "$RUNNER_TEMP/ec05-verifier/bin/python" .github/relay/ec05-browser-artifacts.py "$RUNNER_TEMP/ec05-web-proof"
+          py="$RUNNER_TEMP/ec05-verifier/bin/python"
+          for mode in none per-slide; do
+            mapfile -t manifests < <(find frontend/test-results -name "$mode-pdf-manifest.json")
+            test "${#manifests[@]}" -eq 1
+            mf="${manifests[0]}"; dir="$(dirname "$mf")"
+            pdf="$dir/$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["name"])' "$mf")"
+            if [[ "$mode" == none ]];then pptmf="$dir/none-manifest.json";else pptmf="$dir/per-slide-pptx-manifest.json";fi
+            ppt="$dir/$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["name"])' "$pptmf")"
+            "$py" .github/relay/ec05-verify-presentation.py "$ppt" --manifest "$pptmf" --pdf "$pdf" > "$RUNNER_TEMP/ec05-web-proof/$mode-static.json"
+            "$py" .github/relay/ec05-verify-pdf-content.py "$pdf" --manifest "$mf" --photo tests/fixtures/arte-ficticia-qa.png > "$RUNNER_TEMP/ec05-web-proof/$mode-content.json"
+            cat "$RUNNER_TEMP/ec05-web-proof/$mode-content.json"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
