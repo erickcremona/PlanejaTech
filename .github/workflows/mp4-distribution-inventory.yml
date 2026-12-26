@@ -1,4 +1,4 @@
-## Independently scoped diagnostic; no product installation or release.
+## Scoped diagnostic successor; no product install, execution or release.
 name: Read-only public package binary inventory
 on:
   push:
@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Check diagnostic parser without touching artifacts
+        run: cd inventory && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_inventory
       - name: Prepare trusted distro extractor and private bounded scratch
         run: |
           set -eu
