@@ -1,0 +1,24 @@
+// QA-only patch generator; apply exclusively to an isolated diagnostic clone.
+// The actual frozen/supplemental oracle file is NOT changed.
+import {readFile,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import {createHash} from 'node:crypto';
+const root=resolve(process.argv[2]??'.');
+if(process.argv[3]!=='--isolated-diagnostic-copy'||/(?:^|\/)(planeja-ec02-source|ec04-clip-backend)$/.test(root))throw Error('Use only a separate QA diagnostic clone.');
+async function replace(path,pairs){const f=join(root,path);let s=await readFile(f,'utf8');for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error('Expected exactly one needle: '+path+' '+a.slice(0,100));s=s.replace(a,b);}await writeFile(f,s);}
+await replace('frontend/src/studio2/VideoPanel.jsx',[
+ ['}catch(e){\n   const cancelled=','}catch(e){\n   console.info(\'EC04_CLIP_DIAG \'+JSON.stringify({stage:reason,revision:job?.revision,errorName:e?.name,error:String(e?.message??e).slice(0,220)}));\n   const cancelled=']
+]);
+await replace('frontend/src/studio2/composer-export.mjs',[
+ ['const video=[...tracks.values()].find(t=>t.type===1),audio=[...tracks.values()].find(t=>t.type===2);','const video=[...tracks.values()].find(t=>t.type===1),audio=[...tracks.values()].find(t=>t.type===2);\n console.info(\'EC04_CLIP_DIAG \'+JSON.stringify({stage:"timing",expectedMs,video,audio,actualMs:Math.max(video.end,audio.end)}));'],
+ ['let next=1;','let next=1,maxBefore=0,maxAfter=0;'],
+ ['if(elapsed>=c.durationMs/1000){end=true;recorder.stop();return;}','if(elapsed>=c.durationMs/1000){console.info(\'EC04_CLIP_DIAG \'+JSON.stringify({stage:"captureTiming",expectedMs:c.durationMs,framesRequested:next,maxBefore,maxAfter,elapsedMs:elapsed*1000}));end=true;recorder.stop();return;}'],
+ ['await c.drawFrame(next);if(done)return;check(signal);track.requestFrame();','maxBefore=Math.max(maxBefore,elapsed-next/24);await c.drawFrame(next);maxAfter=Math.max(maxAfter,context.currentTime-begin-next/24);if(done)return;check(signal);track.requestFrame();'],
+ ['const bytes=new Uint8Array(await blob.arrayBuffer());return format===','const bytes=new Uint8Array(await blob.arrayBuffer());\n  if(typeof window.__ec04ClipRaw===\'function\'&&bytes.length<=8*1024*1024){const sha256=await digest(bytes),rawId=crypto.randomUUID();await window.__ec04ClipRaw({kind:"begin",rawId,sha256,bytes:bytes.length,expectedMs:c.durationMs,format});for(let offset=0;offset<bytes.length;offset+=65536)await window.__ec04ClipRaw({kind:"chunk",rawId,offset,data:b64(bytes.subarray(offset,offset+65536))});}\n  return format===']
+]);
+await replace('frontend/tests/acomp-fixture.mjs',[
+ ['import {expect} from','import {mkdir,writeFile} from "node:fs/promises";import {createHash,randomUUID} from "node:crypto";\nimport {expect} from'],
+ ['export async function fixture(page){','export async function fixture(page){\n const diagDir=join(process.env.EC04_CLIP_DIAG_DIR??join(tmpdir(),"ec04-clip-diag"),randomUUID());await mkdir(diagDir,{recursive:true});const raw=new Map(),pending=[],events=[];\n page.on("console",msg=>{const value=msg.text();if(value.startsWith("EC04_CLIP_DIAG ")){const event=JSON.parse(value.slice(15));events.push(event);console.info("EC04_CLIP_DIAG",JSON.stringify(event));}});\n await page.exposeBinding("__ec04ClipRaw",async({page:caller,frame},q)=>{if(caller!==page||frame!==page.mainFrame()||!["127.0.0.1","localhost"].includes(new URL(frame.url()).hostname)||!q||!/^[0-9a-f-]{36}$/.test(q.rawId))throw Error("diagnostic binding boundary");if(q.kind==="begin"){if(raw.size>=6||raw.has(q.rawId)||!Number.isInteger(q.bytes)||q.bytes<1||q.bytes>8*1024*1024||!Number.isInteger(q.expectedMs)||q.expectedMs<1||q.expectedMs>180000||!/^[0-9a-f]{64}$/.test(q.sha256)||!["webm-vp8-opus","mp4-avc-aac"].includes(q.format))throw Error("diagnostic raw metadata");raw.set(q.rawId,{...q,offset:0,data:Buffer.alloc(q.bytes)});return;}const r=raw.get(q.rawId);if(q.kind!=="chunk"||!r||q.offset!==r.offset||typeof q.data!=="string"||q.data.length>87384)throw Error("diagnostic raw sequence");const b=Buffer.from(q.data,"base64");if(b.toString("base64")!==q.data||b.length!==Math.min(65536,r.bytes-r.offset))throw Error("diagnostic raw bytes");b.copy(r.data,r.offset);r.offset+=b.length;if(r.offset===r.bytes){if(createHash("sha256").update(r.data).digest("hex")!==r.sha256)throw Error("diagnostic raw SHA");await writeFile(join(diagDir,r.expectedMs+"-"+r.sha256+(r.format==="webm-vp8-opus"?".webm":".mp4")),r.data);console.info("EC04_CLIP_RAW verified hash",r.expectedMs,r.bytes,r.sha256);}});'],
+ ['async close(){await app?.close();','async close(){await Promise.all(pending);await writeFile(join(diagDir,"events.json"),JSON.stringify(events,null,2));await app?.close();']
+]);
+console.log('QA-only diagnostics installed; exact frozen browser spec untouched.');

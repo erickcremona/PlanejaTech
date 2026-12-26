@@ -1,7 +1,7 @@
-name: EC04 clipe próprio - diagnóstico real
+name: EC04 clipe - diagnóstico de temporização
 on:
   push:
-    branches: ['dot/estudio2-ec04-clip-probe']
+    branches: ['dot/estudio2-ec04-clip-diagnostic']
 permissions:
   contents: read
 jobs:
@@ -16,18 +16,28 @@ jobs:
         with:
           node-version: '24.24.0'
       - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - name: Inject bounded QA-only raw media diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 0b91e3a6200d2c55f6e5977c0c094626cef3e30c431d77829de8a561f19f7c93 .github/relay/ec04-clip-diagnostic-patch.mjs | sha256sum -c
+          node .github/relay/ec04-clip-diagnostic-patch.mjs "$GITHUB_WORKSPACE" --isolated-diagnostic-copy
+          printf '%s  %s\n' cc19e5d20c2610986dc18a5ca71c0ba8da4b2e147de8cc949382dbf23fedbb02 frontend/tests/estudio2-video.spec.mjs | sha256sum -c
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
       - name: Prepare real Chromium configuration
         shell: bash
         run: |
           printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-clip.config.mjs
-      - run: npm --prefix frontend run test:browser -- --config playwright.ec04-clip.config.mjs --reporter=line tests/estudio2-video.spec.mjs --grep 'clipe próprio:'
+      - run: npm --prefix frontend run test:browser -- --config playwright.ec04-clip.config.mjs --reporter=line tests/estudio2-video.spec.mjs --grep 'clipe próprio:' --repeat-each=3 --workers=1
+        env:
+          EC04_CLIP_DIAG_DIR: ${{ runner.temp }}/ec04-clip-diag
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: ec04-clip-fixture-results
           path: |
+            ${{ runner.temp }}/ec04-clip-diag/**
             frontend/test-results/**/error-context.md
             frontend/test-results/**/clip-mixed-*.webm
             frontend/test-results/**/*.png
