@@ -1,0 +1,92 @@
+name: Estudio - AndroidX WebKit public metadata only
+on:
+  push:
+    branches: [dot/uvd-androidx-webkit-metadata-only]
+    paths:
+      - '.github/workflows/estudio-uvd-androidx-webkit-metadata-only.yml'
+      - '.github/relay/uvd-androidx-webkit-metadata-only/metadata.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: uvd-webkit-metadata-only
+  cancel-in-progress: false
+jobs:
+  metadata:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-androidx-webkit-metadata-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify only metadata diagnostic additions
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=2643fe2c6c65f479ce100df6747572150bd795c8
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(node --version)" = v24.24.0
+          test -z "$(git status --porcelain)"
+          export BASE
+          python3 - <<'PY'
+          import os,subprocess
+          x=subprocess.check_output(['git','diff','--name-status','-z',os.environ['BASE'],'HEAD']).decode().split('\0')
+          expected={'.github/workflows/estudio-uvd-androidx-webkit-metadata-only.yml','.github/relay/uvd-androidx-webkit-metadata-only/metadata.mjs'}
+          assert x[-1]=='' and len(x)==5
+          assert all(s=='A' for s,n in zip(x[0:-1:2],x[1:-1:2])) and {n for s,n in zip(x[0:-1:2],x[1:-1:2])}==expected
+          PY
+          echo 'f28e2b66cb50245f3ff51df9a0e52f59dd276910225f18ce8aa90a35322b8877  .github/relay/uvd-androidx-webkit-metadata-only/metadata.mjs' | sha256sum -c -
+          test "$(git rev-parse "$BASE:tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs")" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+      - name: Exact Google Maven public metadata, guarded HTTPS only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
+          OUT="$RUNNER_TEMP/uvd-webkit-metadata"
+          mkdir "$OUT"
+          timeout 420s node "$GITHUB_WORKSPACE/.github/relay/uvd-androidx-webkit-metadata-only/metadata.mjs" "$GITHUB_WORKSPACE" "$OUT"
+          test -z "$(git status --porcelain)"
+          python3 - "$OUT/metadata-result.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          # Missing module or changed POM is a real unresolved metadata limitation.
+          assert x['module']['status']=='observed_declared_metadata' and x['pom']['status']=='matches_verified_r4_bytes'
+          PY
+      - name: Validate bounded allowlisted metadata evidence
+        id: evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          OUT="$RUNNER_TEMP/uvd-webkit-metadata"
+          python3 - "$OUT" <<'PY'
+          import json,pathlib,re,sys
+          p=pathlib.Path(sys.argv[1]); f=p/'metadata-result.json'
+          assert {q.name for q in p.iterdir()}=={'metadata-result.json'}
+          assert f.is_file() and not f.is_symlink() and f.stat().st_size<=524288
+          txt=f.read_text(); assert not re.search(r'(?i)(github_pat_|gh[pousr]_[A-Za-z0-9]{20,}|/home/runner/|/workspace/|BEGIN .*PRIVATE KEY)',txt)
+          x=json.loads(txt); assert x['coordinate']=={'group':'androidx.webkit','module':'webkit','version':'1.18.0'}
+          base='https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0'
+          suffixes={'.pom','.module',*(a+b for a in ('.pom','.module','.aar','-sources.jar') for b in ('.sha256','.sha512','.sha1','.asc'))}
+          assert len(x['requests'])==18 and {r['suffix'] for r in x['requests']}==suffixes
+          assert all(r['url']==base+r['suffix'] for r in x['requests'])
+          assert not x['artifact_binary_endpoint_requested'] and not x['artifact_source_jar_endpoint_requested'] and not x['dependency_resolution_executed'] and not x['artifact_signature_verified'] and not x['metadata_raw_bodies_published'] and not x['approval']
+          PY
+          cd "$OUT"
+          sha256sum metadata-result.json > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo "safe=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.evidence.outputs.safe == 'true'
+        with:
+          name: uvd-androidx-webkit-metadata-only
+          path: ${{ runner.temp }}/uvd-webkit-metadata/
+          retention-days: 3
+          if-no-files-found: error
