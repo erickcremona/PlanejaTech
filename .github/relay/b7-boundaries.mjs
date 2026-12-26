@@ -39,7 +39,15 @@ function windowProof(){
  const f=adb('shell','dumpsys','window','windows');
  const path='/sdcard/b7-diagnostic-window.xml';adb('shell','uiautomator','dump',path);
  const xml=adb('shell','cat',path);
- return JSON.parse(run('python3',[join(here,'b7-window.py')],{input:JSON.stringify({xml,focus:f,pkg})}));
+ const parsed=JSON.parse(run('python3',[join(here,'b7-window.py')],{input:JSON.stringify({xml,focus:f,pkg})}));
+ // C observes the complete window dump only as a second, read-only
+ // instrument when the original source is unknown; never substitutes it
+ // into foreground/Save authorization or accepts resumed activity as focus.
+ if(mode==='C'&&parsed.foreground==='unknown'){
+  try{const full=adb('shell','dumpsys','window');const alternative=JSON.parse(run('python3',[join(here,'b7-window.py')],{input:JSON.stringify({xml,focus:full,pkg})}));parsed.completeWindowObservation={foreground:alternative.foreground,focusLineCount:alternative.focusLineCount,focusComponentMatches:alternative.focusComponentMatches}}
+  catch(e){parsed.completeWindowObservation={status:'unavailable',...safeError(e)}}
+ }
+ return parsed;
 }
 function windowEvidence(name){try{const w=windowProof();emit('window',{stage:name,...w});return w}catch(e){emit('window',{stage:name,status:'unavailable',...safeError(e)});throw e}}
 let device,page,expect;
@@ -91,10 +99,43 @@ try{
    await stage('stop-app-before-restart',async()=>{adb('shell','am','force-stop',pkg);await device.close();device=null});
    const old=witness();await stage('planned-cold-restart-same-image',()=>run('bash',['android/qa-media-checkpoint.sh'],{timeout:480000}));const current=witness();assert.ok(old.boot&&current.boot&&old.boot!==current.boot);emit('restart-witness',{before:old,after:current});writeFileSync(join(out,'restart-observed'),'planned-restart-complete');
    const wRestart=windowEvidence('post-restart-before-launch');if(wRestart.osAnr){classification=wRestart.pixelLauncherAnr?'control-C-pixel-launcher-anr':'control-C-os-anr';throw Error('observed OS ANR after planned restart')}await stage('launch-after-restart',start);
-   await stage('minimal-legacy-preview',async()=>{
-    await nav('Estúdio Criativo');await click('Vídeos animados');await click('Começar do zero');await label('Título do filme').fill('Filme Android QA');await label('Texto da cena').fill('Amizade QA');await label('Duração').selectOption('1');await click('Adicionar cena');await label('Texto da cena').fill('Brincar juntos QA');await label('Duração').selectOption('1');
-    await click('Salvar projeto');await expect(page.locator('.film-export [role=status]')).toContainText('Projeto guardado');await label('Conferi o filme para uso pedagógico').check();await click('Confirmar revisão');await expect(btn('Exportar vídeo')).toBeEnabled();await click('Exportar vídeo');const movie=page.locator('.film-export video');await expect(movie).toBeVisible({timeout:30000});await expect.poll(()=>movie.evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);assert.ok(await movie.evaluate(v=>v.videoWidth>0&&v.videoHeight>0))
-   });
+   // Exact actions and assertions are unchanged; only substage labels and
+   // a read-only allowlisted DOM state capture on failure are added.
+   const movie=()=>page.locator('.film-export video');
+   async function legacyStep(name,fn){
+    try{return await stage('legacy-'+name,fn)}catch(e){
+     try{
+      const state=await page.evaluate(()=>{
+       const panel=document.querySelector('.film-export'),video=panel?.querySelector('video'),progress=panel?.querySelector('progress');
+       const knownHeading=['Estúdio Criativo','Vídeos animados'];
+       const headings=[...document.querySelectorAll('h1,h2')].map(h=>h.textContent.trim()).filter(h=>knownHeading.includes(h));
+       const allowedStatus=['Projeto guardado','Gerando vídeo','Vídeo salvo'];
+       const texts=[...document.querySelectorAll('.film-export [role=status]')].map(n=>n.textContent);
+       return {headings,exportPanel:!!panel,progressPresent:!!progress,progressValue:progress&&Number.isFinite(progress.value)?progress.value:null,videoPresent:!!video,videoReady:video?.readyState??null,videoErrorCode:video?.error?.code??null,videoWidth:video?.videoWidth??null,videoHeight:video?.videoHeight??null,statusClasses:allowedStatus.filter(s=>texts.some(t=>t.includes(s))),alertPresent:!!panel?.querySelector('[role=alert]')};
+      });
+      emit('legacy-readonly-failure-state',{stage:name,...state})
+     }catch(e2){emit('legacy-readonly-failure-state',{stage:name,status:'unavailable',...safeError(e2)})}
+     throw e;
+    }
+   }
+   await legacyStep('navigate-studio',()=>nav('Estúdio Criativo'));
+   await legacyStep('open-films',()=>click('Vídeos animados'));
+   await legacyStep('new-project',()=>click('Começar do zero'));
+   await legacyStep('fill-title',()=>label('Título do filme').fill('Filme Android QA'));
+   await legacyStep('fill-scene-1',()=>label('Texto da cena').fill('Amizade QA'));
+   await legacyStep('duration-scene-1',()=>label('Duração').selectOption('1'));
+   await legacyStep('add-scene',()=>click('Adicionar cena'));
+   await legacyStep('fill-scene-2',()=>label('Texto da cena').fill('Brincar juntos QA'));
+   await legacyStep('duration-scene-2',()=>label('Duração').selectOption('1'));
+   await legacyStep('save-project',()=>click('Salvar projeto'));
+   await legacyStep('save-confirmation',()=>expect(page.locator('.film-export [role=status]')).toContainText('Projeto guardado'));
+   await legacyStep('teacher-review-check',()=>label('Conferi o filme para uso pedagógico').check());
+   await legacyStep('confirm-review',()=>click('Confirmar revisão'));
+   await legacyStep('export-enabled',()=>expect(btn('Exportar vídeo')).toBeEnabled());
+   await legacyStep('request-export',()=>click('Exportar vídeo'));
+   await legacyStep('preview-visible',()=>expect(movie()).toBeVisible({timeout:30000}));
+   await legacyStep('preview-ready',()=>expect.poll(()=>movie().evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2));
+   await legacyStep('preview-dimensions',async()=>assert.ok(await movie().evaluate(v=>v.videoWidth>0&&v.videoHeight>0)));
    const pre=windowEvidence('pre-save-request');if(pre.osAnr){classification=pre.pixelLauncherAnr?'control-C-pixel-launcher-anr':'control-C-os-anr';throw Error('observed OS ANR before request');}assert.equal(pre.foreground,pkg);
    await stage('request-save-ui-once',()=>click('Salvar arquivo de vídeo'));
    // Observe only: no Save tap, no Wait/Close app, no recovery/mutation.

@@ -7,7 +7,7 @@ from pathlib import Path
 # four hex bytes; any larger message is outside this single-emulator contract.
 MAX_FRAME=4096
 MAX_CAPTURE=65535
-ROW=re.compile(rb'^emulator-5554[\t ]+(device|offline|unauthorized|bootloader|recovery|sideload|connecting)(?:[\t ].*)?$')
+ROW=re.compile(rb'^emulator-5554[\t ]+(device|offline|unauthorized|authorizing|bootloader|recovery|sideload|connecting)(?:[\t ].*)?$')
 EVENT_TAG=re.compile(r'\b(am_anr|am_proc_died|am_proc_start)\b')
 EVENT_PACKAGE=re.compile(r'\b(com\.google\.android\.apps\.nexuslauncher|com\.android\.launcher3|br\.com\.planejatech\.homologacao\.atualizavel\.qa|com\.google\.android\.documentsui|com\.android\.documentsui)\b')
 out=None
@@ -37,6 +37,7 @@ def rows_summary(payload,*,poll=False):
             unknown+=1;continue
         rows.append([m.group(1).decode(),int(ids[0]) if ids else None])
     if len(rows)>1:unknown+=len(rows)-1
+    if payload and not poll and not rows and not unknown:unknown=1
     return {'rows':rows,'unknownLines':unknown,'headers':headers}
 
 def exact_read(stream,n,*,allow_clean_eof=False,kind='payload'):

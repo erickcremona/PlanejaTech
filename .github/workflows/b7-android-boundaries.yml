@@ -1,4 +1,4 @@
-name: B7 Android diagnostic boundaries (not product E2E)
+name: B7 Android C postrestart diagnosis (not product E2E)
 on:
   push:
     branches: ['dot/estudio2-b7-boundary-diagnostic']
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        control: [A, B, C]
+        control: [C]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

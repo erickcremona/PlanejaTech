@@ -10,7 +10,7 @@ def classify(raw, focus, pkg):
     # Only mCurrentFocus; no raw focus line persists, never infer focus from tree text.
     matches=re.findall(r'mCurrentFocus=[^\n]*?([\w.]+)/[\w.$]+',focus)
     f=matches[0] if len(matches)==1 and matches[0] in allowed else 'unknown'
-    return {'packages':packages,'foreground':f,'pixelLauncherAnr':title and anr,'osAnr':anr,'saveControls':len(saves),'saveForeground':f in ('com.google.android.documentsui','com.android.documentsui') and not anr and len(saves)==1}
+    return {'packages':packages,'foreground':f,'focusLineCount':len(re.findall(r'(?m)^.*mCurrentFocus=.*$',focus)),'focusComponentMatches':len(matches),'pixelLauncherAnr':title and anr,'osAnr':anr,'saveControls':len(saves),'saveForeground':f in ('com.google.android.documentsui','com.android.documentsui') and not anr and len(saves)==1}
 if __name__=='__main__':
     # stdin JSON only; raw window never stored.
     a=json.load(sys.stdin)
