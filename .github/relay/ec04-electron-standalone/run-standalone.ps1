@@ -1,6 +1,6 @@
 # Proposed standalone feasibility only; not installed app, no product data.
 # Disposable Windows host, pre-obtained pinned runtime and vetted FFmpeg.
-param([Parameter(Mandatory)][string]$RuntimeZip,[Parameter(Mandatory)][string]$Root,[int[]]$Seconds=@(1,2,10,60))
+param([Parameter(Mandatory)][string]$RuntimeZip,[Parameter(Mandatory)][string]$Root,[Parameter(Mandatory)][ValidateSet('encode','preview')][string]$StageMode,[string]$VerifiedInput,[int[]]$Seconds=@(1,2,10,60))
 $ErrorActionPreference='Stop'
 if($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:OS -ne 'Windows_NT' -or $Seconds.Count -eq 0 -or @($Seconds|Where-Object {$_ -notin @(1,2,10,60)}).Count -gt 0 -or @($Seconds|Sort-Object -Unique).Count -ne $Seconds.Count){throw 'invalid fixture host or duration'}
 $root=[IO.Path]::GetFullPath($Root)
@@ -9,13 +9,25 @@ if(-not $root.StartsWith($runnerTemp,[StringComparison]::OrdinalIgnoreCase)){thr
 if(Test-Path -LiteralPath $root){throw 'fixture root must be fresh'}
 $runtimeSha='995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
 if((Get-FileHash -LiteralPath $RuntimeZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $runtimeSha){throw 'pinned Electron zip mismatch'}
-$python=(Get-Command python -ErrorAction Stop).Source
-$ffmpeg=(Get-Command ffmpeg -ErrorAction Stop).Source
-$ffprobe=(Get-Command ffprobe -ErrorAction Stop).Source
 $null=New-Item -ItemType Directory -Path $root
 $out=Join-Path $root 'out'
 $stage=Join-Path $root 'runtime'
 $null=New-Item -ItemType Directory -Path $out,$stage
+if($StageMode -eq 'preview'){
+ if(-not $VerifiedInput){throw 'verified artifact required'}
+ $inputDir=[IO.Path]::GetFullPath($VerifiedInput)
+ if(-not $inputDir.StartsWith($runnerTemp,[StringComparison]::OrdinalIgnoreCase)){throw 'outside runner artifact path'}
+ $m=Get-Content -LiteralPath (Join-Path $inputDir 'verified-manifest.json') -Raw|ConvertFrom-Json
+ if($m.classification -ne 'linux-independent-fixture-verification' -or $m.productE2E -ne 'NOT_RUN' -or @($m.files).Count -ne 4){throw 'independent manifest invalid'}
+ foreach($s in $Seconds){
+  $rows=@($m.files|Where-Object {$_.seconds -eq $s});if($rows.Count -ne 1){throw 'missing unique verified duration'};$row=$rows[0]
+  if($row.file -ne "verified-$s.webm" -or $row.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $row.bytes -lt 1 -or $row.bytes -gt 16MB -or $row.frames -ne $s*24 -or $row.audioTracks -ne 0){throw 'invalid verified entry'}
+  $source=Join-Path $inputDir $row.file
+  if((Get-Item -LiteralPath $source).Length -ne $row.bytes -or (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant() -cne $row.sha256){throw 'verified input drift'}
+  Copy-Item -LiteralPath $source -Destination (Join-Path $out $row.file)
+ }
+}
+
 Expand-Archive -LiteralPath $RuntimeZip -DestinationPath $stage
 $exe=Join-Path $stage 'electron.exe'
 if(-not(Test-Path -LiteralPath $exe -PathType Leaf)){throw 'runtime exe missing'}
@@ -97,13 +109,14 @@ try {
  foreach($name in $rules.Keys){$null=New-NetFirewallRule -Name $name -DisplayName $name -Direction Outbound -Action Block -Program $rules[$name] -Profile Any -Enabled True -Protocol Any -RemoteAddress Any}
  Assert-Firewall
  foreach($s in $Seconds){
-  Invoke-Fixture 'encode' $s
-  $check=& $python (Join-Path $PSScriptRoot 'verify-browser-handoff.py') (Join-Path $out "raw-$s.ivf") (Join-Path $out "raw-$s.json") (Join-Path $out "verified-$s.webm")
-  if($LASTEXITCODE -ne 0){throw 'independent packet/full-decode check failed'}
-  $check|Set-Content -LiteralPath (Join-Path $out "independent-$s.json") -Encoding utf8
-  Invoke-Fixture 'preview' $s
+  Invoke-Fixture $StageMode $s
+  if($StageMode -eq 'preview'){
+   $receipt=Get-Content -LiteralPath (Join-Path $out "preview-$s.receipt.json") -Raw|ConvertFrom-Json
+   $expected=@($m.files|Where-Object {$_.seconds -eq $s})[0]
+   if($receipt.sha256 -cne $expected.sha256){throw 'preview receipt bytes mismatch'}
+  }
  }
- [ordered]@{classification='standalone-synthetic-electron-capability-only';runtime='45.8.2';zipSha256=$runtimeSha;exeSha256=$hashBefore;activeFirewallChecks=$true;blockedRuntimeExecutableCount=$rules.Count;networkIsolation='not_proven';durations=$Seconds;productE2E='NOT_RUN';formalN4='NOT_APPROVED'}|ConvertTo-Json|Set-Content (Join-Path $out 'host-receipt.json') -Encoding utf8
+ [ordered]@{classification='standalone-synthetic-electron-capability-only';stage=$StageMode;runtime='45.8.2';zipSha256=$runtimeSha;exeSha256=$hashBefore;activeFirewallChecks=$true;blockedRuntimeExecutableCount=$rules.Count;networkIsolation='not_proven';durations=$Seconds;productE2E='NOT_RUN';formalN4='NOT_APPROVED'}|ConvertTo-Json|Set-Content (Join-Path $out 'host-receipt.json') -Encoding utf8
 } finally {
  foreach($name in $rules.Keys){Remove-NetFirewallRule -Name $name -ErrorAction SilentlyContinue}
 }

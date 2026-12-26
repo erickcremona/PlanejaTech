@@ -1,32 +1,29 @@
-name: EC04 standalone Windows Electron indexed silent feasibility (NOT product E2E)
+name: EC04 standalone Electron encode, independent Linux QA and preview (NOT product E2E)
 'on':
   push:
-    branches: ['dot/estudio2-legacy-electron-standalone']
+    branches: ['dot/estudio2-legacy-electron-standalone-r2']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  standalone:
-    if: github.ref == 'refs/heads/dot/estudio2-legacy-electron-standalone'
+  encode:
+    if: github.ref == 'refs/heads/dot/estudio2-legacy-electron-standalone-r2'
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: '24.24.0'
-      - name: Verify exact parent and ten diagnostic paths only
+      - name: Verify exact parent and three diagnostic paths only
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 4a29f19c199a7705493993f52d67d623beef646b
-          printf '%s\n' .github/relay/ec04-electron-standalone/app/index.html .github/relay/ec04-electron-standalone/app/ivf-lab.mjs .github/relay/ec04-electron-standalone/app/main.mjs .github/relay/ec04-electron-standalone/app/package.json .github/relay/ec04-electron-standalone/app/playback.html .github/relay/ec04-electron-standalone/app/playback.mjs .github/relay/ec04-electron-standalone/app/probe.mjs .github/relay/ec04-electron-standalone/run-standalone.ps1 .github/relay/ec04-electron-standalone/verify-browser-handoff.py .github/workflows/ec04-electron-standalone.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          test "$(git rev-parse HEAD^)" = 3e7f040d8c754bb25aa337c5fcd3f8a498dec5a3
+          printf '%s\n' .github/relay/ec04-electron-standalone/run-standalone.ps1 .github/relay/ec04-electron-standalone/verify-handoff-all.py .github/workflows/ec04-electron-standalone.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected" -
           git diff --check HEAD^ HEAD
-      - name: Validate PowerShell syntax, pinned runtime and independent tools
+      - name: Validate PowerShell and obtain pinned ephemeral runtime
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -34,46 +31,76 @@ jobs:
           $tokens=$null;$parseErrors=$null
           [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$parseErrors)
           if(@($parseErrors).Count -ne 0){throw 'fixture PowerShell syntax invalid'}
-          foreach($exe in 'python','ffmpeg','ffprobe'){Get-Command $exe -ErrorAction Stop | Out-Null}
-          ffmpeg -version; if($LASTEXITCODE){throw 'QA ffmpeg unavailable'}
-          ffprobe -version; if($LASTEXITCODE){throw 'QA ffprobe unavailable'}
-          node --check .github/relay/ec04-electron-standalone/app/main.mjs
-          if($LASTEXITCODE){throw 'fixture main syntax invalid'}
           $zip=Join-Path $env:RUNNER_TEMP 'legacy-electron-pinned.zip'
           Invoke-WebRequest -Uri 'https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip' -OutFile $zip
           if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'){throw 'pinned Electron runtime mismatch'}
-      - name: Standalone isolated fixtures, observed render/download and preview
+      - name: Actual standalone Windows synthetic encode and download
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          $root=Join-Path $env:RUNNER_TEMP 'legacy-electron-standalone'
-          & .github/relay/ec04-electron-standalone/run-standalone.ps1 -RuntimeZip (Join-Path $env:RUNNER_TEMP 'legacy-electron-pinned.zip') -Root $root
-      - name: Retain sanitized fixture short proof files
+          & .github/relay/ec04-electron-standalone/run-standalone.ps1 -RuntimeZip (Join-Path $env:RUNNER_TEMP 'legacy-electron-pinned.zip') -Root (Join-Path $env:RUNNER_TEMP 'legacy-electron-standalone-encode') -StageMode encode
+      - name: Retain exact raw synthetic outputs and evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ec04-electron-standalone-short
-          path: |
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-1.*
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-1.host.json
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-1.receipt.json
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-2.*
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-2.host.json
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-2.receipt.json
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-10.*
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-10.host.json
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-10.receipt.json
-            ${{ runner.temp }}/legacy-electron-standalone/out/host-receipt.json
+          name: ec04-electron-raw-encode
+          path: ${{ runner.temp }}/legacy-electron-standalone-encode/out/
           retention-days: 3
           if-no-files-found: ignore
-      - name: Retain 60s proof separately
+  independent:
+    needs: encode
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ec04-electron-raw-encode
+          path: ${{ runner.temp }}/legacy-electron-raw
+      - name: Independently verify exact raw receipts and copy packets using existing QA tool
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          command -v ffprobe; command -v ffmpeg
+          python3 .github/relay/ec04-electron-standalone/verify-handoff-all.py "$RUNNER_TEMP/legacy-electron-raw" "$RUNNER_TEMP/legacy-electron-verified"
+      - name: Retain QA-verified exact files and manifests
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ec04-electron-standalone-60s
+          name: ec04-electron-qa-verified
+          path: ${{ runner.temp }}/legacy-electron-verified/
+          retention-days: 3
+          if-no-files-found: ignore
+  preview:
+    needs: independent
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ec04-electron-qa-verified
+          path: ${{ runner.temp }}/legacy-electron-verified
+      - name: Obtain same pinned runtime and preview verified exact bytes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $zip=Join-Path $env:RUNNER_TEMP 'legacy-electron-pinned.zip'
+          Invoke-WebRequest -Uri 'https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip' -OutFile $zip
+          if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'){throw 'pinned Electron runtime mismatch'}
+          & .github/relay/ec04-electron-standalone/run-standalone.ps1 -RuntimeZip $zip -Root (Join-Path $env:RUNNER_TEMP 'legacy-electron-standalone-preview') -StageMode preview -VerifiedInput (Join-Path $env:RUNNER_TEMP 'legacy-electron-verified')
+      - name: Retain synthetic visible playback evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-electron-preview
           path: |
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-60.*
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-60.host.json
-            ${{ runner.temp }}/legacy-electron-standalone/out/*-60.receipt.json
+            ${{ runner.temp }}/legacy-electron-standalone-preview/out/*.json
+            ${{ runner.temp }}/legacy-electron-standalone-preview/out/*.png
           retention-days: 3
           if-no-files-found: ignore
