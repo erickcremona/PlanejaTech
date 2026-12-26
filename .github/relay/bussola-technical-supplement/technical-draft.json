@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "technology_sha256": "7a95133556af1191d7674364abbb4d3b22b558472c94468f7282099ebd0b3cc2",
+  "sources": [
+    {
+      "id": "react-manifest",
+      "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+      "title": "Manifesto oficial React v19.3.1",
+      "publisher": "React",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Tag versão 19.3.1 e licença MIT declaradas; biblioteca UI. Não é prova de lockfile final, build ou licenças transitivas."
+      ],
+      "required": true
+    },
+    {
+      "id": "vite-guide",
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+      "title": "Guia oficial Vite v8.3.7",
+      "publisher": "Vite",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Build estático distinto do servidor de desenvolvimento, alvo de browsers moderno configurável. Verificar configuração, engine WebView e bundle concretos; não adicionar plugin por presunção."
+      ],
+      "required": true
+    },
+    {
+      "id": "wcag22",
+      "url": "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+      "title": "WCAG 2.2 Recommendation 12 December 2024",
+      "publisher": "W3C",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Critérios verificáveis independentes da tecnologia: semântica, teclado/foco, contraste, ampliação/reflow, identificação de estado, tamanho alvo; produto preserva 44px e reduzir animações como escolhas próprias. Não certifica conformidade."
+      ],
+      "required": true
+    },
+    {
+      "id": "node-sqlite",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+      "title": "Node.js v24.24.0 SQLite",
+      "publisher": "Node.js",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "node:sqlite fornece API incorporada, prepared statements, backup; estabilidade 1.2 release candidate. Reutilizar adaptador existente se compatibilidade, durabilidade e licenças verificadas; não prometer API estável."
+      ],
+      "required": true
+    },
+    {
+      "id": "electron-security",
+      "url": "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+      "title": "Electron v45.8.2 Security",
+      "publisher": "Electron",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Runtime desktop tem capacidades nativas além do browser; avaliar dependências, atualizações, sandbox/context isolation, sender/IPC e navegação. Não significa versão historicamente declarada segura hoje."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-bridge",
+      "url": "https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges",
+      "title": "WebView – Native bridges",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Orientação oficial mutável, não pin de SDK: addJavascriptInterface alcança frames sem verificação de origem; message channels sem origem validada também arriscados. Provar configuração real após Estúdio, origem/porta/frame/epoch, rejeição de mensagens antigas; nenhum AAR novo proposto."
+      ],
+      "required": true
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "Vínculo técnico e acessibilidade",
+      "source_ids": [
+        "react-manifest",
+        "vite-guide",
+        "wcag22",
+        "node-sqlite",
+        "electron-security",
+        "android-bridge"
+      ],
+      "rationale": "Fontes técnicas obrigatórias separadas da política de domínio; preservam 3 superfícies existentes sem inferir compatibilidade ou aprovação."
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "react-manifest",
+      "finding": "Tag versão 19.3.1 e licença MIT declaradas; biblioteca UI. Não é prova de lockfile final, build ou licenças transitivas.",
+      "source_ids": [
+        "react-manifest"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "vite-guide",
+      "finding": "Build estático distinto do servidor de desenvolvimento, alvo de browsers moderno configurável. Verificar configuração, engine WebView e bundle concretos; não adicionar plugin por presunção.",
+      "source_ids": [
+        "vite-guide"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "wcag22",
+      "finding": "Critérios verificáveis independentes da tecnologia: semântica, teclado/foco, contraste, ampliação/reflow, identificação de estado, tamanho alvo; produto preserva 44px e reduzir animações como escolhas próprias. Não certifica conformidade.",
+      "source_ids": [
+        "wcag22"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "node-sqlite",
+      "finding": "node:sqlite fornece API incorporada, prepared statements, backup; estabilidade 1.2 release candidate. Reutilizar adaptador existente se compatibilidade, durabilidade e licenças verificadas; não prometer API estável.",
+      "source_ids": [
+        "node-sqlite"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "electron-security",
+      "finding": "Runtime desktop tem capacidades nativas além do browser; avaliar dependências, atualizações, sandbox/context isolation, sender/IPC e navegação. Não significa versão historicamente declarada segura hoje.",
+      "source_ids": [
+        "electron-security"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-bridge",
+      "finding": "Orientação oficial mutável, não pin de SDK: addJavascriptInterface alcança frames sem verificação de origem; message channels sem origem validada também arriscados. Provar configuração real após Estúdio, origem/porta/frame/epoch, rejeição de mensagens antigas; nenhum AAR novo proposto.",
+      "source_ids": [
+        "android-bridge"
+      ],
+      "kind": "external_finding"
+    }
+  ]
+}
