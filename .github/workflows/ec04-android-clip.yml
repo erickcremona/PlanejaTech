@@ -21,6 +21,43 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
+      - name: Verify production AAC priming helper with actual Java compiler
+        run: |
+          set -euo pipefail
+          src=android/app/src/main/java/br/com/planejatech/homologacao/StudioClipPriming.java
+          qa="$RUNNER_TEMP/clip-priming"
+          mkdir -p "$qa"
+          cat > "$qa/PrimingCheck.java" <<'JAVA'
+          package br.com.planejatech.homologacao;
+          public class PrimingCheck {
+            static void check(boolean value) { if (!value) throw new AssertionError("priming regression"); }
+            public static void main(String[] args) {
+              long first=Long.MIN_VALUE;
+              check(!StudioClipPriming.allowLeading(false,first,-21333));
+              check(StudioClipPriming.allowLeading(true,first,-21333));
+              check(StudioClipPriming.allowLeading(true,first,-21334));
+              check(!StudioClipPriming.allowLeading(true,first,-21335));
+              check(!StudioClipPriming.allowLeading(true,first,-42666));
+              check(!StudioClipPriming.allowLeading(true,0,-21333));
+              check(!StudioClipPriming.allowLeading(true,-21333,-21332));
+              check(StudioClipPriming.follows(true,-21333,0));
+              check(!StudioClipPriming.follows(true,-21333,21333));
+              check(!StudioClipPriming.follows(true,-1,0));
+              check(!StudioClipPriming.follows(true,-21333,-1));
+              check(StudioClipPriming.allowOutput(true,true,false,first,-21333));
+              check(!StudioClipPriming.allowOutput(true,false,false,first,-21333));
+              check(!StudioClipPriming.allowOutput(true,true,true,first,-21333));
+              check(!StudioClipPriming.allowOutput(false,true,false,first,-21333));
+              check(StudioClipPriming.validSamples(1024));
+              check(!StudioClipPriming.validSamples(0));
+              check(!StudioClipPriming.validSamples(1025));
+              System.out.println("18 actual Java priming assertions passed");
+            }
+          }
+          JAVA
+          javac -d "$qa" "$src" "$qa/PrimingCheck.java"
+          java -cp "$qa" br.com.planejatech.homologacao.PrimingCheck
+          node --test tests/estudio2-native-video.test.mjs
       - name: Build shared application and check Android composition
         run: |
           npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
