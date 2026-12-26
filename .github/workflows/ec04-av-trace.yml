@@ -1,0 +1,76 @@
+name: EC04 180s audiovisual trace (diagnostic only, not gate)
+on:
+  push:
+    branches: [dot/ec04-av-trace-r2]
+    paths: ['.github/workflows/ec04-av-trace.yml', '.github/relay/ec04-av-trace/**']
+permissions:
+  contents: read
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/dot/ec04-av-trace-r2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact clean parent and only diagnostic paths
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ec04-av-trace" "$RUNNER_TEMP/ec04-copy"
+          git rev-parse HEAD > "$RUNNER_TEMP/ec04-av-trace/head.txt"
+          test "$(git rev-parse HEAD^)" = 52bf016c42c9df5c6c57ed88fd644bd75bdb78af
+          test "$(git rev-parse 'HEAD^^{tree}')" = d81e7773b5050a3f574fb09f13b1bd6032bea3d3
+          printf '%s\n' .github/relay/ec04-av-trace/instrument.py .github/relay/ec04-av-trace/observe.py .github/workflows/ec04-av-trace.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected" -
+          git diff --check HEAD^ HEAD > "$RUNNER_TEMP/ec04-av-trace/preflight-diff-check.txt"
+          git archive HEAD^ | tar -x -C "$RUNNER_TEMP/ec04-copy"
+      - name: Prepare same locked browser tools and independent decoder
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ec04-copy"
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version > "$RUNNER_TEMP/ec04-av-trace/ffmpeg-version.txt"
+          ffprobe -version > "$RUNNER_TEMP/ec04-av-trace/ffprobe-version.txt"
+      - name: One actual instrumented copy of the same 180s audiovisual UI fixture, no retry
+        run: |
+          set -euo pipefail
+          export EC04_TRACE_OUT="$RUNNER_TEMP/ec04-av-trace"
+          copy="$RUNNER_TEMP/ec04-copy"
+          python3 "$GITHUB_WORKSPACE/.github/relay/ec04-av-trace/instrument.py" "$copy" > "$EC04_TRACE_OUT/instrument-hashes.txt"
+          cd "$copy"
+          node --check frontend/src/studio2/composer-export.mjs
+          node --check frontend/tests/estudio2-video.spec.mjs
+          npm --prefix frontend run build
+          printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-full.config.mjs
+          set +e
+          npm --prefix frontend run test:browser -- --config playwright.ec04-full.config.mjs estudio2-video.spec.mjs --grep 'capacidade real EC04 navegador 720p 180s$' --workers=1 --retries=0 --reporter=line > "$RUNNER_TEMP/ec04-ui-run.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$EC04_TRACE_OUT/ui-exit.txt"
+          exit "$rc"
+      - name: Observe actual bytes and invoke unchanged historical independent oracle even after UI failure
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ec04-av-trace"
+          test -d "$out"
+          oracle="$RUNNER_TEMP/ec04-copy/.github/relay/verify-media.py"
+          printf '%s  %s\n' 32d7d4530705143934faeb2413aecd7be8045a2269928bd69fc8d12dd4c807e6 "$oracle" | sha256sum -c
+          ulimit -f 131072
+          python3 "$GITHUB_WORKSPACE/.github/relay/ec04-av-trace/observe.py" "$out" "$oracle"
+          git diff --exit-code
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-av-diagnostic-only
+          path: ${{ runner.temp }}/ec04-av-trace/
+          retention-days: 3
+          if-no-files-found: error
