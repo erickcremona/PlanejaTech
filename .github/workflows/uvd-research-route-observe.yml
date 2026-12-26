@@ -1,0 +1,38 @@
+name: Estudio - diagnostico pontual de fontes
+on:
+  push:
+    branches: [dot/estudio2-uvd-research-stage]
+    paths: ['.github/workflows/uvd-research-route-observe.yml', '.github/relay/uvd-research-route/**']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Observar somente as tres fontes bloqueadas e alternativas publicas
+        shell: bash
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/uvd-route-observation"
+          mkdir -p "$O"
+          P=.github/relay/uvd-research/research-preparation.preflight-draft.json
+          echo '3ac3988c21a7b8c9190981aac74ea9494ffaada7613119bf24d5a6ca595ccbdf  '"$P" | sha256sum -c -
+          test "$(git hash-object tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs)" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          git rev-parse HEAD > "$O/head.txt"
+          node .github/relay/uvd-research-route/observe.mjs "$P" "$O/observation.json"
+          cd "$O"
+          sha256sum head.txt observation.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uvd-research-route-observation
+          path: ${{ runner.temp }}/uvd-route-observation/
+          retention-days: 7
+          if-no-files-found: error
