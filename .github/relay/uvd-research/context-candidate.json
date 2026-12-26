@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "problem": "Etapa sucessora EC04/UVD: professores precisam criar vídeos pedagógicos 16:9 com revisão humana, áudio opcional e exportação MP4 local num único Estúdio Criativo. Preservar MP4 escolhido, paridade, segurança e qualidade sem arquivos truncados, dependência manual ou dois editores visíveis.",
+  "current_situation": "Aplicativo local de planejamento pedagógico em homologação oferece acervo, ateliê e vídeo, não há usuários externos a migrar. Experiência Estúdio Criativo única e protótipo consolidado anterior aprovados; nova escolha explícita do responsável: preservar MP4 como formato prioritário, não autoriza escolher licença paga ou instalar codecs, arquitetura N4 ou implementação final. Motor em tempo real teve falha longa, condição parada atingida e histórico preservado. Windows MF H.264/AAC nativo é candidato de rota web local Windows via backend privado e desktop; Android motor nativo existente permanece. Linux MP4 segue bloqueado/solução independente pendente, não substituir por WebM. Pesquisa e consultas de avaliação separadas permanecerão históricas: WebCodecs VP8/Opus em Windows Chromium/Electron bruto passou curto/longo e FullHD mas AAC indisponível, Linux não iniciou por sandbox; não autoriza MP4 nem formato substitutivo. MF R2 Windows Server2025 x64 strict FAIL por PTS +41,6667ms B frames; R3 zero B picture readback VT_UI4 corrigiu timing mas strict original FAILED por duração AAC inicial ausente ffprobe. Forense original stts188×1024, mdhd192511, todos pacotes fisicamente ligados, decoder96 ordinais e AAC192512, sucessor diagnóstico proposto PASS, não E2E. Longo MF Server2025 720p180s4320 ordinais, 8640000 PCM submetidos, 8640512 decodificados; marcadores positivos 1/179s, silêncio zero, erro PTS máximo0,3333333 unidade100ns, stts8438×1024, mdhd8640511; bytes3721083 SHA256 7619c9780f8fc8c4b4685c792d91380bfcf74df987ec77f91bdb5726c90e3fc7, 5626ms, DIAGNOSTIC_LONG_CHECKS_PASS_ONLY. Diferença PCM+512 e mdhd um tick não omitidas. Server não comprova Windows10/11, N/não N, app instalado, Linux ou Android integrado. Nova pesquisa produto, source/writer/baseline, desenhos técnicos, orçamento, direitos, N4/plano e pareceres ainda exigem evidências e aceite formal; sem ativação ou integração de produto.",
+  "stakeholders": [
+    "Professor individual, especialmente Educação Infantil",
+    "Crianças beneficiadas indiretamente por conteúdos revisados pelo professor",
+    "Coordenação pedagógica que recebe materiais para conferência"
+  ],
+  "desired_outcomes": [
+    "Criar, editar, aprovar, exportar e reabrir vídeo MP4 com/sem fontes sonoras em um único editor, sem geração automática, com prévia verdadeira, destino confirmado, recuperação, paridade e controles acessíveis.",
+    "Qualificar MP4 nas três interfaces, Windows desktop e web local Windows por candidato MF e Android nativo; Linux MP4 solução própria pendente sem exclusão ou troca de formato. Provar cada destino/dispositivo, não inferir capacidade, direitos, custo zero ou homologação.",
+    "Manter EC05 slides, EC06 IA consultiva e EC07 atualização/homologação conjunta em sequência obrigatória; LGPD e termos/privacidade em missão separada preservada, não declarar legalmente liberado."
+  ],
+  "success_criteria": [
+    "Provar MP4 audiovisual 16:9 com/sem fonte sonora efetiva, 720p180s e1080p4s, resolução, duração, quadros, cadência, PTS/DTS, hashes, áudio de marcadores e silêncio, reprodução no destino e E2E real nas três interfaces. MP4 prioridade Windows web local/desktop e Android nativo; Linux MP4 pendente solução independente não excluída. Bloquear formato indisponível com motivo claro, sem fallback.",
+    "Testar destinos Criar com IA, Vídeos animados e Estúdio em uma experiência Estúdio Criativo, mesmas capacidades úteis de personagens, modelos, ideias, cenas, biblioteca, edição/revisão, salvar/reabrir e exportar. Sem segundo editor visível, sem som solicitado não sintetizar; trilhas efetivas, narração implícita autorada e áudio mix de clipe verificados também na reabertura.",
+    "Provar guard histórico 180s/720p24fps 4320, ±1 produto/±2 decoder independente, gap máximo85,333ms, 1080p4s96, clipes e recuperação, com adicional determinístico exato por ordinal e PCM, material autorizado, snapshot e bytes originais. Não reescrever/remux/re-encode para obter aparência verde. MP4 stts/ctts/stsc/stco/stsz e ligação física com pacotes sem inventar metadados, AAC priming/padding/mdhd diferença e tolerância formal revisados; preservar vinte oráculos rev4 e FAIL históricos e aceitar sucessores separadamente antes de novo freeze.",
+    "Qualificar Windows10/11 cliente N/não N com instalação de usuário e MFT/codec efetivo, web backend local e Electron isolamento/IPC e helper nativo, Android alvo instalado/SAF, limites/recursos/erro/cancelamento, preview e Save As/SAF verificado sem sobrescrita; browser sem acesso a destino registra download solicitado. Linux MP4 exige rota comprovada e nova análise/aceite, não negociar escopo por inferência. Nenhum recurso opcional instalado, codec adicional, cobrança ou proteção relaxada.",
+    "Antes de habilitar/distribuir, determinar direitos de uso profissional docente e distribuição helper próprio e codecs efetivos, por edição/jurisdição/termos, custo/obrigações/SDK/SBOM/notices/proveniência. Sem conclusão favorável e sem custo adicional autorizado, bloquear MP4 aplicável; não prometer gratuidade por uso de componente instalado. Pareceres independentes segurança, arquitetura, dados, UX e código; source/writer/baseline e novo N4/plano aceitos."
+  ],
+  "scope": [
+    "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia.",
+    "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado.",
+    "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking.",
+    "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original.",
+    "Conservar galeria e recursos já existentes; evolução de slides é etapa posterior obrigatória.",
+    "Conservar capacidade de entrada Criar com IA e intenção consultiva; sem implementar novo transporte/provedor nesta etapa. IA consultiva é etapa posterior obrigatória; fixture sem rede para teste de entrada.",
+    "Validar audiovisual/unificação em web, Windows e Android como candidato, sem publicação ou entrega de release. homologação/upgrade conjunto é etapa posterior obrigatória.",
+    "Unificar experiência de vídeos animados, criação com IA e Estúdio num único editor e compositor audiovisual coordenado; provar paridade funcional antes de desligar entradas legadas, com áudio opcional e silêncio estrutural quando nenhuma fonte sonora foi escolhida; revisão humana, recuperação e MP4 verificado nas três interfaces.",
+    "Derivar expectativa de áudio do snapshot aprovado e imutável: trilhas de vídeo sem slideId, narração implícita de cena (deduplicada por ativo, início e kind) e áudio de clipe explicitamente mix com ativo autorizado e faixa presente; reproduzir e verificar o resultado real ao reabrir. Sem trilha efetiva, PCM silencioso estrutural, sem inferir arquivo de zero faixas nem geração automática.",
+    "Preservar prioridade MP4 e mesma lógica de composição, snapshot/PCM/render; avaliar/adotar somente após N4 aceito adaptadores qualificados Media Foundation local Windows e Android nativo existentes, sem dois editores visíveis. Helper Windows e backend local limitados por autorização, identidade e origem, sem shell, caminhos arbitrários, rede ou acesso livre. Linux MP4 permanece requisito de compatibilidade não resolvido; investigação independente, nenhuma troca automática por WebM.",
+    "Provar tempo/duração e conteúdo audiovisual real, MP4 parser/verificador independente bound a bytes, PTS/DTS e PCM; aceitar novo oráculo de diagnóstico por decisão explícita sem borrar falhas originais. Limites e qualidade históricos, cancelamento/recuperação e testes nativos, sem promoção de laboratório.",
+    "Licenças uso profissional docente/redistribuição e condições N/não N por SO e codec, inventário helper/SDK/runtime/lock/SBOM, privacidade e segurança; sem custo ou instalação manual/automática por inferência. LGPD/termos e demais fases preservados no histórico separado; não liberar antes de gates globais aplicáveis."
+  ],
+  "out_of_scope": [
+    "Publicação em lojas ou ambiente de produção, dados identificáveis de alunos, fotografias e vozes de crianças reais, conteúdo não autorizado, IA subsidiada, cobrança automática e fallback pago.",
+    "Substituição das funções existentes, mudança automática de modelos ou provedor, promessa de codecs, TTS ou compatibilidade PPTX sem evidência.",
+    "Migração obrigatória de projetos de usuários do motor antigo inexistentes; nenhum apagamento automático de dados, downloads, histórico de QA ou oráculos.",
+    "Implementação slides/IA/homologação e distribuição final nesta etapa; permanecem obrigatórias em sequência, sem retirar seus requisitos ou oráculos históricos.",
+    "Selecionar WebM como substituto de MP4 ou baixar qualidade, abandonar Linux, criar fallback automático, comprar licença/instalar Media Feature Pack/codec/SDK no dispositivo do professor, distribuir DLLs de SO, alterar proteções ou executar serviço externo.",
+    "Modificar os vinte oráculos congelados ou utilizar sucessor diagnóstico restrito como parser genérico; eliminar histórico, fazer alias de baseline ou ativar este candidato sem decisão e gates."
+  ],
+  "known_rules": [
+    "Professor controla, revisa e aprova cada proposta e revisão de material. Edição invalida aceite; duplicação não transfere aceite.",
+    "Receber mídia por referências opacas e blocos limitados; validar origem, tipo, bytes, limites, integridade, direitos e autorização; exportação preserva original.",
+    "Chamadas externas opcionais com reserva e limite de custo conhecido; bloquear tentativa sem saldo seguro, sem retry pago automático ou identificadores de crianças.",
+    "BNCC é referência; não inventar habilidade; adequar à faixa etária e manter brincar, interação e imaginação.",
+    "Não declarar produção, parecer formal, teste físico ou IA real sem evidência.",
+    "Criar com IA continua opcional, sem geração/compra automática; áudio, música e narração somente escolhidos e autorizados pelo professor; saída silenciosa usa o mesmo compositor.",
+    "MP4 é prioridade explicitamente escolhida; indisponibilidade/licença não comprovada implica bloqueio e explicação, nenhuma escolha automática de formato, tecnologia, custo ou instalação. O título público é Estúdio Criativo sem versões históricas visíveis.",
+    "Migração obrigatória de antigos projetos de usuários inexistentes não é exigida; preservar rascunhos atuais, mídias autorizadas, estado/backup e todo histórico técnico; não apagar dados por inferência."
+  ],
+  "data": [
+    "Projetos e revisões de vídeo, slides e kits, personagens e ativos versionados, mídia local autorizada, manifesto de integridade e backup.",
+    "Configurações do professor e modelos existentes permanecem; não coletar dados de crianças nesta evolução.",
+    "Recibos técnicos e evidências de laboratório/diagnóstico separados de E2E e entrega, hashes e mídia fictícia não musical QA; preservação das provas antigas, sem unir recibos de contextos distintos."
+  ],
+  "constraints": [
+    "Local e offline por padrão, Windows 10/11 e Android; web continua opção local. Nada de instalar ferramentas manualmente pelo professor.",
+    "Limites iniciais alvo: 24 cenas e 180 s, 8 MiB imagem, 20 MiB áudio, 50 MiB clipe, 250 MiB projeto, blocos até 1 MiB; 720p 64 MiB e 1080p 128 MiB só após prova.",
+    "Responsividade e acessibilidade em tela pequena, movimento reduzido, teclado e contraste; protótipo visual aprovado deve orientar a implementação.",
+    "Distribuir atualizações com identidade e assinatura Android permanentes, versão crescente e dados preservados, apenas homologação após CI verde.",
+    "Sem remux/rewrite de timestamps para esconder lacunas, sem aprovar exportação parcial, sem nova dependência automaticamente; guard original Web 180s (intervalo máximo permitido 85,333ms) mantido; arquivo de 91ms de lacuna permanece rejeitado.",
+    "Sem reduzir testes escopo anterior etapas audiovisual, slides, IA e homologação, não importar checkpoints antigos ou fazer reset/alias de baseline; novo ciclo só após autorização formal exata.",
+    "MP4 H.264/AAC local por perfil autorizado; Windows local e desktop candidato MF não prova W10/11 nem Linux; Android nativo permanece, Linux MP4 bloqueado pendente solução. Não prometer formato onde não qualificado; nenhuma instalação adicional pelo professor, compra ou uso de rede no render.",
+    "Cadência 24fps, 180s720p4320 e1080p4s96; guard contagens e intervalo histórico intactos, conteúdo/ordinais e áudio positivo e silêncio estrutural, verificar metadata de codec e delay/padding, início/fim, decode e hashes. Sem re-encode, remux, rewrite/trim oculto, trocar bitrate ou habilitar saída parcial.",
+    "Não pressupor licença do sistema para uso profissional, ausência de royalties/custos, distribuição helper, edição N/cliente ou compatibilidade. Sem escolha de tecnologia definitiva e revisão competente de termos, gate permanece.",
+    "Manter EC05/06/07 e missão LGPD/termos de uso como obrigações separadas com gates próprios; não misturar recibos de pesquisas ou extrapolar aprovação."
+  ],
+  "integrations": [
+    "Composição compartilhada local e adaptadores: candidato Windows Media Foundation H.264/AAC MP4 com helper próprio e backend loopback autenticado na web local Windows / IPC Electron com sender autorizado, limites, revisão e destino privado, manutenção sandbox/contextIsolation. Android MediaCodec/MediaMuxer/MediaExtractor nativos existentes com SAF verdadeiro; Linux solução independente pendente. Web Audio/PCM local, microfone somente permissão explícita, sem captura em tempo real como fallback. PPTX/Slides etapa posterior.",
+    "Integrações existentes de IA facultativa, sem obrigar nova conta; selecionar modelos pelo catálogo e verificar capacidade real antes de geração."
+  ],
+  "open_questions": [
+    "Qual edição/versão/contrato Windows10 e11 efetivos (N/não N), contrato Microsoft e jurisdição aplicáveis ao professor profissional, inclusive escola pública/privada ou conteúdo distribuído, e direitos de uso AVC/AAC via SO e distribuição do helper próprio (não DLL de codec)? Quais direitos/obrigações específicos Android e demais runtimes? Revisão competente dos termos e patentes prévia a habilitação/distribuição, sem inferir isenção.",
+    "Se avaliação indicar obrigação de licença/custo ou feature pack adicional, responsável precisa decidir alternativa lícita e escopo; atualmente nenhum novo custo, compra ou instalação autorizado, MP4 não pode ser removido unilateralmente. Qual rota MP4 Linux sem custos/dependências não acordados será comprovada? Não aprovar Linux até prova adequada.",
+    "Qual contrato técnico N4 e limites exatos (qualidade bitrate, PCM priming/padding, representações temporais, parser geral, memória/filas/CPU/disco e timeout) serão aceitos após revisão de provas, compatibilidade e desenho? Provas laboratoriais Server/Chromium/Electron bruto não qualificam produto.",
+    "Confirmar novo source/writer, baseline/oráculos sucessores, orçamento e plano de evolução N4 com aprovação explícita. Avaliações históricas não são aceites de novos gates; consulta de domínio nova vinculada aos 12 recibos novos e escopo produto, revisão independente e traceability reconciliation.",
+    "Confirmar instalação Windows10/11 N/não N e Android dispositivo, fluxo web local e destino, prova Linux MP4, E2E e homologação; reparar menu móvel e SAF apenas em sucessores aprovados. Pendências EC05 slides, EC06 IA, EC07 e LGPD/termos continuam separadas e obrigatórias."
+  ],
+  "assumptions": [
+    "Massa de QA exclusivamente fictícia, não musical quando usada como sinal técnico; não presumir capacidade multimodal por nome de modelo."
+  ]
+}

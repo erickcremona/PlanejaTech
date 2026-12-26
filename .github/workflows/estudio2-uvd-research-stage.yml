@@ -1,0 +1,81 @@
+name: Estudio - pesquisa do contexto sucessor MP4 (sem ativacao)
+on:
+  push:
+    branches: [dot/uvd-mp4-product-research]
+    paths: ['.github/workflows/estudio2-uvd-research-stage.yml', '.github/relay/uvd-research/**']
+permissions:
+  contents: read
+concurrency:
+  group: uvd-research-stage-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Pesquisa oficial de contexto candidato sem ativacao
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/uvd-research-evidence"
+          mkdir -p "$OUT"
+          P="$GITHUB_WORKSPACE/.github/relay/uvd-research"
+          T="$GITHUB_WORKSPACE/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          cd "$P"
+          echo '868b06790c9b127f0bcae04c3811ad98571ef2edf7a53cfb0c5452b660d51867  context-candidate.json' | sha256sum -c -
+          echo 'f76a5f89da3da6d6ec548fa3536218859285d12c83cfa26246a0f26d512eb320  research-preparation.preflight-draft.json' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD > "$OUT/head.txt"
+          git -C "$GITHUB_WORKSPACE" hash-object tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs > "$OUT/runtime-blob.txt"
+          test "$(cat "$OUT/runtime-blob.txt")" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          node --version > "$OUT/node.txt"
+          node "$T" research-diagnose --context-file "$P/context-candidate.json" --preparation-file "$P/research-preparation.preflight-draft.json" --offline > "$OUT/offline-diagnose.json"
+          set +e
+          node "$T" research-diagnose --context-file "$P/context-candidate.json" --preparation-file "$P/research-preparation.preflight-draft.json" > "$OUT/network-diagnose.json" 2>"$OUT/network-diagnose.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$OUT/network-diagnose.exit"
+          if [ "$rc" != 0 ]; then
+            echo 'Blocked by real required-source access; no collection or approval.' > "$OUT/outcome.txt"
+            exit "$rc"
+          fi
+          node -e 'const x=require(process.argv[1]);if(x.status!=="observed"||x.approval!==false||x.sources.length!==12||x.sources.some(s=>s.status!=="accessible"))process.exit(1)' "$OUT/network-diagnose.json"
+          set +e
+          node "$T" research-collect --context-file "$P/context-candidate.json" --preparation-file "$P/research-preparation.preflight-draft.json" --output "$OUT/domain-preparation-with-receipts.json" > "$OUT/collect.log" 2>"$OUT/collect.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$OUT/collect.exit"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          node --input-type=module - "$OUT/domain-preparation-with-receipts.json" <<'JS'
+          import fs from 'node:fs';
+          const p=JSON.parse(fs.readFileSync(process.argv[2]));
+          if(p.context_sha256!=='263d819584005919b8f810dee23e46841362dcdb207afd2f164b64228814741d'||p.sources.length!==12||p.sources.some(s=>!s.required||!s.receipt||! /^[a-f0-9]{64}$/.test(s.receipt.content_sha256)))throw Error('Receipts divergem');
+          JS
+          set +e
+          node "$T" specialist-check --context-file "$P/context-candidate.json" --preparation-file "$OUT/domain-preparation-with-receipts.json" > "$OUT/specialist-check.json" 2>"$OUT/specialist-check.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$OUT/specialist-check.exit"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          echo 'Research candidate collected and revalidated for exact sanitized context; not plan approval or product implementation.' > "$OUT/outcome.txt"
+      - name: Hash evidence
+        if: always()
+        shell: bash
+        run: |
+          O="$RUNNER_TEMP/uvd-research-evidence"
+          mkdir -p "$O"
+          cd "$O"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uvd-research-candidate-evidence
+          path: ${{ runner.temp }}/uvd-research-evidence/
+          retention-days: 7
+          if-no-files-found: error
