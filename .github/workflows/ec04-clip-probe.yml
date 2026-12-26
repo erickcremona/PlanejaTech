@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-clip.config.mjs
-      - run: npm --prefix frontend run test:browser -- --config playwright.ec04-clip.config.mjs --reporter=line tests/estudio2-video.spec.mjs --grep 'clipe próprio:'
+      - run: npm --prefix frontend run test:browser -- --config playwright.ec04-clip.config.mjs --reporter=line tests/estudio2-video.spec.mjs tests/estudio2-video.a11y.spec.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
