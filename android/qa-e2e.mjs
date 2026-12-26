@@ -170,7 +170,7 @@ async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDum
   const track=(startMs)=>({id:randomUUID(),assetId:derived.id,kind:'narration',startMs,durationMs:duration*1000,volume:80,fadeInMs:0,fadeOutMs:0,slideId:null,ducking:false});
   const tracks=[track(0)];if(seconds>duration)tracks.push(track((seconds-duration)*1000));
   const project=await api(endpoint,{action:'save',operationId:randomUUID(),projectId:base.id,expectedRevision:base.revision,draft:{...base.draft,scenes:sceneList,characters:[c],tracks}});
-  await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');
+  await nav('Início');await nav('Estúdio Criativo');await expect(page.getByRole('heading',{name:'Estúdio Criativo',exact:true})).toBeVisible();await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');
   const panel=()=>page.getByRole('region',{name:'Vídeo do projeto',exact:true});
   await expect(panel()).toBeVisible();await panel().getByLabel('Resolução do vídeo',{exact:true}).selectOption(profile);await expect(panel().getByRole('button',{name:'Compor vídeo',exact:true})).toBeDisabled();
   await label('Conferi o projeto para uso pedagógico').check();await click('Confirmar revisão');const accepted=await poll(async()=>{const s=await api(endpoint,{action:'get',projectId:project.id});return s.reviewed?s:false},30000);
