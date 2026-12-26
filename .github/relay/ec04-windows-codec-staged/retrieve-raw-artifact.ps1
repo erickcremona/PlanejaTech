@@ -15,21 +15,21 @@ function Receipt([string]$stage,$fields){
 }
 $handler=$null;$client=$null;$plain=$null;$cancel=$null;$zip=$null;$phase='metadata'
 try{
- Receipt 'start' ([ordered]@{artifact=17916922361;run=51961485053})
+ Receipt 'start' ([ordered]@{artifact=17918187210;run=51963914161})
  if(-not $env:GH_TOKEN){throw 'read token absent'}
  $handler=[Net.Http.HttpClientHandler]::new();$handler.AllowAutoRedirect=$false;$client=[Net.Http.HttpClient]::new($handler)
  $client.DefaultRequestHeaders.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$env:GH_TOKEN)
  $client.DefaultRequestHeaders.UserAgent.ParseAdd('PlanejaTech-fixture')
  $client.DefaultRequestHeaders.Accept.ParseAdd('application/vnd.github+json')
- $url='https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17916922361'
+ $url='https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17918187210'
  $cancel=[Threading.CancellationTokenSource]::new([TimeSpan]::FromSeconds(120))
  $response=$client.GetAsync($url,$cancel.Token).GetAwaiter().GetResult()
  try{
   if(-not $response.IsSuccessStatusCode){throw 'metadata status'}
   $meta=$response.Content.ReadAsStringAsync($cancel.Token).GetAwaiter().GetResult()|ConvertFrom-Json
  }finally{$response.Dispose()}
- if($meta.id -ne 17916922361 -or $meta.workflow_run.id -ne 51961485053 -or $meta.workflow_run.head_sha -cne 'fd89b76e9ee62ab116a5981f76cf65ef09f14669' -or $meta.expired -or $meta.size_in_bytes -ne 6337442 -or $meta.digest -cne 'sha256:ca003a3ce2434386921cb0789166ad474b55fbb8adccfc324994495b56e9588d'){throw 'artifact metadata mismatch'}
- Receipt 'metadata-verified' ([ordered]@{artifact=17916922361;run=51961485053;size=6337442;digestMatches=$true})
+ if($meta.id -ne 17918187210 -or $meta.workflow_run.id -ne 51963914161 -or $meta.workflow_run.head_sha -cne '2e9cde4bf07828eac0ec567fa5b4b26c928f4a4d' -or $meta.expired -or $meta.size_in_bytes -ne 12643581 -or $meta.digest -cne 'sha256:46b1daeaf9ac9a70fbe99b16daec3e9c770c70c4485fd2b519c6fa4c3137664a'){throw 'artifact metadata mismatch'}
+ Receipt 'metadata-verified' ([ordered]@{artifact=17918187210;run=51963914161;size=12643581;digestMatches=$true})
  $phase='redirect'
  $response=$client.GetAsync($url+'/zip',[Net.Http.HttpCompletionOption]::ResponseHeadersRead,$cancel.Token).GetAwaiter().GetResult()
  try{$location=$response.Headers.Location;if([int]$response.StatusCode -ne 302 -or -not $location.IsAbsoluteUri -or $location.Scheme -ne 'https' -or $location.Port -ne 443 -or $location.UserInfo -or -not ($location.Host.EndsWith('.blob.core.windows.net',[StringComparison]::OrdinalIgnoreCase) -or $location.Host.EndsWith('.actions.githubusercontent.com',[StringComparison]::OrdinalIgnoreCase))){throw 'artifact redirect not allowlisted'}}finally{$response.Dispose()}
@@ -42,12 +42,12 @@ try{
   if(-not $response.IsSuccessStatusCode){throw 'download status'}
   $stream=$response.Content.ReadAsStreamAsync($cancel.Token).GetAwaiter().GetResult()
   $dst=[IO.File]::Open($zpath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-  try{$buffer=[byte[]]::new(65536);$total=0L;while(($n=$stream.ReadAsync($buffer,0,$buffer.Length,$cancel.Token).GetAwaiter().GetResult()) -gt 0){$total+=$n;if($total -gt 6337442){throw 'zip bound'};$dst.Write($buffer,0,$n)};$dst.Flush($true)}finally{$dst.Dispose();$stream.Dispose()}
+  try{$buffer=[byte[]]::new(65536);$total=0L;while(($n=$stream.ReadAsync($buffer,0,$buffer.Length,$cancel.Token).GetAwaiter().GetResult()) -gt 0){$total+=$n;if($total -gt 12643581){throw 'zip bound'};$dst.Write($buffer,0,$n)};$dst.Flush($true)}finally{$dst.Dispose();$stream.Dispose()}
  }finally{$response.Dispose()}
- if((Get-Item -LiteralPath $zpath).Length -ne 6337442 -or (Get-FileHash -LiteralPath $zpath).Hash.ToLowerInvariant() -cne 'ca003a3ce2434386921cb0789166ad474b55fbb8adccfc324994495b56e9588d'){throw 'zip integrity'}
- Receipt 'zip-verified' ([ordered]@{bytes=6337442;sha256='ca003a3ce2434386921cb0789166ad474b55fbb8adccfc324994495b56e9588d'})
+ if((Get-Item -LiteralPath $zpath).Length -ne 12643581 -or (Get-FileHash -LiteralPath $zpath).Hash.ToLowerInvariant() -cne '46b1daeaf9ac9a70fbe99b16daec3e9c770c70c4485fd2b519c6fa4c3137664a'){throw 'zip integrity'}
+ Receipt 'zip-verified' ([ordered]@{bytes=12643581;sha256='46b1daeaf9ac9a70fbe99b16daec3e9c770c70c4485fd2b519c6fa4c3137664a'})
  $phase='members';$zip=[IO.Compression.ZipFile]::OpenRead($zpath)
- $expected=[ordered]@{'raw-60.ivf'=@(6516391,'424fba044f41a1439df7fd58e1cf8187e7892a79a3639e660b896f0cdf4423b0');'raw-60.json'=@(138411,'d7404345b30bd6881faa8ca86489a51b214218572396e3bd9252a065d5881262');'app-51-success.json'=@(334,'087205a38a8a0d7b5b858d9cb6f03f0a0be45ace089419abd15008ef682978bf')}
+ $expected=[ordered]@{'candidate-unpromoted.webm'=@(6510643,'b28284e54843150e15083841ddc38211e11165527f60c1114620c40b8c1a4f9f');'app-39-success.json'=@(470,'e7349cfc26d9bd63b872a7277d9291351f57ac3e67d4a18a3dc579d9db62232a')}
  foreach($name in $expected.Keys){
   $matches=@($zip.Entries|Where-Object {$_.FullName -ceq $name})
   if($matches.Count -ne 1 -or $matches[0].Length -ne $expected[$name][0]){throw 'exact member mismatch'}

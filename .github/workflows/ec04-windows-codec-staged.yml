@@ -1,14 +1,14 @@
-name: EC04 Windows staged synthetic codec only
+name: EC04 Windows exact verified candidate visible preview
 'on':
   push:
-    branches: ['dot/estudio2-windows-origin-mux-60-r2']
+    branches: ['dot/estudio2-windows-preview-60']
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
-  encode:
-    if: github.ref == 'refs/heads/dot/estudio2-windows-origin-mux-60-r2'
+  preview:
+    if: github.ref == 'refs/heads/dot/estudio2-windows-preview-60'
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -20,11 +20,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = ca180129a9d628ca927391f4e8c41e18b012c835
-          printf '%s\n' .github/relay/ec04-windows-codec-staged/retrieve-raw-artifact.ps1 .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
+          test "$(git rev-parse HEAD^)" = 2e9cde4bf07828eac0ec567fa5b4b26c928f4a4d
+          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/index.html .github/relay/ec04-windows-codec-staged/app/main.mjs .github/relay/ec04-windows-codec-staged/app/probe.mjs .github/relay/ec04-windows-codec-staged/retrieve-raw-artifact.ps1 .github/relay/ec04-windows-codec-staged/run-staged.ps1 .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected-staged" -
           git diff --check HEAD^ HEAD
-      - name: Acquire only exact prior raw origin (read-only token confined to this step)
+      - name: Acquire only exact prior candidate and receipt (read-only token confined to this step)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,12 +35,12 @@ jobs:
           [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
           if(@($errors).Count -ne 0){throw 'origin parser invalid'}
           & $path -Root (Join-Path $env:RUNNER_TEMP 'ec04-origin')
-      - name: Parse PowerShell and 60 second exact origin mux only
+      - name: Parse PowerShell and 60 second exact candidate preview only
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
           $path=(Resolve-Path '.github/relay/ec04-windows-codec-staged/run-staged.ps1').Path
-          foreach($file in @($path,(Resolve-Path '.github/relay/ec04-windows-codec-staged/extract-pinned-bundle.ps1').Path)){
+          foreach($file in @($path)){
             $tokens=$null;$errors=$null
             [void][System.Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$errors)
             if(@($errors).Count -ne 0){throw 'staged fixture parser invalid'}
@@ -53,49 +53,11 @@ jobs:
           path: ${{ runner.temp }}/ec04-origin/receipts/*.json
           retention-days: 3
           if-no-files-found: error
-      - name: Always retain sanitized stage receipts and fixture outputs
+      - name: Always retain sanitized preview receipts only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ec04-staged-windows-raw
-          path: |
-            ${{ runner.temp }}/ec04-windows-codec-staged/out/*.json
-            ${{ runner.temp }}/ec04-windows-codec-staged/out/origin-raw-60.ivf
-            ${{ runner.temp }}/ec04-windows-codec-staged/out/candidate-unpromoted.webm
+          name: ec04-preview-receipts-only
+          path: ${{ runner.temp }}/ec04-windows-codec-staged/out/*.json
           retention-days: 3
           if-no-files-found: error
-  independent:
-    needs: encode
-    runs-on: ubuntu-22.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: ec04-staged-windows-raw
-          path: ${{ runner.temp }}/ec04-staged-raw
-      - name: Independent fixture-only decoded markers and packet verification
-        shell: bash
-        run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/ec04-staged-verified"
-          mkdir "$out"
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          command -v ffmpeg; command -v ffprobe
-          raw="$RUNNER_TEMP/ec04-staged-raw"
-          shopt -s nullglob
-          receipts=("$raw"/app-*-success.json)
-          test "${#receipts[@]}" -eq 1
-          test "$(sha256sum "$raw/origin-app-51-success.json" | cut -d' ' -f1)" = 087205a38a8a0d7b5b858d9cb6f03f0a0be45ace089419abd15008ef682978bf
-          python3 .github/relay/ec04-windows-codec-staged/verify-candidate.py "$raw/origin-raw-60.ivf" "$raw/origin-raw-60.json" "$raw/candidate-unpromoted.webm" "${receipts[0]}" > "$out/independent.json"
-          sha256sum "$raw/candidate-unpromoted.webm" > "$out/SHA256SUMS"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: ec04-staged-independent
-          path: ${{ runner.temp }}/ec04-staged-verified/
-          if-no-files-found: error
-          retention-days: 3

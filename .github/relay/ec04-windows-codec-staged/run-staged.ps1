@@ -36,35 +36,18 @@ if(Test-Path (Join-Path $stage 'resources/app')){throw 'unexpected app'}
 $default=Join-Path $stage 'resources/default_app.asar'
 if(Test-Path -LiteralPath $default){Remove-Item -LiteralPath $default}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'app') -Destination (Join-Path $stage 'resources/app') -Recurse
-# Download only the previously reviewed bundle and safely extract one regular member.
+# Materialize only the previously verified candidate; no package preparation.
 $phase='exact-origin'
 $origin=[IO.Path]::GetFullPath($OriginRoot)
 if(-not $origin.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)){throw 'origin root'}
 $inputs=Join-Path $stage 'resources/app/input';$null=New-Item -ItemType Directory -Path $inputs
-$expected=[ordered]@{'raw-60.ivf'=@(6516391,'424fba044f41a1439df7fd58e1cf8187e7892a79a3639e660b896f0cdf4423b0');'raw-60.json'=@(138411,'d7404345b30bd6881faa8ca86489a51b214218572396e3bd9252a065d5881262');'app-51-success.json'=@(334,'087205a38a8a0d7b5b858d9cb6f03f0a0be45ace089419abd15008ef682978bf')}
+$expected=[ordered]@{'candidate-unpromoted.webm'=@(6510643,'b28284e54843150e15083841ddc38211e11165527f60c1114620c40b8c1a4f9f');'app-39-success.json'=@(470,'e7349cfc26d9bd63b872a7277d9291351f57ac3e67d4a18a3dc579d9db62232a')}
 foreach($name in $expected.Keys){
  $file=Join-Path $origin $name
  if((Get-Item -LiteralPath $file).Length -ne $expected[$name][0] -or (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant() -cne $expected[$name][1]){throw 'origin hash'}
- Copy-Item -LiteralPath $file -Destination (Join-Path $out ('origin-'+$name))
- if($name -ne 'app-51-success.json'){Copy-Item -LiteralPath $file -Destination (Join-Path $inputs $name)}
+ if($name -eq 'candidate-unpromoted.webm'){Copy-Item -LiteralPath $file -Destination (Join-Path $inputs $name)}
 }
-Record 'exact-origin' ([ordered]@{artifact=17916922361;rawHashMatches=$true;metaHashMatches=$true;receiptHashMatches=$true;encode='NOT_RUN'})
-$phase='mux-bundle-download'
-$tar=Join-Path $root 'mediabunny-exact.tgz'
-Record 'mux-bundle-download-start' ([ordered]@{version='1.66.8'})
-Invoke-WebRequest -Uri 'https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz' -OutFile $tar -TimeoutSec 120
-Record 'mux-bundle-downloaded' ([ordered]@{bytes=(Get-Item -LiteralPath $tar).Length})
-$phase='mux-bundle-capability'
-Add-Type -AssemblyName System.Formats.Tar
-Record 'dotnet-tar-capability' ([ordered]@{tarReaderAvailable=([bool]('System.Formats.Tar.TarReader' -as [type]));dotnetMajor=[Environment]::Version.Major})
-. (Join-Path $PSScriptRoot 'extract-pinned-bundle.ps1')
-$phase='mux-bundle-verify'
-$vendor=Join-Path $stage 'resources/app/vendor';$null=New-Item -ItemType Directory -Path $vendor
-$bundle=Join-Path $vendor 'mediabunny.mjs'
-Export-PinnedBundle $tar $bundle
-if((Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1da140cda11ea3e56f377872b1bacef78e736bb246faa99cfdf9dd7e710299bf'){throw 'pinned bundle verification'}
-Record 'mux-bundle-verified' ([ordered]@{version='1.66.8';tarSha256='250b5175d647f969745d4eab351d39a3a0bd2039eac1c0444ebe87e4d301b2c2';bundleSha256='1da140cda11ea3e56f377872b1bacef78e736bb246faa99cfdf9dd7e710299bf';license='MPL-2.0';scope='isolated feasibility only'})
-Remove-Item -LiteralPath $tar -Force
+Record 'exact-origin' ([ordered]@{artifact=17918187210;candidateHashMatches=$true;receiptHashMatches=$true;independentRun=51963914161;encode='NOT_RUN';mux='NOT_RUN'})
 $hashBefore=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant()
 $rulePrefix='PT-Synthetic-Codec-Fixture-'+[guid]::NewGuid().ToString()
 $runtimeExecutables=@(Get-ChildItem -LiteralPath $stage -Filter '*.exe' -File -Recurse)
@@ -129,7 +112,7 @@ function Observe-FixtureChildren([uint32]$ParentId) {
  Record 'process-started' ([ordered]@{started=$true;credentialEnvironmentInherited=$false;credentialAccess='NOT_TESTED'})
  $phase='main-entry';$timer=[Diagnostics.Stopwatch]::StartNew();$samples=0;$maxChildren=0;$lastCount=0
  while(-not $p.WaitForExit(500)){
-  if($timer.ElapsedMilliseconds -ge 125000){throw 'process deadline'}
+  if($timer.ElapsedMilliseconds -ge 140000){throw 'process deadline'}
   $maxChildren=[Math]::Max($maxChildren,(Observe-FixtureChildren ([uint32]$p.Id)));$samples++
   $count=@(Get-ChildItem -LiteralPath $out -File -Filter 'app-*.json').Count
   if($count -gt 0){$phase='process-wait'}
@@ -142,10 +125,8 @@ function Observe-FixtureChildren([uint32]$ParentId) {
  $proof=@(Get-ChildItem -LiteralPath $out -File -Filter 'app-*-success.json')
  if($proof.Count -ne 1){throw 'success receipt missing'}
  $receipt=Get-Content -LiteralPath $proof[0].FullName -Raw|ConvertFrom-Json
- $raw=Join-Path $out 'origin-raw-60.ivf';$meta=Join-Path $out 'origin-raw-60.json'
- if(-not(Test-Path -LiteralPath $raw -PathType Leaf) -or -not(Test-Path -LiteralPath $meta -PathType Leaf) -or $receipt.frames -ne 1440 -or (Get-Item -LiteralPath $raw).Length -ne $receipt.bytes -or (Get-FileHash -LiteralPath $raw).Hash.ToLowerInvariant() -cne $receipt.sha256){throw 'artifact integrity'}
- $candidate=Join-Path $out 'candidate-unpromoted.webm'
- if(-not(Test-Path -LiteralPath $candidate -PathType Leaf) -or (Get-Item -LiteralPath $candidate).Length -ne $receipt.muxBytes -or (Get-FileHash -LiteralPath $candidate).Hash.ToLowerInvariant() -cne $receipt.muxSha256 -or (Get-FileHash -LiteralPath $meta).Hash.ToLowerInvariant() -cne $receipt.metaSha256){throw 'mux artifact integrity'}
+ $candidate=Join-Path $inputs 'candidate-unpromoted.webm'
+ if((Get-Item -LiteralPath $candidate).Length -ne 6510643 -or (Get-FileHash -LiteralPath $candidate).Hash.ToLowerInvariant() -cne 'b28284e54843150e15083841ddc38211e11165527f60c1114620c40b8c1a4f9f' -or $receipt.sha256 -cne 'b28284e54843150e15083841ddc38211e11165527f60c1114620c40b8c1a4f9f' -or $receipt.bytes -ne 6510643 -or $receipt.preview -cne 'VISIBLE_FULL_PLAYBACK' -or $receipt.encode -cne 'NOT_RUN' -or $receipt.mux -cne 'NOT_RUN' -or $receipt.ended -ne $true -or $receipt.wallMs -lt 59000 -or $receipt.deniedRequests -ne 0){throw 'preview integrity'}
  $success=$true
 }catch{
  Record 'blocked' ([ordered]@{phase=$phase;status='NOT_QUALIFIED'})
@@ -159,6 +140,6 @@ function Observe-FixtureChildren([uint32]$ParentId) {
  $removed=$cleanup
  if($cleanup){foreach($name in $rules.Keys){try{Remove-NetFirewallRule -Name $name -ErrorAction Stop}catch{$removed=$false}}}
 
- Record 'terminal' ([ordered]@{status=$(if($success -and $cleanup -and $removed){'STAGED_ORIGIN_MUX_CAPABILITY_ONLY'}else{'NOT_QUALIFIED'});cleanupConfirmed=$cleanup;terminatedByObserver=$terminated;fixtureRulesRemoved=$removed;networkIsolation='NOT_PROVEN';productE2E='NOT_RUN'})
+ Record 'terminal' ([ordered]@{status=$(if($success -and $cleanup -and $removed){'STAGED_EXACT_CANDIDATE_PREVIEW_ONLY'}else{'NOT_QUALIFIED'});cleanupConfirmed=$cleanup;terminatedByObserver=$terminated;fixtureRulesRemoved=$removed;networkIsolation='NOT_PROVEN';productE2E='NOT_RUN'})
 }
 if(-not($success -and $cleanup -and $removed)){exit 1}

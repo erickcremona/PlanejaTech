@@ -8,9 +8,9 @@ const folder=path.dirname(fileURLToPath(import.meta.url)),root=process.env.PT_FI
 if(!root||!path.isAbsolute(root))throw Error('root required');
 const out=path.join(root,'out'),start=Date.now(),limit=16*1024*1024,base='pt-fixture://studio';
 let sequence=0,phase='bootstrap',done=false,win,denied=0;
-const rendered=new Set(),downloads=new Map();
-const allowed=new Map([['/index.html','text/html'],['/probe.mjs','text/javascript'],['/ivf-lab.mjs','text/javascript'],['/mux-fixture.mjs','text/javascript'],['/vendor/mediabunny.mjs','text/javascript'],['/input/raw-60.ivf','application/octet-stream'],['/input/raw-60.json','application/json']]);
-const rendererStages=new Set(['renderer-module','renderer-ready','mux-source-start','mux-source-verified','mux-start','mux-ready','renderer-failure']);
+const rendered=new Set();
+const allowed=new Map([['/index.html','text/html'],['/probe.mjs','text/javascript'],['/input/candidate-unpromoted.webm','video/webm']]);
+const rendererStages=new Set(['renderer-module','source-start','source-verified','metadata-verified','renderer-ready','play-handler','playing','frame-start','frame-progress-1','frame-progress-15','frame-progress-30','frame-progress-45','frame-progress-59','preview-ended','renderer-failure']);
 function record(stage,fields={}) {
  const name='app-'+String(++sequence).padStart(2,'0')+'-'+stage+'.json';
  const fd=openSync(path.join(out,name),'wx');
@@ -24,7 +24,7 @@ const permitted=s=>{try{const u=new URL(s);return u.protocol==='pt-fixture:'&&u.
 const blob=s=>/^blob:pt-fixture:\/\/studio\/[a-f0-9-]{36}$/i.test(s);
 const digest=x=>createHash('sha256').update(x).digest('hex');
 async function click(selector){
- const kind=selector==='#mux'?'mux':selector==='#webm'?'webm':null;
+ const kind=selector==='#play'?'play':null;
  invariant(kind!==null);
  const inspect=(sel,scroll)=>{
   const e=document.querySelector(sel),exists=!!e,hidden=!!e?.hidden,disabled=!!e?.disabled,documentVisible=!document.hidden;
@@ -50,7 +50,7 @@ async function click(selector){
  let {r,fields}=await probe(false);
  // Scroll once only when the independently measured center is outside the viewport,
  // never for an obscured in-viewport target or unavailable/unfocused window.
- if(kind!=='run'&&usable(fields)&&!fields.insideViewport){
+ if(usable(fields)&&!fields.insideViewport){
   record('click-scroll',{kind,reason:'measured-center-outside-viewport'});
   ({r,fields}=await probe(true));
  }
@@ -66,7 +66,7 @@ async function click(selector){
 record('main-entry');
 process.on('uncaughtException',()=>fail('uncaught'));
 process.on('unhandledRejection',()=>fail('unhandled'));
-const overall=setTimeout(()=>fail('main-overall-deadline'),110000);
+const overall=setTimeout(()=>fail('main-overall-deadline'),125000);
 // Electron waits for ESM module evaluation before signalling app readiness.
 // Start the async continuation without awaiting it at module scope.
 async function boot(){
@@ -80,20 +80,12 @@ try {
  ses.webRequest.onBeforeRequest((d,cb)=>{const accept=permitted(d.url)||blob(d.url);if(!accept)denied++;cb({cancel:!accept})});
  ses.protocol.handle('pt-fixture',async req=>{
  if(!permitted(req.url))return new Response(null,{status:403});
- const p=new URL(req.url).pathname;record('scheme-request',{kind:p==='/index.html'?'document':p==='/probe.mjs'?'probe':p==='/input/raw-60.ivf'?'origin-ivf':p==='/input/raw-60.json'?'origin-meta':'packet-helper'});
+ const p=new URL(req.url).pathname;record('scheme-request',{kind:p==='/index.html'?'document':p==='/probe.mjs'?'probe':'candidate-webm'});
  const data=await fs.readFile(path.join(folder,p.slice(1)));
- if(p==='/input/raw-60.ivf')invariant(data.length===6516391&&digest(data)==='424fba044f41a1439df7fd58e1cf8187e7892a79a3639e660b896f0cdf4423b0');
- if(p==='/input/raw-60.json')invariant(data.length===138411&&digest(data)==='d7404345b30bd6881faa8ca86489a51b214218572396e3bd9252a065d5881262');
+ if(p==='/input/candidate-unpromoted.webm')invariant(data.length===6510643&&digest(data)==='b28284e54843150e15083841ddc38211e11165527f60c1114620c40b8c1a4f9f');
  return new Response(data,{headers:{'Content-Type':allowed.get(p),'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}});
  });record('protocol-ready');
- ses.on('will-download',(e,item,wc)=>{
- const name=item.getFilename(),ext=name==='candidate-unpromoted.webm'?'webm':null;
- const ownSource=wc===win.webContents,allowedName=!!ext,allowedBlob=blob(item.getURL()),duplicate=downloads.has(ext),withinLimit=!(item.getTotalBytes()>limit);
- record('download-handler',{kind:ext||'unknown',ownSource,allowedName,allowedBlob,duplicate,withinLimit});
- if(!ownSource||!allowedName||!allowedBlob||duplicate||!withinLimit){e.preventDefault();denied++;record('download-denied',{kind:ext||'unknown',category:!ownSource?'source':!allowedName?'name':!allowedBlob?'blob':duplicate?'duplicate':'size'});return}
- downloads.set(ext,'started');record('download-start',{kind:ext});item.setSavePath(path.join(out,'candidate-unpromoted.webm'));record('download-save-path-set',{kind:ext});
- item.once('done',(_e,state)=>{downloads.set(ext,state);record('download-end',{kind:ext,completed:state==='completed'})});
- });
+ ses.on('will-download',e=>{e.preventDefault();denied++;record('unexpected-download')});
  phase='window';record('window-create');win=new BrowserWindow({show:true,width:1000,height:820,webPreferences:{session:ses,sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,devTools:false,webviewTag:false}});record('window-created');
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());win.webContents.on('will-attach-webview',e=>e.preventDefault());
  win.webContents.on('render-process-gone',()=>fail('renderer-gone'));
@@ -108,16 +100,14 @@ try {
  app.on('window-all-closed',()=>{if(!done)fail('window-closed-early')});
  phase='load';record('load-start');await timeout(win.loadURL(base+'/index.html'),15000);record('load-resolved');
  phase='renderer-ready';win.focus();await waitFor(()=>rendered.has('renderer-ready')&&win.isVisible()&&win.isFocused(),10000);record('visible-ready');
- phase='origin-integrity';const raw=await fs.readFile(path.join(folder,'input/raw-60.ivf')),meta=await fs.readFile(path.join(folder,'input/raw-60.json'));
- invariant(raw.length===6516391&&digest(raw)==='424fba044f41a1439df7fd58e1cf8187e7892a79a3639e660b896f0cdf4423b0'&&meta.length===138411&&digest(meta)==='d7404345b30bd6881faa8ca86489a51b214218572396e3bd9252a065d5881262');
- record('exact-origin-verified',{sha256:digest(raw),metaSha256:digest(meta),bytes:raw.length,frames:1440,encode:'NOT_RUN'});
- phase='mux';await click('#mux');await waitFor(()=>rendered.has('mux-ready')&&rendered.has('mux-source-verified'),65000);
- const mux=JSON.parse(await timeout(win.webContents.executeJavaScript('document.querySelector("#mux-result").textContent',false),3000));
- invariant(mux.classification==='standalone-mux-feasibility-unverified-output'&&mux.bytes>0&&mux.bytes<=limit);
- phase='download-webm';await click('#webm');await waitFor(()=>downloads.get('webm')==='completed',10000);
- const candidate=await fs.readFile(path.join(out,'candidate-unpromoted.webm'));
- invariant(candidate.length===mux.bytes&&digest(candidate)===mux.sha256&&denied===0);
- record('success',{sha256:digest(raw),metaSha256:digest(meta),bytes:raw.length,frames:1440,muxSha256:digest(candidate),muxBytes:candidate.length,deniedRequests:denied,encode:'NOT_RUN',preview:'NOT_RUN'});done=true;clearTimeout(overall);app.quit();
+ phase='origin-integrity';const input=await fs.readFile(path.join(folder,'input/candidate-unpromoted.webm'));
+ invariant(input.length===6510643&&digest(input)==='b28284e54843150e15083841ddc38211e11165527f60c1114620c40b8c1a4f9f');
+ record('exact-preview-source',{sha256:digest(input),bytes:input.length,encode:'NOT_RUN',mux:'NOT_RUN'});
+ phase='play';await click('#play');await waitFor(()=>rendered.has('play-handler')&&rendered.has('playing'),10000);
+ phase='playback';await waitFor(()=>{invariant(win.isVisible()&&win.isFocused());return rendered.has('preview-ended')},85000);
+ const result=JSON.parse(await timeout(win.webContents.executeJavaScript('document.querySelector("#result").textContent',false),3000));
+ invariant(result.classification==='standalone-exact-candidate-preview'&&result.sha256===digest(input)&&result.bytes===input.length&&result.duration>=59.999&&result.duration<=60.001&&result.currentTime>=59.99&&result.currentTime<=60.01&&result.wallMs>=59000&&result.wallMs<=80000&&result.playbackRate===1&&result.videoWidth===640&&result.videoHeight===360&&result.visibilityConfirmed===true&&result.ended===true&&result.observedCallbacks>=60&&result.firstObservedMediaTime>=0&&result.firstObservedMediaTime<=.25&&result.lastObservedMediaTime>=59.75&&result.maxObservedMediaGap<=1&&result.lastPresentedFrames-result.firstPresentedFrames>=59&&result.allFiveMilestonesObserved===true&&denied===0);
+ record('success',{sha256:digest(input),bytes:input.length,duration:result.duration,currentTime:result.currentTime,wallMs:result.wallMs,playbackRate:result.playbackRate,width:result.videoWidth,height:result.videoHeight,ended:true,visible:true,observedCallbacks:result.observedCallbacks,firstObservedMediaTime:result.firstObservedMediaTime,lastObservedMediaTime:result.lastObservedMediaTime,maxObservedMediaGap:result.maxObservedMediaGap,firstPresentedFrames:result.firstPresentedFrames,lastPresentedFrames:result.lastPresentedFrames,allFiveMilestonesObserved:true,deniedRequests:denied,preview:'VISIBLE_FULL_PLAYBACK',encode:'NOT_RUN',mux:'NOT_RUN'});done=true;clearTimeout(overall);app.quit();
 }catch(e){clearTimeout(overall);fail(e?.message==='deadline'?'stage-deadline':'stage-failure')}
 }
 void boot();
