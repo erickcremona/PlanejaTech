@@ -1,4 +1,4 @@
-name: EC05 leitor PPTX com áudio - prova independente de capacidade v2
+name: EC05 leitor PPTX com áudio - prova alternativa de transição V5
 on:
   push:
     branches: ['dot/estudio2-ec05-reader-probe']
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: ec05-actual-reader-capability-v2
+          name: ec05-actual-reader-transition-v5
           path: ${{ runner.temp }}/ec05-reader-observed
           retention-days: 5
           if-no-files-found: error
