@@ -11,7 +11,39 @@ def classify(raw, focus, pkg):
     matches=re.findall(r'mCurrentFocus=[^\n]*?([\w.]+)/[\w.$]+',focus)
     f=matches[0] if len(matches)==1 and matches[0] in allowed else 'unknown'
     return {'packages':packages,'foreground':f,'focusLineCount':len(re.findall(r'(?m)^.*mCurrentFocus=.*$',focus)),'focusComponentMatches':len(matches),'pixelLauncherAnr':title and anr,'osAnr':anr,'saveControls':len(saves),'saveForeground':f in ('com.google.android.documentsui','com.android.documentsui') and not anr and len(saves)==1}
+def single_focus(raw, allowed):
+    # Explicitly parse the entire focus field, not arbitrary nearby activity text.
+    lines=re.findall(r'(?m)^\s*mCurrentFocus=(.*)$',raw)
+    if not lines:
+        return 'absent', None
+    if len(lines)!=1:
+        return 'ambiguous', None
+    match=re.fullmatch(r'Window\{([0-9a-fA-F]+) u(\d+) ([\w.]+)/([\w.$]+)\}', lines[0].strip())
+    if not match or match.group(3) not in allowed:
+        return 'unqualified', None
+    return 'observed', match.groups()
+
+def qualify_full(raw, before, narrow, after, pkg):
+    # C-only explicit source profile: full WindowManager dump bracketing
+    # UI XML, with window-list consistency check. Never fallback at runtime.
+    # Exact same window token, user, package and component must remain stable.
+    allowed={pkg,'android','com.google.android.documentsui','com.android.documentsui','com.google.android.apps.nexuslauncher','com.android.launcher3'}
+    b,bi=single_focus(before,allowed); n,ni=single_focus(narrow,allowed); a,ai=single_focus(after,allowed)
+    # A successful command without recognizable window-list section is not a valid absent field.
+    if not re.search(r'(?m)^WINDOW MANAGER WINDOWS \(dumpsys window windows\)\s*$',narrow):
+        n,ni='invalid-source',None
+    result=classify(raw, before, pkg)
+    qualified=(b==a=='observed' and bi==ai and (n=='absent' or (n=='observed' and ni==bi)) and bi[2] in result['packages'])
+    result['focusSource']='full-bracketed-current-focus'
+    result['sourceWitness']={'before':b,'narrow':n,'after':a,'stableWindow':b==a=='observed' and bi==ai,'narrowConsistent':n=='absent' or (n=='observed' and ni==bi),'uiPackageMatches':bi is not None and bi[2] in result['packages']}
+    result['qualification']='qualified' if qualified else 'unqualified'
+    result['foreground']=bi[2] if qualified else 'unknown'
+    result['saveForeground']=qualified and result['foreground'] in ('com.google.android.documentsui','com.android.documentsui') and not result['osAnr'] and result['saveControls']==1
+    return result
 if __name__=='__main__':
     # stdin JSON only; raw window never stored.
     a=json.load(sys.stdin)
-    print(json.dumps(classify(a['xml'],a['focus'],a['pkg'])))
+    if a.get('sourceProfile')=='full-bracketed-current-focus':
+        print(json.dumps(qualify_full(a['xml'],a['before'],a['narrow'],a['after'],a['pkg'])))
+    else:
+        print(json.dumps(classify(a['xml'],a['focus'],a['pkg'])))

@@ -38,18 +38,15 @@ function witness(){
  }catch(e){return {state:'unknown',...safeError(e)}}
 }
 function windowProof(){
+ // Explicit C diagnostic source profile, never inferred from a failed gate.
+ // Read both full observations around the existing narrow and XML snapshots.
+ const before=mode==='C'?adb('shell','dumpsys','window'):null;
  const f=adb('shell','dumpsys','window','windows');
  const path='/sdcard/b7-diagnostic-window.xml';adb('shell','uiautomator','dump',path);
  const xml=adb('shell','cat',path);
- const parsed=JSON.parse(run('python3',[join(here,'b7-window.py')],{input:JSON.stringify({xml,focus:f,pkg})}));
- // C observes the complete window dump only as a second, read-only
- // instrument when the original source is unknown; never substitutes it
- // into foreground/Save authorization or accepts resumed activity as focus.
- if(mode==='C'&&parsed.foreground==='unknown'){
-  try{const full=adb('shell','dumpsys','window');const alternative=JSON.parse(run('python3',[join(here,'b7-window.py')],{input:JSON.stringify({xml,focus:full,pkg})}));parsed.completeWindowObservation={foreground:alternative.foreground,focusLineCount:alternative.focusLineCount,focusComponentMatches:alternative.focusComponentMatches}}
-  catch(e){parsed.completeWindowObservation={status:'unavailable',...safeError(e)}}
- }
- return parsed;
+ const after=mode==='C'?adb('shell','dumpsys','window'):null;
+ const input=mode==='C'?{sourceProfile:'full-bracketed-current-focus',xml,before,narrow:f,after,pkg}:{xml,focus:f,pkg};
+ return JSON.parse(run('python3',[join(here,'b7-window.py')],{input:JSON.stringify(input)}));
 }
 function windowEvidence(name){try{const w=windowProof();emit('window',{stage:name,...w});return w}catch(e){emit('window',{stage:name,status:'unavailable',...safeError(e)});throw e}}
 let device,page,expect,deadlineObserved=false;
