@@ -1,0 +1,159 @@
+# Proposal only. Run from a separate authorized diagnostic branch/workflow.
+name: Materializar especialista candidato (copia descartavel)
+on:
+  push:
+    branches: [dot/uvd-android-bridge-research]
+    paths: ['.github/workflows/estudio2-uvd-specialist-materialization.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  specialist:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: e0f3791b2b89c1960687845f24e754954eb10162
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify original exact source and receipt archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = e0f3791b2b89c1960687845f24e754954eb10162
+          test "$(git hash-object tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs)" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          test "$(node --version)" = v24.24.0
+          test -z "$(git status --porcelain)"
+          WORK="$RUNNER_TEMP/uvd-specialist-stage"
+          mkdir -p "$WORK/receipt" "$WORK/out"
+          API="https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17935342939"
+          curl --fail --silent --show-error --max-time 30 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$API" -o "$WORK/artifact.json"
+          python3 - "$WORK/artifact.json" <<'PY'
+          import json,sys
+          a=json.load(open(sys.argv[1])); w=a['workflow_run']
+          assert a['id']==17935342939 and a['size_in_bytes']==10699 and not a['expired']
+          assert a['name']=='uvd-research-candidate-evidence'
+          assert a['digest']=='sha256:2f9c8568fb335e5476f3a083b1539d5afa88c380e0ae326335d16d4d0c79ac44'
+          assert w['id']==52007853134 and w['head_sha']=='e0f3791b2b89c1960687845f24e754954eb10162'
+          PY
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 200000 --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$API/zip" -o "$WORK/receipt.zip"
+          test "$(stat -c %s "$WORK/receipt.zip")" = 10699
+          echo '2f9c8568fb335e5476f3a083b1539d5afa88c380e0ae326335d16d4d0c79ac44  receipt.zip' | (cd "$WORK"; sha256sum -c -)
+          python3 - "$WORK" <<'PY'
+          import hashlib,json,pathlib,re,stat,sys,zipfile
+          w=pathlib.Path(sys.argv[1])
+          names={'SHA256SUMS','collect.exit','collect.log','collect.stderr','domain-preparation-with-receipts.json','head.txt','network-diagnose.exit','network-diagnose.json','network-diagnose.stderr','node.txt','offline-diagnose.json','outcome.txt','runtime-blob.txt','specialist-check.exit','specialist-check.json','specialist-check.stderr'}
+          with zipfile.ZipFile(w/'receipt.zip') as z:
+              items=z.infolist()
+              assert len(items)==len(names) and {i.filename for i in items}==names
+              assert sum(i.file_size for i in items)<200000
+              for i in items:
+                  assert not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16)
+                  (w/'receipt'/i.filename).write_bytes(z.read(i))
+          root=w/'receipt'
+          assert hashlib.sha256((root/'SHA256SUMS').read_bytes()).hexdigest()=='088d404764526af3707c41d4ea3eebeb23d9d8d46bdcec688af49252469f91d1'
+          manifest={}
+          for line in (root/'SHA256SUMS').read_text().splitlines():
+              m=re.fullmatch(r'([0-9a-f]{64})  \./([a-zA-Z0-9._-]+)',line)
+              assert m and m[2] not in manifest
+              manifest[m[2]]=m[1]
+          assert set(manifest)==names-{'SHA256SUMS'}
+          for n,h in manifest.items(): assert hashlib.sha256((root/n).read_bytes()).hexdigest()==h
+          assert (root/'head.txt').read_text().strip()=='e0f3791b2b89c1960687845f24e754954eb10162'
+          assert (root/'runtime-blob.txt').read_text().strip()=='e527663eaaa893a5e31043495452a9b8b5ec6b08'
+          for n in ['network-diagnose.exit','collect.exit','specialist-check.exit']: assert (root/n).read_text().strip()=='0'
+          assert manifest['domain-preparation-with-receipts.json']=='adf08ae78a25a1bec72c2894516fe91768b164a040a1d68bcbe5ddeadf44ae40'
+          assert json.loads((root/'specialist-check.json').read_text())==dict(status='ready',context_sha256='fc8237b333217bd671a27d23f5c9aa0e2d0e78b08552cb55aae47e8ca510a012',preparation_sha256='c9c7cd37cb286ed505ce16cf6c970fa29de5bff648aa922140d52221740792ad',capability_recommendations='complete')
+          (w/'out'/'original-verification.json').write_text(json.dumps({'status':'verified','run_id':52007853134,'artifact_id':17935342939,'head_sha':'e0f3791b2b89c1960687845f24e754954eb10162','zip_sha256':'2f9c8568fb335e5476f3a083b1539d5afa88c380e0ae326335d16d4d0c79ac44','files':manifest},indent=2)+'\n')
+          PY
+      - name: Materialize in isolated runner copy (revalidate original receipts)
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/uvd-specialist-stage"
+          COPY="$WORK/disposable"
+          OUT="$WORK/out"
+          P="$GITHUB_WORKSPACE/.github/relay/uvd-research"
+          test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
+          echo '66b1558df91d074f01c14f8809011b66299d7faf5344272e59cc3d24f712da4c  context-candidate.json' | (cd "$P"; sha256sum -c -)
+          mkdir "$COPY"
+          git archive HEAD | tar -x -C "$COPY"
+          # Control state lives in this non-worktree disposable copy only.
+          python3 - "$COPY" "$P/context-candidate.json" "$OUT" <<'PY'
+          import json,pathlib,sys,hashlib
+          copy=pathlib.Path(sys.argv[1]); ctx=pathlib.Path(sys.argv[2]); out=pathlib.Path(sys.argv[3])
+          st=copy/'references/project-state.json'; orig=st.read_bytes(); state=json.loads(orig)
+          assert json.loads((copy/'project.json').read_text())['is_model'] is False
+          rel='references/domain-context-uvd-materialization-candidate.json'
+          path=copy/rel; assert not path.exists(); path.write_bytes(ctx.read_bytes())
+          state['context_path']=rel
+          st.write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n')
+          (out/'copy-context-binding.json').write_text(json.dumps({'scope':'disposable runner copy only; inherited plan/review/gate state historical and not accepted for candidate','prior_state_sha256':hashlib.sha256(orig).hexdigest(),'candidate_context_sha256':hashlib.sha256(ctx.read_bytes()).hexdigest(),'copy_context_path':rel},indent=2)+'\n')
+          PY
+          T="$COPY/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          export COPY OUT WORK
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs'; import {pathToFileURL} from 'node:url';
+          const copy=process.env.COPY, r=process.env.WORK+'/receipt/domain-preparation-with-receipts.json';
+          const p=JSON.parse(fs.readFileSync(r)); const c=JSON.parse(fs.readFileSync(copy+'/references/domain-context-uvd-materialization-candidate.json'));
+          const lib=await import(pathToFileURL(copy+'/tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-specialist.mjs'));
+          const x=lib.inspectPreparation({context:c,preparation:p});
+          if(x.context_sha256!=='fc8237b333217bd671a27d23f5c9aa0e2d0e78b08552cb55aae47e8ca510a012'||x.preparation_sha256!=='c9c7cd37cb286ed505ce16cf6c970fa29de5bff648aa922140d52221740792ad'||p.sources.length!==10||p.sources.some(s=>!s.required||!s.receipt))throw Error('Receipt binding mismatch');
+          fs.writeFileSync(process.env.OUT+'/preparation-binding.json',JSON.stringify(x,null,2)+'\n');
+          JS
+          set +e
+          timeout 420s node "$T" specialist-prepare --repo "$COPY" --preparation-file "$WORK/receipt/domain-preparation-with-receipts.json" > "$OUT/specialist-prepare.json" 2>"$OUT/specialist-prepare.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$OUT/specialist-prepare.exit"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          # Official status may synchronize graph only in COPY. Historical warnings do not approve candidate.
+          set +e
+          timeout 90s node "$T" specialist-status --repo "$COPY" > "$OUT/specialist-status.json" 2>"$OUT/specialist-status.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$OUT/specialist-status.exit"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          python3 - "$COPY" "$OUT" "$WORK/receipt/domain-preparation-with-receipts.json" <<'PY'
+          import hashlib,json,pathlib,sys,shutil
+          c=pathlib.Path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); prep=pathlib.Path(sys.argv[3])
+          meta=json.loads((c/'references/domain-specialist.json').read_text()); status=json.loads((out/'specialist-status.json').read_text())
+          assert json.loads((out/'specialist-prepare.json').read_text())['status']=='prepared'
+          for x in (meta,status):
+              assert x['context_sha256']=='fc8237b333217bd671a27d23f5c9aa0e2d0e78b08552cb55aae47e8ca510a012'
+              assert x['preparation_sha256']=='c9c7cd37cb286ed505ce16cf6c970fa29de5bff648aa922140d52221740792ad'
+              assert x['skill_sha256']==meta['skill_sha256']
+          paths=['references/domain-specialist.json','references/domain-preparation.json',meta['skill_path'],*meta['adapter_paths']]
+          assert json.loads((c/'references/domain-preparation.json').read_text())==json.loads(prep.read_text())
+          checks={}
+          for rel in paths:
+              # Known generated paths only; no copy of checkout, state, journal backups or real product data.
+              assert not pathlib.PurePosixPath(rel).is_absolute() and '..' not in pathlib.PurePosixPath(rel).parts
+              p=c/rel; data=p.read_bytes(); h=hashlib.sha256(data).hexdigest()
+              if rel not in paths[:2]: assert h==meta['skill_sha256']
+              target=out/'generated'/rel;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
+              checks[rel]=h
+          (out/'materialization-result.json').write_text(json.dumps({'status':'materialized-in-disposable-copy','generated':checks,'context_sha256':meta['context_sha256'],'preparation_sha256':meta['preparation_sha256'],'skill_sha256':meta['skill_sha256'],'consultation':'not recorded','implementation':'not authorized','historical_graph_state':'no candidate acceptance inferred'},indent=2)+'\n')
+          PY
+      - name: Preserve candidate-only evidence and check source clean
+        if: always()
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = e0f3791b2b89c1960687845f24e754954eb10162
+          test -z "$(git status --porcelain)"
+          OUT="$RUNNER_TEMP/uvd-specialist-stage/out"
+          mkdir -p "$OUT"
+          printf '%s\n' 'checkout remained clean; disposable materialization only' > "$OUT/checkout-clean.txt"
+          cd "$OUT"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uvd-specialist-candidate-materialization
+          path: ${{ runner.temp }}/uvd-specialist-stage/out
+          if-no-files-found: error
+          retention-days: 3
