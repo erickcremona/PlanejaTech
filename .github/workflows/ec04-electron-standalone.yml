@@ -1,0 +1,79 @@
+name: EC04 standalone Windows Electron indexed silent feasibility (NOT product E2E)
+'on':
+  push:
+    branches: ['dot/estudio2-legacy-electron-standalone']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  standalone:
+    if: github.ref == 'refs/heads/dot/estudio2-legacy-electron-standalone'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact parent and ten diagnostic paths only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 4a29f19c199a7705493993f52d67d623beef646b
+          printf '%s\n' .github/relay/ec04-electron-standalone/app/index.html .github/relay/ec04-electron-standalone/app/ivf-lab.mjs .github/relay/ec04-electron-standalone/app/main.mjs .github/relay/ec04-electron-standalone/app/package.json .github/relay/ec04-electron-standalone/app/playback.html .github/relay/ec04-electron-standalone/app/playback.mjs .github/relay/ec04-electron-standalone/app/probe.mjs .github/relay/ec04-electron-standalone/run-standalone.ps1 .github/relay/ec04-electron-standalone/verify-browser-handoff.py .github/workflows/ec04-electron-standalone.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected" -
+          git diff --check HEAD^ HEAD
+      - name: Validate PowerShell syntax, pinned runtime and independent tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path=(Resolve-Path '.github/relay/ec04-electron-standalone/run-standalone.ps1').Path
+          $tokens=$null;$parseErrors=$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$parseErrors)
+          if(@($parseErrors).Count -ne 0){throw 'fixture PowerShell syntax invalid'}
+          foreach($exe in 'python','ffmpeg','ffprobe'){Get-Command $exe -ErrorAction Stop | Out-Null}
+          ffmpeg -version; if($LASTEXITCODE){throw 'QA ffmpeg unavailable'}
+          ffprobe -version; if($LASTEXITCODE){throw 'QA ffprobe unavailable'}
+          node --check .github/relay/ec04-electron-standalone/app/main.mjs
+          if($LASTEXITCODE){throw 'fixture main syntax invalid'}
+          $zip=Join-Path $env:RUNNER_TEMP 'legacy-electron-pinned.zip'
+          Invoke-WebRequest -Uri 'https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip' -OutFile $zip
+          if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'){throw 'pinned Electron runtime mismatch'}
+      - name: Standalone isolated fixtures, observed render/download and preview
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'legacy-electron-standalone'
+          & .github/relay/ec04-electron-standalone/run-standalone.ps1 -RuntimeZip (Join-Path $env:RUNNER_TEMP 'legacy-electron-pinned.zip') -Root $root
+      - name: Retain sanitized fixture short proof files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-electron-standalone-short
+          path: |
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-1.*
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-1.host.json
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-1.receipt.json
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-2.*
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-2.host.json
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-2.receipt.json
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-10.*
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-10.host.json
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-10.receipt.json
+            ${{ runner.temp }}/legacy-electron-standalone/out/host-receipt.json
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Retain 60s proof separately
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-electron-standalone-60s
+          path: |
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-60.*
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-60.host.json
+            ${{ runner.temp }}/legacy-electron-standalone/out/*-60.receipt.json
+          retention-days: 3
+          if-no-files-found: ignore
