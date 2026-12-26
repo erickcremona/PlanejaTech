@@ -72,6 +72,15 @@ public static class PlanejaSaveDialog {
  [StructLayout(LayoutKind.Sequential)]public struct Rect{public int Left,Top,Right,Bottom;public int Width{get{return Right-Left;}}public int Height{get{return Bottom-Top;}}}
  [DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr h,out Rect r);
  public static Rect Bounds(IntPtr h){Rect r;GetWindowRect(h,out r);return r;}
+ [StructLayout(LayoutKind.Sequential)]struct GuiThreadInfo{public uint cbSize,flags;public IntPtr hwndActive,hwndFocus,hwndCapture,hwndMenuOwner,hwndMoveSize,hwndCaret;public Rect rcCaret;}
+ [DllImport("user32.dll")]static extern bool GetGUIThreadInfo(uint thread,ref GuiThreadInfo g);
+ [StructLayout(LayoutKind.Sequential)]struct Point{public int X,Y;}
+ [DllImport("user32.dll")]static extern IntPtr WindowFromPoint(Point p);
+ [DllImport("user32.dll")]static extern bool SetCursorPos(int x,int y);
+ [DllImport("user32.dll")]static extern void mouse_event(uint flags,uint dx,uint dy,uint data,UIntPtr extra);
+ public static bool Focused(IntPtr popup,IntPtr edit,uint pid){if(GetForegroundWindow()!=popup||!IsChild(popup,edit)||Pid(edit)!=pid||Class(edit)!="Edit"||!IsWindowVisible(edit)||!IsWindowEnabled(edit))return false;uint ownerPid;uint t=GetWindowThreadProcessId(popup,out ownerPid);var g=new GuiThreadInfo();g.cbSize=(uint)Marshal.SizeOf(typeof(GuiThreadInfo));return ownerPid==pid&&t!=0&&GetGUIThreadInfo(t,ref g)&&g.hwndActive==popup&&g.hwndFocus==edit;}
+ public static bool FocusByObservedClick(IntPtr owner,IntPtr popup,IntPtr edit,uint pid){if(!Owns(owner,popup,pid)||GetForegroundWindow()!=popup||Title(popup)!="Salvar documento do PlanejaTech"||!IsChild(popup,edit)||Pid(edit)!=pid||Class(edit)!="Edit"||GetDlgCtrlID(edit)!=1001||!IsWindowVisible(edit)||!IsWindowEnabled(edit))return false;Rect r;if(!GetWindowRect(edit,out r)||r.Width<4||r.Height<4)return false;var p=new Point{X=r.Left+r.Width/2,Y=r.Top+r.Height/2};if(WindowFromPoint(p)!=edit||!SetCursorPos(p.X,p.Y)||GetForegroundWindow()!=popup||WindowFromPoint(p)!=edit)return false;mouse_event(2,0,0,0,UIntPtr.Zero);mouse_event(4,0,0,0,UIntPtr.Zero);return true;}
+
  public static uint Pid(IntPtr h){uint p;GetWindowThreadProcessId(h,out p);return p;}
  public static string Title(IntPtr h){var b=new StringBuilder(256);GetWindowText(h,b,b.Capacity);return b.ToString();}
  public static string Class(IntPtr h){var b=new StringBuilder(128);GetClassName(h,b,b.Capacity);return b.ToString();}
@@ -130,11 +139,23 @@ public static class PlanejaSaveDialog {
  $entry=if($pickMethod -eq 'win32'){[System.Windows.Automation.AutomationElement]::FromHandle($edit)}else{$uiaEdit}
  if($entry.Current.ProcessId -ne $appPid -or !$entry.Current.IsEnabled -or $entry.Current.IsOffscreen){throw 'Unverified filename input'}
  $null=[PlanejaSaveDialog]::SetForegroundWindow($popup)
- $entry.SetFocus()
- $focused=[System.Windows.Automation.AutomationElement]::FocusedElement
- if([PlanejaSaveDialog]::GetForegroundWindow() -ne $popup -or $focused.Current.ProcessId -ne $appPid -or ![System.Windows.Automation.Automation]::Compare($focused,$entry)){throw 'Native filename focus not established'}
+ $focusClick=$false;$focusedBefore=$false
+ if($pickMethod -eq 'win32'){
+  $focusedBefore=[PlanejaSaveDialog]::Focused($popup,$edit,$appPid)
+  if(!$focusedBefore){
+   if(![PlanejaSaveDialog]::FocusByObservedClick($owner,$popup,$edit,$appPid)){throw 'Exact native filename focus not established'}
+   $focusClick=$true
+   for($i=0;$i -lt 20 -and ![PlanejaSaveDialog]::Focused($popup,$edit,$appPid);$i++){Start-Sleep -Milliseconds 50}
+  }
+  if(![PlanejaSaveDialog]::Focused($popup,$edit,$appPid)){throw 'Exact native filename focus not established'}
+ }else{
+  $entry.SetFocus()
+  $focused=[System.Windows.Automation.AutomationElement]::FocusedElement
+  if([PlanejaSaveDialog]::GetForegroundWindow() -ne $popup -or $focused.Current.ProcessId -ne $appPid -or ![System.Windows.Automation.Automation]::Compare($focused,$entry)){throw 'Native filename focus not established'}
+ }
  if($env:PLANEJA_SAVE_DESTINATION -notmatch '^[A-Za-z]:\\(?:[A-Za-z0-9_. -]+\\)+[A-Za-z0-9_. -]+\.(mp4|webm)$'){throw 'Unexpected isolated QA destination'}
  [System.Windows.Forms.SendKeys]::SendWait('^a')
+ if($pickMethod -eq 'win32' -and ![PlanejaSaveDialog]::Focused($popup,$edit,$appPid)){throw 'Filename focus lost before typing'}
  [System.Windows.Forms.SendKeys]::SendWait($env:PLANEJA_SAVE_DESTINATION)
  Start-Sleep -Milliseconds 100
  $observed=if($pickMethod -eq 'win32'){[PlanejaSaveDialog]::Text($popup,$edit,$appPid)}else{$entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value}
@@ -143,7 +164,7 @@ public static class PlanejaSaveDialog {
  if(![PlanejaSaveDialog]::Owns($owner,$popup,$appPid) -or [PlanejaSaveDialog]::GetForegroundWindow() -ne $popup){throw 'Native save owner changed'}
  $observedAfter=if($pickMethod -eq 'win32'){[PlanejaSaveDialog]::Text($popup,$edit,$appPid)}else{$entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value}
  if($observedAfter -cne $env:PLANEJA_SAVE_DESTINATION){throw 'Native filename changed on focus exit'}
- @{ownerVerified=$true;popupObserved=$true;method='keyboard';focusedExact=$true;typedExact=$true;afterTabExact=$true;controls=$records} | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 $env:PLANEJA_SAVE_DIAGNOSTIC
+ @{ownerVerified=$true;popupObserved=$true;method='keyboard';focusedBefore=$focusedBefore;verifiedFocusClick=$focusClick;focusedExact=$true;typedExact=$true;afterTabExact=$true;controls=$records} | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 $env:PLANEJA_SAVE_DIAGNOSTIC
  if($pickMethod -eq 'win32'){
   if(![PlanejaSaveDialog]::Click($owner,$popup,$button,$appPid)){throw 'Verified native Save button failed'}
  }else{

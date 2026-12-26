@@ -1,11 +1,9 @@
-name: EC04 native installed probe (Android SAF)
+name: EC04 native installed probe (desktop confirmed focus)
 on:
   push:
     branches: ['dot/estudio2-ec04-native-probe']
 permissions:
   contents: read
 jobs:
-  android-native:
-    uses: ./.github/workflows/planeja-android.yml
-    with:
-      distribution: false
+  desktop-native:
+    uses: ./.github/workflows/planeja-desktop.yml
