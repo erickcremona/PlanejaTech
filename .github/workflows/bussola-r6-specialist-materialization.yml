@@ -2,7 +2,7 @@ name: Bussola R6 - materializacao especialista descartavel
 on:
   push:
     branches: [dot/bussola-pesquisa-r1]
-    paths: ['.github/workflows/bussola-r6-specialist-materialization.yml', '.github/diagnostic/bussola-r6-specialist/**']
+    paths: ['.github/workflows/bussola-r6-specialist-materialization.yml', '.github/diagnostic/bussola-r6-specialist/**', '.github/diagnostic/bussola-r6-specialist/.gitattributes']
 permissions:
   contents: read
   actions: read
@@ -34,6 +34,10 @@ jobs:
           $D = Join-Path $env:GITHUB_WORKSPACE 'control/.github/diagnostic/bussola-r6-specialist'
           $S = Join-Path $D 'download-original.py'
           $V = Join-Path $D 'verify-artifact.py'
+          git -C (Join-Path $env:GITHUB_WORKSPACE 'control') check-attr text eol -- '.github/diagnostic/bussola-r6-specialist/download-original.py' '.github/diagnostic/bussola-r6-specialist/verify-artifact.py'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host ("download-original.py actual SHA256: " + (Get-FileHash -Algorithm SHA256 -LiteralPath $S).Hash.ToLowerInvariant())
+          Write-Host ("verify-artifact.py actual SHA256: " + (Get-FileHash -Algorithm SHA256 -LiteralPath $V).Hash.ToLowerInvariant())
           if ((Get-FileHash -Algorithm SHA256 -LiteralPath $S).Hash.ToLowerInvariant() -ne 'e96cd863a7fd9cdd35d85c72d920f303a6cd4ce7b1264c3d46363765a1365763') { throw 'download helper mismatch' }
           if ((Get-FileHash -Algorithm SHA256 -LiteralPath $V).Hash.ToLowerInvariant() -ne '6b15712cab9a328f5b8ccf84a2bb04c23c38b9c5d948ceede4636a6d63db82cd') { throw 'artifact validator mismatch' }
           $W = Join-Path $env:RUNNER_TEMP 'bussola-r6-specialist-input'
