@@ -39,7 +39,8 @@ jobs:
             assert data['head.txt'].decode().strip()=='b9e7669df361530a3fef364c51f1f8f6895e2576'
             print('Files verified:',', '.join(sorted(data)))
             for name in ('offline-diagnose.json','network-diagnose.json','specialist-check.json'):
-              if name not in data: continue
+              if name not in data or not data[name].strip():
+                print(name, 'not produced or empty'); continue
               x=json.loads(data[name]); print(name, 'status=',x.get('status'),'approval=',x.get('approval'))
               for s in x.get('sources',[]):
                 if not isinstance(s,dict): continue
