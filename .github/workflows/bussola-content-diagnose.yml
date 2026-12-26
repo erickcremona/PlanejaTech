@@ -1,8 +1,8 @@
-name: Bussola - verificacao diagnostica de conteudo R4
+name: Bussola - verificacao diagnostica de conteudo R5
 on:
   push:
     branches: [dot/bussola-pesquisa-r1]
-    paths: ['.github/workflows/bussola-content-diagnose.yml', '.github/diagnostic/bussola-r4-content/**']
+    paths: ['.github/workflows/bussola-content-diagnose.yml', '.github/diagnostic/bussola-r5-content/**']
 permissions:
   contents: read
 jobs:
@@ -30,21 +30,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          D="$GITHUB_WORKSPACE/.github/diagnostic/bussola-r4-content"
-          printf '%s  %s\n' '25fcaad1893cbf647ecb790fa8b2e218cb6122fef9891d69ee4b5ede1ed7df51' "$D/diagnostic-content-r4.mjs" '360e95924ccebf4235b061b01349b722509632aa25909277707387c302af4c42' "$D/diagnostic-content-r4.test.mjs" | sha256sum -c -
-          OUT="$RUNNER_TEMP/bussola-r4-content"
+          D="$GITHUB_WORKSPACE/.github/diagnostic/bussola-r5-content"
+          printf '%s  %s\n' '7faf3629f107fd5f49a641b5118202070d89ab3d5558f4faf729ffaa017a41e6' "$D/diagnostic-content-r5.mjs" 'ed586e67ef96c620975da6e3b431113e3ff29ca8c161405fa4e30275d54fbc5a' "$D/diagnostic-content-r5.test.mjs" | sha256sum -c -
+          OUT="$RUNNER_TEMP/bussola-r5-content"
           mkdir -p "$OUT"
           git rev-parse HEAD > "$OUT/head.txt"
-          node --check "$D/diagnostic-content-r4.mjs"
-          node --test "$D/diagnostic-content-r4.test.mjs" > "$OUT/synthetic-tests.txt"
-          node "$D/diagnostic-content-r4.mjs" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.github/relay/bussola-research/research-preparation.preflight-draft.json" > "$OUT/diagnostic.json"
+          pdftotext -v 2>&1 | head -1 > "$OUT/parser-version.txt"
+          dpkg-query -W -f='${Version}\n' poppler-utils > "$OUT/package-version.txt"
+          node --check "$D/diagnostic-content-r5.mjs"
+          node --test "$D/diagnostic-content-r5.test.mjs" > "$OUT/synthetic-tests.txt"
+          node "$D/diagnostic-content-r5.mjs" "$GITHUB_WORKSPACE" "$D/research-preparation.preflight-draft.json" > "$OUT/diagnostic.json"
           cd "$OUT"
-          sha256sum head.txt synthetic-tests.txt diagnostic.json > SHA256SUMS
+          sha256sum head.txt synthetic-tests.txt diagnostic.json parser-version.txt package-version.txt > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: bussola-r4-content-diagnostic
-          path: ${{ runner.temp }}/bussola-r4-content/
+          name: bussola-r5-content-diagnostic
+          path: ${{ runner.temp }}/bussola-r5-content/
           retention-days: 7
           if-no-files-found: error
 
