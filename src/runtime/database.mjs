@@ -108,6 +108,8 @@ export const studioMigrations=Object.freeze([...appMigrations,Object.freeze({ver
  CREATE UNIQUE INDEX studio_composition_active ON studio_composition_jobs((1)) WHERE status IN('queued','running');
  CREATE TABLE studio_composition_chunks(job_id TEXT NOT NULL REFERENCES studio_composition_jobs(id) ON DELETE CASCADE, attempt INTEGER NOT NULL, offset INTEGER NOT NULL CHECK(offset>=0), bytes BLOB NOT NULL CHECK(length(bytes)>0 AND length(bytes)<=131072), PRIMARY KEY(job_id,attempt,offset));
  CREATE INDEX studio_composition_project ON studio_composition_jobs(project_id);
+ `}),Object.freeze({version:23,sql:`
+ CREATE TABLE studio_clip_metadata(asset_id TEXT PRIMARY KEY REFERENCES studio_assets(id),video_codec TEXT NOT NULL CHECK(video_codec IN('h264','vp8')),audio_codec TEXT CHECK(audio_codec IN('aac','opus')),frame_count INTEGER NOT NULL CHECK(frame_count>0 AND frame_count<=4321),audio_duration_ms INTEGER, CHECK((audio_codec IS NULL)=(audio_duration_ms IS NULL)));
  `})]);
 // Both backfill and normal writes use the same ordered identity digest. A
 // snapshot retains its original image ID and hash; no conflicting registration

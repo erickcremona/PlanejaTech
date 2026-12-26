@@ -199,7 +199,7 @@ test('clipe próprio: trim explícito, frames reais e áudio misturado; sem subs
   await expect(page.getByText('Clipe pronto para revisão',{exact:true})).toBeVisible();
   const audioChoice=page.getByLabel('Áudio original do clipe da cena 1',{exact:true});await audioChoice.selectOption('mix');
   await page.getByLabel('Início do clipe da cena 1 (ms)',{exact:true}).fill('0');await page.getByLabel('Duração da cena 1 (s)',{exact:true}).fill('2');await click('Usar clipe nesta cena 1');
-  await click('Guardar rascunho');const p=(await h.api('/api/studio2',{action:'list'}))[0],saved=await h.api('/api/studio2',{action:'get',projectId:p.id});
+  await click('Guardar rascunho');await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();const p=(await h.api('/api/studio2',{action:'list'}))[0],saved=await h.api('/api/studio2',{action:'get',projectId:p.id});
   const original=await h.api('/api/studio2/assets',{action:'inspect',assetId:saved.draft.scenes[0].clipAssetId});expect(original.sha256).toBe(originalHash);
   await page.getByLabel('Conferi o projeto para uso pedagógico',{exact:true}).check();await click('Confirmar revisão');await click('Vídeo');const panel=page.getByRole('region',{name:'Vídeo do projeto'}),format=panel.getByLabel('Formato do vídeo');
   // WebM fixture playback is only valid on a browser proven to decode VP8/Opus.
@@ -216,5 +216,41 @@ test('clipe próprio: trim explícito, frames reais e áudio misturado; sem subs
   const [d]=await Promise.all([page.waitForEvent('download'),panel.getByRole('button',{name:'Salvar cópia',exact:true}).click()]);expect(await d.failure()).toBeNull();expect(d.suggestedFilename()).toMatch(/\.webm$/);const b=await readFile(await d.path());await d.saveAs(test.info().outputPath('clip-mixed-'+sha(b)+'.webm'));
   expect((await h.api('/api/studio2/assets',{action:'inspect',assetId:original.id})).sha256).toBe(originalHash);expect(external).toEqual([]);
   await test.info().attach('clip-decoded-samples',{body:JSON.stringify({samples,output:sha(b),original:originalHash}),contentType:'application/json'});
+  // Explicitly re-use the same original, trim to the blue second, and mute
+  // only its original audio by teacher choice. No hidden crop or mute.
+  await page.getByLabel('Duração da cena 1 (s)',{exact:true}).fill('1');
+  await page.getByLabel('Início do clipe da cena 1 (ms)',{exact:true}).fill('1000');
+  await page.getByLabel('Áudio original do clipe da cena 1',{exact:true}).selectOption('silent');
+  await click('Usar clipe nesta cena 1');await click('Guardar rascunho');
+  await expect.poll(async()=> (await h.api(e,{action:'get',projectId:p.id})).draft.scenes[0].clipStartMs).toBe(1000);
+  const revised=await h.api(e,{action:'get',projectId:p.id});expect(revised.draft.scenes[0]).toMatchObject({clipAssetId:original.id,clipStartMs:1000,clipAudio:'silent',duration:1});
+  await page.getByLabel('Conferi o projeto para uso pedagógico',{exact:true}).check();await click('Confirmar revisão');
+  await panel.getByRole('button',{name:'Compor vídeo',exact:true}).click();await expect(panel.getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:60000});
+  const trimmed=panel.locator('video');await expect.poll(()=>trimmed.evaluate(v=>v.readyState)).toBeGreaterThanOrEqual(2);
+  const actual=await trimmed.evaluate(async v=>{
+   const c=document.createElement('canvas');c.width=8;c.height=8;const ctx=c.getContext('2d');ctx.drawImage(v,0,0,8,8);const px=ctx.getImageData(0,0,8,8).data,avg=k=>Array.from(px).filter((_,i)=>i%4===k).reduce((a,b)=>a+b,0)/64;
+   const bytes=await(await fetch(v.currentSrc||v.src)).arrayBuffer(),audio=await new OfflineAudioContext(1,1,48000).decodeAudioData(bytes);
+   let peak=0;for(let i=0;i<audio.numberOfChannels;i++)for(const x of audio.getChannelData(i))peak=Math.max(peak,Math.abs(x));
+   return {duration:v.duration,red:avg(0),blue:avg(2),peak};
+  });
+  expect(actual.duration).toBeGreaterThan(.85);expect(actual.duration).toBeLessThan(1.15);expect(actual.blue-actual.red).toBeGreaterThan(80);expect(actual.peak).toBeLessThan(.001);
+  expect((await h.api(a,{action:'inspect',assetId:original.id})).sha256).toBe(originalHash);
  }finally{await h.close()}
+});
+
+
+test('narração por cena pode ser escolhida de áudio canônico e permanece após reabrir',async({page})=>{
+ const h=await fixture(page);
+ try{
+  const s=await seed(h);await open(page);
+  await page.getByLabel('Narração da cena 1',{exact:true}).selectOption(s.audio.id);
+  await page.getByText('Clipe e narração da cena 2',{exact:true}).click();await page.getByLabel('Narração da cena 2',{exact:true}).selectOption(s.audio.id);
+  await page.getByRole('button',{name:'Guardar rascunho',exact:true}).click();
+  await expect.poll(async()=> (await h.api(e,{action:'get',projectId:s.p.id})).draft.scenes.map(c=>c.narrationAssetId)).toEqual([s.audio.id,s.audio.id]);
+  await review(page,h,s.p);
+  await h.reopen();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();await open(page);
+  await expect(page.getByLabel('Narração da cena 1',{exact:true})).toHaveValue(s.audio.id);
+  await page.getByText('Clipe e narração da cena 2',{exact:true}).click();await expect(page.getByLabel('Narração da cena 2',{exact:true})).toHaveValue(s.audio.id);
+  expect(await read(h,s.audio)).toEqual(s.original);
+ }finally{await h.close();}
 });

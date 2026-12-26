@@ -42,12 +42,19 @@ export function openCompositionStore(dir,{diskStats=statfsSync}={}){
   const rangeAsset=assetRangeReader(db),assets=[];
   for(const [id,kind] of [...assetReferences(draft)].sort((a,b)=>a[0].localeCompare(b[0]))){
    const row=db.prepare("SELECT * FROM studio_assets WHERE id=? AND status='ready'").get(id);
-   if(!row||row.kind!==kind||kind==='clip')invalid('assetId');
+   if(!row||row.kind!==kind)invalid('assetId');
    let offset=0;const hash=createHash('sha256');
    for(const c of db.prepare('SELECT offset,bytes FROM studio_asset_chunks WHERE asset_id=? ORDER BY offset').iterate(id)){if(c.offset!==offset)bad();hash.update(c.bytes);offset+=c.bytes.length}
    if(offset!==row.byte_count||hash.digest('hex')!==row.sha256)bad();
    const lineage=db.prepare('SELECT original_asset_id,profile FROM studio_asset_derivations WHERE derived_asset_id=?').get(id);
-   assets.push({id,projectId:row.project_id,kind,mime:row.mime,bytes:row.byte_count,sha256:row.sha256,authorization:row.authorization,provenance:row.provenance,status:row.status,durationMs:row.duration_ms,width:row.width,height:row.height,...(kind==='audio'?{canonical:canonicalAudio(row,rangeAsset)}:{}),...(lineage?{originalAssetId:lineage.original_asset_id,profile:lineage.profile}:{})});
+   let clipMeta={};
+   if(kind==='clip'){
+    const saved=db.prepare('SELECT video_codec,audio_codec,frame_count,audio_duration_ms FROM studio_clip_metadata WHERE asset_id=?').get(id);
+    const actual=inspectClip((off,len)=>rangeAsset(id,off,len),row.byte_count,row.mime);
+    if(!saved||saved.video_codec!==actual.videoCodec||saved.audio_codec!==actual.audioCodec||saved.frame_count!==actual.frameCount||saved.audio_duration_ms!==actual.audioDurationMs||row.width!==actual.width||row.height!==actual.height||row.duration_ms!==actual.durationMs)bad();
+    clipMeta={videoCodec:actual.videoCodec,audioCodec:actual.audioCodec,frameCount:actual.frameCount,audioDurationMs:actual.audioDurationMs};
+   }
+   assets.push({id,projectId:row.project_id,kind,mime:row.mime,bytes:row.byte_count,sha256:row.sha256,authorization:row.authorization,provenance:row.provenance,status:row.status,durationMs:row.duration_ms,width:row.width,height:row.height,...clipMeta,...(kind==='audio'?{canonical:canonicalAudio(row,rangeAsset)}:{}),...(lineage?{originalAssetId:lineage.original_asset_id,profile:lineage.profile}:{})});
   }
   return {draft,assets,durationMs}
  }
@@ -82,18 +89,29 @@ export function openCompositionStore(dir,{diskStats=statfsSync}={}){
 // Structural parsing runs over stored bytes, not renderer metadata. It checks
 // actual packet bounds, codecs, timeline and tracks; the platform decoder is
 // independently responsible for full bitstream decoding before completion.
+export function inspectClip(reader,n,mime){
+ if(!['video/mp4','video/webm'].includes(mime)||!Number.isSafeInteger(n)||n<32||n>limits.clip)bad();
+ const result=inspectContainer(reader,n,mime==='video/mp4'?'mp4-avc-aac':'webm-vp8-opus',null,null);
+ return {...result,videoCodec:mime==='video/mp4'?'h264':'vp8',audioCodec:result.audioCodec?(mime==='video/mp4'?'aac':'opus'):null};
+}
 function inspectContainer(reader,n,format,resolution,snapshot){
- const [width,height]=resolutions[resolution],durationMs=snapshot.durationMs;
+ const clip=!snapshot;let [width,height]=clip?[0,0]:resolutions[resolution],durationMs=snapshot?.durationMs??0;
+ const dimensions=(w,h)=>{
+  if(clip){if(w<320||h<180||w>1280||h>720||w*9!==h*16||w%2||h%2)bad();width=w;height=h;}
+  else if(w!==width||h!==height)bad();
+ };
  let base=-1,cache=Buffer.alloc(0);
  const read=(o,l)=>{if(!Number.isSafeInteger(o)||!Number.isSafeInteger(l)||o<0||l<1||o+l>n||l>MiB)bad();if(o<base||o+l>base+cache.length){base=o;cache=reader(o,Math.min(n-o,Math.max(l,128*1024)))}return cache.subarray(o-base,o-base+l)};
  const u=(o)=>read(o,4).readUInt32BE(0),s=(o)=>read(o,4).readInt32BE(0),u16=o=>read(o,2).readUInt16BE(0);
  const u64=o=>{const x=Number(read(o,8).readBigUInt64BE(0));if(!Number.isSafeInteger(x))bad();return x};
  const ascii=(o,l)=>read(o,l).toString('latin1');
- const requiresAudio=snapshot.draft.tracks.length>0||snapshot.draft.scenes.some(x=>x.narrationAssetId);
+ const requiresAudio=!!snapshot&&(snapshot.draft.tracks.length>0||snapshot.draft.scenes.some(x=>x.narrationAssetId||x.clipAudio==='mix'));
  const targetFrames=durationMs*24/1000;
  const timing=(video,audio)=>{
-  if(!video||video.width!==width||video.height!==height||!video.count||Math.abs(video.count-targetFrames)>1||Math.abs(video.durationMs-durationMs)>85||requiresAudio&&!audio)bad();
-  if(audio&&(!audio.count||Math.abs(audio.durationMs-durationMs)>90))bad();
+  if(!video||video.width!==width||video.height!==height||!video.count||requiresAudio&&!audio)bad();
+  if(clip){if(video.durationMs<1000||video.durationMs>180000||Math.abs(video.count*1000/24-video.durationMs)>85)bad();}
+  else if(Math.abs(video.count-targetFrames)>1||Math.abs(video.durationMs-durationMs)>85)bad();
+  if(audio&&(!audio.count||Math.abs(audio.durationMs-(clip?video.durationMs:durationMs))>90))bad();
   return {width,height,frameCount:video.count,durationMs:video.durationMs,videoCodec:video.codec,audioCodec:audio?.codec??null,audioDurationMs:audio?.durationMs??null,audioPackets:audio?.count??0};
  };
  if(format==='webm-vp8-opus')return parseWebm();
@@ -109,7 +127,7 @@ function inspectContainer(reader,n,format,resolution,snapshot){
    if(!Number.isSafeInteger(size)||size<1||!Number.isSafeInteger(offset)||!mdats.some(m=>offset>=m.b&&offset+size<=m.e))bad();
    occupied.push([offset,offset+size]);
    if(track.kind==='vide'){
-    let p=offset;while(p<offset+size){if(offset+size-p<track.nalLength)bad();let bytes=0;for(const x of read(p,track.nalLength))bytes=bytes*256+x;p+=track.nalLength;if(bytes<1||p+bytes>offset+size)bad();const type=read(p,1)[0];if(type&128||!(type&31)||((type&31)>23))bad();p+=bytes}
+    let p=offset,vcl=false;while(p<offset+size){if(offset+size-p<track.nalLength)bad();let bytes=0;for(const x of read(p,track.nalLength))bytes=bytes*256+x;p+=track.nalLength;if(bytes<1||p+bytes>offset+size)bad();const type=read(p,1)[0];if(type&128||!(type&31)||((type&31)>23))bad();if((type&31)>=1&&(type&31)<=5)vcl=true;p+=bytes}if(clip&&!vcl)bad();
    }
   }
   const tracks=new Map();
@@ -122,7 +140,7 @@ function inspectContainer(reader,n,format,resolution,snapshot){
    if(u(stsd.b+4)!==1)bad();const entry=boxes(stsd.b+8,stsd.e);if(entry.length!==1||entry[0].type!==(kind==='vide'?'avc1':'mp4a'))bad();
    const ent=entry[0],track={id,kind,timescale,stbl,count:0,total:0,codec:kind==='vide'?'avc1':'mp4a'};
    if(kind==='vide'){
-    if(ent.e-ent.b<78)bad();track.width=u16(ent.b+24);track.height=u16(ent.b+26);
+    if(ent.e-ent.b<78)bad();track.width=u16(ent.b+24);track.height=u16(ent.b+26);dimensions(track.width,track.height);
     const config=one(boxes(ent.b+78,ent.e),'avcC');if(config.e-config.b<7||read(config.b,1)[0]!==1)bad();
     track.nalLength=(read(config.b+4,1)[0]&3)+1;if(![1,2,4].includes(track.nalLength))bad();
     let p=config.b+6;const sps=read(config.b+5,1)[0]&31;if(!sps)bad();
@@ -145,7 +163,7 @@ function inspectContainer(reader,n,format,resolution,snapshot){
   for(const track of tracks.values()){
    const st=track.stbl,stsz=one(st,'stsz'),stts=one(st,'stts'),stsc=one(st,'stsc');
    const defaultSize=u(stsz.b+4),samples=u(stsz.b+8);if(samples>20000||stsz.e-stsz.b!==12+(defaultSize?0:samples*4))bad();
-   const times=u(stts.b+4);if(times>20000||stts.e-stts.b!==8+times*8)bad();let tc=0;for(let i=0;i<times;i++){const k=u(stts.b+8+i*8),dt=u(stts.b+12+i*8);if(!k||!dt)bad();tc+=k;track.total+=k*dt;}if(tc!==samples)bad();
+   const times=u(stts.b+4);if(times>20000||stts.e-stts.b!==8+times*8)bad();let tc=0;for(let i=0;i<times;i++){const k=u(stts.b+8+i*8),dt=u(stts.b+12+i*8);if(!k||!dt||clip&&track.kind==='vide'&&Math.abs(dt*1000/track.timescale-1000/24)>2)bad();tc+=k;track.total+=k*dt;}if(tc!==samples)bad();
    const offsets=one(st,'stco',true)??one(st,'co64',true);if(!offsets)bad();const wide=offsets.type==='co64',num=u(offsets.b+4),entries=u(stsc.b+4);if(num>20000||entries>20000||offsets.e-offsets.b!==8+num*(wide?8:4)||stsc.e-stsc.b!==8+entries*12)bad();
    if(samples){if(!entries||!num||u(stsc.b+8)!==1)bad();let index=0,row=0;
     for(let c=1;c<=num;c++){
@@ -169,7 +187,7 @@ function inspectContainer(reader,n,format,resolution,snapshot){
     if(fl&4)q+=4;
     for(let i=0;i<nSamples;i++){
      const d=fl&256?u(q):dur;if(fl&256)q+=4;const len=fl&512?u(q):size;if(fl&512)q+=4;if(fl&1024)q+=4;if(fl&2048)q+=4;
-     if(q>run.e||!d)bad();sample(off,len,track);off+=len;track.total+=d;track.count++;
+     if(q>run.e||!d||clip&&track.kind==='vide'&&Math.abs(d*1000/track.timescale-1000/24)>2)bad();sample(off,len,track);off+=len;track.total+=d;track.count++;
     }if(q!==run.e)bad();
    }
   }
@@ -217,7 +235,7 @@ function inspectContainer(reader,n,format,resolution,snapshot){
    const xs=child(entry),id=uint(get(xs,0xd7)),kind=uint(get(xs,0x83)),codec=str(get(xs,0x86));
    if(tracks.has(id)||[...tracks.values()].some(t=>t.kind===kind)||!(kind===1&&codec==='V_VP8'||kind===2&&codec==='A_OPUS'))bad();
    const t={kind,codec,count:0,last:null,first:null,end:0};
-   if(kind===1){const v=child(get(xs,0xe0));t.width=uint(get(v,0xb0));t.height=uint(get(v,0xba))}
+   if(kind===1){const v=child(get(xs,0xe0));t.width=uint(get(v,0xb0));t.height=uint(get(v,0xba));dimensions(t.width,t.height)}
    else{const a=child(get(xs,0xe1)),channels=uint(get(a,0x9f));if(![1,2].includes(channels))bad();const priv=get(xs,0x63a2);if(priv.e-priv.b<19||ascii(priv.b,8)!=='OpusHead'||read(priv.b+9,1)[0]!==channels)bad()}
    tracks.set(id,t)
   }
@@ -226,7 +244,7 @@ function inspectContainer(reader,n,format,resolution,snapshot){
    const id=vint(el.b,el.e),track=tracks.get(id.val),p=el.b+id.len;if(!track||p+4>el.e)bad();
    const h=read(p,3),stamp=(time+h.readInt16BE(0))*scale/1e6,off=p+3,len=el.e-off;
    if(h[2]&6||len<1||stamp< -100||track.last!==null&&stamp<=track.last||track.count>=20000)bad();
-   if(track.kind===1){if(track.first!==null&&Math.abs(stamp-track.first-track.count*1000/24)>85)bad();const frame=read(off,Math.min(len,10));if(len<3)bad();if(!(frame[0]&1)){if(len<10||frame[3]!==0x9d||frame[4]!==1||frame[5]!==0x2a||(frame.readUInt16LE(6)&0x3fff)!==width||(frame.readUInt16LE(8)&0x3fff)!==height)bad();track.key=true}else if(!track.key)bad();duration=duration??1000/24}
+   if(track.kind===1){if(track.first!==null&&Math.abs(stamp-track.first-track.count*1000/24)>85||clip&&track.last!==null&&Math.abs(stamp-track.last-1000/24)>2)bad();const frame=read(off,Math.min(len,10));if(len<3)bad();if(!(frame[0]&1)){if(len<10||frame[3]!==0x9d||frame[4]!==1||frame[5]!==0x2a||(frame.readUInt16LE(6)&0x3fff)!==width||(frame.readUInt16LE(8)&0x3fff)!==height)bad();track.key=true}else if(!track.key)bad();duration=duration??1000/24}
    else{const toc=read(off,Math.min(len,2)),cfg=toc[0]>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc[0]&3,k=code===0?1:code===3?(toc.length===2?toc[1]&63:0):2;if(!k||base*k>120)bad();const packetDuration=base*k;if(duration!==undefined&&Math.abs(duration-packetDuration)>scale/1e6)bad();duration=packetDuration}
    if(!Number.isFinite(duration)||duration<=0||duration>150)bad();
    track.count++;track.first??=stamp;track.last=stamp;track.end=Math.max(track.end,stamp+duration)
