@@ -33,10 +33,14 @@ jobs:
           ctx="$RUNNER_TEMP/ec06-browser-deps"; mkdir -p "$ctx"; out="$RUNNER_TEMP/ec06-browser-evidence"
           cp frontend/package.json frontend/package-lock.json "$ctx/"
           cp .github/relay/ec06-dev/Dockerfile "$ctx/Dockerfile"
-          d() { env -i PATH=/usr/bin:/bin DOCKER_CONFIG=/nonexistent-ec06-config /usr/bin/docker --host unix:///var/run/docker.sock "$@"; }
-          d pull node:24.24.0-bookworm
-          base="$(d image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
-          [[ "$base" =~ @sha256:[0-9a-f]{64}$ ]]
+          docker_config="$(mktemp -d "$RUNNER_TEMP/ec06-docker-config.XXXXXXXX")"
+          chmod 700 "$docker_config"
+          trap 'rm -rf -- "$docker_config"' EXIT
+          d() { env -i PATH=/usr/bin:/bin DOCKER_CONFIG="$docker_config" /usr/bin/docker --host unix:///var/run/docker.sock "$@"; }
+          # Exact official Node image digest observed in diagnostic run 51922588767.
+          base='docker.io/library/node@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f'
+          d pull "$base"
+          d image inspect "$base" >/dev/null
           echo "$base" > "$out/base-digest.txt"
           d build --build-arg BASE="$base" --build-arg BROWSER=1 -t "ec06-browser:$GITHUB_RUN_ID" "$ctx"
           d image inspect --format '{{.Id}}' "ec06-browser:$GITHUB_RUN_ID" > "$out/image-id.txt"
@@ -46,7 +50,11 @@ jobs:
           set -euo pipefail
           stage="$RUNNER_TEMP/ec06-browser-stage"; mkdir -p "$stage"; out="$RUNNER_TEMP/ec06-browser-evidence"
           git archive HEAD | tar -x -C "$stage"
-          d() { env -i PATH=/usr/bin:/bin DOCKER_CONFIG=/nonexistent-ec06-config /usr/bin/docker --host unix:///var/run/docker.sock "$@"; }
+          docker_config="$(mktemp -d "$RUNNER_TEMP/ec06-docker-config.XXXXXXXX")"
+          chmod 700 "$docker_config"
+          id=''
+          trap 'if [[ -n "$id" ]]; then d rm -f "$id" >/dev/null 2>&1 || true; fi; rm -rf -- "$docker_config"' EXIT
+          d() { env -i PATH=/usr/bin:/bin DOCKER_CONFIG="$docker_config" /usr/bin/docker --host unix:///var/run/docker.sock "$@"; }
           id="$(d create --pull never --network none --ipc private --read-only --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges --cgroupns private --pids-limit 256 --memory 3g --memory-swap 3g --cpus 2 --shm-size 256m --tmpfs /tmp:rw,nosuid,nodev,size=1024m,mode=1777 --mount "type=bind,source=$stage,target=/candidate" --mount "type=bind,source=$out,target=/evidence" --workdir /candidate --env HOME=/tmp --env npm_config_cache=/tmp/npm --env PLAYWRIGHT_JSON_OUTPUT_FILE=/evidence/browser-results.json --entrypoint /bin/bash "ec06-browser:$GITHUB_RUN_ID" -euo pipefail -c '
             node --version | tee /evidence/node-version.txt
             test "$(node --version)" = v24.24.0
@@ -68,7 +76,6 @@ jobs:
             node --input-type=module -e "import {readFileSync} from \"node:fs\"; import assert from \"node:assert/strict\"; const r=JSON.parse(readFileSync(\"/evidence/browser-results.json\",\"utf8\")); assert.equal(r.stats.expected,2); assert.equal(r.stats.unexpected,0); assert.equal(r.stats.flaky,0); assert.equal(r.stats.skipped,0)"
             printf "%s\n" "{\"backend\":\"passed\",\"provider_regressions\":\"passed\",\"frontend_compilation\":\"passed\",\"browser_fixture\":\"passed\",\"axe\":\"passed\",\"native\":\"not_run\",\"provider_real\":\"not_run\",\"formal_gate\":\"not_run\",\"promotion\":false}" > /evidence/result.json
           ')"
-          trap 'd rm -f "$id" >/dev/null 2>&1 || true' EXIT
           d inspect --format '{{.HostConfig.NetworkMode}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.SecurityOpt}} {{.Config.User}}' "$id" | tee "$out/container-profile.txt"
           test "$(d inspect --format '{{.HostConfig.NetworkMode}}' "$id")" = none
           d start -a "$id"
