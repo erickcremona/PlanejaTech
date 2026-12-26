@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "context_sha256": "d9a48fca17f842ac2da251d4bfde83ae1bacd65c27abad9b491d5fadcbf197cc",
+  "context_sha256": "fc8237b333217bd671a27d23f5c9aa0e2d0e78b08552cb55aae47e8ca510a012",
   "assessment": {
     "domain": "Avaliação exclusiva ponte Android autenticada e toolchain/verificador host",
     "main_flow": "Investigar risco e propor preflight/provas, sem alterar produto ou Linux, professor mantém arquivos autorizados.",
@@ -47,25 +47,13 @@
   "sources": [
     {
       "id": "android-bridge-risk",
-      "url": "https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges",
-      "title": "WebView Native Bridges risk",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/webkit/WebView.java",
+      "title": "Android WebView.addJavascriptInterface — fonte AOSP",
+      "publisher": "The Android Open Source Project",
+      "authority": "Fonte oficial primária AOSP em commit imutável 1cdfff555f4a21f71ccc978290e2e212e2f8b168, igualdade de head no Gitiles AOSP e no espelho oficial GitHub; inspeção preliminar, coleta/revalidação oficiais pendentes, versão distribuída não inferida.",
       "relevance": "Risco origem/frame não verificável",
       "findings": [
         "addJavascriptInterface não permite app identificar origem de frame chamadora, URL principal não prova caller; minimizar superfície, avaliar riscos de XSS."
-      ],
-      "required": true
-    },
-    {
-      "id": "android-bridge-guide",
-      "url": "https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge",
-      "title": "Access native APIs with JavaScript bridge",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
-      "relevance": "Origem e autorização",
-      "findings": [
-        "Guia recomenda HTTPS e regras origem restritas, sourceOrigin e superfície mínima; same-origin XSS não é eliminado. Loopback HTTP local exige revisão e prova identidade servidor/porta/sessão."
       ],
       "required": true
     },
@@ -75,10 +63,11 @@
       "title": "AndroidX WebViewCompat e interface WebMessageListener — fonte Java",
       "publisher": "Android Open Source Project / AndroidX",
       "authority": "Código-fonte oficial primário AndroidX no espelho oficial androidx/androidx, commit imutável 81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32 (head consultado de androidx-main, não release/AAR selecionado). Inspeção preliminar local, coleta oficial, versão/artefato e capacidade runtime permanecem pendentes.",
-      "relevance": "Registro do listener, regras de origem e callback do frame/reply",
+      "relevance": "Registro do listener, regras de origem e callback do frame/reply; HTTPS e origem restrita",
       "findings": [
         "addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente.",
-        "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal."
+        "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal.",
+        "Javadoc recomenda HTTPS e alerta exposição de ponte a atacante de rede em HTTP, documenta regras de origem e risco wildcard; origem/frame não substitui autorização de operação ou proteção contra XSS de mesma origem. Exceção loopback HTTP exige prova contextual separada de identidade do servidor/porta/sessão."
       ],
       "required": true
     },
@@ -108,25 +97,25 @@
     },
     {
       "id": "android-webkit-release",
-      "url": "https://developer.android.com/jetpack/androidx/releases/webkit",
-      "title": "AndroidX WebKit release history",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "url": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.pom",
+      "title": "AndroidX WebKit 1.18.0 — POM oficial versionado no Google Maven",
+      "publisher": "The Android Open Source Project / Google Maven",
+      "authority": "Metadado primário oficial versionado de coordenada publicada inspecionado preliminarmente. POM confirma coordenada e declaração de dependências/licença, não data de lançamento, estabilidade de APIs, resolução transitiva final ou compatibilidade; coleta e revalidação oficiais ainda pendentes.",
       "relevance": "Versão e source provenance",
       "findings": [
-        "Registro estável1.18.0 em16dez2026 e1.16 nav estável/minSDK24. Não escolher versão até verificar AAR/POM/module/source/license/transitivos e compatibilidade compileSDK35/WebView."
+        "POM oficial confirma coordenada androidx.webkit:webkit:1.18.0, packaging aar, licença declarada Apache 2.0, dependências diretas e preferência por Gradle module metadata. Não atesta data de lançamento ou estabilidade de navegação 1.16, minSDK, compatibilidade compileSDK35/WebView ou licença completa transitiva. Não escolher versão sem verificação AAR/POM/module/source/license/transitivos e runtime."
       ],
       "required": true
     },
     {
       "id": "android-dep-verify",
-      "url": "https://developer.android.com/build/dependency-verification",
-      "title": "Android Dependency verification",
-      "publisher": "Android Developers",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "url": "https://raw.githubusercontent.com/gradle/gradle/415adb9e06a516c44b391edff552fd42139443f7/platforms/documentation/docs/src/docs/userguide/dep-man/01-core-dependency-management/dependency_verification.adoc",
+      "title": "Gradle v8.10.2 — Dependency Verification, fonte oficial",
+      "publisher": "Gradle",
+      "authority": "Documentação primária oficial Gradle, tag v8.10.2 resolvida para commit imutável 415adb9e06a516c44b391edff552fd42139443f7; inspeção preliminar, coleta/revalidação oficiais pendentes, versão não escolhida.",
       "relevance": "Verificação Gradle",
       "findings": [
-        "Checksums e assinaturas e verification metadata; exigir pin/lock, SBOM e licença, sem confiar download automático."
+        "Gradle suporta verificação de checksums e assinaturas e verification-metadata.xml, mas sem verificação por padrão e há limites. Exigir pin/lock, revisão de metadados, SBOM e licença como controles propostos; não confiar download automático nem inferir segurança/conformidade."
       ],
       "required": true
     },
@@ -190,9 +179,9 @@
     },
     {
       "topic": "android-bridge-guide",
-      "finding": "Guia recomenda HTTPS e regras origem restritas, sourceOrigin e superfície mínima; same-origin XSS não é eliminado. Loopback HTTP local exige revisão e prova identidade servidor/porta/sessão.",
+      "finding": "Javadoc recomenda HTTPS e alerta exposição de ponte a atacante de rede em HTTP, documenta regras de origem e risco wildcard; origem/frame não substitui autorização de operação ou proteção contra XSS de mesma origem. Exceção loopback HTTP exige prova contextual separada de identidade do servidor/porta/sessão.",
       "source_ids": [
-        "android-bridge-guide"
+        "android-webviewcompat"
       ],
       "kind": "external_finding"
     },
@@ -230,7 +219,7 @@
     },
     {
       "topic": "android-webkit-release",
-      "finding": "Registro estável1.18.0 em16dez2026 e1.16 nav estável/minSDK24. Não escolher versão até verificar AAR/POM/module/source/license/transitivos e compatibilidade compileSDK35/WebView.",
+      "finding": "POM oficial confirma coordenada androidx.webkit:webkit:1.18.0, packaging aar, licença declarada Apache 2.0, dependências diretas e preferência por Gradle module metadata. Não atesta data de lançamento ou estabilidade de navegação 1.16, minSDK, compatibilidade compileSDK35/WebView ou licença completa transitiva. Não escolher versão sem verificação AAR/POM/module/source/license/transitivos e runtime.",
       "source_ids": [
         "android-webkit-release"
       ],
@@ -238,7 +227,7 @@
     },
     {
       "topic": "android-dep-verify",
-      "finding": "Checksums e assinaturas e verification metadata; exigir pin/lock, SBOM e licença, sem confiar download automático.",
+      "finding": "Gradle suporta verificação de checksums e assinaturas e verification-metadata.xml, mas sem verificação por padrão e há limites. Exigir pin/lock, revisão de metadados, SBOM e licença como controles propostos; não confiar download automático nem inferir segurança/conformidade.",
       "source_ids": [
         "android-dep-verify"
       ],
@@ -281,7 +270,6 @@
       "finding": "Avaliar origem/frame/epoch e auth com gesto nativo one-use, sem bridge legado, incluindo todas operações. HTTP loopback exige prova identidade e review, AndroidX candidata sem adoção.",
       "source_ids": [
         "android-bridge-risk",
-        "android-bridge-guide",
         "android-webviewcompat",
         "android-reply-proxy",
         "android-feature",
@@ -314,7 +302,7 @@
       "topic": "android-bridge-guide",
       "rationale": "Origem e autorização",
       "source_ids": [
-        "android-bridge-guide"
+        "android-webviewcompat"
       ]
     },
     {
@@ -828,7 +816,6 @@
         ],
         "source_ids": [
           "android-bridge-risk",
-          "android-bridge-guide",
           "android-webviewcompat",
           "android-reply-proxy",
           "android-feature",

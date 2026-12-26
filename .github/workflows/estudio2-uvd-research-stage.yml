@@ -28,8 +28,8 @@ jobs:
           P="$GITHUB_WORKSPACE/.github/relay/uvd-research"
           T="$GITHUB_WORKSPACE/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
           cd "$P"
-          echo 'a4dd495f67bd2854571555e440f80716a907be0f2f318de1fbd401f555a35c5d  context-candidate.json' | sha256sum -c -
-          echo '77df7108b6f13be14d81769b1734e7670a1e6db9983641ede266aacddc0843d8  research-preparation.preflight-draft.json' | sha256sum -c -
+          echo '66b1558df91d074f01c14f8809011b66299d7faf5344272e59cc3d24f712da4c  context-candidate.json' | sha256sum -c -
+          echo '8026891306a5f3ae4662299e30dbc5ade7790846cf2365f8c1550b467fd52469  research-preparation.preflight-draft.json' | sha256sum -c -
           sha256sum -c SHA256SUMS
           git -C "$GITHUB_WORKSPACE" rev-parse HEAD > "$OUT/head.txt"
           git -C "$GITHUB_WORKSPACE" hash-object tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs > "$OUT/runtime-blob.txt"
@@ -41,12 +41,11 @@ jobs:
           rc=$?
           set -e
           printf '%s\n' "$rc" > "$OUT/network-diagnose.exit"
-          node -e 'const x=require(process.argv[1]);console.log("Network diagnostic",x.status,"approval",x.approval,(x.sources||[]).map(s=>({id:s.id,status:s.status,reason:s.reason_code})))' "$OUT/network-diagnose.json"
           if [ "$rc" != 0 ]; then
             echo 'Blocked by real required-source access; no collection or approval.' > "$OUT/outcome.txt"
             exit "$rc"
           fi
-          node -e 'const x=require(process.argv[1]);if(x.status!=="observed"||x.approval!==false||x.sources.length!==11||x.sources.some(s=>s.status!=="accessible"))process.exit(1)' "$OUT/network-diagnose.json"
+          node -e 'const x=require(process.argv[1]);if(x.status!=="observed"||x.approval!==false||x.sources.length!==10||x.sources.some(s=>s.status!=="accessible"))process.exit(1)' "$OUT/network-diagnose.json"
           set +e
           node "$T" research-collect --context-file "$P/context-candidate.json" --preparation-file "$P/research-preparation.preflight-draft.json" --output "$OUT/domain-preparation-with-receipts.json" > "$OUT/collect.log" 2>"$OUT/collect.stderr"
           rc=$?
@@ -56,7 +55,7 @@ jobs:
           node --input-type=module - "$OUT/domain-preparation-with-receipts.json" <<'JS'
           import fs from 'node:fs';
           const p=JSON.parse(fs.readFileSync(process.argv[2]));
-          if(p.context_sha256!=='d9a48fca17f842ac2da251d4bfde83ae1bacd65c27abad9b491d5fadcbf197cc'||p.sources.length!==11||p.sources.some(s=>!s.required||!s.receipt||! /^[a-f0-9]{64}$/.test(s.receipt.content_sha256)))throw Error('Receipts divergem');
+          if(p.context_sha256!=='fc8237b333217bd671a27d23f5c9aa0e2d0e78b08552cb55aae47e8ca510a012'||p.sources.length!==10||p.sources.some(s=>!s.required||!s.receipt||! /^[a-f0-9]{64}$/.test(s.receipt.content_sha256)))throw Error('Receipts divergem');
           JS
           set +e
           node "$T" specialist-check --context-file "$P/context-candidate.json" --preparation-file "$OUT/domain-preparation-with-receipts.json" > "$OUT/specialist-check.json" 2>"$OUT/specialist-check.stderr"
