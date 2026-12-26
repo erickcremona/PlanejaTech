@@ -1,0 +1,45 @@
+name: Estudio audiovisual - diagnostico de mudanca nas fontes
+on:
+  push:
+    branches: [dot/estudio2-uvd-research-stage]
+    paths: ['.github/workflows/uvd-research-drift-observe.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Diagnostico oficial comparando todos os recibos
+        shell: bash
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/uvd-research-drift"
+          mkdir -p "$O"
+          C=.github/relay/uvd-research/context-candidate.json
+          P=.github/relay/uvd-research-check/research-preparation-with-receipts.json
+          T=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          echo '972ed8e1600fcb4433aeb1c64839e437c11a57d438ee7d968b39c949dc58972f  '"$C" | sha256sum -c -
+          echo '5d6d0ea89df891f9b7543029116054265195150b792e0f9882a8ea77cb762fe2  '"$P" | sha256sum -c -
+          test "$(git hash-object tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs)" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          git rev-parse HEAD > "$O/head.txt"
+          set +e
+          node "$T" research-diagnose --context-file "$C" --preparation-file "$P" > "$O/drift.json" 2>"$O/drift.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$O/drift.exit"
+          node -e 'const x=require(process.argv[1]);if(x.approval!==false||x.network!=="attempted"||x.sources.length!==12)process.exit(1)' "$O/drift.json"
+          cd "$O"; sha256sum head.txt drift.json drift.stderr drift.exit > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uvd-research-drift
+          path: ${{ runner.temp }}/uvd-research-drift/
+          retention-days: 7
+          if-no-files-found: error
