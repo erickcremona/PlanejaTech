@@ -42,7 +42,19 @@ test('IA consultiva opcional: consentimento, proposta fictícia editável, alter
   // If product applies to editing buffer, explicit save must be required instead.
   const applied=await h.api(studio,{action:'get',projectId});
   expect(applied.reviewed).toBe(false);expect(applied.draft.characters.some(c=>c.description.includes('mochila verde'))).toBe(true);
-  await h.reopen();expect(await h.api(studio,{action:'get',projectId})).toEqual(applied);
+  await h.reopen();
+  // Reopen starts a new origin/server. Wait for the normal UI bootstrap and profile readiness.
+  await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();
+  const guards=await page.evaluate(async(path)=>{
+   const token=sessionStorage.getItem('planejatech.session.v2');
+   const headers={'Content-Type':'application/json'},body=JSON.stringify({action:'inspect'});
+   const unauthenticated=await fetch(path,{method:'POST',headers,body,credentials:'omit'});
+   const missingCsrf=await fetch(path,{method:'POST',headers:{...headers,Authorization:'Bearer '+token},body,credentials:'omit'});
+   return {unauthenticated:[unauthenticated.status,(await unauthenticated.json()).error],missingCsrf:[missingCsrf.status,(await missingCsrf.json()).error]};
+  },ai);
+  expect(guards).toEqual({unauthenticated:[401,'session_required'],missingCsrf:[403,'forbidden']});
+  expect((await h.api(ai,{action:'inspect'})).enabled).toBe(true);
+  expect(await h.api(studio,{action:'get',projectId})).toEqual(applied);
   expect(outbound).toEqual([]);expect(generations).toHaveLength(3);
  }finally{await h.close()}
 });
