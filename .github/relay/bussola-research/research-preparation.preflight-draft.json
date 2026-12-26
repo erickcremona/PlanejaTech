@@ -49,13 +49,13 @@
   "sources": [
     {
       "id": "ldb",
-      "url": "https://legis.senado.leg.br/norma/551270/publicacao/34619663",
-      "title": "Lei 9.394/1996 — texto atualizado na publicação legislativa",
-      "publisher": "Senado Federal, Legislação Federal",
-      "authority": "Publicação primária oficial ou reprodução institucional da norma; corpo consultado publicamente, cobertura relevante verificada, recibo oficial ainda pendente.",
+      "url": "https://www2.camara.leg.br/legin/fed/lei/1996/lei-9394-20-dezembro-1996-362578-normaatualizada-pl.html",
+      "title": "Lei 9.394/1996 — texto atualizado",
+      "publisher": "Câmara dos Deputados, Legislação Informatizada",
+      "authority": "Texto legislativo/ato original disponibilizado pela autoridade pública; corpo consultado em fonte pública, recibo oficial ainda pendente.",
       "relevance": "CER-01,02,03,04,05: regras avaliação e recuperação, escopo institucional",
       "findings": [
-        "Arts.24 V, 26 e 31 I/V dessa publicação oficial confirmam avaliação contínua qualitativa, recuperação preferencialmente paralela conforme regimento, diversidade curricular local e acompanhamento/documentação Infantil sem promoção. Texto de publicação identificado; verificar alterações posteriores quando aplicáveis. Não fixa n3/delta/tempo nem substitui instituição."
+        "Arts.24 V, 26 e 31 I/V do texto oficial atualizado confirmam avaliação contínua qualitativa, recuperação preferencialmente paralela conforme regimento, diversidade curricular local e acompanhamento/documentação Infantil sem promoção. Artigos observados no corpo; inclui alterações 2026, conferir vigência aplicável quando necessário. Não fixa n3/delta/tempo nem substitui instituição."
       ],
       "required": true
     },
@@ -181,13 +181,13 @@
     },
     {
       "id": "anpd",
-      "url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/2/Enunciado_ANPD_2023_1.html",
-      "title": "Enunciado CD/ANPD nº1, 22/05/2023",
-      "publisher": "ANPD (reprodução oficial Biblioteca Digital MJSP)",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "url": "https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes/Enunciado1ANPD.pdf/%40%40display-file/file",
+      "title": "Enunciado CD/ANPD nº 1, 22/05/2023 — reprodução DOU publicada pela ANPD",
+      "publisher": "Autoridade Nacional de Proteção de Dados, DOU 24/05/2023 edição98 seção1 p129",
+      "authority": "Texto legislativo/ato original disponibilizado pela autoridade pública; corpo consultado em fonte pública, recibo oficial ainda pendente.",
       "relevance": "CER-06, BAP-11 e IA: melhor interesse e base adequada",
       "findings": [
-        "Enunciado explicita hipóteses dos arts.7 ou 11 desde que melhor interesse prevaleça avaliado no caso concreto (art.14). Não escolher base legal automaticamente nem obter consentimento apenas do professor, exigir revisão competente."
+        "Enunciado permite hipóteses legais previstas nos arts.7 ou 11 da LGPD desde que o melhor interesse de crianças/adolescentes prevaleça, avaliado no caso concreto conforme art.14. PDF de uma página reproduz texto DOU, vinculado diretamente à nota institucional ANPD de publicação. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente."
       ],
       "required": true
     }
@@ -195,7 +195,7 @@
   "synthesis": [
     {
       "topic": "ldb",
-      "finding": "Arts.24 V, 26 e 31 I/V dessa publicação oficial confirmam avaliação contínua qualitativa, recuperação preferencialmente paralela conforme regimento, diversidade curricular local e acompanhamento/documentação Infantil sem promoção. Texto de publicação identificado; verificar alterações posteriores quando aplicáveis. Não fixa n3/delta/tempo nem substitui instituição.",
+      "finding": "Arts.24 V, 26 e 31 I/V do texto oficial atualizado confirmam avaliação contínua qualitativa, recuperação preferencialmente paralela conforme regimento, diversidade curricular local e acompanhamento/documentação Infantil sem promoção. Artigos observados no corpo; inclui alterações 2026, conferir vigência aplicável quando necessário. Não fixa n3/delta/tempo nem substitui instituição.",
       "source_ids": [
         "ldb"
       ],
@@ -283,7 +283,7 @@
     },
     {
       "topic": "anpd",
-      "finding": "Enunciado explicita hipóteses dos arts.7 ou 11 desde que melhor interesse prevaleça avaliado no caso concreto (art.14). Não escolher base legal automaticamente nem obter consentimento apenas do professor, exigir revisão competente.",
+      "finding": "Enunciado permite hipóteses legais previstas nos arts.7 ou 11 da LGPD desde que o melhor interesse de crianças/adolescentes prevaleça, avaliado no caso concreto conforme art.14. PDF de uma página reproduz texto DOU, vinculado diretamente à nota institucional ANPD de publicação. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente.",
       "source_ids": [
         "anpd"
       ],
@@ -440,7 +440,8 @@
     "Guias IES são orientações norte-americanas contextuais por tarefa, faixa e área, CAST é orientação de acessibilidade. Recomendações de ciclo de dados/metas no IES 2009 têm evidência mínima; reflexão IES matemática anos4–8 tem evidência forte para aquela tarefa, jogos pré-K IES2022 moderada para funções executivas. Não generalizar, não inferir eficácia causal, brincar livre, corte ou classificação. Regra n3/14d/60d/5pp e 2/7/14 são hipóteses.",
     "Páginas e leis oficiais podem variar bytes, limites e acesso da coleta. Exigir diagnóstico oficial e recibos verificáveis/hashes; se fonte falhar, não apagar, substituir apenas por equivalente primária revisada e renovar contexto/prep/recibos conforme toolkit.",
     "Privacidade menores/IA, reidentificação e export cross-scope, grupos virando rótulos, policy stale/erro/migration conflitada, referências Estúdio inválidas, regressões e custo de trabalho docente. Nenhuma aplicação automática, seleção de stack ou publicação.",
-    "R1 diagnosticou seis fontes inacessíveis, sem coleta. Substituição da DCNEI2009 por norma nacional complementar 2024 para os aspectos específicos de registro e não classificação; a norma 2024 exige DCNEI vigentes no art.32. R1 fonte 2009 continua inventariada e deverá ser conferida diretamente se algum requisito depender de artigo não coberto. EEF previa feedback/metacognição/play, substituídas por IES escopo formativo/reflexão/jogos; não afirmar resultados EEF como evidência atual nem efeito geral de brincar livre ou timing/carga de feedback. Limitação específica submetida a consulta pedagógica."
+    "R1 diagnosticou seis fontes inacessíveis, sem coleta. Substituição da DCNEI2009 por norma nacional complementar 2024 para os aspectos específicos de registro e não classificação; a norma 2024 exige DCNEI vigentes no art.32. R1 fonte 2009 continua inventariada e deverá ser conferida diretamente se algum requisito depender de artigo não coberto. EEF previa feedback/metacognição/play, substituídas por IES escopo formativo/reflexão/jogos; não afirmar resultados EEF como evidência atual nem efeito geral de brincar livre ou timing/carga de feedback. Limitação específica submetida a consulta pedagógica.",
+    "R2 diagnosticou 10 fontes acessíveis, LDB Senado e ANPD Biblioteca MJ bloqueadas (ANPD havia sido acessível no R1). Substituídas só as duas pela Câmara texto atualizado e PDF ANPD do próprio Enunciado de 1 página; os dez objetos acessíveis são byte a byte iguais e os achados normativos equivalentes. Nenhum recibo foi coletado. Variabilidade de acesso/bytes requer diagnóstico/coleção oficial, sem eliminar fonte obrigatória."
   ],
   "assumptions": [
     "Escopo escolhido Bússola completa; visual R2 aprovado; regras de domínio, plano formal, revisão técnica e baselines ainda pendentes. Pesquisa preliminar não é recibo nem avaliação legal final.",
