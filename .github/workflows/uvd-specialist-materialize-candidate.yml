@@ -1,0 +1,93 @@
+name: Estudio audiovisual - especialista candidato em copia
+on:
+  push:
+    branches: [dot/estudio2-uvd-research-stage]
+    paths: ['.github/workflows/uvd-specialist-materialize-candidate.yml', '.github/relay/uvd-specialist-candidate/**']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 16
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Materializar somente em copia descartavel sem aceite
+        shell: bash
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/uvd-specialist-materialized"
+          C="$RUNNER_TEMP/uvd-disposable-candidate"
+          mkdir -p "$O" "$C"
+          CT="$GITHUB_WORKSPACE/.github/relay/uvd-research/context-candidate.json"
+          P="$GITHUB_WORKSPACE/.github/relay/uvd-specialist-candidate/domain-preparation-with-receipts.json"
+          echo '972ed8e1600fcb4433aeb1c64839e437c11a57d438ee7d968b39c949dc58972f  '"$CT" | sha256sum -c -
+          echo '234a8ef755a64fc755682f392390a0eb51ed449173b7b497afc857fa551aea02  '"$P" | sha256sum -c -
+          test "$(git rev-parse d00c32fec8f01c1ab356519df776e99ebe8423dc^{tree})" = 74b12c1c44e33b6957da04414a0013cd83592bc4
+          git archive d00c32fec8f01c1ab356519df776e99ebe8423dc | tar -x -C "$C"
+          git rev-parse HEAD > "$O/head.txt"
+          cd "$C"
+          mkdir -p docs/planos/estudio-criativo-2-uvd-proposto
+          cp "$CT" docs/planos/estudio-criativo-2-uvd-proposto/context-candidate.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const f='references/project-state.json';
+          const s=JSON.parse(fs.readFileSync(f));
+          s.context_path='docs/planos/estudio-criativo-2-uvd-proposto/context-candidate.json';
+          s.scope_status='pending';s.plan_gate='pending';s.active_phase='design';s.business_implementation='blocked_until_scope_and_plan';
+          s.plan_path=null;s.approval_path=null;s.architecture_path=null;s.technology_decision_path=null;
+          s.external_actions_authorized=false;
+          fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n');
+          JS
+          T=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          test "$(git -C "$GITHUB_WORKSPACE" hash-object "$C/tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs")" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          set +e
+          node "$T" specialist-prepare --repo "$C" --preparation-file "$P" > "$O/specialist-prepare.json" 2>"$O/specialist-prepare.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$O/specialist-prepare.exit"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          node "$T" specialist-status --repo "$C" > "$O/specialist-status.json"
+          node --input-type=module - "$O" <<'JS'
+          import fs from 'node:fs';import path from 'node:path';
+          const o=process.argv[2],m=JSON.parse(fs.readFileSync('references/domain-specialist.json'));
+          if(m.context_sha256!=='179e511be34fb4059db55b6d6beeb0b0d4e7d524a0c3a99d3cfe6960d7d552cb'||m.preparation_sha256!=='84e4d50ff2bcb44d8ed3d842d7a007cf31e3fd498b759dce951088483bbcb9e2')throw Error('specialist binding differs');
+          for(const p of ['references/domain-specialist.json',m.preparation_path,m.skill_path,...m.adapter_paths]){
+            if(path.isAbsolute(p)||p.split('/').includes('..'))throw Error('invalid path');
+            const d=path.join(o,'materialized',p);fs.mkdirSync(path.dirname(d),{recursive:true});fs.copyFileSync(p,d);
+          }
+          JS
+          set +e
+          node "$T" capability-report --repo "$C" --preparation-file "$P" > "$O/capability-report.json" 2>"$O/capability-report.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$O/capability-report.exit"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          node "$T" capability-status --repo "$C" > "$O/capability-status.json"
+          node --input-type=module - "$O" <<'JS'
+          import fs from 'node:fs';import path from 'node:path';
+          const o=process.argv[2],m=JSON.parse(fs.readFileSync(o+'/capability-status.json')),s=JSON.parse(fs.readFileSync('references/project-state.json'));
+          if(m.status!=='current'||m.integrity_matches!==true||s.plan_gate!=='pending'||s.external_actions_authorized!==false)throw Error('candidate gate differs');
+          const p='references/capability-recommendations.md';const d=path.join(o,'materialized',p);fs.mkdirSync(path.dirname(d),{recursive:true});fs.copyFileSync(p,d);
+          fs.writeFileSync(o+'/candidate-state-summary.json',JSON.stringify({scope_status:s.scope_status,plan_gate:s.plan_gate,business_implementation:s.business_implementation,specialist_path:s.specialist_path,capability_recommendations_sha256:s.capability_recommendations_sha256},null,2)+'\n');
+          JS
+      - name: Hash evidence
+        if: always()
+        shell: bash
+        run: |
+          O="$RUNNER_TEMP/uvd-specialist-materialized"
+          mkdir -p "$O"
+          cd "$O"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uvd-specialist-materialized-candidate
+          path: ${{ runner.temp }}/uvd-specialist-materialized/
+          retention-days: 7
+          if-no-files-found: error
