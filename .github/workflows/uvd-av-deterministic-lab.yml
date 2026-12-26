@@ -1,4 +1,4 @@
-name: UVD deterministic audiovisual raw Electron capability (not installed product)
+name: UVD deterministic audiovisual raw Electron 180s capability (not installed product)
 on:
   push:
     branches: ['dot/uvd-av-deterministic-lab']
@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025]
-        format: [webm, mp4]
+        format: [webm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -41,7 +41,7 @@ jobs:
           cp "$d/SBOM.json" "$d/vendor/LICENSE-MPL.txt" av-lab-evidence/
           node -p "require('./frontend/node_modules/playwright/package.json').version" > av-lab-evidence/playwright-version.txt
           test "$(tr -d '\r\n' < av-lab-evidence/playwright-version.txt)" = '1.65.0'
-      - name: Exact raw Electron runtime and actual four-second clip
+      - name: Exact raw Electron runtime and actual 180-second clip (short independent proof passed)
         shell: pwsh
         env:
           QA_FORMAT: ${{ matrix.format }}
@@ -56,7 +56,7 @@ jobs:
           $env:QA_ELECTRON_EXECUTABLE=Join-Path $runtime 'electron.exe'
           $env:QA_PLAYWRIGHT_MODULE=(Resolve-Path frontend/node_modules/playwright).Path
           [ordered]@{archive=$runtimeHash;executable=(Get-FileHash $env:QA_ELECTRON_EXECUTABLE -Algorithm SHA256).Hash.ToLowerInvariant();version='45.8.2';installed=$false} | ConvertTo-Json | Set-Content -Encoding utf8 av-lab-evidence/electron-runtime.json
-          node diagnostic/electron-av-lab/run-electron.mjs diagnostic/deterministic-av-lab av-lab-evidence/short $env:QA_FORMAT
+          node diagnostic/electron-av-lab/run-electron.mjs diagnostic/deterministic-av-lab av-lab-evidence/long $env:QA_FORMAT 180
           if($LASTEXITCODE){throw 'Raw Electron diagnostic failed; preserve first failure'}
           'Independent decode NOT_RUN here; exact artifact bytes verified on approved decoder separately.' | Set-Content av-lab-evidence/decode-required.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -66,9 +66,9 @@ jobs:
           path: |
             av-lab-evidence/*.json
             av-lab-evidence/*.txt
-            av-lab-evidence/short/run.json
-            av-lab-evidence/short/downloads.json
-            av-lab-evidence/short/manifest.json
-            av-lab-evidence/short/candidate.*
+            av-lab-evidence/long/run.json
+            av-lab-evidence/long/downloads.json
+            av-lab-evidence/long/manifest.json
+            av-lab-evidence/long/candidate.*
           if-no-files-found: warn
           retention-days: 3

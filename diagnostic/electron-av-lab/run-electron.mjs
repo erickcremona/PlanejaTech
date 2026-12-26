@@ -4,11 +4,11 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-const root=dirname(fileURLToPath(import.meta.url)),lab=resolve(process.argv[2]??''),out=resolve(process.argv[3]??''),format=process.argv[4];
-if(!['webm','mp4'].includes(format)||!process.argv[2]||!process.argv[3])throw Error('usage: run-electron.mjs exact-lab-directory new-output-directory webm|mp4');
+const root=dirname(fileURLToPath(import.meta.url)),lab=resolve(process.argv[2]??''),out=resolve(process.argv[3]??''),format=process.argv[4],seconds=Number(process.argv[5]??4);
+if(!['webm','mp4'].includes(format)||![4,180].includes(seconds)||!process.argv[2]||!process.argv[3])throw Error('usage: run-electron.mjs exact-lab-directory new-output-directory webm|mp4 [4|180]');
 await mkdir(out,{recursive:false});
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const evidence={classification:'standalone-raw-Electron-diagnostic',format,seconds:4,productE2E:'NOT_RUN',installedApplication:false,status:'NOT_RUN'};
+const evidence={classification:'standalone-raw-Electron-diagnostic',format,seconds,productE2E:'NOT_RUN',installedApplication:false,status:'NOT_RUN'};
 const save=()=>writeFile(out+'/run.json',JSON.stringify(evidence,null,2));
 let server,electron;
 try{
@@ -34,8 +34,8 @@ try{
   return {secureContext:isSecureContext,nodeVisible:typeof window.require!=='undefined'||typeof window.process!=='undefined',checks};
  });
  if(!evidence.capabilities.secureContext||evidence.capabilities.nodeVisible)throw Error('renderer confinement/capability divergent');
- await save();await page.selectOption('#format',format);await page.selectOption('#seconds','4');await page.click('#run');
- await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('{'),null,{timeout:90000});
+ await save();await page.selectOption('#format',format);await page.selectOption('#seconds',String(seconds));await page.click('#run');
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('{'),null,{timeout:seconds===180?540000:90000});
  const result=JSON.parse(await page.locator('#status').textContent());evidence.browserResult=result;
  if(result.status!=='ENCODED_NOT_INDEPENDENTLY_VERIFIED')throw Error(result.firstFailure??'encoder failed');
  await page.click('#download');await page.click('#manifest');
@@ -46,6 +46,6 @@ try{
  evidence.downloads=receipts;
  await page.waitForFunction(()=>document.querySelector('#preview').readyState>=2,null,{timeout:20000});
  evidence.preview=await page.locator('#preview').evaluate(v=>({width:v.videoWidth,height:v.videoHeight,duration:v.duration,readyState:v.readyState}));
- if(evidence.preview.width!==1280||evidence.preview.height!==720||Math.abs(evidence.preview.duration-4)>.2)throw Error('actual preview metadata divergent');
+ if(evidence.preview.width!==1280||evidence.preview.height!==720||Math.abs(evidence.preview.duration-seconds)>.2)throw Error('actual preview metadata divergent');
  evidence.status='ENCODED_DOWNLOAD_AND_PREVIEW_METADATA_ONLY';await save();
 }catch(e){evidence.status='FAILED_OR_NOT_RUN';evidence.firstFailure=String(e?.stack??e).slice(0,2500);await save();process.exitCode=1;}finally{await electron?.close();server?.close()}
