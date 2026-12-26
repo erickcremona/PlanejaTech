@@ -1,0 +1,43 @@
+name: EC04 Windows observer synthetic qualification (NOT Electron)
+'on':
+  push:
+    branches: ['dot/estudio2-windows-observer-qualification']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/dot/estudio2-windows-observer-qualification'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact parent and isolated path allowance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = c3b08507e6848959bdf0eeb6308ae4b600b8e839
+          printf '%s\n' .github/relay/ec04-windows-observer/observe.ps1 .github/relay/ec04-windows-observer/window-fixture.ps1 .github/relay/ec04-windows-observer/win32.cs .github/workflows/ec04-windows-observer.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-observer"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected-observer" -
+          git diff --check HEAD^ HEAD
+      - name: Parse PowerShell and qualify own interactive synthetic window
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          foreach($file in @('observe.ps1','window-fixture.ps1')){
+            $tokens=$null;$errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path ".github/relay/ec04-windows-observer/$file").Path,[ref]$tokens,[ref]$errors)
+            if(@($errors).Count -ne 0){throw 'observer parser invalid'}
+          }
+          & .github/relay/ec04-windows-observer/observe.ps1 -Root (Join-Path $env:RUNNER_TEMP 'ec04-observer-qualification')
+      - name: Retain mandatory sanitized evidence including blocked terminal
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-windows-observer-only
+          path: ${{ runner.temp }}/ec04-observer-qualification/out/*.json
+          retention-days: 3
+          if-no-files-found: error
