@@ -1,13 +1,13 @@
 name: EC04 standalone indexed VP8 browser packets (NOT product E2E)
 'on':
   push:
-    branches: ['dot/estudio2-legacy-browser-interframe']
+    branches: ['dot/estudio2-legacy-browser-interframe-r2']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   actual-browser:
-    if: github.ref == 'refs/heads/dot/estudio2-legacy-browser-interframe'
+    if: github.ref == 'refs/heads/dot/estudio2-legacy-browser-interframe-r2'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -18,11 +18,11 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
-      - name: Verify exact parent and six diagnostic paths only
+      - name: Verify exact parent and two diagnostic paths only
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 4a29f19c199a7705493993f52d67d623beef646b
-          printf '%s\n' .github/relay/ec04-interframe-browser/index.html .github/relay/ec04-interframe-browser/ivf-lab.mjs .github/relay/ec04-interframe-browser/probe.mjs .github/relay/ec04-interframe-browser/run.cjs .github/relay/ec04-interframe-browser/verify-browser-handoff.py .github/workflows/ec04-interframe-browser.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          test "$(git rev-parse HEAD^)" = a27d660ab3e2180371de2b0745a3d68d648230a1
+          printf '%s\n' .github/relay/ec04-interframe-browser/probe.mjs .github/workflows/ec04-interframe-browser.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected" -
           git diff --check HEAD^ HEAD
       - name: Prepare independent QA verifier and existing locked browser tools

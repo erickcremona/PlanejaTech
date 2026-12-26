@@ -33,7 +33,7 @@ async function run(seconds,signal){
   }
   await bounded(encoder.flush(),10000);check();
   const packed=packIvf(chunks,count),bytes=packed.bytes;check();const blob=new Blob([bytes],{type:'application/octet-stream'});
-  
+
   const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
   check();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);save.href=url;save.download='qa-interframe.ivf';save.hidden=false;
   if(metaUrl)URL.revokeObjectURL(metaUrl);metaUrl=URL.createObjectURL(new Blob([JSON.stringify({classification:'qa-original-packet-transfer',seconds,sha256:sha,rawBytes:bytes.length,packets:packed.manifest})],{type:'application/json'}));const metadata=document.querySelector('#metadata');metadata.href=metaUrl;metadata.download='qa-interframe.json';metadata.hidden=false;
