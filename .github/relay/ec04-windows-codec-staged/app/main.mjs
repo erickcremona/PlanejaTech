@@ -66,7 +66,7 @@ async function click(selector){
 record('main-entry');
 process.on('uncaughtException',()=>fail('uncaught'));
 process.on('unhandledRejection',()=>fail('unhandled'));
-const overall=setTimeout(()=>fail('main-overall-deadline'),140000);
+const overall=setTimeout(()=>fail('main-overall-deadline'),220000);
 // Electron waits for ESM module evaluation before signalling app readiness.
 // Start the async continuation without awaiting it at module scope.
 async function boot(){
@@ -89,7 +89,7 @@ try {
  const ownSource=wc===win.webContents,allowedName=!!ext,allowedBlob=blob(item.getURL()),duplicate=downloads.has(ext),withinLimit=!(item.getTotalBytes()>limit);
  record('download-handler',{kind:ext||'unknown',ownSource,allowedName,allowedBlob,duplicate,withinLimit});
  if(!ownSource||!allowedName||!allowedBlob||duplicate||!withinLimit){e.preventDefault();denied++;record('download-denied',{kind:ext||'unknown',category:!ownSource?'source':!allowedName?'name':!allowedBlob?'blob':duplicate?'duplicate':'size'});return}
- downloads.set(ext,'started');record('download-start',{kind:ext});item.setSavePath(path.join(out,'raw-1.'+ext));record('download-save-path-set',{kind:ext});
+ downloads.set(ext,'started');record('download-start',{kind:ext});item.setSavePath(path.join(out,'raw-60.'+ext));record('download-save-path-set',{kind:ext});
  item.once('done',(_e,state)=>{downloads.set(ext,state);record('download-end',{kind:ext,completed:state==='completed'})});
  });
  phase='window';record('window-create');win=new BrowserWindow({show:true,width:1000,height:820,webPreferences:{session:ses,sandbox:true,contextIsolation:true,webSecurity:true,nodeIntegration:false,devTools:false,webviewTag:false}});record('window-created');
@@ -108,12 +108,12 @@ try {
  phase='renderer-ready';win.focus();await waitFor(()=>rendered.has('renderer-ready')&&win.isVisible()&&win.isFocused(),10000);record('visible-ready');
  phase='click';record('click-dispatch');await click('#run');await waitFor(()=>rendered.has('click-handler'),5000);
  phase='capability';await waitFor(()=>rendered.has('capability-ok'),15000);
- phase='encode';await waitFor(()=>rendered.has('raw-ready'),30000);
- phase='result';const result=JSON.parse(await timeout(win.webContents.executeJavaScript('document.querySelector("#result").textContent',false),3000));invariant(result.status==='raw-packets-not-product-webm'&&result.expectedFrames===24&&result.observedChunks===24&&result.audioTracks===0&&result.bytes<=limit);record('raw-result',{frames:24,bytes:result.bytes});
+ phase='encode';await waitFor(()=>rendered.has('raw-ready'),125000);
+ phase='result';const result=JSON.parse(await timeout(win.webContents.executeJavaScript('document.querySelector("#result").textContent',false),3000));invariant(result.status==='raw-packets-not-product-webm'&&result.expectedFrames===1440&&result.observedChunks===1440&&result.audioTracks===0&&result.bytes<=limit);record('raw-result',{frames:1440,bytes:result.bytes});
  phase='download-ivf';await click('#save');await waitFor(()=>downloads.get('ivf')==='completed',10000);
  phase='download-json';await click('#metadata');await waitFor(()=>downloads.get('json')==='completed',10000);
- phase='integrity';const raw=await fs.readFile(path.join(out,'raw-1.ivf')),manifest=JSON.parse(await fs.readFile(path.join(out,'raw-1.json'),'utf8'));invariant(digest(raw)===manifest.sha256&&digest(raw)===result.sha256&&raw.length===manifest.rawBytes&&denied===0);
- record('success',{sha256:digest(raw),bytes:raw.length,frames:24,deniedRequests:denied});done=true;clearTimeout(overall);app.quit();
+ phase='integrity';const raw=await fs.readFile(path.join(out,'raw-60.ivf')),meta=await fs.readFile(path.join(out,'raw-60.json')),manifest=JSON.parse(meta);invariant(digest(raw)===manifest.sha256&&digest(raw)===result.sha256&&raw.length===manifest.rawBytes&&digest(meta)===result.metaSha256&&manifest.seconds===60&&manifest.packets.length===1440&&denied===0);
+ record('success',{sha256:digest(raw),metaSha256:digest(meta),bytes:raw.length,frames:1440,deniedRequests:denied});done=true;clearTimeout(overall);app.quit();
 }catch(e){clearTimeout(overall);fail(e?.message==='deadline'?'stage-deadline':'stage-failure')}
 }
 void boot();

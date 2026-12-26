@@ -1,13 +1,13 @@
 name: EC04 Windows staged synthetic codec only
 'on':
   push:
-    branches: ['dot/estudio2-windows-codec-staged-r3']
+    branches: ['dot/estudio2-windows-raw-60']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   encode:
-    if: github.ref == 'refs/heads/dot/estudio2-windows-codec-staged-r3'
+    if: github.ref == 'refs/heads/dot/estudio2-windows-raw-60'
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
@@ -19,11 +19,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 9b09dbee0320cc66217fc33354c138ffbce85f92
-          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/main.mjs .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
+          test "$(git rev-parse HEAD^)" = e2baf337868edf921b42cc4919e3b586fc5a8a1f
+          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/index.html .github/relay/ec04-windows-codec-staged/app/main.mjs .github/relay/ec04-windows-codec-staged/app/probe.mjs .github/relay/ec04-windows-codec-staged/run-staged.ps1 .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected-staged" -
           git diff --check HEAD^ HEAD
-      - name: Parse PowerShell and one second standalone synthetic codec
+      - name: Parse PowerShell and 60 second standalone synthetic codec RAW only
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -39,13 +39,13 @@ jobs:
           name: ec04-staged-windows-raw
           path: |
             ${{ runner.temp }}/ec04-windows-codec-staged/out/*.json
-            ${{ runner.temp }}/ec04-windows-codec-staged/out/raw-1.ivf
+            ${{ runner.temp }}/ec04-windows-codec-staged/out/raw-60.ivf
           retention-days: 3
           if-no-files-found: error
   independent:
     needs: encode
     runs-on: ubuntu-22.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -58,12 +58,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          command -v ffmpeg
-          command -v ffprobe
           out="$RUNNER_TEMP/ec04-staged-verified"
           mkdir "$out"
-          python3 .github/relay/ec04-windows-codec-staged/verify-browser-handoff.py "$RUNNER_TEMP/ec04-staged-raw/raw-1.ivf" "$RUNNER_TEMP/ec04-staged-raw/raw-1.json" "$out/verified-1.webm" > "$out/independent.json"
-          sha256sum "$out/verified-1.webm" > "$out/SHA256SUMS"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          command -v ffmpeg; command -v ffprobe
+          raw="$RUNNER_TEMP/ec04-staged-raw"
+          shopt -s nullglob
+          receipts=("$raw"/app-*-success.json)
+          test "${#receipts[@]}" -eq 1
+          python3 - "$raw/raw-60.ivf" "$raw/raw-60.json" "${receipts[0]}" <<'PYBIND'
+          import pathlib,sys,hashlib,json
+          raw,meta,receipt=map(pathlib.Path,sys.argv[1:])
+          r=json.loads(receipt.read_text());m=json.loads(meta.read_text())
+          assert r['stage']=='success' and r['frames']==1440 and r['deniedRequests']==0 and m['seconds']==60
+          assert hashlib.sha256(raw.read_bytes()).hexdigest()==r['sha256'] and hashlib.sha256(meta.read_bytes()).hexdigest()==r['metaSha256']
+          PYBIND
+          python3 .github/relay/ec04-windows-codec-staged/verify-browser-handoff.py "$raw/raw-60.ivf" "$raw/raw-60.json" "$out/verified-60.webm" > "$out/independent.json"
+          sha256sum "$out/verified-60.webm" > "$out/SHA256SUMS"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

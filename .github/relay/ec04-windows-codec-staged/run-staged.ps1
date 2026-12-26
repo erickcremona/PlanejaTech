@@ -100,7 +100,7 @@ function Observe-FixtureChildren([uint32]$ParentId) {
  Record 'process-started' ([ordered]@{started=$true;credentialEnvironmentInherited=$false;credentialAccess='NOT_TESTED'})
  $phase='main-entry';$timer=[Diagnostics.Stopwatch]::StartNew();$samples=0;$maxChildren=0;$lastCount=0
  while(-not $p.WaitForExit(500)){
-  if($timer.ElapsedMilliseconds -ge 155000){throw 'process deadline'}
+  if($timer.ElapsedMilliseconds -ge 235000){throw 'process deadline'}
   $maxChildren=[Math]::Max($maxChildren,(Observe-FixtureChildren ([uint32]$p.Id)));$samples++
   $count=@(Get-ChildItem -LiteralPath $out -File -Filter 'app-*.json').Count
   if($count -gt 0){$phase='process-wait'}
@@ -113,8 +113,8 @@ function Observe-FixtureChildren([uint32]$ParentId) {
  $proof=@(Get-ChildItem -LiteralPath $out -File -Filter 'app-*-success.json')
  if($proof.Count -ne 1){throw 'success receipt missing'}
  $receipt=Get-Content -LiteralPath $proof[0].FullName -Raw|ConvertFrom-Json
- $raw=Join-Path $out 'raw-1.ivf';$meta=Join-Path $out 'raw-1.json'
- if(-not(Test-Path -LiteralPath $raw -PathType Leaf) -or -not(Test-Path -LiteralPath $meta -PathType Leaf) -or $receipt.frames -ne 24 -or (Get-Item -LiteralPath $raw).Length -ne $receipt.bytes -or (Get-FileHash -LiteralPath $raw).Hash.ToLowerInvariant() -cne $receipt.sha256){throw 'artifact integrity'}
+ $raw=Join-Path $out 'raw-60.ivf';$meta=Join-Path $out 'raw-60.json'
+ if(-not(Test-Path -LiteralPath $raw -PathType Leaf) -or -not(Test-Path -LiteralPath $meta -PathType Leaf) -or $receipt.frames -ne 1440 -or (Get-Item -LiteralPath $raw).Length -ne $receipt.bytes -or (Get-FileHash -LiteralPath $raw).Hash.ToLowerInvariant() -cne $receipt.sha256 -or (Get-FileHash -LiteralPath $meta).Hash.ToLowerInvariant() -cne $receipt.metaSha256){throw 'artifact integrity'}
  $success=$true
 }catch{
  Record 'blocked' ([ordered]@{phase=$phase;status='NOT_QUALIFIED'})
