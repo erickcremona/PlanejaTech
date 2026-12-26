@@ -1,16 +1,16 @@
-name: EC04 actual playback witness capability only (NOT product E2E)
+name: EC04 sandboxed browser playback witness Ubuntu22 (NOT product E2E)
 'on':
   workflow_dispatch: {}
   push:
     branches:
-    - dot/estudio2-ec04-decoded-witness
+    - dot/estudio2-ec04-decoded-witness-ubuntu22
 permissions:
   contents: read
   actions: read
 jobs:
   browser:
-    if: github.ref == 'refs/heads/dot/estudio2-ec04-decoded-witness'
-    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/dot/estudio2-ec04-decoded-witness-ubuntu22'
+    runs-on: ubuntu-22.04
     timeout-minutes: 35
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -23,8 +23,8 @@ jobs:
     - name: Verify exact parent and allowlist
       run: |
         set -euo pipefail
-        test "$(git rev-parse HEAD^)" = 82476fd0e9d25b2839552688b2d105dca08c7f20
-        git diff --name-only HEAD^ HEAD | awk '$0 !~ /^\.github\/(relay\/ec04-witness\/|workflows\/ec04-witness\.yml$)/ {exit 1}'
+        test "$(git rev-parse HEAD^)" = 4f913b8b1fe4e39b2eedc9190e199d069668f6f8
+        test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/ec04-witness.yml'
         git diff --check HEAD^ HEAD
         mkdir -p "$RUNNER_TEMP/ec04-witness-evidence"
         sudo apt-get update -qq
@@ -47,6 +47,9 @@ jobs:
         server=$!
         trap 'kill "$server" 2>/dev/null || true' EXIT
         for n in $(seq 1 10); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+        # Observe host capability without changing any sysctl, AppArmor or browser flags.
+        rc=0; unshare --user --map-root-user true >/dev/null 2>&1 || rc=$?
+        printf 'unprivileged_user_namespace_probe_exit=%s\n' "$rc" > "$RUNNER_TEMP/ec04-witness-evidence/browser-host-preflight.txt"
         xvfb-run -a node .github/relay/ec04-witness/browser.cjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/ec04-witness-evidence"
         python3 .github/relay/ec04-witness/report.py "$RUNNER_TEMP/ec04-witness-evidence" browser
     - name: Retain capability evidence only
@@ -60,7 +63,7 @@ jobs:
         retention-days: 3
         if-no-files-found: ignore
   android:
-    if: github.ref == 'refs/heads/dot/estudio2-ec04-decoded-witness'
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -74,8 +77,8 @@ jobs:
     - name: Verify exact parent and allowlist
       run: |
         set -euo pipefail
-        test "$(git rev-parse HEAD^)" = 82476fd0e9d25b2839552688b2d105dca08c7f20
-        git diff --name-only HEAD^ HEAD | awk '$0 !~ /^\.github\/(relay\/ec04-witness\/|workflows\/ec04-witness\.yml$)/ {exit 1}'
+        test "$(git rev-parse HEAD^)" = 4f913b8b1fe4e39b2eedc9190e199d069668f6f8
+        test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/ec04-witness.yml'
         git diff --check HEAD^ HEAD
         mkdir -p "$RUNNER_TEMP/ec04-witness-evidence"
         sudo apt-get update -qq
