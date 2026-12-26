@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "problem": "Etapa candidata audiovisual e unificação: professores precisam criar vídeos pedagógicos com revisão humana, áudio opcional e exportação real local num único Estúdio. Evitar arquivos truncados e dois editores paralelos.",
+  "current_situation": "Aplicativo local de planejamento pedagógico em homologação já oferece acervo, ateliê e vídeo sem som. O responsável pelo produto aprovou a direção de experiência audiovisual unificada, sem exigência de migração de projetos de usuários inexistentes e com áudio opcional. Evidências laboratoriais anteriores e testes históricos preservados; não há validação de candidato novo, baseline, writer, orçamento, plano de etapa ou dependência aprovados. Observação estática de candidato de investigação constatou duas entradas para editor e verificação de reabertura sem expectativa sonora; não constitui prova de produto. O escopo proposto preserva as demais etapas obrigatórias para conclusão e homologação.",
+  "stakeholders": [
+    "Professor individual, especialmente Educação Infantil",
+    "Crianças beneficiadas indiretamente por conteúdos revisados pelo professor",
+    "Coordenação pedagógica que recebe materiais para conferência"
+  ],
+  "desired_outcomes": [
+    "Criar e salvar vídeo com/sem fontes sonoras em um editor acessível, sem geração automática, confirmar formato, recuperação, e preservar paridade.",
+    "Demonstrar candidato audiovisual nas três interfaces sem declarar entrega final.",
+    "Manter slides slides, IA consultiva IA consultiva e homologação homologação como sequência posterior obrigatória, condicionada a novos gates."
+  ],
+  "success_criteria": [
+    "Provar MP4 de áudio e vídeo 16:9, resolução e duração reais; demonstrar reprodução no dispositivo alvo e alternativa explícita se codec indisponível.",
+    "Testar os destinos Criar com IA, Vídeos animados e Estúdio; mesmas capacidades úteis de personagens, modelos, ideias, cenas, biblioteca, edição, revisão, salvar projeto, reabrir e exportar, sem segundo editor/motor; sem áudio solicitado não sintetizar som e com fontes sonoras verificar áudio audível também na reabertura.",
+    "Provar guard audiovisual longo 180 s, áudio real, rejeição truncado, snapshot/bytes/hashes, privacidade e retomada nas três interfaces; sem declarar homologação final."
+  ],
+  "scope": [
+    "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia.",
+    "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado.",
+    "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking.",
+    "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original.",
+    "Conservar galeria e recursos já existentes; evolução de slides slides é etapa posterior obrigatória.",
+    "Conservar capacidade de entrada Criar com IA e intenção consultiva; sem implementar novo transporte/provedor nesta etapa. IA consultiva é etapa posterior obrigatória; fixture sem rede para teste de entrada.",
+    "Validar audiovisual/unificação em web, Windows e Android como candidato, sem publicação ou entrega de release. homologação homologação/upgrade conjunto é etapa posterior obrigatória.",
+    "Unificar experiência de vídeos animados, criação com IA e Estúdio num único editor e compositor Studio2; provar paridade funcional antes de desligar entradas legadas, com áudio opcional e silêncio estrutural quando nenhuma fonte sonora foi escolhida; revisão humana, recuperação e formatos verificados nas três interfaces.",
+    "Derivar expectativa de áudio do snapshot aprovado e imutável: trilhas de vídeo sem slideId, narração implícita de cena (deduplicada por ativo, início e kind) e áudio de clipe explicitamente mix com ativo autorizado e faixa presente; reproduzir e verificar o resultado real ao reabrir. Sem trilha efetiva, PCM silencioso estrutural, sem inferir arquivo de zero faixas nem geração automática."
+  ],
+  "out_of_scope": [
+    "Publicação em lojas ou ambiente de produção, dados identificáveis de alunos, fotografias e vozes de crianças reais, conteúdo não autorizado, IA subsidiada, cobrança automática e fallback pago.",
+    "Substituição das funções existentes, mudança automática de modelos ou provedor, promessa de codecs, TTS ou compatibilidade PPTX sem evidência.",
+    "Migração obrigatória de projetos de usuários do motor antigo inexistentes; nenhum apagamento automático de dados, downloads, histórico de QA ou oráculos.",
+    "Implementação slides/IA/homologação e distribuição final nesta etapa; permanecem obrigatórias em sequência, sem retirar seus requisitos ou oráculos históricos."
+  ],
+  "known_rules": [
+    "Professor controla, revisa e aprova cada proposta e revisão de material. Edição invalida aceite; duplicação não transfere aceite.",
+    "Receber mídia por referências opacas e blocos limitados; validar origem, tipo, bytes, limites, integridade, direitos e autorização; exportação preserva original.",
+    "Chamadas externas opcionais com reserva e limite de custo conhecido; bloquear tentativa sem saldo seguro, sem retry pago automático ou identificadores de crianças.",
+    "BNCC é referência; não inventar habilidade; adequar à faixa etária e manter brincar, interação e imaginação.",
+    "Não declarar produção, parecer formal, teste físico ou IA real sem evidência.",
+    "Criar com IA continua opcional, sem geração/compra automática; áudio, música e narração somente escolhidos e autorizados pelo professor; saída silenciosa usa o mesmo compositor."
+  ],
+  "data": [
+    "Projetos e revisões de vídeo, slides e kits, personagens e ativos versionados, mídia local autorizada, manifesto de integridade e backup.",
+    "Configurações do professor e modelos existentes permanecem; não coletar dados de crianças nesta evolução."
+  ],
+  "constraints": [
+    "Local e offline por padrão, Windows 10/11 e Android; web continua opção local. Nada de instalar ferramentas manualmente pelo professor.",
+    "Limites iniciais alvo: 24 cenas e 180 s, 8 MiB imagem, 20 MiB áudio, 50 MiB clipe, 250 MiB projeto, blocos até 1 MiB; 720p 64 MiB e 1080p 128 MiB só após prova.",
+    "Responsividade e acessibilidade em tela pequena, movimento reduzido, teclado e contraste; protótipo 2.2 aprovado deve orientar a implementação.",
+    "Distribuir atualizações com identidade e assinatura Android permanentes, versão crescente e dados preservados, apenas homologação após CI verde.",
+    "Sem remux/rewrite de timestamps para esconder lacunas, sem aprovar exportação parcial, sem nova dependência automaticamente; guard original Web 180s (intervalo máximo original observado 85,333ms) mantido; arquivo de 91ms de lacuna permanece rejeitado.",
+    "Sem reduzir testes escopo anterior etapas audiovisual, slides, IA e homologação, não importar checkpoints antigos ou fazer reset/alias de baseline; novo ciclo só após autorização formal exata."
+  ],
+  "integrations": [
+    "Web Audio/MediaRecorder, adaptador de composição e exportação local, seletor de arquivo e microfone com permissão restrita; mídia PPTX conforme leitor.",
+    "Integrações existentes de IA facultativa, sem obrigar nova conta; selecionar modelos pelo catálogo e verificar capacidade real antes de geração."
+  ],
+  "open_questions": [
+    "Confirmar source/writer, baseline oficiais, orçamento e plano N4 desta etapa; nenhum deles foi aprovado pela direção de unificação.",
+    "Codec/licença efetiva por runtime antes de habilitar, perfil e pacote exactos, testes instalados e evidências; se insuficiente bloquear a opção, sem nova dependência automática.",
+    "Especialista confirmar seleção e cobertura das 12 fontes, incluindo licenças; nenhuma alegação de redistribuição legal."
+  ],
+  "assumptions": [
+    "Massa de QA exclusivamente fictícia, não musical quando usada como sinal técnico; não presumir capacidade multimodal por nome de modelo."
+  ]
+}

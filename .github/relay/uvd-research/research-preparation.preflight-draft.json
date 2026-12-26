@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "context_sha256": "179e511be34fb4059db55b6d6beeb0b0d4e7d524a0c3a99d3cfe6960d7d552cb",
+  "assessment": {
+    "domain": "Criação audiovisual pedagógica local: etapa audiovisual/unificação",
+    "main_flow": "Professor escolhe vídeo sem ou com fontes autorizadas, revisa e aprova snapshot, escolhe formato qualificado, compõe, verifica e guarda/reabre; entrada IA preserva intenção e autorização, sem novo provedor.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Direção unificação aprovada: experiência única com áudio opcional, sem migração obrigatória externa; aprovação humana e paridade.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "data",
+        "conclusion": "Mídia autorizada e fixtures fictícias; snapshot e hash preservados; derivar expectativa de áudio incluindo mix de clipe e narração implícita.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Reusar compositor compartilhado e adaptadores sob capacidade/licença; investigar AVC/AAC/WebM; não adotar muxer automaticamente. Pré-consulta não confirma redistribuição.",
+        "origin": "research",
+        "open_questions": [
+          "Qual codec/licença/profile/runtime será efetivamente habilitado após revisão?",
+          "A carteira de fontes é suficiente perante especialista e artefato exacto?"
+        ]
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Sem serviço externo obrigatório, sem geração automática, guard original 180s, não substituir oráculos e validação real.",
+        "origin": "user",
+        "open_questions": [
+          "Qual source/writer/baseline e novo plano/N4 será formalmente autorizado?"
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "slides slides, IA consultiva novos provedores e homologação homologação final obrigatórios em sequência posterior, sem ativação nesta etapa; proposta de particionamento aguarda decisão.",
+        "origin": "not_applicable",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "android-codec",
+      "url": "https://developer.android.com/reference/android/media/MediaCodec",
+      "title": "android-codec",
+      "publisher": "Android Developers",
+      "authority": "primary official documentation/specification",
+      "relevance": "audiovisual/unificação MediaCodec contrato de timestamps/encoder/decoder; qualificação real necessária.",
+      "findings": [
+        "API recebe timestamps de apresentação em microssegundos e expõe encoder/decoder. Capacidade real exige ensaio."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-muxer",
+      "url": "https://developer.android.com/reference/android/media/MediaMuxer",
+      "title": "android-muxer",
+      "publisher": "Android Developers",
+      "authority": "primary official documentation/specification",
+      "relevance": "audiovisual/unificação faixas AVC/AAC e ordem de amostras, adaptação de vídeo-only para prova real audiovisual.",
+      "findings": [
+        "Tracks e amostras são registrados explicitamente em ordem cronológica; testar contêiner de vídeo sem áudio e último sample."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-extractor",
+      "url": "https://developer.android.com/reference/android/media/MediaExtractor",
+      "title": "android-extractor",
+      "publisher": "Android Developers",
+      "authority": "primary official documentation/specification",
+      "relevance": "audiovisual/unificação verificação de faixas e PTS; decoder real e testes.",
+      "findings": [
+        "A leitura fornece índice de faixa e PTS de amostra; combinar com decodificação integral e oracle independente."
+      ],
+      "required": true
+    },
+    {
+      "id": "w3-recorder",
+      "url": "https://www.w3.org/TR/2026/WD-mediastream-recording-20260316/",
+      "title": "MediaStream Recording",
+      "publisher": "W3C",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "audiovisual/unificação escolha explícita MIME e encoder/decoder, guard de cadência; substituição proposta MDN.",
+      "findings": [
+        "Suporte de tipo não garante recursos suficientes para gravar. Eventos e dados reais precisam ser validados."
+      ],
+      "required": true
+    },
+    {
+      "id": "w3-audio",
+      "url": "https://www.w3.org/TR/2021/REC-webaudio-20210617/",
+      "title": "Web Audio API",
+      "publisher": "W3C",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "audiovisual/unificação composição, áudio estrutural silencioso quando escolhido, prova sonora no arquivo; substituição proposta MDN.",
+      "findings": [
+        "MediaStreamAudioDestinationNode pode fornecer uma faixa de áudio a um MediaStream."
+      ],
+      "required": true
+    },
+    {
+      "id": "webm-container",
+      "url": "https://www.webmproject.org/docs/container/",
+      "title": "webm-container",
+      "publisher": "WebM Project",
+      "authority": "primary official documentation/specification",
+      "relevance": "audiovisual/unificação faixas, timecodes, contêiner; guard original de cadência intacto.",
+      "findings": [
+        "TimecodeScale de 1.000.000 ns representa timecodes em milissegundos; o contêiner tem duração, clusters e blocos relativos. A especificação não certifica uma implementação."
+      ],
+      "required": true
+    },
+    {
+      "id": "chromium-av",
+      "url": "https://www.chromium.org/audio-video/",
+      "title": "Chromium Audio/Video",
+      "publisher": "Chromium Project",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "audiovisual/unificação browser e Electron; não comprova pacote Electron v45.8.2, inspeção do artefato e notices próprios necessária.",
+      "findings": [
+        "Disponibilidade de codecs e comportamento de builds dependem de opções e runtime."
+      ],
+      "required": true
+    },
+    {
+      "id": "via-avc",
+      "url": "https://www.via-la.com/licensing-programs/avc-h-264/",
+      "title": "AVC/H.264 patent portfolio",
+      "publisher": "Via Licensing Alliance",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "audiovisual/unificação licenciamento AVC antes de habilitar MP4; não há autorização.",
+      "findings": [
+        "Programa e concessão descritos pelo titular/administrador; avaliação competente de distribuição, runtime, jurisdição, perfil e termos pendente; nenhuma garantia geral."
+      ],
+      "required": true
+    },
+    {
+      "id": "via-aac",
+      "url": "https://www.via-la.com/licensing-programs/aac/",
+      "title": "Advanced Audio Coding",
+      "publisher": "Via Licensing Alliance",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "audiovisual/unificação licenciamento AAC antes de habilitar MP4; não há autorização.",
+      "findings": [
+        "Programa e concessão descritos pelo titular/administrador; avaliação competente de distribuição, runtime, jurisdição, perfil e termos pendente; nenhuma garantia geral."
+      ],
+      "required": true
+    },
+    {
+      "id": "webm-ip",
+      "url": "https://www.webmproject.org/license/additional/",
+      "title": "Additional IP Rights Grant",
+      "publisher": "WebM Project/Google",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "audiovisual/unificação VP8 efetivo; avaliar separadamente cross-license se necessária, não aceitar automaticamente.",
+      "findings": [
+        "Concessão de patentes com escopo limitado às implementações cobertas e condições de término."
+      ],
+      "required": true
+    },
+    {
+      "id": "opus-license",
+      "url": "https://opus-codec.org/license/",
+      "title": "Opus License",
+      "publisher": "Opus Project",
+      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
+      "relevance": "audiovisual/unificação Opus e configuração do runtime; revisar termos e distribuição real.",
+      "findings": [
+        "Licença de código e concessões de patentes de titulares com condições específicas."
+      ],
+      "required": true
+    },
+    {
+      "id": "curriculo-contextual",
+      "url": "https://curriculo.sedu.es.gov.br/media/repositorio/2026/08/RESOLUCAO-CEE-ES-No-5.190-2018-EI-e-EF.pdf",
+      "title": "curriculo-contextual",
+      "publisher": "Fonte histórica identificada na decisão escopo anterior",
+      "authority": "Referência factual histórica; renovar coleta e autoridade no contexto novo",
+      "relevance": "Regra pedagógica contextual sobre atividades infantis, direitos de aprendizagem; não universalizar currículo. unificação preserva revisão docente e criação sem dados reais.",
+      "findings": [
+        "Como referência contextual da implementação curricular, art. 20 organiza Educação Infantil por interações, brincadeiras e campos de experiências; art. 21 trata dos direitos de aprendizagem. Não é padrão universal de todas as redes."
+      ],
+      "required": true
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "android-codec",
+      "finding": "API recebe timestamps de apresentação em microssegundos e expõe encoder/decoder. Capacidade real exige ensaio.",
+      "source_ids": [
+        "android-codec"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-muxer",
+      "finding": "Tracks e amostras são registrados explicitamente em ordem cronológica; testar contêiner de vídeo sem áudio e último sample.",
+      "source_ids": [
+        "android-muxer"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-extractor",
+      "finding": "A leitura fornece índice de faixa e PTS de amostra; combinar com decodificação integral e oracle independente.",
+      "source_ids": [
+        "android-extractor"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "w3-recorder",
+      "finding": "Suporte de tipo não garante recursos suficientes para gravar. Eventos e dados reais precisam ser validados.",
+      "source_ids": [
+        "w3-recorder"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "w3-audio",
+      "finding": "MediaStreamAudioDestinationNode pode fornecer uma faixa de áudio a um MediaStream.",
+      "source_ids": [
+        "w3-audio"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "webm-container",
+      "finding": "TimecodeScale de 1.000.000 ns representa timecodes em milissegundos; o contêiner tem duração, clusters e blocos relativos. A especificação não certifica uma implementação.",
+      "source_ids": [
+        "webm-container"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "chromium-av",
+      "finding": "Disponibilidade de codecs e comportamento de builds dependem de opções e runtime.",
+      "source_ids": [
+        "chromium-av"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "via-avc",
+      "finding": "Programa e concessão descritos pelo titular/administrador; avaliação competente de distribuição, runtime, jurisdição, perfil e termos pendente; nenhuma garantia geral.",
+      "source_ids": [
+        "via-avc"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "via-aac",
+      "finding": "Programa e concessão descritos pelo titular/administrador; avaliação competente de distribuição, runtime, jurisdição, perfil e termos pendente; nenhuma garantia geral.",
+      "source_ids": [
+        "via-aac"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "webm-ip",
+      "finding": "Concessão de patentes com escopo limitado às implementações cobertas e condições de término.",
+      "source_ids": [
+        "webm-ip"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "opus-license",
+      "finding": "Licença de código e concessões de patentes de titulares com condições específicas.",
+      "source_ids": [
+        "opus-license"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "curriculo-contextual",
+      "finding": "Como referência contextual da implementação curricular, art. 20 organiza Educação Infantil por interações, brincadeiras e campos de experiências; art. 21 trata dos direitos de aprendizagem. Não é padrão universal de todas as redes.",
+      "source_ids": [
+        "curriculo-contextual"
+      ],
+      "kind": "external_finding"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "android-codec",
+      "rationale": "audiovisual/unificação MediaCodec contrato de timestamps/encoder/decoder; qualificação real necessária.",
+      "source_ids": [
+        "android-codec"
+      ]
+    },
+    {
+      "topic": "android-muxer",
+      "rationale": "audiovisual/unificação faixas AVC/AAC e ordem de amostras, adaptação de vídeo-only para prova real audiovisual.",
+      "source_ids": [
+        "android-muxer"
+      ]
+    },
+    {
+      "topic": "android-extractor",
+      "rationale": "audiovisual/unificação verificação de faixas e PTS; decoder real e testes.",
+      "source_ids": [
+        "android-extractor"
+      ]
+    },
+    {
+      "topic": "w3-recorder",
+      "rationale": "audiovisual/unificação escolha explícita MIME e encoder/decoder, guard de cadência; substituição proposta MDN.",
+      "source_ids": [
+        "w3-recorder"
+      ]
+    },
+    {
+      "topic": "w3-audio",
+      "rationale": "audiovisual/unificação composição, áudio estrutural silencioso quando escolhido, prova sonora no arquivo; substituição proposta MDN.",
+      "source_ids": [
+        "w3-audio"
+      ]
+    },
+    {
+      "topic": "webm-container",
+      "rationale": "audiovisual/unificação faixas, timecodes, contêiner; guard original de cadência intacto.",
+      "source_ids": [
+        "webm-container"
+      ]
+    },
+    {
+      "topic": "chromium-av",
+      "rationale": "audiovisual/unificação browser e Electron; não comprova pacote Electron v45.8.2, inspeção do artefato e notices próprios necessária.",
+      "source_ids": [
+        "chromium-av"
+      ]
+    },
+    {
+      "topic": "via-avc",
+      "rationale": "audiovisual/unificação licenciamento AVC antes de habilitar MP4; não há autorização.",
+      "source_ids": [
+        "via-avc"
+      ]
+    },
+    {
+      "topic": "via-aac",
+      "rationale": "audiovisual/unificação licenciamento AAC antes de habilitar MP4; não há autorização.",
+      "source_ids": [
+        "via-aac"
+      ]
+    },
+    {
+      "topic": "webm-ip",
+      "rationale": "audiovisual/unificação VP8 efetivo; avaliar separadamente cross-license se necessária, não aceitar automaticamente.",
+      "source_ids": [
+        "webm-ip"
+      ]
+    },
+    {
+      "topic": "opus-license",
+      "rationale": "audiovisual/unificação Opus e configuração do runtime; revisar termos e distribuição real.",
+      "source_ids": [
+        "opus-license"
+      ]
+    },
+    {
+      "topic": "curriculo-contextual",
+      "rationale": "Regra pedagógica contextual sobre atividades infantis, direitos de aprendizagem; não universalizar currículo. unificação preserva revisão docente e criação sem dados reais.",
+      "source_ids": [
+        "curriculo-contextual"
+      ]
+    }
+  ],
+  "risks": [
+    "Carteira proposta limitada a 12, não selecionada formalmente; WebM cross-license, runtime Electron/Chromium exacto e termos reais podem exigir outra fonte.",
+    "Nenhuma licença confirmada; não coletar até especialista aprovar cobertura; não combinar recibos."
+  ],
+  "assumptions": [
+    "Perguntas essenciais de intenção de domínio respondidas pelo aceite unificação e escopo escopo anterior; questões de desenho/seleção de tecnologia/writer/licenças e decisão sobre esta divisão continuam abertas e bloqueiam formalização.",
+    "Inventário proposta integrada anterior completo preservado. Escopo desta etapa limitado a audiovisual/unificação, não caracterizar preparação válida para slides–07."
+  ],
+  "action_plan": [
+    {
+      "id": "audiovisual",
+      "objective": "Propor execução após todos os gates oficiais e aceite exato desta etapa.",
+      "depends_on": [],
+      "deliverables": [
+        "Compositor de vídeo real com áudio, preview, limite e cancelamento.",
+        "Compor snapshot aprovado imutável em tarefa local interrompível, com limite de duração, memória e concorrência; verificar vídeo 16:9 e áudio decodificados começo/fim, resolução, codecs, duração e sincronia; resultado parcial nunca vira sucesso. H.264/AAC MP4 somente quando comprovado e licenciado; alternativa identificada ou bloquear formato.",
+        "Acrescentar apenas cenários nativos de QA da jornada desta tarefa aos executores existentes desktop/installed-e2e.mjs e android/qa-e2e.mjs; executar janela instalada/emulador real, preservar testes legados e declarar limites."
+      ],
+      "acceptance_criteria": [
+        "Compor snapshot aprovado imutável em tarefa local interrompível, com limite de duração, memória e concorrência; verificar vídeo 16:9 e áudio decodificados começo/fim, resolução, codecs, duração e sincronia; resultado parcial nunca vira sucesso. H.264/AAC MP4 somente quando comprovado e licenciado; alternativa identificada ou bloquear formato.",
+        "Provar guard audiovisual longo 180 s, áudio real, rejeição truncado, snapshot/bytes/hashes, privacidade e retomada nas três interfaces; sem declarar homologação final."
+      ],
+      "validation": [
+        "Testes de regressão do compositor e adaptadores",
+        "Build do frontend",
+        "Teste navegador real e acessibilidade do vídeo"
+      ],
+      "risks": [
+        "Nenhum gate por inferência."
+      ]
+    },
+    {
+      "id": "unificacao",
+      "objective": "Propor execução após todos os gates oficiais e aceite exato desta etapa.",
+      "depends_on": [
+        "audiovisual"
+      ],
+      "deliverables": [
+        "Um único destino de editor, preserva utilidade das entradas, fluxo de aprovação e biblioteca; sem migração externa obrigatória.",
+        "Expectativa sonora comum à composição e reabertura derivada do snapshot imutável, clipe mix e narração implícita inclusos, com testes negativos e positivos.",
+        "Oráculos novos aprovados e congelados em ciclo novo após demonstrar RED, históricos intactos; execução real nas três interfaces; preservar audiovisual e EC03 regressões."
+      ],
+      "acceptance_criteria": [
+        "Chegar ao único editor Studio2 com personagens, cenas, modelos/ideias, biblioteca e capacidade consultiva equivalentes; nenhum editor/motor antigo paralelo ou envio pago; destino semântico, navegação acessível, controles responsivos.",
+        "Verificar hash, formato, duração, vídeo e áudio real nas três interfaces; derivar expectativa sonora do snapshot, não hasAudio:false fixo; estrutural PCM silencioso sem som se nenhuma fonte, energia positiva audível quando há fonte audível autorizada; manter original, cancela sem promover parcial, nenhuma busca/IA automática; MP4 AVC/AAC ou WebM VP8/Opus apenas quando qualificado/licenciado e escolhido antes da geração."
+      ],
+      "validation": [
+        "Testes de regressão da unificação e compositor",
+        "Build do frontend",
+        "Teste navegador real e acessibilidade de editor e vídeo"
+      ],
+      "risks": [
+        "Nenhum gate por inferência."
+      ]
+    },
+    {
+      "id": "coherence",
+      "objective": "Verificar coerência, paridade e transição às etapas posteriores sem aprovação implícita.",
+      "depends_on": [
+        "unificacao"
+      ],
+      "deliverables": [
+        "Receipts oficiais desta etapa e critérios verificáveis, continuidade slides–07 explícita."
+      ],
+      "acceptance_criteria": [
+        "Todas as fontes selecionadas verificadas e questões de tecnologia/escopo resolvidas; nenhuma publicação."
+      ],
+      "validation": [
+        "Diagnóstico e coleta somente por rota aprovada",
+        "Validação documental oficial após autorizações"
+      ],
+      "risks": [
+        "Sem liberação antes da totalidade de planos e gates."
+      ]
+    }
+  ]
+}
