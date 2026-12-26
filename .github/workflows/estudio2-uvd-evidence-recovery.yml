@@ -18,8 +18,8 @@ jobs:
         run: |
           set -euo pipefail
           A="$RUNNER_TEMP/original-evidence.zip"
-          curl -fsSL --retry 1 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17934135887/zip" -o "$A"
-          echo "8cc5d7687f822b417a76e3090acfe9433cb0689964cf45f2613f3e80e6549ef6  $A" | sha256sum -c -
+          curl -fsSL --retry 1 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17934012301/zip" -o "$A"
+          echo "0ea69ae1bc91f21bf1e65867f418e767a4b46293d251bf21e4cf4ab66a55564d  $A" | sha256sum -c -
           python3 - "$A" <<'PY'
           import zipfile,sys,hashlib,json,re
           from pathlib import PurePosixPath
@@ -36,14 +36,14 @@ jobs:
               h,name=line.split('  ',1);name=name.removeprefix('./')
               assert name in data and hashlib.sha256(data[name]).hexdigest()==h
             assert len(sums.splitlines())==len(data)-1
-            assert data['head.txt'].decode().strip()=='822b62728416ca36e2c12d0e3900c6c7e223acc5'
+            assert data['head.txt'].decode().strip()=='ccb235587ed307e3b8fd5b091a05b4d3ad78234f'
             print('Files verified:',', '.join(sorted(data)))
             for name in ('offline-diagnose.json','network-diagnose.json','specialist-check.json'):
               if name not in data: continue
               x=json.loads(data[name]); print(name, 'status=',x.get('status'),'approval=',x.get('approval'))
               for s in x.get('sources',[]):
                 if not isinstance(s,dict): continue
-                keep={k:s[k] for k in ('id','status','code','http_status','error_kind','failure_kind','reason') if k in s}
+                keep={k:s[k] for k in ('id','status','code','http_status','error_kind','failure_kind','reason','reason_code','host') if k in s}
                 print(json.dumps(keep,ensure_ascii=False)[:1000])
               for k in ('errors','blockers','checks','network_status','capability_status'):
                 if k in x: print(k, json.dumps(x[k],ensure_ascii=False)[:3000])
