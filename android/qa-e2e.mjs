@@ -214,6 +214,63 @@ function observeNativeVideoCopy(){
 }
 // END EC04 SAF COPY RECEIPT QA HELPER
 
+// BEGIN EC03 WAV VISIBILITY DIAGNOSTIC HELPER
+// QA-only read-only observations on the isolated emulator, never substitute
+// for choosing the exact visible WAV in the actual native document picker.
+function inspectQaWavFixture({name,expectedBytes,expectedSha,indexedRow,exec,now=()=>Date.now()}){
+ const found={at:now(),name,expected:{bytes:expectedBytes,sha256:expectedSha},indexedId:null};
+ if(!/^calibracao-ec03-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.wav$/i.test(name))throw Error('Diagnostic requires exact synthetic fixture name');
+ const safe=(args,binary=false)=>{try{return {ok:true,value:exec(args,binary)}}catch{return {ok:false}}};
+ const quote=value=>"'"+value.replaceAll("'","'\\''")+"'";
+ const fields=['_id','_display_name','mime_type','_size','relative_path','is_pending','volume_name'];
+ const parseRow=line=>{
+  const prefix=/^Row: \d+ /.exec(line);if(!prefix)return null;
+  const values={};const text=line.slice(prefix[0].length),parts=[...text.matchAll(/(?:^|, )(_id|_display_name|mime_type|_size|relative_path|is_pending|volume_name)=/g)];
+  for(let i=0;i<parts.length;i++)values[parts[i][1]]=text.slice(parts[i].index+parts[i][0].length,parts[i+1]?.index??text.length);
+  return values;
+ };
+ const indexed=parseRow(indexedRow??'');
+ if(indexed?._display_name===name&&/^\d+$/.test(indexed._id??''))found.indexedId=indexed._id;
+ const where=quote("_display_name='"+name+"'");
+ // Exact-name query only; do not collect unrelated MediaStore records.
+ const exactQuery=projection=>safe(['shell','content','query','--uri','content://media/external/audio/media','--projection',projection,'--where',where]);
+ const rich=exactQuery(fields.join(':')),query=rich.ok?rich:exactQuery('_id:_display_name:mime_type:_size');
+ found.mediaStore={querySucceeded:query.ok,fullProjection:rich.ok,rows:[],exactUnique:false,sameIndexedId:false};
+ if(query.ok){
+  const rows=String(query.value).split('\n').map(parseRow).filter(Boolean);
+  found.mediaStore.rowCountReturned=rows.length;
+  // Only bounded fields for the known synthetic file. Do not leak a
+  // provider path/mime field that does not match expected QA metadata.
+  const exact=rows.filter(row=>row._display_name===name);
+  found.mediaStore.exactUnique=rows.length===1&&exact.length===1;
+  found.mediaStore.rows=exact.slice(0,5).map(row=>({
+   id:/^\d+$/.test(row._id??'')?row._id:null,
+   bytes:/^\d+$/.test(row._size??'')?Number(row._size):null,
+   mime:/^audio\/[a-z0-9.+-]+$/i.test(row.mime_type??'')?row.mime_type:null,
+   isPending:/^[01]$/.test(row.is_pending??'')?Number(row.is_pending):null,
+   relativePath:['Music/','Music/PlanejaTechQA/'].includes(row.relative_path)?row.relative_path:null,
+   volume:/^[a-zA-Z0-9_-]{1,30}$/.test(row.volume_name??'')?row.volume_name:null
+  }));
+  const row=found.mediaStore.exactUnique?found.mediaStore.rows[0]:null;
+  found.mediaStore.sameIndexedId=!!row?.id&&row.id===found.indexedId;
+  if(row?.id&&found.mediaStore.sameIndexedId){
+   // Shell-side MediaStore read of exact QA row, only for a byte receipt.
+   // This does not grant the app access or select/inject the WAV.
+   const data=safe(['exec-out','content','read','--uri','content://media/external/audio/media/'+row.id],true);
+   found.mediaStore.providerRead=data.ok&&Buffer.isBuffer(data.value)?{bytes:data.value.length,sha256:createHash('sha256').update(data.value).digest('hex')}:null;
+   if(found.mediaStore.providerRead)found.mediaStore.providerRead.matches=found.mediaStore.providerRead.bytes===expectedBytes&&found.mediaStore.providerRead.sha256===expectedSha;
+  }
+ }
+ found.files=['/sdcard/Music/'+name,'/sdcard/Music/PlanejaTechQA/'+name].map(path=>{
+  const stats=safe(['shell','stat','-c','%s',quote(path)]),digest=safe(['shell','sha256sum',quote(path)]);
+  const size=stats.ok?String(stats.value).trim():'',hash=digest.ok?String(digest.value).match(/^([0-9a-f]{64})(?:\s|$)/)?.[1]:null;
+  const bytes=/^\d+$/.test(size)?Number(size):null;
+  return {path,bytes,sha256:hash??null,matches:bytes===expectedBytes&&hash===expectedSha};
+ });
+ return found;
+}
+// END EC03 WAV VISIBILITY DIAGNOSTIC HELPER
+
 async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDump();return x.match(match)},25000);let b=xml[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b,'native bounds');adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));}
  // EC04 new composer: actual Android MediaCodec file, independent decoded
  // native receipt, genuine SAF copy and backend/original identity on reopen.
@@ -569,7 +626,28 @@ try{
    execFileSync('adb',['shell','-T','content','write','--uri',uri],{input:waveform,timeout:30000});adb('shell','content','update','--uri',uri,'--bind','is_pending:i:0');
   }
   const indexed=await poll(()=>query().split('\n').find(row=>row.includes(name)&&/audio\/(?:x-)?wav|audio\/wave/.test(row)),30000);writeFileSync(join(out,'media-ec03-audio-index.txt'),indexed);
+  // Diagnostic snapshots are not gates and must not mask the existing
+  // semantic result. Bounded read-only shell calls on the synthetic fixture.
+  const visibilityEvidence={diagnosticOnly:true,observations:[]};
+  const visibilityExec=(args,binary)=>execFileSync('adb',args,{...(binary?{}:{encoding:'utf8'}),timeout:5000,maxBuffer:256*1024});
+  function observeWavVisibility(stage){
+   try{visibilityEvidence.observations.push({stage,...inspectQaWavFixture({name,expectedBytes:waveform.length,expectedSha:createHash('sha256').update(waveform).digest('hex'),indexedRow:indexed,exec:visibilityExec})});}
+   catch{visibilityEvidence.observations.push({stage,diagnosticUnavailable:true});}
+   try{writeFileSync(join(out,'media-ec03-wav-visibility-diagnostic.json'),JSON.stringify(visibilityEvidence,null,2));}catch{}
+  }
+  function observePickerTimeout(){
+   observeWavVisibility('picker-semantic-wait-failed');
+   // Tags only, bounded log tail, sanitize path/URI tokens; no extra picker
+   // interaction. UI dumps/screenshots are captured by existing failure path.
+   try{
+    const raw=visibilityExec(['logcat','-d','-t','500','-v','threadtime','-s','DocumentsUI:W','MediaProvider:W','UiAutomation:W','AndroidRuntime:E'],false);
+    const lines=raw.split('\n').filter(line=>/DocumentsUI|MediaProvider|UiAutomation|AndroidRuntime/.test(line)).slice(-80);
+    const safe=lines.map(line=>line.slice(0,360).replace(/(?:content:|file:|https?:)\/\/[^\s]+/gi,'[uri]').replace(/\/sdcard\/[^\s]+/g,'[path]'));
+    writeFileSync(join(out,'media-ec03-wav-picker-diagnostic.log'),safe.join('\n'));
+   }catch{}
+  }
   await select('Autorização do áudio','authorized');await fill('Proveniência do áudio','Sinal próprio autorizado QA');
+  observeWavVisibility('before-cancellation-picker');
   await click('Importar WAV autorizado');await poll(async()=>classifyPickerWindow(await freshPickerDump(),pkg).kind==='documents',30000);capture('android-ec03-picker-cancel.png');
   let backs=0,returned=false;
   for(let i=0;i<=4;i++){
@@ -578,6 +656,7 @@ try{
    if(observedWindow.kind==='app'){returned=true;break;}assert.equal(observedWindow.kind,'documents');assert.ok(i<4);adb('shell','input','keyevent','4');backs++;await sleep(600);
   }
   assert.ok(returned&&backs>0);await expect(panel().getByText(/Importação cancelada/)).toBeVisible();assert.deepEqual(await assets(),[]);
+  observeWavVisibility('before-selection-picker');
   await click('Importar WAV autorizado');const picker=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'?x:false},30000);writeFileSync(join(out,'media-ec03-picker.xml'),picker);
   const escaped=name.slice(0,-4),match=new RegExp('<node[^>]*(?:text="'+escaped+'(?:\\.wav)?"|content-desc="'+escaped+'(?:\\.wav)?(?:, [^"]*)?")[^>]*>','i');
   // Actual B5 device evidence: Audio DocumentsUI groups this tag-free
@@ -664,7 +743,17 @@ try{
    // group/directory names and the exact indexed file are eligible. A folder
    // tap must advance the real breadcrumb path, not merely change raw XML.
    for(let depth=0;depth<4;depth++){
-    if(!audioPath(current,expected)||(!match.test(current)&&!folder.test(current)))current=await waitDocuments(x=>audioPath(x,expected)&&(match.test(x)||folder.test(x)));
+    if(!audioPath(current,expected)||(!match.test(current)&&!folder.test(current))){
+     let lastObserved=null;
+     try{current=await waitDocuments(x=>{lastObserved=x;return audioPath(x,expected)&&(match.test(x)||folder.test(x));});}
+     catch(error){
+      // Capture the final successful hierarchy before any read-only
+      // diagnostic commands can delay the existing failure capture.
+      if(lastObserved)try{writeFileSync(join(out,'media-ec03-wav-last-picker-diagnostic.xml'),lastObserved);}catch{}
+      try{capture('android-ec03-wav-picker-diagnostic.png');}catch{}
+      observePickerTimeout();throw error;
+     }
+    }
     if(match.test(current))break;
     const matches=(current.match(/<node\b[^>]*>/g)??[]).filter(tag=>folder.test(tag));
     assert.equal(matches.length,1,'Native folder target must be unique');
