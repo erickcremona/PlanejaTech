@@ -181,13 +181,13 @@
     },
     {
       "id": "anpd",
-      "url": "https://www.in.gov.br/web/dou/-/enunciado-cd/anpd-n-1-de-22-de-maio-de-2023-485306934",
-      "title": "Enunciado CD/ANPD nº 1, 22/05/2023 — texto oficial DOU",
-      "publisher": "Imprensa Nacional, Diário Oficial da União 24/05/2023 edição 98 seção 1 p.129; Conselho Diretor ANPD",
-      "authority": "Texto oficial HTML publicado pela Imprensa Nacional, remetendo à versão certificada; corpo normativo consultado publicamente, sem recibo oficial.",
+      "url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf",
+      "title": "Enunciado CD/ANPD nº 1, 22/05/2023 — página DOU arquivada em PDF",
+      "publisher": "Imprensa Nacional, Diário Oficial da União 24/05/2023 edição 98 seção 1 p.129; cópia da Biblioteca Digital do Ministério da Justiça e Segurança Pública",
+      "authority": "Reprodução de página DOU publicada no item oficial de acervo, PDF de uma página com indicação de assinatura ICP-Brasil e código de autenticidade 05152023052400129. Corpo integral observado em pesquisa pública; assinatura e bytes do runner não verificados, sem recibo oficial.",
       "relevance": "CER-06, BAP-11 e IA: melhor interesse e base adequada",
       "findings": [
-        "Enunciado prevê hipóteses legais dos arts.7 ou 11 da LGPD se prevalecer o melhor interesse de crianças e adolescentes, avaliado no caso concreto conforme art.14. Texto DOU HTML, edição 98 seção 1 pág.129; página informa que não substitui versão certificada. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente."
+        "Enunciado prevê hipóteses legais dos arts.7 ou 11 da LGPD se prevalecer o melhor interesse de crianças e adolescentes, avaliado no caso concreto conforme art.14. A página DOU 24/05/2023 edição 98 seção 1 pág.129 arquivada pelo MJSP contém o texto integral e indicação de autenticidade 05152023052400129. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente."
       ],
       "required": true
     }
@@ -283,7 +283,7 @@
     },
     {
       "topic": "anpd",
-      "finding": "Enunciado prevê hipóteses legais dos arts.7 ou 11 da LGPD se prevalecer o melhor interesse de crianças e adolescentes, avaliado no caso concreto conforme art.14. Texto DOU HTML, edição 98 seção 1 pág.129; página informa que não substitui versão certificada. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente.",
+      "finding": "Enunciado prevê hipóteses legais dos arts.7 ou 11 da LGPD se prevalecer o melhor interesse de crianças e adolescentes, avaliado no caso concreto conforme art.14. A página DOU 24/05/2023 edição 98 seção 1 pág.129 arquivada pelo MJSP contém o texto integral e indicação de autenticidade 05152023052400129. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente.",
       "source_ids": [
         "anpd"
       ],
