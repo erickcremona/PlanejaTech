@@ -1,0 +1,35 @@
+name: EC04 clipe próprio - diagnóstico real
+on:
+  push:
+    branches: ['dot/estudio2-ec04-clip-probe']
+permissions:
+  contents: read
+jobs:
+  browser-clip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix frontend run build
+      - run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+      - name: Prepare real Chromium configuration
+        shell: bash
+        run: |
+          printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-clip.config.mjs
+      - run: npm --prefix frontend run test:browser -- --config playwright.ec04-clip.config.mjs --reporter=line tests/estudio2-video.spec.mjs --grep 'clipe próprio:'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec04-clip-fixture-results
+          path: |
+            frontend/test-results/**/error-context.md
+            frontend/test-results/**/clip-mixed-*.webm
+            frontend/test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
