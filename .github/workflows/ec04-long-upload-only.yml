@@ -1,0 +1,219 @@
+name: EC04 Android WAV upload boundary only (NOT long video E2E)
+'on':
+  push:
+    branches: ['dot/estudio2-ec04-long-upload-observe']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upload-only:
+    if: github.ref == 'refs/heads/dot/estudio2-ec04-long-upload-observe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact parent and diagnostic-only changes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 82476fd0e9d25b2839552688b2d105dca08c7f20
+          printf "%s\n" .github/relay/b7-observer.py .github/relay/b7-launch-deadline.mjs .github/relay/ec04-long-upload-once.mjs .github/workflows/ec04-long-upload-only.yml | LC_ALL=C sort > /tmp/ec04-diagnostic-paths
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u /tmp/ec04-diagnostic-paths -
+          git diff --check HEAD^ HEAD
+      - name: Build shared application and check Android composition
+        run: |
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          npm --prefix frontend run build
+          node --test tests/android-session.test.mjs
+          bash android/prepare-runtime.sh
+      - name: Prepare Android command line tools without assuming runner image
+        run: |
+          set -euo pipefail
+          # Ubuntu 22.04 runner defaults to Java 11; align with 24.04 Java 17.
+          java -version
+          : "${JAVA_HOME_17_X64:?Java 17 not available on this runner}"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          test -x "$JAVA_HOME/bin/java"
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          sdk="$RUNNER_TEMP/android-sdk"; mkdir -p "$sdk/cmdline-tools"
+          curl -fL --retry 2 --max-time 240 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+          printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$RUNNER_TEMP/android-tools.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --version
+          set +o pipefail
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses
+          set -o pipefail
+      - name: Cache pinned Gradle dependencies, not compiled APKs
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-android-8.11.1-${{ runner.os }}-${{ hashFiles('android/*.gradle', 'android/app/*.gradle', 'android/gradle.properties') }}
+      - name: Build APK with pinned Gradle, SDK and native runtime
+        run: |
+          set -euo pipefail
+          sdkmanager --sdk_root="$ANDROID_HOME" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
+          curl -fL --retry 2 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6 "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          for attempt in 1 2; do
+            if "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle-android.log"; then break; fi
+            if [[ "$attempt" = 1 ]] && grep -Eq 'status code 429|429 Too Many Requests' "$RUNNER_TEMP/gradle-android.log"; then
+              echo 'Repository rate limit; one bounded retry after backoff'
+              sleep 60
+            else exit 1; fi
+          done
+      - name: Start actual Android emulator
+        id: emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/planeja-avds"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/planeja-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          # Generate the ephemeral runner key before AVD startup so the official
+          # user image can authorize its own host without disabling authentication.
+          umask 077
+          adb keygen "$ANDROID_EMULATOR_HOME/adbkey"
+          test -s "$ANDROID_EMULATOR_HOME/adbkey.pub"
+          export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+          echo "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" >> "$GITHUB_ENV"
+          echo "ADB_VENDOR_KEYS=$ADB_VENDOR_KEYS" >> "$GITHUB_ENV"
+          adb kill-server
+          adb start-server
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          # Use the virtual image default hardware profile; the Pixel profile
+          # lookup failed on the installed image despite avdmanager exit 0.
+          printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis_playstore;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
+          avdmanager list avd
+          emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
+          test -f "$ANDROID_AVD_HOME/planejaQA.ini"
+          test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
+          mkdir -p "$RUNNER_TEMP/planeja-android-evidence"
+          # Previous emulator 37.3.10 process itself exited 139 using
+          # deprecated swiftshader_indirect. Probe the officially supported
+          # Mesa software backend before running the same actual fixtures.
+          # The exact runner log failed before GPU probing: qemu could not load libpulse.so.0.
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
+          # Run 51911997493 qualified the actual launcher on both hosts.
+          # Raw/partial private-engine ldd diagnostics are retained, not startup oracles.
+          raw_status=0
+          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt" 2>&1 || raw_status=$?
+          printf 'raw_ldd_exit=%s\n' "$raw_status" >> "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt"
+          partial_status=0
+          LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64" ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt" 2>&1 || partial_status=$?
+          printf 'partial_ldd_exit=%s\n' "$partial_status" >> "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          cat "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt" "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          # Bind this actual run to the qualified official versions; fail closed on drift.
+          grep -Fx 'Pkg.Revision=37.3.10' "$ANDROID_HOME/emulator/source.properties"
+          grep -Fx 'Pkg.Revision=37.0.3' "$ANDROID_HOME/platform-tools/source.properties"
+          grep -Fx 'Pkg.Revision=9' "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties"
+          cat "$ANDROID_HOME/emulator/source.properties" "$ANDROID_HOME/platform-tools/source.properties" "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties" > "$RUNNER_TEMP/planeja-android-evidence/media-sdk-versions.txt"
+          emulator -version > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-version.txt" 2>&1
+          emulator -help-gpu > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt" 2>&1
+          grep -qi 'lavapipe' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt"
+          emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu lavapipe -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          printf "%s\n" "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
+          for i in $(seq 1 120); do
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          adb devices -l
+          test "$(adb get-state)" = device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          # Use a release-signed user image: userdebug Android automatically enables WebView DevTools.
+          build_type=$(adb shell getprop ro.build.type | tr -d '\r')
+          debuggable=$(adb shell getprop ro.debuggable | tr -d '\r')
+          out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+          printf 'build_type=%s\nro.debuggable=%s\n' "$build_type" "$debuggable" | tee "$out/android-image-security.txt"
+          [[ "$build_type" = user && "$debuggable" = 0 ]]
+          adb shell input keyevent 82
+          adb shell settings put system system_locales en-US
+          adb shell wm size 900x1600
+          adb shell wm density 360
+      - name: Exact first WAV upload with bounded transport witness (no render)
+        run: |
+          set -euo pipefail
+          # Probe one dedicated emulator before any test mutation. Do not recover in-flight operations.
+          out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+          emulator_pid=$(cat "$RUNNER_TEMP/planeja-emulator.pid")
+          adb version > "$out/media-adb-version.txt"
+          stable=0; boot=""
+          for sample in $(seq 1 30); do
+            now=$(date -u +%FT%TZ)
+            state=$(timeout 5 adb get-state 2>/dev/null || true)
+            current=$(timeout 5 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true)
+            complete=$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            printf '%s state=%s boot=%s complete=%s stable=%s\n' "$now" "$state" "$current" "$complete" "$stable" >> "$out/media-transport-preflight.txt"
+            ps -p "$emulator_pid" -o pid,stat,rss,etime,comm >> "$out/media-transport-preflight.txt" || exit 1
+            if [[ "$state" = device && "$complete" = 1 && "$current" =~ ^[a-f0-9-]{36}$ ]]; then
+              if [[ -n "$boot" && "$boot" != "$current" ]]; then echo 'guest boot identity changed' >> "$out/media-transport-preflight.txt"; exit 1; fi
+              boot=$current
+              stable=$((stable+1))
+              if [[ "$stable" = 13 ]]; then break; fi
+            else
+              stable=0
+            fi
+            sleep 5
+          done
+          [[ "$stable" = 13 ]] || { echo 'Android transport did not establish stable preflight'; exit 1; }
+          python3 .github/relay/b7-observer.py --probe "$out"
+          python3 .github/relay/b7-observer.py "$out" > /dev/null 2>&1 &
+          observer=$!
+          finish() {
+            touch "$out/observer.stop"
+            for i in $(seq 1 20); do kill -0 "$observer" 2>/dev/null || break; sleep 1; done
+            if kill -0 "$observer" 2>/dev/null; then kill "$observer" 2>/dev/null || true; fi
+            rc=0; wait "$observer" || rc=$?
+            printf '%s\n' "$rc" > "$out/observer.exit"
+          }
+          trap 'finish' EXIT
+          for i in $(seq 1 30); do [[ -s "$out/observer.ready" ]] && break; kill -0 "$observer" || break; sleep 1; done
+          test -s "$out/observer.ready"
+          case_rc=0
+          timeout 720 node .github/relay/ec04-long-upload-once.mjs android/app/build/outputs/apk/debug/app-debug.apk "$out" || case_rc=$?
+          finish; trap - EXIT
+          python3 - "$out" <<'PYOBS'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); rows=[json.loads(x) for x in (p/'observer.jsonl').read_text().splitlines()]; kinds=[r['kind'] for r in rows]
+          assert (p/'observer.exit').read_text().strip()=='0'
+          assert all(k in kinds for k in ('track-start','events-start','sample','observer-stop'))
+          assert any(r['kind']=='tracker-initial-comparison' and r.get('matches') is True for r in rows)
+          stop=kinds.index('observer-stop'); assert 'track-exit' not in kinds[:stop]
+          assert not {'track-error','observer-error'} & set(kinds)
+          result=json.loads((p/'result.json').read_text());assert result['product_e2e']=='NOT_RUN' and result['formal_gate']=='NOT_RUN' and not result['release']
+          PYOBS
+          exit "$case_rc"
+      - name: Retain bounded diagnostic evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-long-upload-observation-only
+          path: |
+            ${{ runner.temp }}/planeja-android-evidence/result.json
+            ${{ runner.temp }}/planeja-android-evidence/stages.jsonl
+            ${{ runner.temp }}/planeja-android-evidence/observer.jsonl
+            ${{ runner.temp }}/planeja-android-evidence/observer.exit
+            ${{ runner.temp }}/planeja-android-evidence/tracker-probe.json
+            ${{ runner.temp }}/planeja-android-evidence/media-transport-preflight.txt
+            ${{ runner.temp }}/planeja-android-evidence/media-sdk-versions.txt
+            ${{ runner.temp }}/planeja-android-evidence/android-image-security.txt
+          if-no-files-found: ignore
+          retention-days: 3
