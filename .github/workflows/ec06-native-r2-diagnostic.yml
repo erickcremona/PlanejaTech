@@ -1,8 +1,8 @@
 # Isolated dev-only diagnostic. No deployment or signature; formal product paths unchanged.
-name: EC06 R2 native fixture diagnostics (NOT product E2E)
+name: EC06 ordinary launch crash events (NOT product E2E)
 'on':
   push:
-    branches: ['dot/estudio2-ec06-native-r2-ordinary-launch']
+    branches: ['dot/estudio2-ec06-native-r2-crash-events']
   workflow_dispatch: null
 permissions:
   contents: read
@@ -19,11 +19,11 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        base=aa0eddebd5f9414c0bc8967d0f56209db2a546e1
+        base=b64fe19a5b807008eb160ed42a2112747547ab55
         test "$(git rev-parse HEAD^)" = "$base"
         git diff --name-only "$base" HEAD | sort > "$RUNNER_TEMP/ec06-paths"
         printf '%s
-        ' .github/relay/ec06-native/flow.mjs .github/relay/ec06-native/run.mjs .github/workflows/ec06-native-r2-diagnostic.yml | sort > "$RUNNER_TEMP/ec06-expected"
+        ' .github/relay/ec06-native/collect-crash-event.ps1 .github/relay/ec06-native/test-crash-event.ps1 .github/relay/ec06-native/validate-crash-evidence.mjs .github/relay/ec06-native/validate-crash-evidence.test.mjs .github/relay/ec06-native/run.mjs .github/workflows/ec06-native-r2-diagnostic.yml | sort > "$RUNNER_TEMP/ec06-expected"
         diff -u "$RUNNER_TEMP/ec06-expected" "$RUNNER_TEMP/ec06-paths"
         git diff --check "$base" HEAD
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -177,16 +177,24 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        base=aa0eddebd5f9414c0bc8967d0f56209db2a546e1
+        base=b64fe19a5b807008eb160ed42a2112747547ab55
         test "$(git rev-parse HEAD^)" = "$base"
         git diff --name-only "$base" HEAD | sort > "$RUNNER_TEMP/ec06-paths"
         printf '%s
-        ' .github/relay/ec06-native/flow.mjs .github/relay/ec06-native/run.mjs .github/workflows/ec06-native-r2-diagnostic.yml | sort > "$RUNNER_TEMP/ec06-expected"
+        ' .github/relay/ec06-native/collect-crash-event.ps1 .github/relay/ec06-native/test-crash-event.ps1 .github/relay/ec06-native/validate-crash-evidence.mjs .github/relay/ec06-native/validate-crash-evidence.test.mjs .github/relay/ec06-native/run.mjs .github/workflows/ec06-native-r2-diagnostic.yml | sort > "$RUNNER_TEMP/ec06-expected"
         diff -u "$RUNNER_TEMP/ec06-expected" "$RUNNER_TEMP/ec06-paths"
         git diff --check "$base" HEAD
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
       with:
         node-version: 24.24.0
+    - name: Validate sanitized event parser before any app launch
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        node --test .github/relay/ec06-native/validate-crash-evidence.test.mjs
+        if($LASTEXITCODE){throw 'event evidence schema tests failed'}
+        & (Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe') -NoProfile -NonInteractive -File .github/relay/ec06-native/test-crash-event.ps1
+        if($LASTEXITCODE){throw 'event parser tests failed'}
     - name: Build shared frontend and test native boundary
       shell: pwsh
       run: |
@@ -275,4 +283,4 @@ jobs:
         path: ${{ runner.temp }}/ec06-native-evidence/
         if-no-files-found: warn
         retention-days: 7
-    if: github.ref == 'refs/heads/dot/estudio2-ec06-native-r2-ordinary-launch'
+    if: github.ref == 'refs/heads/dot/estudio2-ec06-native-r2-crash-events'

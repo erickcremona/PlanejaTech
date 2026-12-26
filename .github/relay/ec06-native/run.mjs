@@ -7,6 +7,7 @@ import {resolve,join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {runNativeFlow,createBoundaryRecorder,mobileDataWitness,launchFailureWitness,nativeWindowsEnvironment,ordinaryWindowsEnvironment,ordinaryQualification} from './flow.mjs';
+import {validateCrashEvidence} from './validate-crash-evidence.mjs';
 const [kind,entryArg,outArg,localArg]=process.argv.slice(2);
 assert.equal(process.env.GITHUB_ACTIONS,'true');assert.ok(['android','desktop'].includes(kind));assert.ok(entryArg&&outArg);
 const out=resolve(outArg),root=process.cwd(),temp=resolve(process.env.RUNNER_TEMP);
@@ -124,10 +125,11 @@ $other=@($conns | Where-Object {$_.State -eq 'Listen' -and $_.LocalAddress -noti
 $outbound=@($conns | Where-Object {$_.State -ne 'Listen' -and $_.RemoteAddress -notin @('127.0.0.1','::1','0.0.0.0','::')})
 [ordered]@{processMatch=$true;visible=$visible;titleMatch=($p.MainWindowTitle -ceq 'PlanejaTech');foreground=($visible -and [EC06Window]::GetForegroundWindow() -eq $h);profileHeadingCount=$count;loopbackListeners=$loop.Count;otherListeners=$other.Count;nonLoopbackConnections=$outbound.Count} | ConvertTo-Json -Compress
 `;
+ const launchUtc=new Date().toISOString();
  const child=spawn(entry,['--offline'],{env:ordinaryWindowsEnvironment(process.env,temp,local),stdio:'ignore',windowsHide:false});
- let failure=null,exitCode=null,exited=false;
+ let failure=null,exitCode=null,exited=false,exitUtc=null;
  child.on('error',e=>{failure=['EPERM','EACCES','ENOENT'].includes(e.code)?e.code:'unclassified'});
- child.on('exit',code=>{exited=true;exitCode=Number.isSafeInteger(code)?code:null});
+ child.on('exit',code=>{exited=true;exitUtc=new Date().toISOString();exitCode=Number.isSafeInteger(code)?code:null});
  const samples=[];let success=false;
  try{
   const deadline=Date.now()+105000;
@@ -147,6 +149,16 @@ $outbound=@($conns | Where-Object {$_.State -ne 'Listen' -and $_.RemoteAddress -
    if(samples.length>=80)break;
   }
   write('ordinary-launch-witness.json',{attempted:true,started:Number.isInteger(child.pid),exited,exitCode,failure,samples,qualificationOnly:true,inspector:false,formalGate:'NOT_RUN',networkIsolation:'not_proven'});
+  // One identical ordinary launch, now with read-only correlated Windows
+  // event collection after observed exit. Never expose raw event or error.
+  if(exited&&Number.isInteger(child.pid)&&exitUtc){
+   try{
+    const collector=join(root,'.github','relay','ec06-native','collect-crash-event.ps1');
+    const raw=run(systemPS,['-NoProfile','-NonInteractive','-File',collector,'-Executable',entry,'-ExpectedPid',String(child.pid),'-LaunchUtc',launchUtc,'-ExitUtc',exitUtc],{timeout:45000,maxBuffer:32768});
+    write('crash-event-witness.json',validateCrashEvidence(JSON.parse(raw)));
+   }catch{write('crash-event-collection-status.json',{status:'unavailable-or-invalid',qualificationOnly:true,formalGate:'NOT_RUN',productE2E:'NOT_RUN',networkIsolation:'not_proven'});}
+   await desktopBoundary('after-crash-event-collection');
+  }
   assert.equal(success,true,'ordinary preflight did not prove exact native target');
   await desktopBoundary('ordinary-after-observation');
   return {status:'ordinary-launch-observed',fixtureTransport:'NOT_RUN',qualificationOnly:true};
