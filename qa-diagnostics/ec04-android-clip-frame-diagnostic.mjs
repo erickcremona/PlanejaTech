@@ -15,6 +15,6 @@ await patch('frontend/src/studio2/video-native.mjs',[
 ]);
 await patch('android/qa-e2e.mjs',[
  ["  await scenario('EC04: clipe próprio, seletor nativo, mix, trim silencioso e original preservado',nativeClipScenario);",`  const clipFrameEvents=[];const listen=m=>{const s=m.text();if(s.startsWith('EC04_CLIP_FRAME ')&&clipFrameEvents.length<250){try{clipFrameEvents.push(JSON.parse(s.slice(16)))}catch{}}};page.on('console',listen);
-  try{await scenario('EC04: clipe próprio, seletor nativo, mix, trim silencioso e original preservado',nativeClipScenario);}finally{page.off('console',listen);writeFileSync(join(out,'clip-native-frame-observation.json'),JSON.stringify(clipFrameEvents,null,2));}`]
+  try{await scenario('EC04: clipe próprio, seletor nativo, mix, trim silencioso e original preservado',nativeClipScenario);}finally{page.off('console',listen);writeFileSync(join(out,'media-ec04-clip-frame-observation.json'),JSON.stringify(clipFrameEvents,null,2));}`]
 ]);
 console.info('QA-only clip seek and native RGBA diagnostics installed');
