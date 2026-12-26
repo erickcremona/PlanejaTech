@@ -21,6 +21,12 @@ export function createMappedPresentationFence(video,{signal,timeoutMs=8000,map}=
   ensure();if(!Number.isFinite(seconds)||seconds<0||seconds>=video.duration)throw Error('Trecho do clipe fora da duração.');
   if(active)throw Error('Busca de quadro já em andamento.');
   const {index,expectedUs}=coveringFrame(map,seconds);
+  // Native paused seeks round exact frame boundaries down by a microsecond
+  // (observed Electron/Android predecessor frame). Use the middle of the
+  // SAME authenticated presentation interval only for decoder positioning.
+  // The authored output timestamp / selected source frame never changes.
+  const nextUs=map.framePtsUs[index+1]??map.endUs,seekUs=expectedUs+Math.floor((nextUs-expectedUs)/2),seekSeconds=seekUs/1e6;
+  if(!Number.isSafeInteger(seekUs)||seekUs<=expectedUs||seekUs>=nextUs||seekSeconds>=video.duration)throw Error('Quadro do clipe indisponível no tempo solicitado.');
   const matches=t=>Number.isFinite(t)&&Math.abs(Math.round(t*1e6)-expectedUs)<=toleranceUs;
   if(verified&&verified.index===index&&matches(verified.mediaTime)&&!video.seeking&&video.readyState>=2&&Math.abs(video.currentTime-verified.seekTime)<=.001)return;
   verified=null;
@@ -29,13 +35,13 @@ export function createMappedPresentationFence(video,{signal,timeoutMs=8000,map}=
    const dispose=()=>{if(callback!==null)video.cancelVideoFrameCallback(callback);clearTimeout(timer);video.removeEventListener('seeked',onSeeked);video.removeEventListener('error',onError);signal?.removeEventListener('abort',onAbort);active=null;};
    const finish=(error)=>{if(done)return;done=true;dispose();if(error)reject(error);else{verified={index,mediaTime:observed,seekTime:video.currentTime};resolve();}};
    const onAbort=()=>finish(abort()),onError=()=>finish(Error('Quadro do clipe indisponível no tempo solicitado.'));
-   const ready=()=>seeked&&matches(observed)&&video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime-seconds)<=.001;
+   const ready=()=>seeked&&matches(observed)&&video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime-seekSeconds)<=.001;
    function onSeeked(){seeked=true;if(ready())finish();}
    function onPresented(_now,metadata){callback=null;if(done)return;observed=metadata?.mediaTime;if(ready()){finish();return;}callback=video.requestVideoFrameCallback(onPresented);}
    active=onAbort;
    video.addEventListener('seeked',onSeeked);video.addEventListener('error',onError);signal?.addEventListener('abort',onAbort,{once:true});
    timer=setTimeout(onError,timeoutMs);
-   try{ensure();callback=video.requestVideoFrameCallback(onPresented);video.currentTime=seconds;}catch(e){finish(e);}
+   try{ensure();callback=video.requestVideoFrameCallback(onPresented);video.currentTime=seekSeconds;}catch(e){finish(e);}
   });
  }
  function close(){active?.();verified=null;}

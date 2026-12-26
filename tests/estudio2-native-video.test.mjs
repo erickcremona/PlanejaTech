@@ -196,7 +196,7 @@ test('mapped presentation fence waits exact actual interval after stale seeked',
  const v=new ClipFenceVideo(),map={framePtsUs:[83008,124675,166342,208009],endUs:249676},f=createMappedPresentationFence(v,{map,timeoutMs:100});let done=false;
  const p=f.seek(.166342).then(()=>done=true);v.seeked();v.frame(.124675);await clipFenceTick();assert.equal(done,false);
  v.frame(.166342);await p;assert.equal(done,true);
- await f.seek(.170);assert.equal(v.currentTime,.166342);assert.equal(v.callbacks.size,0);
+ await f.seek(.170);assert.equal(v.currentTime,.187175);assert.equal(v.callbacks.size,0);
 });
 test('clip map binds original SHA, canonical map hash, ordered PTS and approved snapshot',async()=>{
  const framePtsUs=[83008,124675,166342],endUs=208009,frameMapSha256=createHash('sha256').update(JSON.stringify({framePtsUs,endUs})).digest('hex'),asset={id:'asset-map-fixture',sha256:'a'.repeat(64),frameCount:3,frameMapSha256,firstPtsUs:83008,endUs},q={assetId:asset.id,sha256:asset.sha256,frameMapSha256,framePtsUs,endUs};
@@ -230,4 +230,22 @@ test('integer-ms endpoint accepts a structurally valid 1999667us clip ending at 
  assert.equal(coveringFrame(observed,47/24).index,47);
  assert.throws(()=>coveringFrame(observed,2),/fora do clipe/);
  assert.equal(clipTrimFits({framePtsUs:[83000,124667],endUs:209000},82,100,200),false);
+});
+
+// Actual native boundary round-down: select midpoint of the SAME mapped
+// source interval for decoding; output time stays authored, PTS witness exact.
+test('native boundary truncation cannot select predecessor when seeking inside the intended interval',async()=>{
+ const map={framePtsUs:[0,41667,83333],endUs:125000};
+ class RoundDownVideo extends ClipFenceVideo{get currentTime(){return this.time}set currentTime(x){this.time=(Math.round(x*1e6)-1)/1e6;this.seeking=true}}
+ const v=new RoundDownVideo(),f=createMappedPresentationFence(v,{map,timeoutMs:100});let complete=false;
+ const p=f.seek(.041667).then(()=>complete=true);const captured=coveringFrame(map,v.currentTime);v.seeked();v.frame(captured.expectedUs/1e6);
+ await p;assert.equal(complete,true);
+ assert.equal(captured.index,1);assert.equal(v.currentTime,.062499);
+ assert.equal(coveringFrame(map,.041667).expectedUs,41667);
+ await f.seek(.047);assert.equal(v.currentTime,.062499);assert.equal(v.callbacks.size,0);
+});
+test('final interval midpoint stays strict; predecessor callback still fails closed without retries',async()=>{
+ const map={framePtsUs:[1916667,1958333],endUs:2000000},v=new ClipFenceVideo(),f=createMappedPresentationFence(v,{map,timeoutMs:30});
+ const p=f.seek(1.958333);const fails=assert.rejects(p,/Quadro/);
+ assert.equal(v.currentTime,1.979166);v.seeked();v.frame(1.916667);await fails;assert.equal(v.callbacks.size,0);assert.equal(v.currentTime,1.979166);
 });

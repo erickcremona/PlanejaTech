@@ -1,7 +1,7 @@
-name: EC04 exact source map Android diagnostic
+name: EC04 exact interval midpoint Android diagnostic
 on:
   push:
-    branches: ['dot/estudio2-ec04-exact-map-proof']
+    branches: ['dot/estudio2-ec04-interior-proof']
 permissions:
   contents: read
 concurrency:
