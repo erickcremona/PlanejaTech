@@ -1,6 +1,6 @@
 // End-to-end on the actual Android Debug APK via Android WebView DevTools.
 // Only the dedicated .qa package (never a user's app or data) may be reset.
-import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';import {join,resolve} from 'node:path';import {randomUUID,createHash} from 'node:crypto';import {expect} from '../frontend/node_modules/@playwright/test/index.mjs';import {_android} from '../frontend/node_modules/playwright/index.mjs';
+import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync} from 'node:fs';import {join,resolve} from 'node:path';import {randomUUID,createHash} from 'node:crypto';import {expect} from '../frontend/node_modules/@playwright/test/index.mjs';import {_android} from '../frontend/node_modules/playwright/index.mjs';
 import {artFileMatch} from './qa-picker.mjs';
 import {identity} from './release-identity.mjs';
 import {releaseVersion} from '../packaging/releases/version.mjs';
@@ -190,6 +190,24 @@ function downloadsRootRow(xml){
 // END EC04 DOWNLOADS ROOT QA HELPER
 
 async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDump();return x.match(match)},25000);let b=xml[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b,'native bounds');adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));}
+// BEGIN EC04 COMPLETED COPY RECOVERY
+// Only a failed transport read AFTER the app confirmation can enter here.
+// No save, render, project mutation or semantic assertion is repeated.
+async function recoverCompletedCopy({expected,bytes,hash,io}){
+ assert.equal(io.state(),'offline','only an observed offline transport permits recovery');
+ assert.match(expected.serial,/^emulator-\d+$/);assert.match(expected.boot,/^[a-f0-9-]{36}$/);assert.match(expected.pid,/^\d+$/);
+ io.record('offline before read-only reconnect');
+ io.reconnect();await io.waitOnline();
+ const same=()=>{const current=io.witness();assert.equal(current.serial,expected.serial);assert.equal(current.boot,expected.boot);assert.equal(current.pid,expected.pid);};
+ same();io.record('same emulator, boot and app process');
+ assert.equal(io.length(),bytes);assert.equal(io.digest(),hash);io.record('native destination unchanged before read');
+ const copied=io.read();assert.equal(copied.length,bytes);assert.equal(createHash('sha256').update(copied).digest('hex'),hash);
+ same();assert.equal(io.length(),bytes);assert.equal(io.digest(),hash);io.record('read-only recovery verified exact native bytes');
+ return copied;
+}
+// END EC04 COMPLETED COPY RECOVERY
+function copyWitness(){return {serial:adb('get-serialno'),boot:adb('shell','cat','/proc/sys/kernel/random/boot_id'),pid:adb('shell','pidof',pkg)};}
+function exactOffline(serial){const rows=adb('devices','-l').split('\n').filter(x=>/^emulator-\d+\s/.test(x));return rows.length===1&&rows[0].split(/\s+/)[0]===serial?rows[0].split(/\s+/)[1]:'unknown';}
  // EC04 new composer: actual Android MediaCodec file, independent decoded
  // native receipt, genuine SAF copy and backend/original identity on reopen.
  async function nativeVideoScenario({title,profile,width,height,scenes,seconds,key,save=true,allowCancel=false}){
@@ -226,6 +244,7 @@ async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDum
   assert.equal(preview.sha256,native.sha256);assert.equal(preview.bytes,native.bytes);
   const artifact='media-ec04-android-'+key+'.mp4';
   if(save){
+   const witness=copyWitness();
    await click('Salvar cópia');const picker=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'?x:false},120000);
    const expectedFile='PlanejaTech-video-'+completed.id+'.mp4';assert.ok(picker.includes(expectedFile)||picker.includes(expectedFile.slice(0,-4)),'Exact native copy filename');
    writeFileSync(join(out,'media-ec04-android-'+key+'-picker.xml'),picker);capture('android-ec04-'+key+'-picker.png');
@@ -233,8 +252,26 @@ async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDum
    const b=saveNodes[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));
    await expect(panel().getByText('Cópia local salva.',{exact:true})).toBeVisible({timeout:30000});
    const found=await poll(()=>{const paths=[];for(const dir of ['/sdcard/Download','/sdcard/Documents','/sdcard/Music','/sdcard/Movies'])try{const matches=adb('shell','find',dir,'-maxdepth','3','-type','f','-name',expectedFile).split('\n').filter(p=>p.startsWith(dir+'/')&&p.endsWith('/'+expectedFile));paths.push(...matches);}catch{}if(paths.length!==1)return false;return paths[0];},120000);
-   adb('pull',found,join(out,artifact));const copied=readFileSync(join(out,artifact));assert.equal(copied.length,native.bytes);assert.equal(createHash('sha256').update(copied).digest('hex'),native.sha256);
-   await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toBeEnabled({timeout:30000});capture('android-ec04-'+key+'-copied.png');
+   await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toBeEnabled({timeout:30000});
+   const target=join(out,artifact),recoveryLog=join(out,'media-ec04-android-'+key+'-transport.json');
+   const records=[];const record=message=>{records.push({message,at:new Date().toISOString()});writeFileSync(recoveryLog,JSON.stringify({witness,jobId:completed.id,snapshotHash:completed.snapshotHash,bytes:native.bytes,sha256:native.sha256,records},null,2));};
+   record('application confirmed save; unique native path found');
+   try{adb('pull',found,join(out,artifact));}catch(error){
+    record('initial adb pull failed: '+String(error.status??'unknown'));
+    // Preserve even a partial local read, never resave or overwrite the native destination.
+    if(existsSync(target))renameSync(target,target+'.partial');
+    const recovered=await recoverCompletedCopy({expected:witness,bytes:native.bytes,hash:native.sha256,io:{
+     state:()=>exactOffline(witness.serial),reconnect:()=>adb('reconnect','offline'),
+     waitOnline:()=>poll(()=>exactOffline(witness.serial)==='device',30000),
+     witness:copyWitness,length:()=>Number(adb('shell','stat','-c','%s',found)),
+     digest:()=>adb('shell','sha256sum',found).split(/\s+/)[0],
+     read:()=>execFileSync('adb',['-s',witness.serial,'exec-out','cat',found],{timeout:60000,maxBuffer:native.bytes+1}),
+     record
+    }});
+    writeFileSync(target,recovered);
+   }
+   const copied=readFileSync(target);assert.equal(copied.length,native.bytes);assert.equal(createHash('sha256').update(copied).digest('hex'),native.sha256);
+   record('independent native bytes match original receipt');capture('android-ec04-'+key+'-copied.png');
   }
   await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');await panel().getByRole('button',{name:'Conferir vídeo guardado',exact:true}).click();await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:120000});assert.deepEqual(await api(endpoint,{action:'get',projectId:project.id}),accepted);
   const restored=await api(endpoint,{action:'status',jobId:completed.id});assert.equal(restored.result.sha256,native.sha256);

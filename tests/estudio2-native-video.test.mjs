@@ -302,3 +302,18 @@ test('native SAF video QA waits for completed copy before inspecting destination
  assert.match(scenario,/assert\.equal\(copied\.length,native\.bytes\)/);
  assert.match(scenario,/assert\.equal\(createHash\('sha256'\)\.update\(copied\)\.digest\('hex'\),native\.sha256\)/);
 });
+
+// Actual transport failure after a confirmed native save: read-only recovery
+// must bind the same guest, app process, file length/hash and original snapshot.
+test('post-save transport recovery allows only one read of the same confirmed native file',async()=>{
+ const src=exactQaSource.split('// BEGIN EC04 COMPLETED COPY RECOVERY\n')[1]?.split('// END EC04 COMPLETED COPY RECOVERY')[0];
+ assert.ok(src,'bounded completed-copy recovery helper missing');
+ const recover=runNativePickerHelper(src+'\nrecoverCompletedCopy;', {assert,Buffer,createHash});
+ const bytes=Buffer.from('fictional-copy'),hash=sha(bytes),expected={serial:'emulator-5554',boot:'12345678-abcd-abcd-abcd-123456789012',pid:'4321'},events=[];
+ const fixture=(over={})=>({state:()=>{events.push('state');return 'offline'},reconnect:()=>events.push('reconnect'),waitOnline:async()=>events.push('wait'),witness:()=>({...expected}),length:()=>bytes.length,digest:()=>hash,read:()=>{events.push('read');return bytes},record:v=>events.push(v),...over});
+ assert.deepEqual(await recover({expected,bytes:bytes.length,hash,io:fixture()}),bytes);
+ assert.equal(events.filter(x=>x==='reconnect').length,1);assert.equal(events.filter(x=>x==='read').length,1);
+ for(const over of [{state:()=> 'device'},{witness:()=>({...expected,pid:'9999'})},{witness:()=>({...expected,boot:'other'})},{length:()=>0},{digest:()=> 'bad'},{read:()=>Buffer.alloc(bytes.length)}]){
+  await assert.rejects(recover({expected,bytes:bytes.length,hash,io:fixture(over)}));
+ }
+});
