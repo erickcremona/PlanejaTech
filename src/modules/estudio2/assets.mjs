@@ -5,7 +5,8 @@ import {openDatabase,studioMigrations,runTransaction} from '../../runtime/databa
 import {conflict,integer,invalid,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
 import {limits,projectAssets,inspectPcmWav,assetRangeReader} from './validate.mjs';
 import {studioMutation} from './operations.mjs';
-const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio']]);
+import {inspectClip} from './composition.mjs';
+const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio'],['video/mp4','clip'],['video/webm','clip']]);
 const authorizations=new Set(['own','original','authorized']);
 const shaExpression=/^[a-f0-9]{64}$/;
 function canonicalBytes(value){
@@ -142,6 +143,10 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    Object.assign(value,{canonical:info.canonical,channels:info.channels,sampleRate:info.sampleRate,bits:info.bits,frames:info.frames});
    const derived=relation.get(row.id);if(derived){value.originalAssetId=derived.original_asset_id;value.profile=derived.profile;}
   }
+  if(row.kind==='clip'&&row.status==='ready'){
+   const c=db.prepare('SELECT * FROM studio_clip_metadata WHERE asset_id=?').get(row.id);if(!c)invalid('media');
+   Object.assign(value,{validation:'structural',videoCodec:c.video_codec,audioCodec:c.audio_codec,frameCount:c.frame_count,audioDurationMs:c.audio_duration_ms});
+  }
   return value;
  }
  const verifiedReady=new Set();
@@ -175,7 +180,8 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    if(row.received!==row.byte_count)conflict();
    verifyChunks(row);
    const read=(off,len)=>range(row.id,off,len);
-   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):inspectPcmWav(read,row.byte_count);
+   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):row.kind==='clip'?inspectClip(read,row.byte_count,row.mime):inspectPcmWav(read,row.byte_count);
+   if(row.kind==='clip')db.prepare('INSERT INTO studio_clip_metadata(asset_id,video_codec,audio_codec,frame_count,audio_duration_ms) VALUES(?,?,?,?,?)').run(row.id,metadata.videoCodec,metadata.audioCodec,metadata.frameCount,metadata.audioDurationMs);
    db.prepare("UPDATE studio_assets SET status='ready',width=?,height=?,duration_ms=? WHERE id=?").run(metadata.width,metadata.height,metadata.durationMs,row.id);
    return map(fetch(row.id));
   });

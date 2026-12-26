@@ -22,9 +22,13 @@ export function validateDraft(value){
  const characterRef=(v)=>{const ref=maybeUuid(v,'characterVersionId');if(ref&&!characters.some(x=>x.id===ref))invalid('characterVersionId');return ref;};
  let secs=0;
  const scenes=unique(list(value.scenes,'scenes',24).map(o=>{
-  shape(o,['id','text','duration','background','characterVersionId','imageAssetId','motion','clipAssetId','narrationAssetId','transition']);
+  shape(o,['id','text','duration','background','characterVersionId','imageAssetId','motion','clipAssetId','clipStartMs','clipAudio','narrationAssetId','transition']);
   const duration=integer(o.duration,'duration',1,30);secs+=duration;
-  return {id:uuid(o.id,'scene.id'),text:plain(o.text,'scene.text',600),duration,background:enumeration(o.background,backgrounds,'background'),characterVersionId:characterRef(o.characterVersionId),imageAssetId:maybeUuid(o.imageAssetId,'imageAssetId'),motion:enumeration(o.motion,motions,'motion'),...(o.transition!==undefined?{transition:enumeration(o.transition,transitions,'scene.transition')}:{}),...(o.clipAssetId!==undefined?{clipAssetId:maybeUuid(o.clipAssetId,'clipAssetId')}:{}),...(o.narrationAssetId!==undefined?{narrationAssetId:maybeUuid(o.narrationAssetId,'narrationAssetId')}:{})};
+  const clipId=maybeUuid(o.clipAssetId,'clipAssetId');
+  let clipFields={};
+  if(clipId)clipFields={clipAssetId:clipId,clipStartMs:integer(o.clipStartMs,'clipStartMs',0,180000),clipAudio:enumeration(o.clipAudio,new Set(['mix','silent']),'clipAudio')};
+  else{if(o.clipStartMs!==undefined||o.clipAudio!==undefined)invalid('clipAssetId');if(o.clipAssetId!==undefined)clipFields={clipAssetId:null};}
+  return {id:uuid(o.id,'scene.id'),text:plain(o.text,'scene.text',600),duration,background:enumeration(o.background,backgrounds,'background'),characterVersionId:characterRef(o.characterVersionId),imageAssetId:maybeUuid(o.imageAssetId,'imageAssetId'),motion:enumeration(o.motion,motions,'motion'),...(o.transition!==undefined?{transition:enumeration(o.transition,transitions,'scene.transition')}:{}),...clipFields,...(o.narrationAssetId!==undefined?{narrationAssetId:maybeUuid(o.narrationAssetId,'narrationAssetId')}:{})};
  }),'scenes');if(secs>180)invalid('scenes');
  const slides=unique(list(value.slides,'slides',40).map(o=>{
   shape(o,['id','title','text','imageAssetId','videoAssetId','characterVersionId','transition','duration','audioAssetId','question']);
@@ -110,6 +114,10 @@ export function verifyAssetReferences(db,draft,projectId){
  const find=db.prepare("SELECT * FROM studio_assets WHERE id=? AND status='ready'");
  const range=assetRangeReader(db);
  for(const [id,kind] of refs){const row=find.get(id);if(!row||row.kind!==kind)invalid('assetId');if(kind==='audio'&&!canonicalAudio(row,range))invalid('assetId');}
+ for(const scene of draft.scenes)if(scene.clipAssetId){
+  const row=find.get(scene.clipAssetId),meta=db.prepare('SELECT audio_codec FROM studio_clip_metadata WHERE asset_id=?').get(scene.clipAssetId);
+  if(!row||!meta||!Number.isSafeInteger(scene.clipStartMs)||scene.clipStartMs<0||!['mix','silent'].includes(scene.clipAudio)||scene.clipStartMs+scene.duration*1000>row.duration_ms||scene.clipAudio==='mix'&&!meta.audio_codec)invalid('clip.duration');
+ }
  for(const t of draft.tracks){const row=find.get(t.assetId);if(!row||row.duration_ms!==null&&t.durationMs>row.duration_ms)invalid('track.duration');}
  projectAssets(db,projectId,draft);
 }

@@ -1,18 +1,23 @@
-name: EC04 desktop 180s bounded diagnostic only
+name: EC04 installed Desktop long and clip capability proof
 on:
   push:
     branches: ['dot/estudio2-ec04-desktop-long-diag']
 permissions:
   contents: read
 concurrency:
-  group: ec04-long-diag-desktop-${{ github.ref }}
+  group: ec04-long-desktop-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   desktop-installed:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [long, clip]
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      PLANEJA_EC04_DESKTOP_LONG_ONLY: '1'
+      PLANEJA_EC04_DESKTOP_LONG_ONLY: ${{ matrix.mode == 'long' && '1' || '0' }}
+      PLANEJA_EC04_DESKTOP_CLIP_ONLY: ${{ matrix.mode == 'clip' && '1' || '0' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -20,14 +25,6 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
-      - name: Inject verified QA-only bounded diagnostics in isolated checkout
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          $hash=(Get-FileHash '.github/relay/ec04-desktop-long-diagnostic.mjs' -Algorithm SHA256).Hash.ToLowerInvariant()
-          if($hash -ne '6bd49c3ff0eeff457377e33da707411e0119526a8fb6dd683141dd5024b68b4e'){throw 'QA diagnostic script hash mismatch'}
-          node .github/relay/ec04-desktop-long-diagnostic.mjs $env:GITHUB_WORKSPACE --isolated-diagnostic-copy
-          if($LASTEXITCODE){throw 'QA instrumentation failed'}
       - name: Build shared frontend and test native boundary
         shell: pwsh
         run: |
@@ -126,16 +123,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ec04-desktop-long-diagnostic-evidence
+          name: ec04-desktop-${{ matrix.mode }}-observed-media
           path: |
             ${{ runner.temp }}/planeja-desktop-evidence/media-ec04-desktop-*.mp4
             ${{ runner.temp }}/planeja-desktop-evidence/media-ec04-desktop-*.webm
             ${{ runner.temp }}/planeja-desktop-evidence/media-ec04-desktop-*.json
             ${{ runner.temp }}/planeja-desktop-evidence/desktop-ec04-*.png
-            ${{ runner.temp }}/planeja-desktop-evidence/desktop-long-diagnostic.json
-            ${{ runner.temp }}/planeja-desktop-evidence/desktop-long-failure.png
-            ${{ runner.temp }}/planeja-desktop-evidence/diagnostic-raw-*.mp4
-            ${{ runner.temp }}/planeja-desktop-evidence/diagnostic-raw-*.webm
             ${{ runner.temp }}/planeja-desktop-evidence/desktop-failure.json
             ${{ runner.temp }}/planeja-desktop-evidence/result.json
             ${{ runner.temp }}/planeja-desktop-evidence/manifest.json
