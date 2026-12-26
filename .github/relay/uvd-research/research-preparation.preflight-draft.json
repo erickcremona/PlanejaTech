@@ -144,10 +144,10 @@
     },
     {
       "id": "cmake-host",
-      "url": "https://cmake.org/cmake/help/v4.2/manual/cmake.1.html",
-      "title": "CMake command reference v4.2",
+      "url": "https://raw.githubusercontent.com/Kitware/CMake/a0c7f1d29c77fd5c862b087f9d2442c84798a4b6/Help/manual/cmake.1.rst",
+      "title": "CMake command reference v4.2.0 — fonte reStructuredText oficial",
       "publisher": "Kitware",
-      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "authority": "Fonte oficial primária Kitware/CMake, tag v4.2.0 resolvida para commit imutável a0c7f1d29c77fd5c862b087f9d2442c84798a4b6, manual inspecionado preliminarmente. Fonte de referência, não versão instalada ou escolhida; coleta oficial e toolchain/SDK efetivos seguem pendentes.",
       "relevance": "Configuração/build host",
       "findings": [
         "Configure/build distintos, source/build tree, generator/toolset/SDK, compiler env. Versão referência não instalada/selecionada."
