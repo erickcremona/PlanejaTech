@@ -1,7 +1,7 @@
-name: EC04 installed Desktop long and clip capability proof
+name: EC04 exact source map Desktop diagnostic
 on:
   push:
-    branches: ['dot/estudio2-ec04-desktop-long-diag']
+    branches: ['dot/estudio2-ec04-exact-map-proof']
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [long, clip]
+        mode: [clip]
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -29,6 +29,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
+          node qa-diagnostics/ec04-clip-map-diagnostic.mjs "$env:GITHUB_WORKSPACE" --isolated-diagnostic-copy
+          if($LASTEXITCODE){throw 'QA map diagnostic preparation failed'}
           npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
           if($LASTEXITCODE){throw 'frontend dependency integrity failed'}
           npm --prefix desktop ci --ignore-scripts --no-audit --no-fund

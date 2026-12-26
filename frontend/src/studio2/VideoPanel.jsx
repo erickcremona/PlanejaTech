@@ -70,7 +70,7 @@ export function VideoPanel({post,saved,dirty,busy,onBusy,headingRef}){
   }catch(e){
    const cancelled=controller.signal.aborted||e?.name==='AbortError';
    if(job)try{await post(endpoint,cancelled?{action:'cancel',jobId:job.id,operationId:newId()}:{action:'fail',jobId:job.id,attempt:job.attempt,operationId:newId(),reason});}catch{}
-   if(alive.current){if(cancelled)setNotice('Composição cancelada. O projeto e a revisão foram preservados.');else setError('Não foi possível concluir e verificar o vídeo. Confira a capacidade do dispositivo e tente retomar a revisão; nenhum original foi alterado.');}
+   if(alive.current){if(cancelled)setNotice('Composição cancelada. O projeto e a revisão foram preservados.');else if(/Quadro do clipe indisponível|Confirmação de apresentação|Mapa de quadros|Trecho fora da apresentação/.test(e?.message??''))setError('Não foi possível confirmar o quadro exato do clipe nesta composição. Revise o trecho ou a capacidade do dispositivo. Os originais foram preservados.');else setError('Não foi possível concluir e verificar o vídeo. Confira a capacidade do dispositivo e tente retomar a revisão; nenhum original foi alterado.');}
   }finally{composition?.clear();if(context&&context.state!=='closed')await context.close().catch(()=>{});finish(controller);}
  }
  async function reopen(job){

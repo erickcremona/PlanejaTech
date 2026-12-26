@@ -1,4 +1,5 @@
 import {digest,b64,unb64} from './composer-export.mjs';
+import {createMappedPresentationFence} from './clip-pts-fence.mjs';
 const endpoint='/api/studio2/assets',chunk=128*1024,max=50*1024*1024;
 const abort=()=>Object.assign(Error('Clipe cancelado.'),{name:'AbortError'});
 export function checkClipSignal(signal){if(signal?.aborted)throw abort();}
@@ -10,18 +11,36 @@ function waitVideo(video,event,action,signal){
   video.addEventListener(event,ok,{once:true});video.addEventListener('error',fail,{once:true});signal?.addEventListener('abort',cancel,{once:true});timer=setTimeout(fail,8000);try{action();}catch{fail();}
  });
 }
-export async function openClip(bytes,mime,signal){
+export async function readClipFrameMap(post,asset,signal,{snapshot=false}={}){
+ checkClipSignal(signal);
+ const q=await post(endpoint,{action:'clipFrameMap',assetId:asset.id});checkClipSignal(signal);
+ const pts=q?.framePtsUs,endUs=q?.endUs;
+ if(q?.assetId!==asset.id||q.sha256!==asset.sha256||!Array.isArray(pts)||pts.length<1||pts.length>4320||pts.length!==asset.frameCount||!Number.isSafeInteger(endUs)||endUs<=0||endUs>180085000||pts.some((p,i)=>!Number.isSafeInteger(p)||p<0||p>=endUs||i>0&&p<=pts[i-1])||!/^[a-f0-9]{64}$/.test(q.frameMapSha256??''))throw Error('Mapa de quadros do clipe inválido.');
+ if(snapshot&&(!asset.frameMapSha256||asset.firstPtsUs!==pts[0]||asset.endUs!==endUs)||asset.frameMapSha256&&asset.frameMapSha256!==q.frameMapSha256)throw Error('Mapa de quadros não corresponde à revisão aprovada.');
+ if(await digest(new TextEncoder().encode(JSON.stringify({framePtsUs:pts,endUs})))!==q.frameMapSha256)throw Error('Mapa de quadros divergente.');
+ return Object.freeze({framePtsUs:Object.freeze([...pts]),endUs,frameMapSha256:q.frameMapSha256});
+}
+export async function openClip(bytes,mime,signal,map=null){
  if(!['video/mp4','video/webm'].includes(mime)||!(bytes instanceof Uint8Array)||bytes.length<1||bytes.length>max)throw Error('Clipe fora do perfil.');
  checkClipSignal(signal);
  const url=URL.createObjectURL(new Blob([bytes],{type:mime})),video=document.createElement('video');
  video.muted=true;video.preload='auto';video.playsInline=true;
- function close(){video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
- async function seek(seconds){checkClipSignal(signal);if(!Number.isFinite(seconds)||seconds<0||seconds>=video.duration)throw Error('Trecho do clipe fora da duração.');if(video.readyState>=2&&Math.abs(video.currentTime-seconds)<.001)return;await waitVideo(video,'seeked',()=>video.currentTime=seconds,signal);if(video.readyState<2||Math.abs(video.currentTime-seconds)>.084)throw Error('Quadro do clipe indisponível no tempo solicitado.');}
+ let fence;
+ function close(){fence?.close();video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
+ async function seek(seconds){if(!fence)throw Error('Mapa exato de quadros obrigatório para composição.');return fence.seek(seconds);}
+
  try{
+  if(map)fence=createMappedPresentationFence(video,{signal,map});
   await waitVideo(video,'loadeddata',()=>{video.src=url;video.load();},signal);
   if(!Number.isFinite(video.duration)||video.duration<.5||video.duration>180.25||video.videoWidth<320||video.videoHeight<180||video.videoWidth>1280||video.videoHeight>720||video.videoWidth*9!==video.videoHeight*16)throw Error('Clipe fora do perfil 16:9 até 720p.');
   const canvas=document.createElement('canvas');canvas.width=32;canvas.height=18;const ctx=canvas.getContext('2d');ctx.drawImage(video,0,0,32,18);ctx.getImageData(0,0,32,18);
-  await seek(Math.max(0,video.duration-.08));ctx.drawImage(video,0,0,32,18);ctx.getImageData(0,0,32,18);await seek(0);
+  if(map){
+   const pts=map.framePtsUs;await seek(pts.at(-1)/1e6);ctx.drawImage(video,0,0,32,18);ctx.getImageData(0,0,32,18);await seek(pts[0]/1e6);
+  }else{
+   // Before structural authorization only decoder availability is checked,
+   // never an exact composition frame or a persistable timestamp claim.
+   await waitVideo(video,'seeked',()=>video.currentTime=Math.max(0,video.duration-.08),signal);ctx.drawImage(video,0,0,32,18);ctx.getImageData(0,0,32,18);
+  }
   return {video,url,seek,close};
  }catch(e){close();throw e;}
 }

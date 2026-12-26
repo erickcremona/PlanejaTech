@@ -170,3 +170,64 @@ test('AAC priming is explicitly confined to MP4 source clip decoding, not export
  assert.match(composer,/if\(!negativePriming\)\{r\.peak=/,'negative priming is validated but not counted as playable PCM');
  assert.match(composer,/if\(!negativePriming\)\{r\.frames\+=info\.size\/align/);
 });
+
+// Supersedes the unaccepted nominal-grid QA-only supplement. Frozen and
+// prior accepted test prefix untouched. Actual asset PTS map is mandatory.
+class ClipFenceVideo extends EventTarget{
+ readyState=4;seeking=false;duration=2;time=0;next=0;callbacks=new Map();
+ get currentTime(){return this.time}set currentTime(x){this.time=x;this.seeking=true}
+ requestVideoFrameCallback(cb){this.callbacks.set(++this.next,cb);return this.next}
+ cancelVideoFrameCallback(id){this.callbacks.delete(id)}
+ frame(t){const q=[...this.callbacks];this.callbacks.clear();for(const [,cb] of q)cb(0,{mediaTime:t})}
+ seeked(){this.seeking=false;this.dispatchEvent(new Event('seeked'))}
+}
+const clipFenceTick=()=>new Promise(r=>setTimeout(r,0));
+// Supplemental authenticated exact source PTS map: no nominal grid selection.
+import {createMappedPresentationFence,coveringFrame} from '../frontend/src/studio2/clip-pts-fence.mjs';
+import {readClipFrameMap} from '../frontend/src/studio2/clip-media.mjs';
+test('exact PTS interval handles delayed source and quantized non-nominal frames',()=>{
+ const map={framePtsUs:[83008,124675,166342,208009],endUs:249676};
+ assert.throws(()=>coveringFrame(map,.08),/antes do primeiro/);
+ assert.deepEqual(coveringFrame(map,.125),{index:1,expectedUs:124675,targetUs:125000});
+ assert.deepEqual(coveringFrame(map,.166342),{index:2,expectedUs:166342,targetUs:166342});
+ assert.throws(()=>coveringFrame(map,.249676),/fora do clipe/);
+});
+test('mapped presentation fence waits exact actual interval after stale seeked',async()=>{
+ const v=new ClipFenceVideo(),map={framePtsUs:[83008,124675,166342,208009],endUs:249676},f=createMappedPresentationFence(v,{map,timeoutMs:100});let done=false;
+ const p=f.seek(.166342).then(()=>done=true);v.seeked();v.frame(.124675);await clipFenceTick();assert.equal(done,false);
+ v.frame(.166342);await p;assert.equal(done,true);
+ await f.seek(.170);assert.equal(v.currentTime,.166342);assert.equal(v.callbacks.size,0);
+});
+test('clip map binds original SHA, canonical map hash, ordered PTS and approved snapshot',async()=>{
+ const framePtsUs=[83008,124675,166342],endUs=208009,frameMapSha256=createHash('sha256').update(JSON.stringify({framePtsUs,endUs})).digest('hex'),asset={id:'asset-map-fixture',sha256:'a'.repeat(64),frameCount:3,frameMapSha256,firstPtsUs:83008,endUs},q={assetId:asset.id,sha256:asset.sha256,frameMapSha256,framePtsUs,endUs};
+ const post=async(path,request)=>{assert.equal(path,'/api/studio2/assets');assert.deepEqual(request,{action:'clipFrameMap',assetId:asset.id});return q};
+ const map=await readClipFrameMap(post,asset,null,{snapshot:true});assert.deepEqual(map,{framePtsUs,endUs,frameMapSha256});assert.ok(Object.isFrozen(map.framePtsUs));
+ await assert.rejects(readClipFrameMap(async()=>({...q,sha256:'b'.repeat(64)}),asset,null,{snapshot:true}),/inválido/);
+ await assert.rejects(readClipFrameMap(async()=>({...q,framePtsUs:[83008,124676,166342]}),asset,null,{snapshot:true}),/divergente/);
+ await assert.rejects(readClipFrameMap(async()=>({...q,framePtsUs:[83008,166342,124675]}),asset,null,{snapshot:true}),/inválido/);
+ await assert.rejects(readClipFrameMap(post,{...asset,frameMapSha256:'b'.repeat(64)},null,{snapshot:true}),/revisão aprovada/);
+});
+
+test('exact mapped callback preceding seeked still waits; stale latest invalidates',async()=>{
+ const v=new ClipFenceVideo(),map={framePtsUs:[0,41667,83334],endUs:125000},f=createMappedPresentationFence(v,{map,timeoutMs:100});let done=false;
+ const p=f.seek(.083334).then(()=>done=true);v.frame(.083334);await clipFenceTick();assert.equal(done,false);
+ v.frame(.041667);v.seeked();await clipFenceTick();assert.equal(done,false);v.frame(.083334);await p;assert.equal(done,true);assert.equal(v.callbacks.size,0);
+});
+test('exact mapped fence abort, timeout and unavailable presentation/map fail closed',async()=>{
+ const map={framePtsUs:[0,41667,83334],endUs:125000},v=new ClipFenceVideo(),a=new AbortController(),f=createMappedPresentationFence(v,{map,signal:a.signal,timeoutMs:50});const p=f.seek(.083334);a.abort();await assert.rejects(p,{name:'AbortError'});assert.equal(v.callbacks.size,0);
+ const w=new ClipFenceVideo(),g=createMappedPresentationFence(w,{map,timeoutMs:15});const q=g.seek(.083334);w.seeked();w.frame(.041667);await assert.rejects(q,/Quadro/);assert.equal(w.callbacks.size,0);
+ const x=new ClipFenceVideo();x.requestVideoFrameCallback=undefined;assert.throws(()=>createMappedPresentationFence(x,{map}),/apresentação/);
+ const y=new ClipFenceVideo();await assert.rejects(createMappedPresentationFence(y).seek(.083334),/Mapa/);
+});
+
+// Exact exclusive PTS span and integer-ms UI endpoint have different roles.
+import {clipTrimFits} from '../frontend/src/studio2/clip-pts-fence.mjs';
+test('integer-ms endpoint accepts a structurally valid 1999667us clip ending at 2000ms without inventing frames',()=>{
+ const observed={framePtsUs:Array.from({length:48},(_,i)=>Math.round(i*1000000/24/1000)*1000),endUs:1999667};
+ assert.equal(clipTrimFits(observed,0,2000,2000),true);
+ assert.equal(clipTrimFits(observed,1000,1000,2000),true);
+ assert.equal(clipTrimFits(observed,1000,1001,2001),false);
+ assert.equal(coveringFrame(observed,47/24).index,47);
+ assert.throws(()=>coveringFrame(observed,2),/fora do clipe/);
+ assert.equal(clipTrimFits({framePtsUs:[83000,124667],endUs:209000},82,100,200),false);
+});

@@ -5,7 +5,7 @@ import {openDatabase,studioMigrations,runTransaction} from '../../runtime/databa
 import {conflict,integer,invalid,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
 import {limits,projectAssets,inspectPcmWav,assetRangeReader} from './validate.mjs';
 import {studioMutation} from './operations.mjs';
-import {inspectClip} from './composition.mjs';
+import {inspectClip} from './validate.mjs';
 const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio'],['video/mp4','clip'],['video/webm','clip']]);
 const authorizations=new Set(['own','original','authorized']);
 const shaExpression=/^[a-f0-9]{64}$/;
@@ -266,6 +266,13 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    case 'complete':shape(input,['action','assetId']);return complete(input.assetId);
    case 'abort':shape(input,['action','assetId']);return this.abort(input.assetId);
    case 'read':shape(input,['action','assetId','offset','length']);return this.read(input.assetId,input.offset,input.length);
+   case 'clipFrameMap':shape(input,['action','assetId']);return readTx(db,()=>{
+    const row=fetch(input.assetId);if(row.kind!=='clip'||row.status!=='ready')invalid('assetId');verifyChunks(row);
+    const actual=inspectClip((off,len)=>range(row.id,off,len),row.byte_count,row.mime);
+    const saved=db.prepare('SELECT * FROM studio_clip_metadata WHERE asset_id=?').get(row.id);
+    if(!saved||saved.video_codec!==actual.videoCodec||saved.audio_codec!==actual.audioCodec||saved.frame_count!==actual.frameCount||saved.audio_duration_ms!==actual.audioDurationMs||row.width!==actual.width||row.height!==actual.height||row.duration_ms!==actual.durationMs)invalid('media');
+    const {frameMapSha256,framePtsUs,endUs}=actual;return {assetId:row.id,sha256:row.sha256,frameMapSha256,framePtsUs,endUs};
+   });
    case 'inspect':shape(input,['action','assetId']);return readTx(db,()=>map(fetch(input.assetId)));
    default:invalid('action');
   }},

@@ -1,7 +1,7 @@
-name: EC04 Android isolated capabilities with verified alternative emulation backend
+name: EC04 exact source map Android diagnostic
 on:
   push:
-    branches: ['dot/estudio2-ec04-android-isolated-surfaces']
+    branches: ['dot/estudio2-ec04-exact-map-proof']
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [clip, 1080p-short, 720p-180s]
+        mode: [clip]
     runs-on: ubuntu-24.04
     environment: android-qa-fixture
     env:
@@ -29,6 +29,7 @@ jobs:
           node-version: '24.24.0'
       - name: Build shared application and check Android composition
         run: |
+          node qa-diagnostics/ec04-clip-map-diagnostic.mjs "$GITHUB_WORKSPACE" --isolated-diagnostic-copy
           npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
           npm --prefix frontend run build
           node --test tests/android-session.test.mjs

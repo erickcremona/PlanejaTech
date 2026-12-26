@@ -1,7 +1,8 @@
 import {drawScene,sceneFrameAt,wrapCaption} from '../animation-render.mjs';
 import {readOriginalPreview} from './media.mjs';
 import {readCanonicalAudio} from './audio-media.mjs';
-import {readClip,openClip,decodeClipAudio} from './clip-media.mjs';
+import {readClip,openClip,decodeClipAudio,readClipFrameMap} from './clip-media.mjs';
+import {clipTrimFits} from './clip-pts-fence.mjs';
 import {decodeCanonicalWav,mixBlock,planHeadroom} from './audio-mix.mjs';
 export const fps=24,sampleRate=48000;
 const check=signal=>{if(signal?.aborted)throw Object.assign(Error('Composição cancelada.'),{name:'AbortError'});};
@@ -21,8 +22,9 @@ export async function prepareComposition({snapshot,post,signal,width,height}){
    if(a.kind!=='clip'||!Number.isInteger(start)||start<0||end>a.durationMs||!['mix','silent'].includes(s.clipAudio))throw Error('Trecho do clipe inválido.');
    if(!clips.has(a.id)){
     clipBytes+=a.bytes;if(clipBytes>64*1024*1024)throw Error('Clipes excedem o limite de memória da composição.');
-    const bytes=await readClip(post,a,signal),opened=await openClip(bytes,a.mime,signal);clips.set(a.id,{...opened,bytes,audio:null});
+    const bytes=await readClip(post,a,signal),frameMap=await readClipFrameMap(post,a,signal,{snapshot:true}),opened=await openClip(bytes,a.mime,signal,frameMap);clips.set(a.id,{...opened,bytes,audio:null,frameMap});
    }
+   const {frameMap}=clips.get(a.id);if(!clipTrimFits(frameMap,start,s.duration*1000,a.durationMs))throw Error('Trecho fora da apresentação real do clipe.');
    if(s.clipAudio==='mix'){
     if(!a.audioCodec)throw Error('Clipe não contém áudio.');
     const c=clips.get(a.id);if(!c.audio){c.audio=await decodeClipAudio(c.bytes,signal);clipSamples+=c.audio.reduce((n,x)=>n+x.length,0);if(clipSamples>24*1024*1024)throw Error('Áudio de clipes excede memória.');}
