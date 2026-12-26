@@ -1,7 +1,7 @@
-name: EC04 browser capability after timestamp correction
+name: EC04 browser long capture cadence observation
 on:
   push:
-    branches: ['dot/estudio2-ec04-browser-capability']
+    branches: ['dot/estudio2-ec04-browser-cadence-diag']
 permissions:
   contents: read
 jobs:
@@ -22,14 +22,14 @@ jobs:
         shell: bash
         run: |
           printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-actual.config.mjs
-          npm --prefix frontend run test:browser -- --config playwright.ec04-actual.config.mjs --workers=1 --reporter=line tests/estudio2-video.spec.mjs tests/estudio2-video.a11y.spec.mjs
+          npm --prefix frontend run test:browser -- --config playwright.ec04-actual.config.mjs --workers=1 --reporter=line tests/estudio2-video.spec.mjs --grep 'capacidade real EC04 navegador 720p 180s'
       - name: Independently decode 1080p short and 720p 180s exported actual media
         shell: bash
         run: |
           set -euo pipefail
           command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get update; sudo apt-get install -y --no-install-recommends ffmpeg; }
           mkdir -p actual-media
-          for profile in 1080p-4s 720p-180s; do
+          for profile in 720p-180s; do
             mapfile -t matches < <(find frontend/test-results -type f -name "ec04-capability-${profile}-*" \( -name '*.mp4' -o -name '*.webm' \))
             test "${#matches[@]}" -eq 1
             f="${matches[0]}"; b=$(basename "$f"); expected="${b##*-}"; expected="${expected%.*}"; test "$(sha256sum "$f" | cut -d' ' -f1)" = "$expected"
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: ec04-real-browser-capability
+          name: ec04-browser-cadence-observed
           path: |
             actual-media/**
             frontend/test-results/**/ec04-capability-*.mp4

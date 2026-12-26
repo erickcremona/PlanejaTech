@@ -93,10 +93,21 @@ export async function encodeBrowserVideo({composition:c,format,context,signal,on
    try{
     recorder.start(250);const begin=context.currentTime+.015;source.start(begin);track.requestFrame();
     let next=1;
+    let previousRequest=context.currentTime,lastWall=performance.now(),maxGap=0,maxDraw=0,maxDelay=0,maxProgress=0,slow=0;
     const tick=async()=>{if(done)return;try{
      check(signal);const elapsed=context.currentTime-begin;
-     if(next>=c.frameCount){if(elapsed>=c.durationMs/1000){end=true;recorder.stop();return;}}
-     else if(elapsed>=next/24){if(elapsed-next/24>.10)throw Error('Composição interrompida por atraso de quadros.');await c.drawFrame(next);if(done)return;check(signal);track.requestFrame();next++;onProgress(next/c.frameCount*.85);}
+     if(next>=c.frameCount){if(elapsed>=c.durationMs/1000){console.info('EC04_CADENCE '+JSON.stringify({stage:'complete',frames:next,maxGap,maxDraw,maxDelay,maxProgress,slow}));end=true;recorder.stop();return;}}
+     else if(elapsed>=next/24){
+      if(elapsed-next/24>.10)throw Error('Composição interrompida por atraso de quadros.');
+      const wallBefore=performance.now(),drawBefore=context.currentTime;
+      await c.drawFrame(next);if(done)return;check(signal);
+      const requestTime=context.currentTime,requestWall=performance.now(),gap=(requestTime-previousRequest)*1000,wallGap=requestWall-lastWall,draw=requestWall-wallBefore,delay=(requestTime-begin-next/24)*1000;
+      track.requestFrame();next++;const pb=performance.now();onProgress(next/c.frameCount*.85);const progressTime=performance.now()-pb;
+      maxGap=Math.max(maxGap,gap,wallGap);maxDraw=Math.max(maxDraw,draw);maxDelay=Math.max(maxDelay,delay);maxProgress=Math.max(maxProgress,progressTime);
+      if((gap>65||wallGap>65||draw>30||delay>45)&&slow<100){slow++;console.info('EC04_CADENCE '+JSON.stringify({stage:'slow',index:next-1,audioTime:requestTime-begin,gap,wallGap,draw,delay,progressTime,before:(drawBefore-begin)*1000}));}
+      if(next%360===0)console.info('EC04_CADENCE '+JSON.stringify({stage:'checkpoint',frames:next,maxGap,maxDraw,maxDelay,maxProgress,slow}));
+      previousRequest=requestTime;lastWall=requestWall;
+     }
      const target=next>=c.frameCount?c.durationMs/1000:next/24;
      timer=setTimeout(tick,Math.max(1,Math.min(20,(target-(context.currentTime-begin))*1000)));
     }catch(e){finish(e);}};

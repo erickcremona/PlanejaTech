@@ -259,6 +259,7 @@ test('narração por cena pode ser escolhida de áudio canônico e permanece ap�
 // maximum duration. The attached file is independently decoded in QA.
 for(const profile of [{resolution:'1080p',width:1920,height:1080,seconds:4,scenes:2},{resolution:'720p',width:1280,height:720,seconds:180,scenes:24}])test('capacidade real EC04 navegador '+profile.resolution+' '+profile.seconds+'s',async({page})=>{
  test.setTimeout(profile.seconds===180?480000:120000);
+ page.on('console',m=>{const v=m.text();if(v.startsWith('EC04_CADENCE '))console.log(v);});
  const h=await fixture(page),external=await noExternal(page);
  try{
   const s=await seed(h);
