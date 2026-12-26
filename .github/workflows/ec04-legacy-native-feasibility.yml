@@ -1,0 +1,156 @@
+name: EC04 standalone legacy silent native feasibility (NOT formal E2E)
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+    - dot/estudio2-legacy-native-feasibility
+permissions:
+  contents: read
+jobs:
+  native-only:
+    if: github.ref == 'refs/heads/dot/estudio2-legacy-native-feasibility'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        fetch-depth: 2
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      with:
+        node-version: 24.24.0
+    - name: Exact diagnostic scope and decoder prerequisites
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD^)" = 4a29f19c199a7705493993f52d67d623beef646b
+        test "$(git hash-object android/app/src/main/java/br/com/planejatech/homologacao/StudioVideoComposer.java)" = 9257ba020e91e2c6af27477c606197e731b3bb62
+        printf '%s\n' .github/relay/ec04-legacy-native/AndroidManifest.xml .github/relay/ec04-legacy-native/Probe.java .github/relay/ec04-legacy-native/run.sh .github/relay/ec04-legacy-native/verify.py .github/workflows/ec04-legacy-native-feasibility.yml | LC_ALL=C sort > /tmp/expected-legacy-lab
+        git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u /tmp/expected-legacy-lab -
+        git diff --check HEAD^ HEAD
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends ffmpeg
+        command -v ffprobe
+        command -v ffmpeg
+        mkdir -p "$RUNNER_TEMP/legacy-native-evidence"
+    - name: Prepare Android command line tools without assuming runner image
+      run: |
+        set -euo pipefail
+        # Ubuntu 22.04 runner defaults to Java 11; align with 24.04 Java 17.
+        java -version
+        : "${JAVA_HOME_17_X64:?Java 17 not available on this runner}"
+        export JAVA_HOME="$JAVA_HOME_17_X64"
+        export PATH="$JAVA_HOME/bin:$PATH"
+        test -x "$JAVA_HOME/bin/java"
+        java -version
+        echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+        echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+        sdk="$RUNNER_TEMP/android-sdk"; mkdir -p "$sdk/cmdline-tools"
+        curl -fL --retry 2 --max-time 240 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+        printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$RUNNER_TEMP/android-tools.zip" | sha256sum -c
+        unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+        mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+        echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+        echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+        printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+        "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --version
+        set +o pipefail
+        yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses
+        set -o pipefail
+    - name: Install only standalone SDK components
+      run: |
+        set -euo pipefail
+        sdkmanager --sdk_root="$ANDROID_HOME" --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
+    - name: Start actual Android emulator
+      id: emulator
+      run: |
+        set -euo pipefail
+        if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+        export ANDROID_AVD_HOME="$RUNNER_TEMP/planeja-avds"
+        export ANDROID_USER_HOME="$RUNNER_TEMP/planeja-android-user"
+        export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+        mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+        # Generate the ephemeral runner key before AVD startup so the official
+        # user image can authorize its own host without disabling authentication.
+        umask 077
+        adb keygen "$ANDROID_EMULATOR_HOME/adbkey"
+        test -s "$ANDROID_EMULATOR_HOME/adbkey.pub"
+        export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+        echo "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" >> "$GITHUB_ENV"
+        echo "ADB_VENDOR_KEYS=$ADB_VENDOR_KEYS" >> "$GITHUB_ENV"
+        adb kill-server
+        adb start-server
+        echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+        echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+        # Use the virtual image default hardware profile; the Pixel profile
+        # lookup failed on the installed image despite avdmanager exit 0.
+        printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis_playstore;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
+        avdmanager list avd
+        emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
+        test -f "$ANDROID_AVD_HOME/planejaQA.ini"
+        test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
+        mkdir -p "$RUNNER_TEMP/planeja-android-evidence"
+        # Previous emulator 37.3.10 process itself exited 139 using
+        # deprecated swiftshader_indirect. Probe the officially supported
+        # Mesa software backend before running the same actual fixtures.
+        # The exact runner log failed before GPU probing: qemu could not load libpulse.so.0.
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends libpulse0
+        # Run 51911997493 qualified the actual launcher on both hosts.
+        # Raw/partial private-engine ldd diagnostics are retained, not startup oracles.
+        raw_status=0
+        ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt" 2>&1 || raw_status=$?
+        printf 'raw_ldd_exit=%s\n' "$raw_status" >> "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt"
+        partial_status=0
+        LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64" ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt" 2>&1 || partial_status=$?
+        printf 'partial_ldd_exit=%s\n' "$partial_status" >> "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+        cat "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt" "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+        # Bind this actual run to the qualified official versions; fail closed on drift.
+        grep -Fx 'Pkg.Revision=37.3.10' "$ANDROID_HOME/emulator/source.properties"
+        grep -Fx 'Pkg.Revision=37.0.3' "$ANDROID_HOME/platform-tools/source.properties"
+        grep -Fx 'Pkg.Revision=9' "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties"
+        cat "$ANDROID_HOME/emulator/source.properties" "$ANDROID_HOME/platform-tools/source.properties" "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties" > "$RUNNER_TEMP/planeja-android-evidence/media-sdk-versions.txt"
+        emulator -version > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-version.txt" 2>&1
+        emulator -help-gpu > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt" 2>&1
+        grep -qi 'lavapipe' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt"
+        emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu lavapipe -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+        pid=$!
+        printf "%s\n" "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
+        for i in $(seq 1 120); do
+          kill -0 "$pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+          sleep 3
+        done
+        adb devices -l
+        test "$(adb get-state)" = device
+        test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+        # Use a release-signed user image: userdebug Android automatically enables WebView DevTools.
+        build_type=$(adb shell getprop ro.build.type | tr -d '\r')
+        debuggable=$(adb shell getprop ro.debuggable | tr -d '\r')
+        out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+        printf 'build_type=%s\nro.debuggable=%s\n' "$build_type" "$debuggable" | tee "$out/android-image-security.txt"
+        [[ "$build_type" = user && "$debuggable" = 0 ]]
+        adb shell input keyevent 82
+        adb shell settings put system system_locales en-US
+        adb shell wm size 900x1600
+        adb shell wm density 360
+    - name: One native feasibility pass per bounded duration, independent decode
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/legacy-native-evidence"
+        pid=$(cat "$RUNNER_TEMP/planeja-emulator.pid")
+        (while :; do date -u +%FT%TZ; ps -p "$pid" -o pid,ppid,stat,rss,etime,comm || true; timeout 5 adb devices -l || true; timeout 5 adb shell cat /proc/sys/kernel/random/boot_id || true; awk '/^(MemAvailable|SwapFree):/{print}' /proc/meminfo; sleep 5; done) > "$out/host-heartbeat.log" 2>&1 &
+        observer=$!
+        trap 'rc=$?; kill "$observer" 2>/dev/null || true; wait "$observer" 2>/dev/null || true; exit "$rc"' EXIT
+        bash .github/relay/ec04-legacy-native/run.sh "$out"
+    - name: Retain synthetic evidence only (not APK or product)
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: ec04-native-legacy-video-only-feasibility
+        path: |-
+          ${{ runner.temp }}/legacy-native-evidence
+          ${{ runner.temp }}/emulator.log
+          ${{ runner.temp }}/planeja-android-evidence/media-sdk-versions.txt
+          ${{ runner.temp }}/planeja-android-evidence/android-image-security.txt
+        retention-days: 3
+        if-no-files-found: ignore
