@@ -14,8 +14,9 @@ jobs:
           persist-credentials: false
       - name: Prepare official distribution QA reader and isolated virtual audio
         run: |
+          mkdir -p "$RUNNER_TEMP/ec05-reader-observed"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-impress python3-pptx xvfb x11-utils openbox xdotool wmctrl pulseaudio pulseaudio-utils ffmpeg fonts-dejavu
+          sudo apt-get install -y --no-install-recommends libreoffice-impress xvfb x11-utils openbox xdotool wmctrl pulseaudio pulseaudio-utils ffmpeg fonts-dejavu
       - name: Observe actual local presentation and audio monitor
         run: bash .github/relay/ec05-observe-reader.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

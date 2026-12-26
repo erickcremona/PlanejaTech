@@ -4,7 +4,9 @@
 set -euo pipefail
 out="$RUNNER_TEMP/ec05-reader-observed"
 mkdir -p "$out" "$RUNNER_TEMP/ec05-fixtures"
-/usr/bin/python3 .github/relay/ec05-fixture-generator.py "$RUNNER_TEMP/ec05-fixtures" tests/fixtures/arte-ficticia-qa.png
+printf '%s  %s\n' 492d367bf34cdb78e23d58dca1a72b4e1c3dfaa7c4e672c64d2aa7d4d8ec9c53 .github/relay/ec05-fixtures/global.pptx | sha256sum -c
+printf '%s  %s\n' 8501edf09ad3b31a8bf7190f10df937934843b4d4311fee82227ba241382c5da .github/relay/ec05-fixtures/perSlide.pptx | sha256sum -c
+cp .github/relay/ec05-fixtures/{global,perSlide}.pptx "$RUNNER_TEMP/ec05-fixtures/"
 libreoffice --version > "$out/reader-version.txt"
 ffmpeg -version | head -1 > "$out/decoder-version.txt"
 export DISPLAY=:93
