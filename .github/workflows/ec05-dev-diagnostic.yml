@@ -1,0 +1,110 @@
+name: EC05 V2 dev-only diagnostic (no promotion)
+on:
+  push:
+    branches: ['dot/estudio2-b7-ec05-isolated']
+permissions:
+  contents: read
+jobs:
+  successor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - run: python3 .github/relay/ec05-check-candidate.py
+      - name: Focused EC05 API and simulated native bridge boundaries
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ec05-focused"
+          set -o pipefail
+          node --test --test-name-pattern='PPTX|nova edição|vídeo autorizado|seleção de áudio' tests/estudio2-presentations.test.mjs | tee "$RUNNER_TEMP/ec05-focused/api.txt"
+          node --test tests/estudio2-native-slides.test.mjs | tee "$RUNNER_TEMP/ec05-focused/native-boundaries.txt"
+      - name: Separate successor migration oracle (not frozen EC04 approval)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ec05-focused"
+          set -o pipefail
+          node --test --test-name-pattern='EC05 migration from actual' tests/estudio2-presentations.test.mjs | tee "$RUNNER_TEMP/ec05-focused/successor.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec05-dev-api-successor
+          path: ${{ runner.temp }}/ec05-focused
+          if-no-files-found: warn
+          retention-days: 3
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - run: python3 .github/relay/ec05-check-candidate.py
+      - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix frontend run build
+      - run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+      - name: Actual full Chromium, no change to frozen tests
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ec05-web-proof"
+          printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true},reporter:[['line'],['json',{outputFile:process.env.RUNNER_TEMP+'/ec05-web-proof/playwright.json'}]]};" > frontend/playwright.ec05-dev.config.mjs
+          npm --prefix frontend run test:browser -- --config playwright.ec05-dev.config.mjs tests/estudio2-slides.spec.mjs tests/estudio2-slides.a11y.spec.mjs
+      - name: Inspect exact real browser exports with independent readers
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ec05-web-proof"
+          python3 -m venv "$RUNNER_TEMP/ec05-verifier"
+          "$RUNNER_TEMP/ec05-verifier/bin/python" -m pip install --disable-pip-version-check 'python-pptx==1.0.2' 'pypdf==6.21.4'
+          "$RUNNER_TEMP/ec05-verifier/bin/python" .github/relay/ec05-browser-artifacts.py "$RUNNER_TEMP/ec05-web-proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec05-dev-browser-fictional-evidence
+          path: |
+            ${{ runner.temp }}/ec05-web-proof
+            frontend/test-results/
+          if-no-files-found: warn
+          retention-days: 3
+  reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 .github/relay/ec05-check-candidate.py
+      - name: Prepare external reader, virtual screen, passive audio instrumentation
+        run: |
+          mkdir -p "$RUNNER_TEMP/ec05-reader-observed"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-impress xvfb x11-utils openbox xdotool wmctrl pulseaudio pulseaudio-utils ffmpeg fonts-dejavu gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-x python3-pil tesseract-ocr tesseract-ocr-eng
+      - name: Verify exact previously API-generated decks and independent V6 instrument
+        shell: bash
+        run: |
+          printf '%s  %s\n' 823fadbdcbfb56c6557fef8e2a2a86f1f705ded328fb7f06c6efd29bca0fd27e .github/relay/ec05-observe-reader.sh | sha256sum -c
+          printf '%s  %s\n' be7b26631de1e75c8289c90bd5ee4a89a2b721b488de13ec0e370ba10e2ec8c0 .github/relay/ec05-fixtures/global.json | sha256sum -c
+          printf '%s  %s\n' 648c60d88491b4112a97e60269afca794be62272a668194f061b3e5455431614 .github/relay/ec05-fixtures/perSlide.json | sha256sum -c
+          python3 -m venv "$RUNNER_TEMP/ec05-reader-verifier"
+          "$RUNNER_TEMP/ec05-reader-verifier/bin/python" -m pip install --disable-pip-version-check 'python-pptx==1.0.2' 'pypdf==6.21.4'
+          for mode in global perSlide; do
+            "$RUNNER_TEMP/ec05-reader-verifier/bin/python" .github/relay/ec05-verify-presentation.py ".github/relay/ec05-fixtures/$mode.pptx" --manifest ".github/relay/ec05-fixtures/$mode.json" > "$RUNNER_TEMP/ec05-reader-observed/$mode-static.json"
+          done
+          cp .github/relay/ec05-reader-binding.json "$RUNNER_TEMP/ec05-reader-observed/"
+      - name: Observe actual slides, positive control and unmodified native monitor PCM
+        run: bash .github/relay/ec05-observe-reader.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec05-dev-independent-reader-v6
+          path: ${{ runner.temp }}/ec05-reader-observed
+          retention-days: 3
+          if-no-files-found: warn

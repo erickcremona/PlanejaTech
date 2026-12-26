@@ -40,13 +40,14 @@ public final class MainActivity extends Activity {
  private StudioClipRequest studioClipRequest; private Runnable studioClipExpiry;
  private String studioClipMime,studioClipSha;
  private StudioVideoBridge studioVideo;
+ private StudioPresentationBridge studioPresentation;
  private PermissionRequest studioMicRequest; private AlertDialog studioMicDialog; private boolean studioMicRuntimePending;
  static {System.loadLibrary("node");System.loadLibrary("planeja");}
  private static native int startNode(String script,String data,String handoff,String mode,String library,String home);
  @Override public void onCreate(Bundle state){super.onCreate(state);TextView loading=new TextView(this);loading.setText("PlanejaTech\nPreparando seu espaço de planejamento…");loading.setTextSize(19);loading.setGravity(Gravity.CENTER);setContentView(loading);new Thread(()->prepare(),"PlanejaTech-prepare").start();}
  private static void mkdir(File f)throws IOException{if(!f.isDirectory()&&!f.mkdirs())throw new IOException();if(!f.setReadable(false,false)||!f.setWritable(false,false)||!f.setExecutable(false,false)||!f.setReadable(true,true)||!f.setWritable(true,true)||!f.setExecutable(true,true))throw new IOException();}
  private void prepare(){try{
-  StudioVideoBridge.clearStale(getCacheDir());
+  StudioVideoBridge.clearStale(getCacheDir());StudioPresentationBridge.clearStale(getCacheDir());
   File[] stagedWav=getCacheDir().listFiles((dir,name)->name.matches("studio-wav-[0-9]+\\.pending"));if(stagedWav!=null)for(File f:stagedWav)if(f.isFile())f.delete();
   File[] stagedClip=getCacheDir().listFiles((dir,name)->name.matches("studio-clip-[0-9]+\\.pending"));if(stagedClip!=null)for(File f:stagedClip)if(f.isFile())f.delete();
   File base=getNoBackupFilesDir().getCanonicalFile();mkdir(base);File data=new File(base,"data");mkdir(data);File cache=new File(base,"runtime-65");mkdir(cache);
@@ -65,8 +66,13 @@ public final class MainActivity extends Activity {
  web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(r.isForMainFrame()&&local(u)&&"/".equals(u.getPath())&&u.getQuery()==null)return false;if(r.isForMainFrame()&&r.hasGesture()&&external(u)){try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){}}return true;}@Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return local(r.getUrl())?null:blocked();}@Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}});
  studioVideo=new StudioVideoBridge(this,new StudioVideoBridge.Host(){
   public boolean trusted(){return studioPngOrigin();}
-  public boolean canStart(){return studioPngOrigin()&&!studioWavBusy()&&!studioClipBusy()&&studioMicRequest==null&&!studioMicRuntimePending&&!studioPngPicking&&!studioPngReading&&studioPngId==null&&exportId==null&&videoId==null&&artId==null;}
+  public boolean canStart(){return studioPngOrigin()&&(studioPresentation==null||!studioPresentation.busy())&&!studioWavBusy()&&!studioClipBusy()&&studioMicRequest==null&&!studioMicRuntimePending&&!studioPngPicking&&!studioPngReading&&studioPngId==null&&exportId==null&&videoId==null&&artId==null;}
   public void event(String event,JSONObject detail){if(studioPngOrigin()&&("planeja-android-studio-video".equals(event)||"planeja-android-studio-video-copy".equals(event)))web.evaluateJavascript("window.dispatchEvent(new CustomEvent("+JSONObject.quote(event)+",{detail:"+detail.toString()+"}))",null);}
+ });
+ studioPresentation=new StudioPresentationBridge(this,new StudioPresentationBridge.Host(){
+  public boolean trusted(){return studioPngOrigin();}
+  public boolean canStart(){return studioPngOrigin()&&(studioVideo==null||!studioVideo.busy())&&!studioWavBusy()&&!studioClipBusy()&&studioMicRequest==null&&!studioMicRuntimePending&&!studioPngPicking&&!studioPngReading&&studioPngId==null&&exportId==null&&videoId==null&&artId==null;}
+  public void event(JSONObject detail){if(studioPngOrigin())web.evaluateJavascript("window.dispatchEvent(new CustomEvent('planeja-android-studio-presentation',{detail:"+detail.toString()+"}))",null);}
  });
  web.addJavascriptInterface(new Documents(),"PlanejaAndroid");
  FrameLayout frame=new FrameLayout(this);frame.addView(web,new FrameLayout.LayoutParams(-1,-1));frame.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(i.left,i.top,i.right,Math.max(i.bottom,ime.bottom));}return insets;});setContentView(frame);web.loadUrl(url);
@@ -148,6 +154,10 @@ public final class MainActivity extends Activity {
   });}
   @JavascriptInterface public void closeStudioClip(String id){runOnUiThread(()->{if(validStudioClipId(id)&&id.equals(studioClipId)){cancelStudioClipRead();clearStudioClip();}});}
   // Dedicated EC04 codec and user-selected copy routes; no path/URI enters JS.
+  @JavascriptInterface public void beginStudioPresentationJson(String id,String metadata){runOnUiThread(()->{if(studioPresentation!=null)studioPresentation.begin(id,metadata);});}
+  @JavascriptInterface public void appendStudioPresentation(String id,int offset,String data){runOnUiThread(()->{if(studioPresentation!=null)studioPresentation.append(id,offset,data);});}
+  @JavascriptInterface public void finishStudioPresentation(String id){runOnUiThread(()->{if(studioPresentation!=null)studioPresentation.finish(id);});}
+  @JavascriptInterface public void closeStudioPresentation(String id){runOnUiThread(()->{if(studioPresentation!=null)studioPresentation.close(id);});}
   @JavascriptInterface public void startStudioVideo(String id,String metadata){runOnUiThread(()->{if(studioVideo!=null)studioVideo.start(id,metadata);});}
   @JavascriptInterface public void writeStudioVideoFrame(String id,int index,int offset,String data){runOnUiThread(()->{if(studioVideo!=null)studioVideo.frame(id,index,offset,data);});}
   @JavascriptInterface public void writeStudioVideoAudio(String id,int offset,String data){runOnUiThread(()->{if(studioVideo!=null)studioVideo.audio(id,offset,data);});}
@@ -265,7 +275,7 @@ public final class MainActivity extends Activity {
   StudioWavRequest(String id){this.id=id;}
  }
  private boolean validStudioWavId(String id){return id!=null&&id.matches("[a-fA-F0-9-]{36}");}
- private boolean studioVideoBusy(){return studioVideo!=null&&studioVideo.busy();}
+ private boolean studioVideoBusy(){return studioVideo!=null&&studioVideo.busy()||studioPresentation!=null&&studioPresentation.busy();}
  private boolean studioWavBusy(){return studioWavPicking||studioWavRequest!=null||studioWavId!=null;}
  private void clearStudioWav(){if(studioWavExpiry!=null)handler.removeCallbacks(studioWavExpiry);studioWavExpiry=null;if(studioWavFile!=null)studioWavFile.delete();studioWavFile=null;studioWavId=null;studioWavLength=0;studioWavOffset=0;}
  private void refreshStudioWavExpiry(String id){if(studioWavExpiry!=null)handler.removeCallbacks(studioWavExpiry);studioWavExpiry=()->{if(id.equals(studioWavId)){clearStudioWav();studioWavEvent(id,"timeout",0,null);}};handler.postDelayed(studioWavExpiry,STUDIO_WAV_TIMEOUT_MS);}
@@ -367,6 +377,7 @@ public final class MainActivity extends Activity {
   if(p!=null)finishStudioMicrophone(p,permissions.length==1&&results.length==1&&android.Manifest.permission.RECORD_AUDIO.equals(permissions[0])&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED);
  }
  @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);
+  if(request==StudioPresentationBridge.SAVE_REQUEST){if(studioPresentation!=null)studioPresentation.pickerResult(result,intent);return;}
   if(request==StudioVideoBridge.SAVE_REQUEST){if(studioVideo!=null)studioVideo.pickerResult(result,intent);return;}
   if(request==IMPORT_STUDIO_WAV){studioWavPicking=false;String id=studioWavId;if(id==null)return;
    if(result!=RESULT_OK||intent==null||intent.getData()==null){clearStudioWav();studioWavEvent(id,"cancelled",0,null);return;}
@@ -428,5 +439,5 @@ public final class MainActivity extends Activity {
   }
  if(request!=SAVE||exportId==null)return;String id=exportId;boolean saved=false;try{if(result==RESULT_OK&&intent!=null&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))try(OutputStream out=getContentResolver().openOutputStream(intent.getData(),"w")){if(out!=null){out.write(exportBytes);saved=true;}}}catch(Exception ignored){}finally{exportId=null;clearBytes();complete(id,saved);}}
  @Override public void onBackPressed(){moveTaskToBack(true);}
- @Override protected void onDestroy(){destroyed=true;if(studioVideo!=null)studioVideo.destroy();clearBytes();clearVideo();cancelStudioWavRead();clearStudioWav();studioWavPicking=false;cancelStudioClipRead();clearStudioClip();studioClipPicking=false;if(studioMicRequest!=null)finishStudioMicrophone(studioMicRequest,false);dismissStudioMicrophoneDialog();studioMicRuntimePending=false;cancelStudioPngRead();clearStudioPng();studioPngPicking=false;studioPngReading=false;videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
+ @Override protected void onDestroy(){destroyed=true;if(studioVideo!=null)studioVideo.destroy();if(studioPresentation!=null)studioPresentation.destroy();clearBytes();clearVideo();cancelStudioWavRead();clearStudioWav();studioWavPicking=false;cancelStudioClipRead();clearStudioClip();studioClipPicking=false;if(studioMicRequest!=null)finishStudioMicrophone(studioMicRequest,false);dismissStudioMicrophoneDialog();studioMicRuntimePending=false;cancelStudioPngRead();clearStudioPng();studioPngPicking=false;studioPngReading=false;videoId=null;if(web!=null){web.removeJavascriptInterface("PlanejaAndroid");web.destroy();}super.onDestroy();if(isFinishing())android.os.Process.killProcess(android.os.Process.myPid());}
 }

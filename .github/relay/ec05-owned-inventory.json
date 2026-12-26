@@ -1,0 +1,98 @@
+[
+  {
+    "path": "src/modules/documentos/pptx.mjs",
+    "base": null,
+    "candidate": "8a0187c9d930529630b2d2f881891428bcc959e754987b9171cda7b9d8635271",
+    "bytes": 6872
+  },
+  {
+    "path": "src/modules/estudio2/presentation.mjs",
+    "base": null,
+    "candidate": "9418ca430974195c04f4741aa54aaefc04271ed2749fb865666e2186280cabf6",
+    "bytes": 4871
+  },
+  {
+    "path": "src/modules/estudio2/validate.mjs",
+    "base": "00b2009d3fefd8ae7f73767a213ecd2ab5a5610da7d067940d203804f76230b2",
+    "candidate": "1919eade81a05d15b00adb348f711d26a6c385e2e7ad7cf5f7fce311191db34d",
+    "bytes": 33961
+  },
+  {
+    "path": "src/runtime/database.mjs",
+    "base": "d54ef8dd245e7d0dc3fed7962895b26479266c139e5bed63b1496d905e4e86da",
+    "candidate": "e851c77c670336770832bb4148a4b135373cd74ecb12d2c9233f8444763f7ab4",
+    "bytes": 17848
+  },
+  {
+    "path": "src/runtime/local-app.mjs",
+    "base": "de986a9c8871a766cca36ac4c6f684911445dcb45368b9e2149c863452c82c80",
+    "candidate": "9b205cf9112c52e75141809a994fe7eba259ad5eb5ec39cfdcd9e80d30b10637",
+    "bytes": 19209
+  },
+  {
+    "path": "desktop/policy.mjs",
+    "base": "7f5ac7ebfb1755e74cd7f63bbafed6b1813e59a786750659ee6fa5b478802651",
+    "candidate": "fe435492fe3e524c74828f5179685acae1a278decfa30435a38aa25d375f9c2a",
+    "bytes": 3236
+  },
+  {
+    "path": "frontend/src/studio2/PresentationPanel.jsx",
+    "base": null,
+    "candidate": "cf508ab2d2bc18a4771b7544d95de304edb04078f41beb52f8983ff122e433e7",
+    "bytes": 12590
+  },
+  {
+    "path": "frontend/src/studio2/StudioPage.jsx",
+    "base": "547f627516101d86d4010740d879574b9d0bb099cd96c783ccffc859e326a09b",
+    "candidate": "93725a3f1475d2e26de1326aa296656257dfc955f2e5bd0ccbbc97abee10ab51",
+    "bytes": 25383
+  },
+  {
+    "path": "frontend/src/studio2/presentation-media.mjs",
+    "base": null,
+    "candidate": "1432fcedcaaad141975286a51deb78fe18e0ccff89a4035df21f8a5a74d38793",
+    "bytes": 3039
+  },
+  {
+    "path": "frontend/src/studio2/studio.css",
+    "base": "d67245ff1069e4b117dba2e3236862b927d0dcdacb4b0344744588c0175ae34a",
+    "candidate": "8e5568ae9bbcf421912795aeb35d47a9621e329f325764fb2a677f1e3edb783b",
+    "bytes": 6771
+  },
+  {
+    "path": "android/app/src/main/java/br/com/planejatech/homologacao/StudioPresentationBridge.java",
+    "base": null,
+    "candidate": "d4e71ad1b380bf88e41c30def1bc10aa2ad8a4f7979adcb528d90597fb6bc9e1",
+    "bytes": 6049
+  },
+  {
+    "path": "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+    "base": "198aa9f49ac82df40b313d03af5e0e19597b2cbdb48600356e58420783710efc",
+    "candidate": "54a63f69743dbc1d89946da26b8090fb1f83ed69cd17765df9c419573f465e12",
+    "bytes": 51267
+  },
+  {
+    "path": "tests/estudio2-presentations.test.mjs",
+    "base": null,
+    "candidate": "ea973abef63c84e7f55cf1a58321be3cd60aeed33716a24b243eaabd5543526b",
+    "bytes": 50659
+  },
+  {
+    "path": "tests/estudio2-native-slides.test.mjs",
+    "base": null,
+    "candidate": "2cc02386827bfabf5a7bef5daab25b7a98f216e0525baea78bb12e6c9850f104",
+    "bytes": 6986
+  },
+  {
+    "path": "frontend/tests/estudio2-slides.spec.mjs",
+    "base": null,
+    "candidate": "e58432cc6b00fae949b13fabba5d0c52728e895bd2750480c7c13921ef895502",
+    "bytes": 54183
+  },
+  {
+    "path": "frontend/tests/estudio2-slides.a11y.spec.mjs",
+    "base": null,
+    "candidate": "6581953d8e532baa36baef0a5327bc71162cf09dd052df2ba7d834244752b119",
+    "bytes": 5066
+  }
+]

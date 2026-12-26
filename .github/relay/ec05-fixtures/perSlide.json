@@ -1,0 +1,16 @@
+{
+  "profile": "perSlide",
+  "name": "perSlide.pptx",
+  "sha256": "38e0803482fd47b4c5bfbaabee322cbb78c16e8381432ced58913217c239e19d",
+  "bytes": 395920,
+  "titles": [
+    "Primeiro quadro QA & imaginação",
+    "Segundo quadro QA < 3"
+  ],
+  "photoSha": "3bf5e93ec97017d07d55e3165c05d0eaf745aefb285b578cc665807c95a79b8a",
+  "globalSha": null,
+  "slideAudioShas": [
+    "67c37607213190aff085652616cac965a3a9256e29884e356f01284c3e47e3da",
+    "e467738325682e3c1a5db7fa03e321156b8153a9a6e3909d39c9063447debccc"
+  ]
+}

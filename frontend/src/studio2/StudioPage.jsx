@@ -4,6 +4,7 @@ import {useAction,useRead,FieldError,newId} from '../acomp-common.jsx';
 import {CharacterPanel} from './CharacterPanel.jsx';
 import {AudioPanel} from './AudioPanel.jsx';
 import {VideoPanel} from './VideoPanel.jsx';
+import {PresentationPanel} from './PresentationPanel.jsx';
 import {ClipPanel} from './ClipPanel.jsx';
 import './studio.css';
 const endpoint='/api/studio2';
@@ -17,7 +18,7 @@ const gallery=[
  ['Jogos','kit','game','Prepare uma brincadeira ou um jogo.'],
  ['Personagem','kit','character','Descreva e revise um personagem próprio.'],
  ['Vídeo','video',null,'Planeje as cenas; composição e exportação virão depois.'],
- ['Slides','slides',null,'Planeje os slides; apresentação e exportação virão depois.']
+ ['Slides','slides',null,'Crie slides editáveis e apresente offline.']
 ];
 // Description is the first distinction a teacher can recognize. If two
 // versions also share the short description, the same stable local card
@@ -80,7 +81,7 @@ const contextFields=new Set(['kind','age','theme','objectives']);
 function Field({label,children}){return <label className="field studio2-field"><span>{label}</span>{React.cloneElement(children,{'aria-label':label})}</label>;}
 export function StudioPage({post,heading,onBusy,onDirty,dirty,onBack}){
  const [view,setView]=useState('overview'),[draft,setDraft]=useState(blank),[saved,setSaved]=useState(null),[proposal,setProposal]=useState(null),[variant,setVariant]=useState(0),[error,setError]=useState(''),[confirmed,setConfirmed]=useState(false),[before,setBefore]=useState(null),[source,setSource]=useState(null);
- const projectId=useRef(newId()),proposalButton=useRef(null),descriptionHeading=useRef(null),materialsHeading=useRef(null),characterHeading=useRef(null),scenesHeading=useRef(null),audioHeading=useRef(null),videoHeading=useRef(null),reviewHeading=useRef(null),entryFocus=useRef(null),pageRef=useRef(null),statusRef=useRef(null);
+ const projectId=useRef(newId()),proposalButton=useRef(null),descriptionHeading=useRef(null),materialsHeading=useRef(null),characterHeading=useRef(null),scenesHeading=useRef(null),audioHeading=useRef(null),videoHeading=useRef(null),presentationHeading=useRef(null),reviewHeading=useRef(null),entryFocus=useRef(null),pageRef=useRef(null),statusRef=useRef(null);
  useEditorChrome(pageRef,statusRef,view);
  const act=useAction(post,onBusy),listing=useRead(post,endpoint,view==='library'||view==='editor'?{action:'list',limit:50,...(before?{before}:{})}:null);
  const [selectedSource,setSelectedSource]=useState(''),[mediaBusy,setMediaBusy]=useState(false);
@@ -122,7 +123,7 @@ export function StudioPage({post,heading,onBusy,onDirty,dirty,onBack}){
  {view==='library'&&<section className="panel"><h2>Meus projetos</h2>{listing.loading?<p role="status">Consultando biblioteca…</p>:listing.data?.length?<ul className="option-list">{listing.data.map(p=><li key={p.id}><div><strong>{p.title}</strong><small>{typeNames[p.kind]} · {p.reviewed?'Revisado':'Rascunho'}</small></div><div className="option-actions"><button className="primary" aria-label={'Abrir '+p.title} disabled={locked} onClick={()=>act.execute(endpoint,{action:'get',projectId:p.id},{mutating:false,after:open})}>Abrir</button><button className="secondary" aria-label={'Duplicar '+p.title} disabled={locked} onClick={()=>act.execute(endpoint,{action:'duplicate',sourceId:p.id,sourceRevision:p.revision,projectId:newId()},{after:open})}>Duplicar</button></div></li>)}</ul>:<p>Nenhum projeto neste recorte.</p>}{listing.data?.length===50&&<button className="secondary" disabled={locked} onClick={()=>setBefore(listing.data.at(-1).cursor)}>Mais projetos</button>}{before&&<button className="secondary" disabled={locked} onClick={()=>setBefore(null)}>Primeira página</button>}</section>}
  {view==='editor'&&<><div ref={statusRef} className="studio2-status"><span className="studio-badge" role="status">{act.busy?'Guardando ou conferindo…':mediaBusy?'Original em processamento…':saved?.reviewed&&!dirty?'Revisado':dirty?'Alterações não salvas · revisar antes de usar':'Rascunho · revisar antes de usar'}</span><button className="primary" disabled={saveDisabled} onClick={persist}>Guardar rascunho</button></div>
  <nav aria-label="Seções do projeto" className="studio2-jump">
- {[[descriptionHeading,'Descrição'],[materialsHeading,'Materiais'],[characterHeading,'Personagens'],[scenesHeading,'Cenas e slides'],[audioHeading,'Áudio'],[videoHeading,'Vídeo'],[reviewHeading,'Revisão']].map(([ref,name])=><button key={name} className="secondary" type="button" onClick={()=>jump(ref)}>{name}</button>)}
+ {[[descriptionHeading,'Descrição'],[materialsHeading,'Materiais'],[characterHeading,'Personagens'],[scenesHeading,'Cenas e slides'],[audioHeading,'Áudio'],[videoHeading,'Vídeo'],...(draft.kind==='slides'?[[presentationHeading,'Apresentação']]:[]),[reviewHeading,'Revisão']].map(([ref,name])=><button key={name} className="secondary" type="button" onClick={()=>jump(ref)}>{name}</button>)}
  </nav><div className="studio2-grid">
  <section className="panel studio2-editor" aria-label="Projeto pedagógico">
  <h2 ref={descriptionHeading} tabIndex={-1}>Personalizar projeto</h2><div className="studio2-form">
@@ -144,6 +145,7 @@ export function StudioPage({post,heading,onBusy,onDirty,dirty,onBack}){
  <button className="secondary" disabled={locked||draft.slides.length>=40} onClick={addSlide}>Adicionar slide</button>
  <AudioPanel key={'audio-'+projectId.current} post={post} projectId={saved?.id} busy={locked} onBusy={mediaLock} tracks={draft.tracks} onTracks={tracks=>setField('tracks',tracks)} headingRef={audioHeading}/>
  <VideoPanel key={'video-'+projectId.current} post={post} saved={saved} dirty={dirty} busy={locked} onBusy={mediaLock} headingRef={videoHeading}/>
+ {draft.kind==='slides'&&<PresentationPanel key={'presentation-'+projectId.current} post={post} saved={saved} draft={draft} dirty={dirty} busy={locked} onBusy={mediaLock} onDraft={patch} headingRef={presentationHeading}/>}
  <div className="studio2-review"><h3 ref={reviewHeading} tabIndex={-1}>Revisão</h3><label className="check-row"><input type="checkbox" disabled={!saved||dirty||locked} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Conferi o projeto para uso pedagógico</label><button className="secondary" disabled={!confirmed||!saved||dirty||locked} onClick={approval}>Confirmar revisão</button></div>
  </section>
  <aside className="panel studio2-characters"><CharacterPanel key={'character-'+projectId.current} headingRef={characterHeading} characterLabel={c=>versionLabel(c,draft.characters)} post={post} projectId={saved?.id} busy={locked} onBusy={mediaLock} characters={draft.characters} onUse={addCharacter}/>

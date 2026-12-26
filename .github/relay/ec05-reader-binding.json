@@ -1,0 +1,14 @@
+{
+  "global": {
+    "deckSha256": "5c80b6e5040d9789d33449eb6c43d1dce0c36f2953fd8faadec6c6afb5293e6b",
+    "manifestSha256": "be7b26631de1e75c8289c90bd5ee4a89a2b721b488de13ec0e370ba10e2ec8c0",
+    "positiveCalibrationMember": "ppt/media/asset2.wav"
+  },
+  "perSlide": {
+    "deckSha256": "38e0803482fd47b4c5bfbaabee322cbb78c16e8381432ced58913217c239e19d",
+    "manifestSha256": "648c60d88491b4112a97e60269afca794be62272a668194f061b3e5455431614",
+    "positiveCalibrationMember": "ppt/media/asset2.wav"
+  },
+  "derivedInstrumentSha256": "823fadbdcbfb56c6557fef8e2a2a86f1f705ded328fb7f06c6efd29bca0fd27e",
+  "sourceInstrumentSha256": "80d05d4211fce301ee5f2a4bb9a1c1fe495cb707886c7e70e491a3be98f286a6"
+}

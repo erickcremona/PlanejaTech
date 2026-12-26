@@ -1,0 +1,16 @@
+{
+  "profile": "global",
+  "name": "global.pptx",
+  "sha256": "5c80b6e5040d9789d33449eb6c43d1dce0c36f2953fd8faadec6c6afb5293e6b",
+  "bytes": 395536,
+  "titles": [
+    "Primeiro quadro QA & imaginação",
+    "Segundo quadro QA < 3"
+  ],
+  "photoSha": "3bf5e93ec97017d07d55e3165c05d0eaf745aefb285b578cc665807c95a79b8a",
+  "globalSha": "7ba468cdd9caeed94a33df79cab15d5a11ccc058ca9bc78b3045e1935d89d09d",
+  "slideAudioShas": [
+    null,
+    null
+  ]
+}
