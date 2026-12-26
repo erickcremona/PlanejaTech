@@ -40,27 +40,84 @@ for i in $(seq 1 30); do
   kill -0 "$clockpid"; sleep .2
 done
 [[ -s "$out/clock-sink-inputs.txt" ]]; kill -0 "$clockpid"
-# Pulse demuxer's initial pts is actual wallclock in microseconds. Preserve
-# debug_ts packet evidence, wait for real first packet before making a UI move.
+# Capture native Pulse PCM directly; FFmpeg -t stopped by timestamp with
+# 255299 samples for six seconds in actual V4. Never pad or resample to fill.
+cat > "$RUNNER_TEMP/ec05-pulse-capture.py" <<'PY_CAPTURE'
+import os,sys,time,wave,json,selectors,subprocess,signal,pathlib,math
+wav=pathlib.Path(sys.argv[1]); trace=pathlib.Path(sys.argv[2]); ready=pathlib.Path(sys.argv[3]); seconds=float(sys.argv[4])
+assert 1<=seconds<=20
+rate=48000; unit=2; maxbytes=int((seconds+3)*rate*unit)
+p=None; sel=selectors.DefaultSelector(); chunks=[]; pcm=bytearray(); error=None; cancelled=False
+first_mono=None; first_wall=None; start=time.monotonic_ns(); end=None
+def stop_signal(*args):
+ global cancelled
+ cancelled=True
+signal.signal(signal.SIGINT,stop_signal);signal.signal(signal.SIGTERM,stop_signal)
+with trace.with_suffix('.stderr.log').open('wb') as stderr:
+ try:
+  p=subprocess.Popen(['parec','--raw','--format=s16le','--rate=48000','--channels=1','--device=ec05_fixture_sink.monitor','--client-name=EC05Monitor','--latency-msec=30','--process-time-msec=10'],stdout=subprocess.PIPE,stderr=stderr)
+  os.set_blocking(p.stdout.fileno(),False);sel.register(p.stdout,selectors.EVENT_READ)
+  while not cancelled:
+   now=time.monotonic_ns()
+   if first_mono is None and now-start>4_000_000_000:raise RuntimeError('No monitor PCM within four seconds')
+   if first_mono is not None and now-first_mono>=seconds*1e9:break
+   events=sel.select(.05)
+   for key,_ in events:
+    data=os.read(key.fd,65536)
+    if not data:raise RuntimeError('Monitor stream closed before requested interval')
+    mono=time.monotonic_ns();wall=time.time_ns()
+    if first_mono is None:first_mono=mono;first_wall=wall
+    pcm.extend(data)
+    chunks.append({'monotonicNs':mono,'wallNs':wall,'bytes':len(data),'totalBytes':len(pcm)})
+    if len(pcm)>maxbytes or len(chunks)>8000:raise RuntimeError('Capture bound exceeded')
+    if not ready.exists() and mono-first_mono>=600_000_000 and len(pcm)>=int(.5*rate*unit):
+     ready.write_text(json.dumps({'firstReadMonoNs':first_mono,'firstReadWallNs':first_wall,'initialBytes':chunks[0]['bytes'],'actualBytesAtReady':len(pcm)}))
+  end=time.monotonic_ns()
+ except Exception as e:error=str(e);end=time.monotonic_ns()
+ finally:
+  if p is not None:
+   p.terminate()
+   try:p.wait(timeout=3)
+   except subprocess.TimeoutExpired:p.kill();p.wait()
+  sel.close()
+# Write exact actual PCM only, even for failed/cancelled diagnostic.
+if len(pcm)%2:
+ error=error or 'Partial PCM sample';pcm=pcm[:-1] # mark failed; WAV contains whole samples only
+with wave.open(str(wav),'wb') as f:
+ f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate);f.writeframes(pcm)
+count=len(pcm)//unit;duration=count/rate
+if chunks:
+ wallspan=(chunks[-1]['monotonicNs']-first_mono)/1e9
+ # Account for first actual chunk duration, then compare actual received
+ # bytes and measured wall time. No synthetic samples or timestamp repair.
+ estimated_span=wallspan+chunks[0]['bytes']/(rate*unit)
+ maxgap=max(((b['monotonicNs']-a['monotonicNs'])/1e9 for a,b in zip(chunks,chunks[1:])),default=0)
+ maxdrift=max((abs((q['monotonicNs']-first_mono)/1e9-(q['totalBytes']-chunks[0]['bytes'])/(rate*unit)) for q in chunks),default=0)
+ # Bounded acquisition jitter only; require full requested duration and
+ # synchronous byte progression. V4 loss of >10% necessarily fails.
+ continuous=not cancelled and not error and duration>=seconds*.98 and duration<=seconds*1.02 and abs(duration-estimated_span)<=.12 and maxgap<=.20 and maxdrift<=.15
+else:estimated_span=wallspan=maxgap=maxdrift=None;continuous=False
+trace.write_text(json.dumps({'error':error,'cancelled':cancelled,'sampleRate':rate,'requestedSeconds':seconds,'firstReadMonoNs':first_mono,'firstReadWallNs':first_wall,'endMonoNs':end,'pcmFrames':count,'pcmSeconds':duration,'measuredSpanSec':estimated_span,'maxReadGapSec':maxgap,'maxCumulativeDriftSec':maxdrift,'continuous':continuous,'chunks':chunks},indent=2))
+if not continuous and not cancelled:raise SystemExit('Native Pulse clock continuity not proved: '+str(error))
+PY_CAPTURE
 start_monitor() {
-  local wav="$1" trace="$2" seconds="$3"
-  ffmpeg -nostdin -nostats -loglevel info -debug_ts -f pulse -wallclock 1 -sample_rate 48000 -channels 1 -fragment_size 1920 -i ec05_fixture_sink.monitor -t "$seconds" -ac 1 -ar 48000 -c:a pcm_s16le "$wav" 2> "$trace" &
+  local wav="$1" trace="$2" seconds="$3" ready="${2%.json}-ready.json"
+  /usr/bin/python3 "$RUNNER_TEMP/ec05-pulse-capture.py" "$wav" "$trace" "$ready" "$seconds" &
   capturepid=$!
   for i in $(seq 1 80); do
-    if grep -Eq 'demuxer[[:space:]]*->[[:space:]].*pkt_pts:[0-9]{15,}' "$trace"; then return 0; fi
+    [[ -s "$ready" ]] && return 0
     kill -0 "$capturepid" || return 1
     sleep .1
   done
   return 1
 }
-
 # Positive control: extract the known immutable technical WAV from fixture
 # into an unrelated directory. Do not place audio beside the relocated deck.
 mkdir -p "$RUNNER_TEMP/ec05-control"
 unzip -p "$RUNNER_TEMP/ec05-fixtures/global.pptx" ppt/media/media1.wav > "$RUNNER_TEMP/ec05-control/calibration.wav"
 printf '%s  %s\n' 7ba468cdd9caeed94a33df79cab15d5a11ccc058ca9bc78b3045e1935d89d09d "$RUNNER_TEMP/ec05-control/calibration.wav" | sha256sum -c
 date +%s%N > "$out/control-capture-start-ns"
-start_monitor "$out/control-monitor.wav" "$out/control-monitor-pts.log" 6
+start_monitor "$out/control-monitor.wav" "$out/control-monitor-native.json" 8
 sleep .5
 timeout 10 gst-launch-1.0 -q filesrc location="$RUNNER_TEMP/ec05-control/calibration.wav" ! wavparse ! audioconvert ! audioresample ! pulsesink device=ec05_fixture_sink > "$out/control-gstreamer.log" 2>&1
 wait "$capturepid"; capturepid=""
@@ -70,7 +127,7 @@ with wave.open(sys.argv[1]) as f:
  assert (f.getnchannels(),f.getsampwidth(),f.getframerate())==(1,2,48000)
  a=[v[0] for v in struct.iter_unpack('<h',f.readframes(f.getnframes()))]
 r=[(sum(v*v for v in a[i:i+2400])/2400)**.5/32768 for i in range(0,len(a)-2400,2400)]
-assert len(a)>=int(6*48000*.98), 'Continuous monitor did not produce full PCM duration'
+assert len(a)>=int(8*48000*.98), 'Continuous monitor did not produce full PCM duration'
 assert max(r)>.015 and sum(x>.015 for x in r)>40, 'GStreamer/Pulse monitor positive control not proved'
 assert max(r[:5])<.001, 'Digital-zero baseline not proven'
 print('Positive control actual PCM peak RMS',max(r))
@@ -158,7 +215,7 @@ for mode in global perSlide; do
     [[ -z "$(find_window 'Tip of the Day:')" ]]
     [[ "$(xdotool getactivewindow)" == "$((editor))" ]]
     date +%s%N > "$out/$mode-capture-start-ns"
-    start_monitor "$out/$mode-monitor.wav" "$out/$mode-monitor-pts.log" 12
+    start_monitor "$out/$mode-monitor.wav" "$out/$mode-monitor-native.json" 12
     sleep .7
     # Verify again immediately before F5. A late modal is a setup issue.
     date +%s%N > "$out/$mode-start-presentation-ns"
@@ -182,7 +239,8 @@ for mode in global perSlide; do
     kill -INT "$capturepid" 2>/dev/null || true
     wait "$capturepid" || true; capturepid=""
     mv "$out/$mode-monitor.wav" "$out/$mode-late-modal-monitor.wav"
-    mv "$out/$mode-monitor-pts.log" "$out/$mode-late-modal-monitor-pts.log"
+    mv "$out/$mode-monitor-native.json" "$out/$mode-late-modal-monitor-native.json"
+    mv "$out/$mode-monitor-native-ready.json" "$out/$mode-late-modal-monitor-native-ready.json"
     mv "$out/$mode-capture-start-ns" "$out/$mode-late-modal-capture-start-ns"
     mv "$out/$mode-start-presentation-ns" "$out/$mode-late-modal-start-presentation-ns"
     dismiss_tip "$late"
@@ -230,12 +288,12 @@ for mode in ('global','perSlide'):
   assert (w.getnchannels(),w.getsampwidth(),w.getframerate())==(1,2,48000)
   a=[v[0] for v in struct.iter_unpack('<h',w.readframes(w.getnframes()))]
  rms=[{'timeSec':i/48000,'rms':math.sqrt(sum(v*v for v in a[i:i+2400])/2400)/32768} for i in range(0,len(a)-2400,2400)]
- # Use actual first Pulse packet PTS, not process creation as PCM t=0.
- trace=f('monitor-pts.log').read_text()
- matches=re.findall(r'demuxer\s*->\s*[^\n]*?pkt_pts:(\d{15,})',trace)
- assert matches, 'First monitor PTS unobserved'
- origin=int(matches[0])*1000
- assert abs(origin-time('capture-start'))<3e9, 'Monitor PTS is not a verified wallclock anchor'
+ # Native PCM byte clock evidence, first-read wall arrival (minus actual
+ # first received chunk duration), and worst bounded acquisition jitter.
+ clock=json.loads(f('monitor-native.json').read_text())
+ assert clock['continuous'] and clock['pcmFrames']==len(a), 'Native monitor continuity/sample count not proven'
+ origin=clock['firstReadWallNs']-round(clock['chunks'][0]['bytes']/96000*1e9)
+ assert abs(origin-time('capture-start'))<3e9, 'Monitor wall anchor unavailable'
  start=(time('start-presentation')-origin)/1e9; transition=(time('transition')-origin)/1e9
  assert .2<start<3 and transition>start and transition+4<len(a)/48000, 'Monitor must cover real presentation interval'
  assert len(a)>=int(12*48000*.98), 'Continuous monitor PCM duration insufficient'
@@ -259,7 +317,7 @@ for mode in ('global','perSlide'):
  if mode=='global':
   maxgap=max((b['timeSec']-a['timeSec'] for a,b in zip(audible,audible[1:])),default=0)
   audio=bool(audio and .03<=pre_peak<=.07 and .03<=post_peak<=.07 and 3.6<=end-onset<=4.4 and transition-onset>.15 and end-transition>.35 and maxgap<=.2)
- record={'mode':mode,'captureProcessStartNs':time('capture-start'),'firstPacketPtsNs':origin,'pcmFrames':len(a),'baselinePeakRms':baseline,'visibleDistinctSlides':visible,'changedPixels':changed,'ocr':titles,'captureStartNs':origin,'presentationStartSec':start,'transitionSec':transition,'prePeakRms':pre_peak,'postPeakRms':post_peak,'audioAcrossSlideTransition':audio,'audibleOnsetSec':onset,'audibleEndSec':end,'maxAudibleGapSec':max((b['timeSec']-a['timeSec'] for a,b in zip(audible,audible[1:])),default=None),'maxRms':max(x['rms'] for x in rms),'rms':rms}
+ record={'mode':mode,'captureProcessStartNs':time('capture-start'),'firstReadWallAnchorNs':origin,'clockMeasuredSec':clock['measuredSpanSec'],'clockMaxReadGapSec':clock['maxReadGapSec'],'clockMaxCumulativeDriftSec':clock['maxCumulativeDriftSec'],'pcmFrames':len(a),'baselinePeakRms':baseline,'visibleDistinctSlides':visible,'changedPixels':changed,'ocr':titles,'captureStartNs':origin,'presentationStartSec':start,'transitionSec':transition,'prePeakRms':pre_peak,'postPeakRms':post_peak,'audioAcrossSlideTransition':audio,'audibleOnsetSec':onset,'audibleEndSec':end,'maxAudibleGapSec':max((b['timeSec']-a['timeSec'] for a,b in zip(audible,audible[1:])),default=None),'maxRms':max(x['rms'] for x in rms),'rms':rms}
  f('pcm-observed.json').write_text(json.dumps(record,indent=2)); results.append({k:v for k,v in record.items() if k!='rms'});print(mode,'different slides',visible,'audio',audio,'max RMS',record['maxRms'])
 (p/'result.json').write_text(json.dumps(results,indent=2))
 if not all(r['visibleDistinctSlides'] and r['audioAcrossSlideTransition'] for r in results):raise SystemExit('Independent reader capability not proved for both profiles; evidence retained')
