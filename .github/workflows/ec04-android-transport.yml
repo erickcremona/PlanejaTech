@@ -112,17 +112,20 @@ jobs:
           # The exact runner log failed before GPU probing: qemu could not load libpulse.so.0.
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libpulse0
-          # Raw ldd does not apply the emulator launcher's bundled library paths; only attest the observed missing system dependency here. Actual launcher -version, capability and boot are required.
-          # Keep the raw loader diagnostic (Ubuntu 22's libc++.so linker script).
-          # Official emulator launcher supplies its bundled lib64 before QEMU.
+          # Run 51911997493 qualified the actual launcher on both hosts.
+          # Raw/partial private-engine ldd diagnostics are retained, not startup oracles.
           raw_status=0
           ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt" 2>&1 || raw_status=$?
           printf 'raw_ldd_exit=%s\n' "$raw_status" >> "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt"
-          cat "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt"
-          test -d "$ANDROID_HOME/emulator/lib64"
-          LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64" ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | tee "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
-          if grep -Eq 'not found|file too short|error while loading' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"; then exit 1; fi
-          grep -Eq 'libpulse\.so\.0 => /' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          partial_status=0
+          LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64" ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt" 2>&1 || partial_status=$?
+          printf 'partial_ldd_exit=%s\n' "$partial_status" >> "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          cat "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd-raw.txt" "$RUNNER_TEMP/planeja-android-evidence/media-emulator-ldd.txt"
+          # Bind this actual run to the qualified official versions; fail closed on drift.
+          grep -Fx 'Pkg.Revision=37.3.10' "$ANDROID_HOME/emulator/source.properties"
+          grep -Fx 'Pkg.Revision=37.0.3' "$ANDROID_HOME/platform-tools/source.properties"
+          grep -Fx 'Pkg.Revision=9' "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties"
+          cat "$ANDROID_HOME/emulator/source.properties" "$ANDROID_HOME/platform-tools/source.properties" "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties" > "$RUNNER_TEMP/planeja-android-evidence/media-sdk-versions.txt"
           emulator -version > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-version.txt" 2>&1
           emulator -help-gpu > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt" 2>&1
           grep -qi 'lavapipe' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt"
