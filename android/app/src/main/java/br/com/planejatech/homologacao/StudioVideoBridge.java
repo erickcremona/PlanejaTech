@@ -23,7 +23,7 @@ final class StudioVideoBridge {
  private Job active;private boolean destroyed;private String pendingId,pendingMetadata;
  private static final class Job {
   final String id,event;volatile boolean cancelled;boolean busy,picking,notified;String phase="starting";Runnable expiry;
-  StudioVideoComposer.Meta meta;StudioVideoComposer.CopyMeta copy;File file;StudioVideoComposer encoder;int offset;
+  StudioVideoComposer.Meta meta;StudioVideoComposer.CopyMeta copy;File file;StudioVideoComposer encoder;int offset,qaFrameAcks,qaAudioAcks,qaResultChunks;
   Job(String i,String e){id=i;event=e;}
  }
  interface Work {JSONObject run()throws Exception;}
@@ -31,7 +31,16 @@ final class StudioVideoBridge {
  boolean busy(){return active!=null;}
  static void clearStale(File cache){File[] files=cache.listFiles((d,n)->n.matches("studio-av-(?:encode|copy)-[0-9]+\\.pending"));if(files!=null)for(File f:files)if(f.isFile())f.delete();}
  private JSONObject state(String name)throws Exception{return new JSONObject().put("state",name);}
- private void emit(Job j,JSONObject detail){if(destroyed||!host.trusted())return;try{detail.put("id",j.id);host.event(j.event,detail);}catch(Exception ignored){}}
+ private void qaStage(String stage){if(BuildConfig.DEBUG&&BuildConfig.FIXTURE)android.util.Log.i("PlanejaLongQA",stage);}
+ private void emit(Job j,JSONObject detail){if(destroyed||!host.trusted())return;try{
+  if(BuildConfig.DEBUG&&BuildConfig.FIXTURE&&ENCODE.equals(j.event)){
+   String state=detail.optString("state");
+   if("frame-ack".equals(state)){j.qaFrameAcks++;int idx=detail.optInt("index",-1);if(j.meta!=null&&detail.optInt("offset")==j.meta.width*j.meta.height*4&&(idx==0||(idx+1)%24==0))qaStage("frame idx="+idx+" frameAcks="+j.qaFrameAcks+" audioAcks="+j.qaAudioAcks);}
+   else if("audio-ack".equals(state))j.qaAudioAcks++;else if("result-chunk".equals(state))j.qaResultChunks++;
+   else if("ready".equals(state)||"encoded".equals(state)||"failed".equals(state)||"cancelled".equals(state))qaStage(state+" frameAcks="+j.qaFrameAcks+" audioAcks="+j.qaAudioAcks+" resultChunks="+j.qaResultChunks);
+  }
+  detail.put("id",j.id);host.event(j.event,detail);
+ }catch(Exception ignored){}}
  private void failure(String id,String event,String reason){try{StudioVideoComposer.uuid(id);if(!destroyed&&host.trusted())host.event(event,state("failed").put("id",id).put("reason",reason));}catch(Exception ignored){}}
  private void touch(Job j){if(j.expiry!=null)main.removeCallbacks(j.expiry);j.expiry=()->{if(active==j&&!j.busy){cancel(j.id,j.event,"timeout");}};main.postDelayed(j.expiry,j.picking?120000:35000);}
  private void cleanup(Job j){if(j.encoder!=null){j.encoder.close();j.encoder=null;}if(j.file!=null){j.file.delete();j.file=null;}}
@@ -81,7 +90,7 @@ final class StudioVideoBridge {
    try{StudioVideoComposer.uuid(id);if(id.equals(active.id)||json==null||json.length()>2048)throw new IOException();pendingId=id;pendingMetadata=json;return;}catch(Exception e){failure(id,ENCODE,"invalid_resume");return;}
   }
   Job j=newJob(id,ENCODE);if(j==null)return;
-  submit(j,()->{if(json==null||json.length()>2048)throw new IOException();j.meta=new StudioVideoComposer.Meta(json,id);j.file=StudioVideoComposer.staging(activity.getCacheDir(),"studio-av-encode-");j.encoder=new StudioVideoComposer(j.meta,j.file,()->j.cancelled);return state("ready");},"encoding",false,false);
+  submit(j,()->{if(json==null||json.length()>2048)throw new IOException();j.meta=new StudioVideoComposer.Meta(json,id);qaStage("meta-parsed "+j.meta.width+"x"+j.meta.height+" frames="+j.meta.frameCount);j.file=StudioVideoComposer.staging(activity.getCacheDir(),"studio-av-encode-");j.encoder=new StudioVideoComposer(j.meta,j.file,()->j.cancelled);qaStage("encoder-ready");return state("ready");},"encoding",false,false);
  }
  void frame(String id,int index,int offset,String data){
   Job j=get(id,ENCODE,"encoding");if(j==null)return;
@@ -93,7 +102,7 @@ final class StudioVideoBridge {
  }
  void finish(String id){
   Job j=get(id,ENCODE,"encoding");if(j==null)return;
-  submit(j,()->{JSONObject r=j.encoder.finish();j.encoder=null;j.offset=0;return r.put("state","encoded");},"encoded",false,false);
+  submit(j,()->{qaStage("finish-enter");JSONObject r=j.encoder.finish();qaStage("finish-probe-complete");j.encoder=null;j.offset=0;return r.put("state","encoded");},"encoded",false,false);
  }
  void read(String id,int offset,int length){
   Job j=get(id,ENCODE,"encoded");if(j==null)return;

@@ -77,7 +77,7 @@ export async function encodeBrowserVideo({composition:c,format,context,signal,on
  const source=context.createBufferSource();source.buffer=buffer;source.connect(destination);
  let stream,recorder;
  try{
-  c.drawFrame(0);const video=c.canvas.captureStream(0),track=video.getVideoTracks()[0];if(!track||typeof track.requestFrame!=='function')throw Error('Captura de quadros indisponível.');
+  await c.drawFrame(0);const video=c.canvas.captureStream(0),track=video.getVideoTracks()[0];if(!track||typeof track.requestFrame!=='function')throw Error('Captura de quadros indisponível.');
   stream=new MediaStream([...video.getVideoTracks(),...destination.stream.getAudioTracks()]);if(stream.getAudioTracks().length!==1)throw Error('Faixa de áudio indisponível.');
   recorder=new MediaRecorder(stream,{mimeType:mime[format],videoBitsPerSecond:2200000,audioBitsPerSecond:128000});
   const blob=await new Promise((resolve,reject)=>{
@@ -93,10 +93,10 @@ export async function encodeBrowserVideo({composition:c,format,context,signal,on
    try{
     recorder.start(250);const begin=context.currentTime+.015;source.start(begin);track.requestFrame();
     let next=1;
-    const tick=()=>{if(done)return;try{
+    const tick=async()=>{if(done)return;try{
      check(signal);const elapsed=context.currentTime-begin;
      if(next>=c.frameCount){if(elapsed>=c.durationMs/1000){end=true;recorder.stop();return;}}
-     else if(elapsed>=next/24){if(elapsed-next/24>.10)throw Error('Composição interrompida por atraso de quadros.');c.drawFrame(next);track.requestFrame();next++;onProgress(next/c.frameCount*.85);}
+     else if(elapsed>=next/24){if(elapsed-next/24>.10)throw Error('Composição interrompida por atraso de quadros.');await c.drawFrame(next);if(done)return;check(signal);track.requestFrame();next++;onProgress(next/c.frameCount*.85);}
      const target=next>=c.frameCount?c.durationMs/1000:next/24;
      timer=setTimeout(tick,Math.max(1,Math.min(20,(target-(context.currentTime-begin))*1000)));
     }catch(e){finish(e);}};

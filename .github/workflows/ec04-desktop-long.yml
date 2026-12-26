@@ -1,0 +1,136 @@
+name: EC04 installed Desktop long and clip capability proof
+on:
+  push:
+    branches: ['dot/estudio2-ec04-desktop-long-diag']
+permissions:
+  contents: read
+concurrency:
+  group: ec04-long-desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop-installed:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [long, clip]
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      PLANEJA_EC04_DESKTOP_LONG_ONLY: ${{ matrix.mode == 'long' && '1' || '0' }}
+      PLANEJA_EC04_DESKTOP_CLIP_ONLY: ${{ matrix.mode == 'clip' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Build shared frontend and test native boundary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          if($LASTEXITCODE){throw 'frontend dependency integrity failed'}
+          npm --prefix desktop ci --ignore-scripts --no-audit --no-fund
+          if($LASTEXITCODE){throw 'desktop dependency integrity failed'}
+          npm --prefix frontend run build
+          if($LASTEXITCODE){throw 'frontend build failed'}
+          node --test desktop/*.test.mjs packaging/homologacao/*.test.mjs
+          if($LASTEXITCODE){throw 'desktop boundary tests failed'}
+          npm --prefix frontend exec -- playwright install chromium --only-shell
+          if($LASTEXITCODE){throw 'web parity browser unavailable'}
+      - name: Assemble pinned Electron and compile unsigned per-user setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $stage=Join-Path $env:RUNNER_TEMP 'planeja-desktop-stage'
+          $out=Join-Path $env:RUNNER_TEMP 'planeja-desktop-evidence'
+          $zip=Join-Path $env:RUNNER_TEMP 'planeja-electron.zip'
+          New-Item -ItemType Directory $stage,$out | Out-Null
+          $sha='995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
+          Invoke-WebRequest -Uri 'https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip' -OutFile $zip
+          if((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $sha){throw 'Electron runtime hash mismatch'}
+          Expand-Archive $zip -DestinationPath $stage
+          Rename-Item (Join-Path $stage 'electron.exe') 'PlanejaTech.exe'
+          $default=Join-Path $stage 'resources/default_app.asar'
+          if(Test-Path $default){Remove-Item -LiteralPath $default}
+          & ./packaging/desktop/set-app-icon.ps1 -Executable (Join-Path $stage 'PlanejaTech.exe') -Icon (Resolve-Path 'desktop/planejatech.ico').Path
+          node desktop/harden-binary.mjs (Join-Path $stage 'PlanejaTech.exe')
+          if($LASTEXITCODE){throw 'Electron fuse verification failed'}
+          $app=Join-Path $stage 'resources/app'
+          New-Item -ItemType Directory $app,(Join-Path $app 'desktop'),(Join-Path $app 'frontend'),(Join-Path $app 'packaging/homologacao') | Out-Null
+          Copy-Item desktop/app-package.json (Join-Path $app 'package.json')
+          $version=node --input-type=module -e "import {releaseVersion} from './packaging/releases/version.mjs';console.log(releaseVersion(process.env.GITHUB_RUN_NUMBER).name)"
+          node -e "const fs=require('node:fs');const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[2];fs.writeFileSync(p,JSON.stringify(j,null,2))" (Join-Path $app 'package.json') $version
+          if($LASTEXITCODE){throw 'version metadata failed'}
+          Copy-Item desktop/main.mjs,desktop/policy.mjs,desktop/planejatech.ico (Join-Path $app 'desktop')
+          Copy-Item src (Join-Path $app 'src') -Recurse
+          Copy-Item frontend/dist (Join-Path $app 'frontend/dist') -Recurse
+          Copy-Item packaging/homologacao/launcher.mjs,packaging/homologacao/catalog-native-proof.mjs,packaging/homologacao/catalog-online-launcher.mjs,packaging/homologacao/private-storage.mjs,packaging/homologacao/session-lock.mjs (Join-Path $app 'packaging/homologacao')
+          Copy-Item THIRD-PARTY-NOTICES.md,LICENSE,packaging/desktop/LEIA-ME.txt $app
+          Copy-Item frontend/node_modules/react/LICENSE (Join-Path $app 'react-LICENSE.txt')
+          Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $app 'react-dom-LICENSE.txt')
+          node packaging/desktop/write-manifest.mjs $app
+          if($LASTEXITCODE){throw 'desktop package manifest failed'}
+          $iscc=Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if(-not (Test-Path $iscc)){throw 'Inno Setup 6 unavailable'}
+          & $iscc "/DStageDir=$stage" "/DOutputDir=$out" "/DAppVersion=$version" packaging/desktop/installer.iss
+          if($LASTEXITCODE){throw 'installer compile failed'}
+          $setup=Join-Path $out 'PlanejaTech-Desktop-Homologacao-x64.exe'
+          if(-not (Test-Path $setup -PathType Leaf)){throw 'setup missing'}
+          [ordered]@{source=$env:GITHUB_SHA;version=$version;electron='45.8.2';electron_zip_sha256=$sha;setup_sha256=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant();setup_bytes=(Get-Item $setup).Length;runtime_own_certificate=$false;setup_signature=(Get-AuthenticodeSignature $setup).Status.ToString();windows=(Get-CimInstance Win32_OperatingSystem).Caption;release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'manifest.json')
+      - name: Install native app, exercise UI, reopen in web, reinstall and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 'planeja-desktop-evidence'
+          $setup=Join-Path $out 'PlanejaTech-Desktop-Homologacao-x64.exe'
+          $install=Join-Path $env:RUNNER_TEMP 'PlanejaTech Desktop Test'
+          $local=Join-Path $env:RUNNER_TEMP 'PlanejaTech Desktop Fake Local'
+          $db=Join-Path $local 'PlanejaTech-Ensaio-Catalogo-v6/PlanejaTech-Catalogo-v6/data/planejatech.sqlite3'
+          $argsInstall=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$install`"")
+          function Install-Candidate {
+            $p=Start-Process -FilePath $setup -ArgumentList $argsInstall -Wait -PassThru
+            if($p.ExitCode -ne 0){throw "setup exit $($p.ExitCode)"}
+          }
+          Install-Candidate
+          $exe=Join-Path $install 'payload/PlanejaTech.exe'
+          if(-not (Test-Path $exe)){throw 'installed native executable missing'}
+          $shortcut=Join-Path ([Environment]::GetFolderPath('Programs')) 'PlanejaTech - Estudio Desktop.lnk'
+          if(-not (Test-Path $shortcut)){throw 'desktop shortcut missing'}
+          $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+          if($link.TargetPath -ne $exe){throw 'desktop shortcut target mismatch'}
+          $expectedIcon=Join-Path $install 'payload/resources/app/desktop/planejatech.ico'
+          if([IO.Path]::GetFullPath(($link.IconLocation -split ',')[0].Trim('"')) -ne [IO.Path]::GetFullPath($expectedIcon) -or -not (Test-Path $expectedIcon)){throw 'desktop shortcut icon mismatch'}
+          # Node is the QA driver, not an application dependency: remove Node
+          # from PATH for the launched app and retain its bundled runtime only.
+          $node=(Get-Command node.exe).Source
+          $oldPath=$env:PATH
+          try {
+            $env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
+            if(Get-Command node.exe -ErrorAction SilentlyContinue){throw 'global runtime reachable'}
+            & $node desktop/installed-e2e.mjs $exe $local $out
+            if($LASTEXITCODE){throw 'installed desktop E2E failed'}
+          } finally {$env:PATH=$oldPath}
+          $before=(Get-FileHash $db -Algorithm SHA256).Hash
+          Install-Candidate
+          if((Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'reinstall changed data'}
+          $uninstall=Join-Path $install 'unins000.exe'
+          $p=Start-Process -FilePath $uninstall -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Get-FileHash $db -Algorithm SHA256).Hash -ne $before){throw 'uninstall or data preservation failed'}
+          [ordered]@{install='passed';native_shortcut='passed';installed_e2e='passed';reinstall='passed';uninstall='passed';same_database='passed';database_sha256=$before.ToLowerInvariant();windows_client_10_11='not_run';standard_user='not_verified';native_save_print_dialog_manual='not_run';release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'result.json')
+      - name: Preserve only fictional long-capability output and evidence; not release promotion
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-desktop-${{ matrix.mode }}-observed-media
+          path: |
+            ${{ runner.temp }}/planeja-desktop-evidence/media-ec04-desktop-*.mp4
+            ${{ runner.temp }}/planeja-desktop-evidence/media-ec04-desktop-*.webm
+            ${{ runner.temp }}/planeja-desktop-evidence/media-ec04-desktop-*.json
+            ${{ runner.temp }}/planeja-desktop-evidence/desktop-ec04-*.png
+            ${{ runner.temp }}/planeja-desktop-evidence/desktop-failure.json
+            ${{ runner.temp }}/planeja-desktop-evidence/result.json
+            ${{ runner.temp }}/planeja-desktop-evidence/manifest.json
+          retention-days: 5
+          if-no-files-found: error

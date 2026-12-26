@@ -144,3 +144,29 @@ for(const fault of ['malformed-encoded','wrong-output-ack'])test('resultado nati
  if(fault==='malformed-encoded')assert.equal(accepted.length,0);
  else{assert.equal(accepted.length,1);assert.equal(bridge.calls.filter(x=>x.type==='read').length,1);assert.ok(bridge.calls.find(x=>x.type==='read').length<=128*1024);}
 });
+
+// Regression from the real Android cancellation route: one activity request
+// code per native operation. Source check is supplemental, not native proof.
+test('picker request codes unique for clip import and every existing Android route',async()=>{
+ const {readFile}=await import('node:fs/promises'),base=new URL('../android/app/src/main/java/br/com/planejatech/homologacao/',import.meta.url);
+ const activity=await readFile(new URL('MainActivity.java',base),'utf8'),bridge=await readFile(new URL('StudioVideoBridge.java',base),'utf8');
+ const names=['SAVE','IMPORT_ART','SAVE_VIDEO','IMPORT_STUDIO_PNG','IMPORT_STUDIO_WAV','STUDIO_MIC_PERMISSION','IMPORT_STUDIO_CLIP'];
+ const values=names.map(name=>{const m=activity.match(new RegExp('\\b'+name+'=(\\d+)'));assert.ok(m,name);return Number(m[1]);});
+ const media=bridge.match(/\bSAVE_REQUEST=(\d+)/);assert.ok(media);values.push(Number(media[1]));
+ assert.equal(new Set(values).size,values.length,'native activity result routes must have distinct codes');
+});
+
+// Supplemental regression for the observed real AAC priming packet at -21333us.
+// The native E2E fixture remains unmodified and observes actual decoding.
+test('AAC priming is explicitly confined to MP4 source clip decoding, not export verification',async()=>{
+ const {readFile}=await import('node:fs/promises'),base=new URL('../android/app/src/main/java/br/com/planejatech/homologacao/',import.meta.url);
+ const composer=await readFile(new URL('StudioVideoComposer.java',base),'utf8');
+ assert.match(composer,/decodeTrack\(f,at,false,w,h,ch,frames,cancel,"video\/mp4"\.equals\(mime\)\)/,'MP4 source audio must opt into bounded priming');
+ assert.match(composer,/decodeTrack\(file,track,video,width,height,channels,wantedFrames,cancel,false\)/,'default export and WebM decoder stays strict');
+ assert.match(composer,/StudioClipPriming\.allowLeading\(sourceAacPriming,lastInput,pts\)/);
+ assert.match(composer,/StudioClipPriming\.follows\(primingInput,lastInput,pts\)/);
+ assert.match(composer,/StudioClipPriming\.allowOutput\(sourceAacPriming,primingInput,primingOutput,lastDecoded,info\.presentationTimeUs\)/);
+ assert.match(composer,/StudioClipPriming\.validSamples\(info\.size\/align\)/);
+ assert.match(composer,/if\(!negativePriming\)\{r\.peak=/,'negative priming is validated but not counted as playable PCM');
+ assert.match(composer,/if\(!negativePriming\)\{r\.frames\+=info\.size\/align/);
+});

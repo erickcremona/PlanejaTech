@@ -1,4 +1,4 @@
-name: EC04 android long capability proof fresh emulator only
+name: EC04 Android long host and native stage diagnosis
 on:
   push:
     branches: ['dot/estudio2-ec04-native-long']
@@ -88,7 +88,9 @@ jobs:
           emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
           test -f "$ANDROID_AVD_HOME/planejaQA.ini"
           test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
-          emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          mkdir -p "$RUNNER_TEMP/planeja-android-evidence"
+          (set +e; emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          child=$!; printf '%s\n' "$child" > "$RUNNER_TEMP/planeja-emulator-child.pid"; wait "$child"; rc=$?; printf '%s exit=%s\n' "$(date -u +%FT%TZ)" "$rc" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-exit.txt") &
           pid=$!
           printf "%s\n" "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
           for i in $(seq 1 120); do
@@ -110,7 +112,28 @@ jobs:
           adb shell wm size 900x1600
           adb shell wm density 360
       - name: Fresh installed debug QA long capability (upgrade proved in separate short suite)
-        run: node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/planeja-android-evidence"
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/planeja-android-evidence"
+          pkg=$(node --input-type=module -e "import {identity} from './android/release-identity.mjs'; console.log(identity.packageName+'.qa')")
+          child=$(cat "$RUNNER_TEMP/planeja-emulator-child.pid")
+          (for i in $(seq 1 240); do
+            echo "=== $(date -u +%FT%TZ) ==="
+            ps -p "$child" -o pid,ppid,state,rss,vsz,%cpu,comm || true
+            ps -eo pid,ppid,state,rss,vsz,comm | awk '$6 ~ /qemu|emulator|adb$/ {print}' | head -20 || true
+            awk '/^(MemAvailable|SwapFree):/{print}' /proc/meminfo
+            for f in memory.current memory.max memory.events memory.pressure; do if [ -r "/sys/fs/cgroup/$f" ]; then echo "$f"; cat "/sys/fs/cgroup/$f"; fi; done
+            state=$(timeout 3s adb get-state 2>/dev/null || true); printf 'adb=%s\n' "$state"
+            if [ "$state" = device ]; then
+              timeout 3s adb shell getprop sys.boot_completed || true
+              timeout 4s adb shell dumpsys meminfo "$pkg" | grep -E 'TOTAL PSS|TOTAL RSS|Native Heap|Graphics|Java Heap' | head -8 || true
+              timeout 4s adb logcat -d -b crash -t 20 > "$out/media-guest-crash-last.txt.tmp" 2>/dev/null && mv "$out/media-guest-crash-last.txt.tmp" "$out/media-guest-crash-last.txt" || true
+            fi
+            sleep 10
+          done) > "$out/media-host-heartbeat.txt" 2>&1 & monitor=$!
+          timeout 2400s adb logcat -s PlanejaLongQA:I '*:S' > "$out/media-ec04-long-guest-stages.txt" 2>&1 & guest=$!
+          trap 'rc=$?; kill "$monitor" "$guest" 2>/dev/null || true; wait "$monitor" "$guest" 2>/dev/null || true; (dmesg --color=never 2>/dev/null || true) | grep -Ei "oom|out of memory|killed process|qemu.*segfault|emulator.*segfault" | tail -30 > "$out/media-kernel-diagnostic.txt" || true; exit "$rc"' EXIT
+          node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$out"
       - name: Save failure evidence (no APK promotion)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -151,6 +174,12 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.mp4
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.json
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.xml
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-long-*.jsonl
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-long-*.txt
+            ${{ runner.temp }}/planeja-android-evidence/media-emulator-exit.txt
+            ${{ runner.temp }}/planeja-android-evidence/media-host-heartbeat.txt
+            ${{ runner.temp }}/planeja-android-evidence/media-kernel-diagnostic.txt
+            ${{ runner.temp }}/planeja-android-evidence/media-guest-crash-last.txt
             ${{ runner.temp }}/planeja-android-evidence/android-ec04-*.png
             ${{ runner.temp }}/planeja-android-evidence/result.json
           if-no-files-found: ignore
