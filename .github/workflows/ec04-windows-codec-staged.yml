@@ -1,15 +1,16 @@
 name: EC04 Windows staged synthetic codec only
 'on':
   push:
-    branches: ['dot/estudio2-windows-raw-60']
+    branches: ['dot/estudio2-windows-origin-mux-60']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   encode:
-    if: github.ref == 'refs/heads/dot/estudio2-windows-raw-60'
+    if: github.ref == 'refs/heads/dot/estudio2-windows-origin-mux-60'
     runs-on: windows-2025
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -19,19 +20,39 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = e2baf337868edf921b42cc4919e3b586fc5a8a1f
-          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/index.html .github/relay/ec04-windows-codec-staged/app/main.mjs .github/relay/ec04-windows-codec-staged/app/probe.mjs .github/relay/ec04-windows-codec-staged/run-staged.ps1 .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
+          test "$(git rev-parse HEAD^)" = fd89b76e9ee62ab116a5981f76cf65ef09f14669
+          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/index.html .github/relay/ec04-windows-codec-staged/app/main.mjs .github/relay/ec04-windows-codec-staged/app/mux-fixture.mjs .github/relay/ec04-windows-codec-staged/app/probe.mjs .github/relay/ec04-windows-codec-staged/extract-pinned-bundle.ps1 .github/relay/ec04-windows-codec-staged/retrieve-raw-artifact.ps1 .github/relay/ec04-windows-codec-staged/run-staged.ps1 .github/relay/ec04-windows-codec-staged/verify-candidate.py .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected-staged" -
           git diff --check HEAD^ HEAD
-      - name: Parse PowerShell and 60 second standalone synthetic codec RAW only
+      - name: Acquire only exact prior raw origin (read-only token confined to this step)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $path=(Resolve-Path '.github/relay/ec04-windows-codec-staged/retrieve-raw-artifact.ps1').Path
+          $tokens=$null;$errors=$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count -ne 0){throw 'origin parser invalid'}
+          & $path -Root (Join-Path $env:RUNNER_TEMP 'ec04-origin')
+      - name: Parse PowerShell and 60 second exact origin mux only
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
           $path=(Resolve-Path '.github/relay/ec04-windows-codec-staged/run-staged.ps1').Path
-          $tokens=$null;$errors=$null
-          [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
-          if(@($errors).Count -ne 0){throw 'staged fixture parser invalid'}
-          & $path -Root (Join-Path $env:RUNNER_TEMP 'ec04-windows-codec-staged')
+          foreach($file in @($path,(Resolve-Path '.github/relay/ec04-windows-codec-staged/extract-pinned-bundle.ps1').Path)){
+            $tokens=$null;$errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$errors)
+            if(@($errors).Count -ne 0){throw 'staged fixture parser invalid'}
+          }
+          & $path -Root (Join-Path $env:RUNNER_TEMP 'ec04-windows-codec-staged') -OriginRoot (Join-Path $env:RUNNER_TEMP 'ec04-origin/private')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec04-origin-acquisition-receipts
+          path: ${{ runner.temp }}/ec04-origin/receipts/*.json
+          retention-days: 3
+          if-no-files-found: error
       - name: Always retain sanitized stage receipts and fixture outputs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -39,7 +60,8 @@ jobs:
           name: ec04-staged-windows-raw
           path: |
             ${{ runner.temp }}/ec04-windows-codec-staged/out/*.json
-            ${{ runner.temp }}/ec04-windows-codec-staged/out/raw-60.ivf
+            ${{ runner.temp }}/ec04-windows-codec-staged/out/origin-raw-60.ivf
+            ${{ runner.temp }}/ec04-windows-codec-staged/out/candidate-unpromoted.webm
           retention-days: 3
           if-no-files-found: error
   independent:
@@ -67,15 +89,9 @@ jobs:
           shopt -s nullglob
           receipts=("$raw"/app-*-success.json)
           test "${#receipts[@]}" -eq 1
-          python3 - "$raw/raw-60.ivf" "$raw/raw-60.json" "${receipts[0]}" <<'PYBIND'
-          import pathlib,sys,hashlib,json
-          raw,meta,receipt=map(pathlib.Path,sys.argv[1:])
-          r=json.loads(receipt.read_text());m=json.loads(meta.read_text())
-          assert r['stage']=='success' and r['frames']==1440 and r['deniedRequests']==0 and m['seconds']==60
-          assert hashlib.sha256(raw.read_bytes()).hexdigest()==r['sha256'] and hashlib.sha256(meta.read_bytes()).hexdigest()==r['metaSha256']
-          PYBIND
-          python3 .github/relay/ec04-windows-codec-staged/verify-browser-handoff.py "$raw/raw-60.ivf" "$raw/raw-60.json" "$out/verified-60.webm" > "$out/independent.json"
-          sha256sum "$out/verified-60.webm" > "$out/SHA256SUMS"
+          test "$(sha256sum "$raw/origin-app-51-success.json" | cut -d' ' -f1)" = 087205a38a8a0d7b5b858d9cb6f03f0a0be45ace089419abd15008ef682978bf
+          python3 .github/relay/ec04-windows-codec-staged/verify-candidate.py "$raw/origin-raw-60.ivf" "$raw/origin-raw-60.json" "$raw/candidate-unpromoted.webm" "${receipts[0]}" > "$out/independent.json"
+          sha256sum "$raw/candidate-unpromoted.webm" > "$out/SHA256SUMS"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
