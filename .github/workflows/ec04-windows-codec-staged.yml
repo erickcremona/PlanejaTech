@@ -1,0 +1,73 @@
+name: EC04 Windows staged synthetic codec only
+'on':
+  push:
+    branches: ['dot/estudio2-windows-codec-staged']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  encode:
+    if: github.ref == 'refs/heads/dot/estudio2-windows-codec-staged'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact parent and isolated path allowance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 140d4693c090325faed51a8bde6ecdbd481f7c2f
+          printf '%s\n' .github/relay/ec04-windows-codec-staged/app/{index.html,ivf-lab.mjs,main.mjs,package.json,probe.mjs} .github/relay/ec04-windows-codec-staged/{run-staged.ps1,verify-browser-handoff.py,win32.cs} .github/workflows/ec04-windows-codec-staged.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected-staged"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected-staged" -
+          git diff --check HEAD^ HEAD
+      - name: Parse PowerShell and one second standalone synthetic codec
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $path=(Resolve-Path '.github/relay/ec04-windows-codec-staged/run-staged.ps1').Path
+          $tokens=$null;$errors=$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count -ne 0){throw 'staged fixture parser invalid'}
+          & $path -Root (Join-Path $env:RUNNER_TEMP 'ec04-windows-codec-staged')
+      - name: Always retain sanitized stage receipts and fixture outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-staged-windows-raw
+          path: |
+            ${{ runner.temp }}/ec04-windows-codec-staged/out/*.json
+            ${{ runner.temp }}/ec04-windows-codec-staged/out/raw-1.ivf
+          retention-days: 3
+          if-no-files-found: error
+  independent:
+    needs: encode
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ec04-staged-windows-raw
+          path: ${{ runner.temp }}/ec04-staged-raw
+      - name: Independent fixture-only decoded markers and packet verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ffmpeg
+          command -v ffprobe
+          out="$RUNNER_TEMP/ec04-staged-verified"
+          mkdir "$out"
+          python3 .github/relay/ec04-windows-codec-staged/verify-browser-handoff.py "$RUNNER_TEMP/ec04-staged-raw/raw-1.ivf" "$RUNNER_TEMP/ec04-staged-raw/raw-1.json" "$out/verified-1.webm" > "$out/independent.json"
+          sha256sum "$out/verified-1.webm" > "$out/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec04-staged-independent
+          path: ${{ runner.temp }}/ec04-staged-verified/
+          if-no-files-found: error
+          retention-days: 3
