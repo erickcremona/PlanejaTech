@@ -1,0 +1,157 @@
+name: EC04 host qualification only (no product validation)
+on:
+  push:
+    branches: ['dot/ec04-qualify-android-host']
+    paths: ['.github/workflows/ec04-host-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  qualification:
+    name: Android transport qualification (${{ matrix.host }})
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 55
+    steps:
+      - name: Prepare Android command line tools without assuming runner image
+        run: |
+          set -euo pipefail
+          # Ubuntu 22.04 runner defaults to Java 11; align with 24.04 Java 17.
+          java -version
+          : "${JAVA_HOME_17_X64:?Java 17 not available on this runner}"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          test -x "$JAVA_HOME/bin/java"
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          sdk="$RUNNER_TEMP/android-sdk"; mkdir -p "$sdk/cmdline-tools"
+          curl -fL --retry 2 --max-time 240 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+          printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$RUNNER_TEMP/android-tools.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --version
+          set +o pipefail
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses
+          set -o pipefail
+      - name: Obtain only emulator, guest image and platform tools
+        run: |
+          set -euo pipefail
+          sdkmanager --sdk_root="$ANDROID_HOME" --install 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
+          mkdir -p "$RUNNER_TEMP/planeja-android-evidence"
+          cat "$ANDROID_HOME/emulator/source.properties" "$ANDROID_HOME/platform-tools/source.properties" "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties" > "$RUNNER_TEMP/planeja-android-evidence/sdk-versions.txt"
+      - name: Start actual Android emulator
+        id: emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/planeja-avds"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/planeja-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          # Generate the ephemeral runner key before AVD startup so the official
+          # user image can authorize its own host without disabling authentication.
+          umask 077
+          adb keygen "$ANDROID_EMULATOR_HOME/adbkey"
+          test -s "$ANDROID_EMULATOR_HOME/adbkey.pub"
+          export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+          echo "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" >> "$GITHUB_ENV"
+          echo "ADB_VENDOR_KEYS=$ADB_VENDOR_KEYS" >> "$GITHUB_ENV"
+          adb kill-server
+          adb start-server
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          # Use the virtual image default hardware profile; the Pixel profile
+          # lookup failed on the installed image despite avdmanager exit 0.
+          printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis_playstore;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
+          avdmanager list avd
+          emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
+          test -f "$ANDROID_AVD_HOME/planejaQA.ini"
+          test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
+          mkdir -p "$RUNNER_TEMP/planeja-android-evidence"
+          # Previous emulator 37.3.10 process itself exited 139 using
+          # deprecated swiftshader_indirect. Probe the officially supported
+          # Mesa software backend before running the same actual fixtures.
+          # The exact runner log failed before GPU probing: qemu could not load libpulse.so.0.
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
+          # Record raw and partial library diagnostics, never treat these
+          # private-engine probes as a substitute for the public launcher.
+          out="$RUNNER_TEMP/planeja-android-evidence"
+          { ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64"; echo "raw_exit=$?"; } > "$out/ldd-raw.txt" 2>&1 || true
+          set +e
+          LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64" ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" > "$out/ldd-partial.txt" 2>&1
+          echo "partial_exit=$?" >> "$out/ldd-partial.txt"
+          set -e
+          # Launcher itself selects GPU and Qt paths and the proper engine.
+          emulator -version > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-version.txt" 2>&1
+          emulator -help-gpu > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt" 2>&1
+          grep -qi 'lavapipe' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt"
+          emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu lavapipe -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          printf "%s\n" "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
+          for i in $(seq 1 120); do
+            kill -0 "$pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          adb devices -l
+          test "$(adb get-state)" = device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          # Use a release-signed user image: userdebug Android automatically enables WebView DevTools.
+          build_type=$(adb shell getprop ro.build.type | tr -d '\r')
+          debuggable=$(adb shell getprop ro.debuggable | tr -d '\r')
+          out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+          printf 'build_type=%s\nro.debuggable=%s\n' "$build_type" "$debuggable" | tee "$out/android-image-security.txt"
+          [[ "$build_type" = user && "$debuggable" = 0 ]]
+          adb shell input keyevent 82
+          adb shell settings put system system_locales en-US
+          adb shell wm size 900x1600
+          adb shell wm density 360
+      - name: Qualify stable transport for thirty minutes, no product installed
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/planeja-android-evidence"; pid=$(cat "$RUNNER_TEMP/planeja-emulator.pid")
+          adb version > "$out/adb-version.txt"
+          serial=$(timeout 10 adb get-serialno); boot=$(timeout 10 adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r')
+          [[ "$serial" =~ ^emulator-[0-9]+$ && "$boot" =~ ^[a-f0-9-]{36}$ ]]
+          # Deterministic fictional transport payload, not a video or app data.
+          python3 -c 'from pathlib import Path; Path("/tmp/qa-transport.dat").write_bytes(bytes(range(256))*65536)'
+          sha256sum /tmp/qa-transport.dat > "$out/host-payload.sha256"
+          timeout 30 adb -s "$serial" push /tmp/qa-transport.dat /sdcard/Download/qa-transport.dat
+          expected=$(sha256sum /tmp/qa-transport.dat | cut -d' ' -f1)
+          started=$(date +%s); samples=0
+          while :; do
+            current_time=$(date +%s)
+            state=$(timeout 5 adb -s "$serial" get-state)
+            current_boot=$(timeout 5 adb -s "$serial" shell cat /proc/sys/kernel/random/boot_id | tr -d '\r')
+            complete=$(timeout 5 adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')
+            printf '%s elapsed=%s state=%s boot=%s complete=%s\n' "$(date -u +%FT%TZ)" "$((current_time-started))" "$state" "$current_boot" "$complete" >> "$out/heartbeat.txt"
+            ps -p "$pid" -o pid,stat,rss,etime,comm >> "$out/heartbeat.txt"
+            awk '/^(MemAvailable|SwapFree):/{print}' /proc/meminfo >> "$out/heartbeat.txt"
+            [[ "$state" = device && "$current_boot" = "$boot" && "$complete" = 1 ]]
+            samples=$((samples+1))
+            if (( current_time-started >= 1800 )); then break; fi
+            sleep 5
+          done
+          timeout 30 adb -s "$serial" pull /sdcard/Download/qa-transport.dat /tmp/qa-transport.returned.dat
+          actual=$(sha256sum /tmp/qa-transport.returned.dat | cut -d' ' -f1)
+          [[ "$expected" = "$actual" ]]
+          test "$(stat -c %s /tmp/qa-transport.returned.dat)" = 16777216
+          printf 'qualification=PASS\nserial=%s\nboot=%s\nsamples=%s\nelapsed_seconds=%s\nsha256=%s\nproduct_e2e=NOT_RUN\n' "$serial" "$boot" "$samples" "$((current_time-started))" "$actual" > "$out/qualification.txt"
+      - name: Retain only sanitized host evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-host-qualification-${{ matrix.host }}
+          path: |
+            ${{ runner.temp }}/planeja-android-evidence/*.txt
+            ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/avd-create.log
+          if-no-files-found: error
+          retention-days: 3
