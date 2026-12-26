@@ -17,10 +17,13 @@ jobs:
           node-version: '24.24.0'
       - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
       - run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+      - name: Select installed full Chromium, not absent headless shell
+        run: |
+          printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-full.config.mjs
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Independent technical calibration; not an approved product implementation
         working-directory: frontend
-        run: npx playwright test ec04-webcodecs-probe.spec.mjs --workers=1 --reporter=list
+        run: npx playwright test --config playwright.ec04-full.config.mjs ec04-webcodecs-probe.spec.mjs --workers=1 --reporter=list
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
