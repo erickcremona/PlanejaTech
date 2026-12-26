@@ -1,0 +1,51 @@
+## Independently scoped diagnostic; no product installation or release.
+name: Read-only public package binary inventory
+on:
+  push:
+    branches: [dot/mp4-distribution-inventory]
+    paths: [".github/workflows/mp4-distribution-inventory.yml", "inventory/**"]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare trusted distro extractor and private bounded scratch
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y innoextract
+          innoextract --version
+          mkdir -p "$RUNNER_TEMP/inventory-results"
+          # Bounded disposable filesystem, not a product install and no installer execution.
+          mkdir -p "$RUNNER_TEMP/inventory-scratch"
+          sudo mount -t tmpfs -o "size=2500m,nodev,nosuid,noexec,mode=0700,uid=$(id -u),gid=$(id -g)" tmpfs "$RUNNER_TEMP/inventory-scratch"
+      - name: Inspect verified public artifacts as unprivileged data
+        run: |
+          set -eu
+          export TMPDIR="$RUNNER_TEMP/inventory-scratch"
+          timeout 600s python3 inventory/inventory.py "$RUNNER_TEMP/inventory-results/inventory.json"
+      - name: Preserve diagnostic status
+        if: always()
+        shell: bash
+        run: |
+          O="$RUNNER_TEMP/inventory-results"; mkdir -p "$O"
+          git rev-parse HEAD > "$O/head.txt"
+          if [ ! -f "$O/inventory.json" ]; then printf '%s\n' 'Inventory not completed; see job log. No inferred payload or rights.' > "$O/failure.txt"; fi
+          (cd "$O" && sha256sum * > "$O/SHA256SUMS")
+      - name: Retain metadata only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: binary-inventory-metadata-only
+          path: ${{ runner.temp }}/inventory-results/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Cleanup scratch
+        if: always()
+        run: |
+          if mountpoint -q "$RUNNER_TEMP/inventory-scratch"; then sudo umount "$RUNNER_TEMP/inventory-scratch"; fi

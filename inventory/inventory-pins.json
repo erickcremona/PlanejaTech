@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "planeja_source": "f49de17018570a6c99e8df5f32c069424724cde0",
+  "assets": {
+    "manifest": {"repo":"erickcremona/PlanejaTech","release_id":497377912,"tag":"homologacao-f49de17018570a6c99e8df5f32c069424724cde0","id":940904254,"name":"manifest.json","size":2079,"sha256":"4875ebd48018ec82f6741c86a988ab494977ff8a5d188640e5d3d4fe6fd82997"},
+    "desktop": {"repo":"erickcremona/PlanejaTech","release_id":497377912,"tag":"homologacao-f49de17018570a6c99e8df5f32c069424724cde0","id":940904256,"name":"PlanejaTech-Desktop-Homologacao-x64.exe","size":121083367,"sha256":"159d5abc83f7172262973e684d55504d51f078043049a276305d96c9b95d12a8"},
+    "portable": {"repo":"erickcremona/PlanejaTech","release_id":497377912,"tag":"homologacao-f49de17018570a6c99e8df5f32c069424724cde0","id":940904257,"name":"PlanejaTech-Homologacao-Portatil-x64.zip","size":41600690,"sha256":"eb3002bc56f757ebfc5a73804d8be4d1c09f184593109609fb67b29538bcc613"},
+    "android": {"repo":"erickcremona/PlanejaTech","release_id":497377912,"tag":"homologacao-f49de17018570a6c99e8df5f32c069424724cde0","id":940904251,"name":"PlanejaTech-Android-v6.5-Homologacao.apk","size":52278622,"sha256":"fdc795ba690a64462e4f4935eb767b526bdc1fce4a70b2fd30cf16d8f49018eb"},
+    "electron": {"repo":"electron/electron","release_id":487278697,"tag":"v45.8.2","id":899023786,"name":"electron-v45.8.2-win32-x64.zip","size":158598101,"sha256":"995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3"},
+    "companion": {"repo":"electron/electron","release_id":487278697,"tag":"v45.8.2","id":899028091,"name":"ffmpeg-v45.8.2-win32-x64.zip","size":779792,"sha256":"4b751554d9d914290c8292622df5997cfa8fd5055b63d1704b601bcf051418f1"},
+    "upstream_sums": {"repo":"electron/electron","release_id":487278697,"tag":"v45.8.2","id":899276508,"name":"SHASUMS256.txt","size":6740,"sha256":"237eecd4ebdd6734364b87ee292e359ecd78e05182f68e957df123ba54b20a0d"}
+  }
+}
