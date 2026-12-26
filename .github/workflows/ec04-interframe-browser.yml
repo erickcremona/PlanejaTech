@@ -1,0 +1,68 @@
+name: EC04 standalone indexed VP8 browser packets (NOT product E2E)
+'on':
+  push:
+    branches: ['dot/estudio2-legacy-browser-interframe']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-browser:
+    if: github.ref == 'refs/heads/dot/estudio2-legacy-browser-interframe'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact parent and six diagnostic paths only
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 4a29f19c199a7705493993f52d67d623beef646b
+          printf '%s\n' .github/relay/ec04-interframe-browser/index.html .github/relay/ec04-interframe-browser/ivf-lab.mjs .github/relay/ec04-interframe-browser/probe.mjs .github/relay/ec04-interframe-browser/run.cjs .github/relay/ec04-interframe-browser/verify-browser-handoff.py .github/workflows/ec04-interframe-browser.yml | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected" -
+          git diff --check HEAD^ HEAD
+      - name: Prepare independent QA verifier and existing locked browser tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          command -v ffmpeg; command -v ffprobe
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          (cd frontend; npx playwright install --with-deps chromium)
+      - name: Actual sandboxed full Chromium encoding; QA-only byte-preserving independent remux
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/legacy-interframe-evidence"; mkdir -p "$out"
+          rc=0; unshare --user --map-root-user true >/dev/null 2>&1 || rc=$?
+          printf 'unprivileged_user_namespace_probe_exit=%s\n' "$rc" > "$out/browser-host-preflight.txt"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory .github/relay/ec04-interframe-browser > "$out/browser-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for n in $(seq 1 10); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 900 xvfb-run -a node .github/relay/ec04-interframe-browser/run.cjs "$GITHUB_WORKSPACE" "$out"
+      - name: Retain results, all short proof files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-interframe-browser-short-proof
+          path: |
+            ${{ runner.temp }}/legacy-interframe-evidence/result.json
+            ${{ runner.temp }}/legacy-interframe-evidence/browser-*.txt
+            ${{ runner.temp }}/legacy-interframe-evidence/browser-server.log
+            ${{ runner.temp }}/legacy-interframe-evidence/duration-1/
+            ${{ runner.temp }}/legacy-interframe-evidence/duration-2/
+            ${{ runner.temp }}/legacy-interframe-evidence/duration-10/
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Retain 60s actual proof separately
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec04-interframe-browser-60s-proof
+          path: ${{ runner.temp }}/legacy-interframe-evidence/duration-60/
+          retention-days: 3
+          if-no-files-found: ignore
