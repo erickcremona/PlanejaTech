@@ -16,18 +16,7 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
  }
  function result(id){const value=get(id);return {value,receipt:{id,revision:value.revision,reviewed:value.reviewed}};}
  function replay(r){const current=get(r.id);if(current.revision!==r.revision||current.reviewed!==r.reviewed)conflict();return current;}
- function save(id,rev,draft){
-  verifyAssetReferences(db,draft,id);
-  for(const c of draft.characters)registerStudioCharacter(db,c);
-  if(rev===1&&db.prepare('SELECT count(*) n FROM studio_projects').get().n>=limits.projects)invalid('quota');
-  const payload=JSON.stringify(draft);
-  const history=db.prepare('SELECT count(*) n,coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions WHERE project_id=?').get(id);
-  if(history.n>=limits.historyRevisions||history.bytes+Buffer.byteLength(payload)>limits.historyBytes)invalid('historyQuota');
-  const total=db.prepare('SELECT coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions').get().bytes;if(total+Buffer.byteLength(payload)>libraryHistoryLimitBytes)invalid('historyQuota');
-  db.prepare('INSERT INTO studio_projects(id,revision,checked_revision,payload_json) VALUES(?,?,NULL,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,checked_revision=NULL,payload_json=excluded.payload_json').run(id,rev,payload);
-  db.prepare('INSERT INTO studio_revisions(project_id,revision,reviewed,payload_json) VALUES(?,?,0,?)').run(id,rev,payload);
-  return result(id);
- }
+ function save(id,rev,draft){saveStudioDraft(db,id,rev,draft,libraryHistoryLimitBytes);return result(id);}
  return {handle(input){
   switch(input?.action){
    case 'list':{
@@ -53,3 +42,16 @@ export function openStudioStore(dir,{libraryHistoryLimitBytes=limits.libraryHist
   }
  },close(){db.close();}};
 }
+
+export function saveStudioDraft(db,id,rev,draft,libraryHistoryLimitBytes=limits.libraryHistoryBytes){
+  verifyAssetReferences(db,draft,id);
+  for(const c of draft.characters)registerStudioCharacter(db,c);
+  if(rev===1&&db.prepare('SELECT count(*) n FROM studio_projects').get().n>=limits.projects)invalid('quota');
+  const payload=JSON.stringify(draft);
+  const history=db.prepare('SELECT count(*) n,coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions WHERE project_id=?').get(id);
+  if(history.n>=limits.historyRevisions||history.bytes+Buffer.byteLength(payload)>limits.historyBytes)invalid('historyQuota');
+  const total=db.prepare('SELECT coalesce(sum(length(CAST(payload_json AS BLOB))),0) bytes FROM studio_revisions').get().bytes;if(total+Buffer.byteLength(payload)>libraryHistoryLimitBytes)invalid('historyQuota');
+  db.prepare('INSERT INTO studio_projects(id,revision,checked_revision,payload_json) VALUES(?,?,NULL,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,checked_revision=NULL,payload_json=excluded.payload_json').run(id,rev,payload);
+  db.prepare('INSERT INTO studio_revisions(project_id,revision,reviewed,payload_json) VALUES(?,?,0,?)').run(id,rev,payload);
+  return {id,revision:rev,reviewed:false,draft};
+ }

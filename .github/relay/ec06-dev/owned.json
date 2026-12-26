@@ -1,0 +1,86 @@
+[
+  {
+    "path": "android/qa-e2e.mjs",
+    "bytes": 138047,
+    "sha256": "08ced13ca04b73fb776cf84560538d1d8bf447447c96e9451aa8627f638ac78e",
+    "baselineSha256": "e289579905c384f32754f3e6cab2710d6280b38b929f135573f417eebbdc5550"
+  },
+  {
+    "path": "desktop/installed-e2e.mjs",
+    "bytes": 138079,
+    "sha256": "b8a22fcba69423fa553fd0a6b6710bcb32bd0e5aa8e76dd63fdeda36a6434ee3",
+    "baselineSha256": "f4fc31e49284789b9d657ce3491945ccfc8ad786d09aa1b154118449c5093207"
+  },
+  {
+    "path": "frontend/src/main.jsx",
+    "bytes": 51165,
+    "sha256": "49854685f7dbd89e4d7a456a092025aef1b2d5d07c8d53f1e3585a522d85a8bd",
+    "baselineSha256": "9cc9a778e8d96cf9959e639955761361072c5517dbbac899e4d88bc38e62f077"
+  },
+  {
+    "path": "frontend/src/studio2/CreativeAssistantPanel.jsx",
+    "bytes": 8967,
+    "sha256": "3d80b4e6faad9610abac8c5966271f009af5343301597625d99f8c9852eeebc0",
+    "baselineSha256": null
+  },
+  {
+    "path": "frontend/src/studio2/StudioPage.jsx",
+    "bytes": 25297,
+    "sha256": "8bcd4082ba9a47c82acaa81c621faaac5326225a36f8fdcc087226438b8bce6c",
+    "baselineSha256": "547f627516101d86d4010740d879574b9d0bb099cd96c783ccffc859e326a09b"
+  },
+  {
+    "path": "frontend/src/studio2/studio.css",
+    "bytes": 5883,
+    "sha256": "31fc3d639e5cf2988bf1aeaf7f1ba1acc7dd3173ca66287d9d779ae90ec267e1",
+    "baselineSha256": "d67245ff1069e4b117dba2e3236862b927d0dcdacb4b0344744588c0175ae34a"
+  },
+  {
+    "path": "frontend/tests/estudio2-ai.a11y.spec.mjs",
+    "bytes": 2715,
+    "sha256": "83fd7c1a21c2bf2466394935cf08e7afe44b0943a9575449227fb8e70e86f03c",
+    "baselineSha256": null
+  },
+  {
+    "path": "frontend/tests/estudio2-ai.spec.mjs",
+    "bytes": 4918,
+    "sha256": "11efd3f8b277c3d6ffeef7f9087c2785f60dfcf9aab17333174f18b577b96270",
+    "baselineSha256": null
+  },
+  {
+    "path": "src/modules/assistente-externo/migrations.mjs",
+    "bytes": 2186,
+    "sha256": "d3a49e6c2f5e94066326c99a6038d007059df41480cfe7e9fd90a0d1d89f0ac5",
+    "baselineSha256": "2379f74f93e7b279b41d84ff79f0729edf73c5ed42d32717740930a19a85eb35"
+  },
+  {
+    "path": "src/modules/estudio2/ai-proposals.mjs",
+    "bytes": 15547,
+    "sha256": "6478038060ddd094c968fcdff68446a6c884b6369737ae93cbed2c4d0e5f06b8",
+    "baselineSha256": null
+  },
+  {
+    "path": "src/modules/estudio2/store.mjs",
+    "bytes": 5686,
+    "sha256": "c17090fe6cbfb81875fa1d258b8eb59219174ca583fd11584b939ddffd2de5e7",
+    "baselineSha256": "d62420de057f9768de9605912b61f1a7f0cce4d4b7be674d1032733672b23364"
+  },
+  {
+    "path": "src/runtime/database.mjs",
+    "bytes": 17899,
+    "sha256": "20735840cff094a8482fde62afed4b4d0fa16a35adf0cb0b19e2cecce6caa6d1",
+    "baselineSha256": "d54ef8dd245e7d0dc3fed7962895b26479266c139e5bed63b1496d905e4e86da"
+  },
+  {
+    "path": "src/runtime/local-app.mjs",
+    "bytes": 19279,
+    "sha256": "1770373ff983d5149f12f4d7a2b4023966bc1e1d3c42480b0e201632d7afb67f",
+    "baselineSha256": "de986a9c8871a766cca36ac4c6f684911445dcb45368b9e2149c863452c82c80"
+  },
+  {
+    "path": "tests/estudio2-ai.test.mjs",
+    "bytes": 24723,
+    "sha256": "f2919ea81b849f6b587129a28b7349c6275a6258c3904143e19e0865cf69028e",
+    "baselineSha256": null
+  }
+]

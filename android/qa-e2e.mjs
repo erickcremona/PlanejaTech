@@ -703,6 +703,20 @@ try{
    const afterOriginal=await api('/api/studio2/assets',{action:'read',assetId:ec03AudioProof.originalId,offset:0,length:ec03AudioProof.bytes});assert.equal(createHash('sha256').update(Buffer.from(afterOriginal.data,'base64')).digest('hex'),ec03AudioProof.originalHash);results.massUpgrade.ec03AudioPreserved=true;
   });
  }
+ await scenario('EC06: proposta consultiva simulada e revisão docente preservada',async()=>{
+  const cfg=await api('/api/assistant-external',{action:'inspect'});assert.equal(cfg.mode,'contract_test');
+  await api('/api/assistant-external',{action:'save',operationId:randomUUID(),revision:cfg.revision,provider:'openai',model:'gpt-6.1-terra',enabled:true,budgetMicros:1000000000});
+  await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Criação rápida');await fill('Título do projeto','IA EC06 Android QA');await fill('Tema','Papel e cores');await click('Guardar rascunho');await text('Rascunho guardado.');
+  const summary=(await api('/api/studio2',{action:'list'})).find(p=>p.title==='IA EC06 Android QA');assert.ok(summary);const before=await api('/api/studio2',{action:'get',projectId:summary.id});
+  const a=()=>page.getByRole('region',{name:'Assistente criativo'}),p=()=>a().getByRole('region',{name:'Proposta de IA'}),d=()=>page.getByRole('dialog',{name:'Autorizar consulta de IA'});
+  await expect(a().getByText(/simulada/)).toBeVisible();await a().getByLabel('Descreva sua ideia').fill('Capivara de papel Mira');await a().getByRole('button',{name:'Preparar consulta'}).click();await expect(d()).toBeVisible();await d().getByRole('button',{name:'Cancelar'}).click();assert.deepEqual(await api('/api/studio2',{action:'get',projectId:summary.id}),before);
+  await a().getByRole('button',{name:'Preparar consulta'}).click();await d().getByRole('button',{name:'Autorizar consulta'}).click();await expect(p()).toBeVisible();assert.deepEqual(await api('/api/studio2',{action:'get',projectId:summary.id}),before);
+  const original=await p().getByLabel('Descrição da proposta').inputValue();await p().getByRole('button',{name:'Outra proposta'}).click();await d().getByRole('button',{name:'Autorizar consulta'}).click();await expect(p().getByLabel('Descrição da proposta')).not.toHaveValue(original);
+  await p().getByLabel('Descrição da proposta').fill('Mira revisada pelo professor QA');await p().getByRole('button',{name:'Usar proposta'}).click();
+  await expect(a().getByRole('region',{name:'Proposta de IA'})).toHaveCount(0);const after=await api('/api/studio2',{action:'get',projectId:summary.id});assert.equal(after.revision,before.revision+1);assert.equal(after.reviewed,false);assert.ok(after.draft.characters.some(c=>c.description==='Mira revisada pelo professor QA'));capture('android-ec06-applied.png');
+  await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir IA EC06 Android QA');assert.deepEqual(await api('/api/studio2',{action:'get',projectId:summary.id}),after);capture('android-ec06-reopened.png');
+ });
+
  }
  results.status='passed';
 }catch(e){results.status='failed';console.error(String(e));throw e}finally{writeFileSync(join(out,'result.json'),JSON.stringify(results,null,2));try{adb('shell','run-as',pkg,'ls','-l','no_backup/data')}catch{}try{await stop()}catch{}}

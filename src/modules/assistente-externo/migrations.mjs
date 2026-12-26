@@ -7,3 +7,8 @@ export const externalMigration=Object.freeze({version:11,sql:`
 export const modelCatalogMigration=Object.freeze({version:12,sql:`
  CREATE TABLE model_catalog_accounts(provider TEXT PRIMARY KEY,revision INTEGER NOT NULL,configured INTEGER NOT NULL CHECK(configured IN(0,1)),selected_model TEXT NOT NULL DEFAULT '',snapshot_json TEXT NOT NULL DEFAULT '[]',updated_at TEXT,status TEXT NOT NULL DEFAULT 'empty');
 `});
+// EC06 follows the EC05 v24 presentation schema. Never use v24 for IA.
+export const creativeProposalMigration=Object.freeze({version:25,sql:`
+ CREATE TABLE studio_ai_proposals(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES studio_projects(id),project_revision INTEGER NOT NULL,revision INTEGER NOT NULL CHECK(revision>=1),status TEXT NOT NULL CHECK(status IN('pending','uncertain','proposed','accepted','rejected','credits_exhausted')),request_hash TEXT NOT NULL UNIQUE,proposal_json TEXT,request_json TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(project_id,project_revision) REFERENCES studio_revisions(project_id,revision));
+ CREATE INDEX studio_ai_project ON studio_ai_proposals(project_id,project_revision);
+ `});

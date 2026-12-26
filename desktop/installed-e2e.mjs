@@ -760,6 +760,20 @@ public static class PlanejaOwnedDialog {
   assert.equal(observed.url,before);assert.equal(observed.content,true);assert.equal(observed.committed,0);assert.equal(observed.windows,1);assert.equal(requests,0);
   mark('unauthorized navigation observed and denied; original content, one window, zero requests to distinct loopback origin');
  }finally{await new Promise(resolve=>{sentinel.close(resolve);sentinel.closeAllConnections()})}
+ // EC06 normal installed journey, fixture only. No external model transport.
+ const ec06Cfg=await studioApi('/api/assistant-external',{action:'inspect'});assert.equal(ec06Cfg.mode,'contract_test');
+ await studioApi('/api/assistant-external',{action:'save',operationId:crypto.randomUUID(),revision:ec06Cfg.revision,provider:'openai',model:'gpt-6.1-terra',enabled:true,budgetMicros:1000000000});
+ await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();await uiClick('Estúdio Criativo 2.2');await uiClick('Criação rápida');await uiLabel('Título do projeto').fill('IA EC06 Desktop QA');await uiLabel('Tema').fill('Papel e cores');await uiClick('Guardar rascunho');
+ await expect(page.getByText('Rascunho guardado.',{exact:true})).toBeVisible();
+ const ec06Project=(await studioApi('/api/studio2',{action:'list'})).find(p=>p.title==='IA EC06 Desktop QA');assert.ok(ec06Project);const ec06Before=await studioApi('/api/studio2',{action:'get',projectId:ec06Project.id});
+ const ec06Panel=()=>page.getByRole('region',{name:'Assistente criativo'}),ec06Proposal=()=>ec06Panel().getByRole('region',{name:'Proposta de IA'}),ec06Dialog=()=>page.getByRole('dialog',{name:'Autorizar consulta de IA'});
+ await expect(ec06Panel().getByText(/simulada/)).toBeVisible();await ec06Panel().getByLabel('Descreva sua ideia').fill('Capivara de papel Mira');await ec06Panel().getByRole('button',{name:'Preparar consulta'}).click();await expect(ec06Dialog()).toBeVisible();await ec06Dialog().getByRole('button',{name:'Cancelar'}).click();
+ assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:ec06Project.id}),ec06Before);
+ await ec06Panel().getByRole('button',{name:'Preparar consulta'}).click();await ec06Dialog().getByRole('button',{name:'Autorizar consulta'}).click();await expect(ec06Proposal()).toBeVisible();assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:ec06Project.id}),ec06Before);
+ const ec06Original=await ec06Proposal().getByLabel('Descrição da proposta').inputValue();await ec06Proposal().getByRole('button',{name:'Outra proposta'}).click();await ec06Dialog().getByRole('button',{name:'Autorizar consulta'}).click();await expect(ec06Proposal().getByLabel('Descrição da proposta')).not.toHaveValue(ec06Original);
+ await ec06Proposal().getByLabel('Descrição da proposta').fill('Mira revisada pelo professor QA');await ec06Proposal().getByRole('button',{name:'Usar proposta'}).click();await expect(ec06Proposal()).toHaveCount(0);
+ const ec06After=await studioApi('/api/studio2',{action:'get',projectId:ec06Project.id});assert.equal(ec06After.revision,ec06Before.revision+1);assert.equal(ec06After.reviewed,false);assert.ok(ec06After.draft.characters.some(c=>c.description==='Mira revisada pelo professor QA'));await page.screenshot({path:join(out,'desktop-ec06-applied.png')});
+ await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await uiClick('Estúdio Criativo');await uiClick('Estúdio Criativo 2.2');await uiClick('Biblioteca de projetos');await uiClick('Abrir IA EC06 Desktop QA');assert.deepEqual(await studioApi('/api/studio2',{action:'get',projectId:ec06Project.id}),ec06After);await page.screenshot({path:join(out,'desktop-ec06-reopened.png')});mark('EC06 installed consultive fixture, explicit consent, editable alternative, acceptance and reopening');
  await desktop.close();desktop=null;
  // Same domain and same local database: reopen using actual web server and Chromium.
  lease=acquireFrontendLease(base.dir);web=await startHomologation(base.dir);browser=await chromium.launch({headless:true});

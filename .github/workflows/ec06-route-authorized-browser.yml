@@ -1,0 +1,82 @@
+# Dev-only diagnostic after exact ownership authorization.
+# This workflow cannot alter main.jsx or publish artifacts.
+name: EC06 V2 dev-only authorized route — backend, browser and accessibility
+on:
+  push:
+    branches: ['dot/estudio2-ec06-route-authorized']
+permissions:
+  contents: read
+jobs:
+  browser-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Require the exact explicitly authorized renderer change already committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ec06-browser-evidence"; mkdir -p "$out"
+          node .github/relay/ec06-dev/verify.mjs route-authorized | tee "$out/inventory.json"
+          node .github/relay/ec06-dev/assert-creative-route.mjs frontend/src/main.jsx | tee "$out/allowlist-green.log"
+          # This job never applies or generates a route patch.
+      - name: Restore public pinned dependencies and browser (no project source or credentials)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ctx="$RUNNER_TEMP/ec06-browser-deps"; mkdir -p "$ctx"; out="$RUNNER_TEMP/ec06-browser-evidence"
+          cp frontend/package.json frontend/package-lock.json "$ctx/"
+          cp .github/relay/ec06-dev/Dockerfile "$ctx/Dockerfile"
+          d() { env -i PATH=/usr/bin:/bin DOCKER_CONFIG=/nonexistent-ec06-config /usr/bin/docker --host unix:///var/run/docker.sock "$@"; }
+          d pull node:24.24.0-bookworm
+          base="$(d image inspect --format '{{index .RepoDigests 0}}' node:24.24.0-bookworm)"
+          [[ "$base" =~ @sha256:[0-9a-f]{64}$ ]]
+          echo "$base" > "$out/base-digest.txt"
+          d build --build-arg BASE="$base" --build-arg BROWSER=1 -t "ec06-browser:$GITHUB_RUN_ID" "$ctx"
+          d image inspect --format '{{.Id}}' "ec06-browser:$GITHUB_RUN_ID" > "$out/image-id.txt"
+      - name: Backend and provider regressions, build, browser fixture and axe under network-none container
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/ec06-browser-stage"; mkdir -p "$stage"; out="$RUNNER_TEMP/ec06-browser-evidence"
+          git archive HEAD | tar -x -C "$stage"
+          d() { env -i PATH=/usr/bin:/bin DOCKER_CONFIG=/nonexistent-ec06-config /usr/bin/docker --host unix:///var/run/docker.sock "$@"; }
+          id="$(d create --pull never --network none --ipc private --read-only --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges --cgroupns private --pids-limit 256 --memory 3g --memory-swap 3g --cpus 2 --shm-size 256m --tmpfs /tmp:rw,nosuid,nodev,size=1024m,mode=1777 --mount "type=bind,source=$stage,target=/candidate" --mount "type=bind,source=$out,target=/evidence" --workdir /candidate --env HOME=/tmp --env npm_config_cache=/tmp/npm --env PLAYWRIGHT_JSON_OUTPUT_FILE=/evidence/browser-results.json --entrypoint /bin/bash "ec06-browser:$GITHUB_RUN_ID" -euo pipefail -c '
+            node --version | tee /evidence/node-version.txt
+            test "$(node --version)" = v24.24.0
+            cp -a --no-preserve=ownership /prepared/frontend/node_modules frontend/
+            node --test tests/estudio2-ai.test.mjs 2>&1 | tee /evidence/backend.log
+            grep -Fx "ℹ tests 13" /evidence/backend.log
+            grep -Fx "ℹ pass 13" /evidence/backend.log
+            grep -Fx "ℹ skipped 0" /evidence/backend.log
+            node --test tests/provider-contracts.test.mjs tests/provider-integration.test.mjs tests/model-catalog-store.test.mjs tests/chatgpt-plan-store.test.mjs tests/estudio2-proposals.test.mjs 2>&1 | tee /evidence/provider-regressions.log
+            grep -Fx "ℹ tests 23" /evidence/provider-regressions.log
+            grep -Fx "ℹ pass 23" /evidence/provider-regressions.log
+            grep -Fx "ℹ skipped 0" /evidence/provider-regressions.log
+            npm --prefix frontend run build 2>&1 | tee /evidence/frontend-build.log
+            test -s frontend/dist/index.html
+            find frontend/dist -type f -print0 | sort -z | xargs -0 sha256sum > /evidence/frontend-dist-sha256.txt
+            printf "%s\n" "import base from \"./playwright.config.mjs\"; export default {...base,use:{...base.use,channel:\"chromium\",headless:true}};" > frontend/playwright.ec06-diagnostic.config.mjs
+            node frontend/node_modules/playwright/cli.js --version | tee /evidence/playwright-version.txt
+            npm --prefix frontend run test:browser -- --config playwright.ec06-diagnostic.config.mjs --reporter=line,json tests/estudio2-ai.spec.mjs tests/estudio2-ai.a11y.spec.mjs 2>&1 | tee /evidence/browser.log
+            node --input-type=module -e "import {readFileSync} from \"node:fs\"; import assert from \"node:assert/strict\"; const r=JSON.parse(readFileSync(\"/evidence/browser-results.json\",\"utf8\")); assert.equal(r.stats.expected,2); assert.equal(r.stats.unexpected,0); assert.equal(r.stats.flaky,0); assert.equal(r.stats.skipped,0)"
+            printf "%s\n" "{\"backend\":\"passed\",\"provider_regressions\":\"passed\",\"frontend_compilation\":\"passed\",\"browser_fixture\":\"passed\",\"axe\":\"passed\",\"native\":\"not_run\",\"provider_real\":\"not_run\",\"formal_gate\":\"not_run\",\"promotion\":false}" > /evidence/result.json
+          ')"
+          trap 'd rm -f "$id" >/dev/null 2>&1 || true' EXIT
+          d inspect --format '{{.HostConfig.NetworkMode}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.SecurityOpt}} {{.Config.User}}' "$id" | tee "$out/container-profile.txt"
+          test "$(d inspect --format '{{.HostConfig.NetworkMode}}' "$id")" = none
+          d start -a "$id"
+      - name: Preserve synthetic results only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ec06-route-authorized-browser-evidence
+          path: ${{ runner.temp }}/ec06-browser-evidence/*
+          if-no-files-found: error
+          retention-days: 3

@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { lstatSync,mkdirSync,realpathSync,openSync,closeSync,chmodSync,unlinkSync } from 'node:fs';
 import { randomUUID,createHash } from 'node:crypto';
 import { isAbsolute,normalize,dirname,join,parse } from 'node:path';
-import {externalMigration,modelCatalogMigration} from '../modules/assistente-externo/migrations.mjs';
+import {externalMigration,modelCatalogMigration,creativeProposalMigration} from '../modules/assistente-externo/migrations.mjs';
 import {chatGPTPlanMigration,chatGPTContextMigration} from '../modules/assistente-chatgpt/migrations.mjs';
 import {assistantMigration} from '../modules/assistente/migrations.mjs';
 import {accompanimentMigrations} from '../modules/acompanhamento/migrations.mjs';
@@ -110,7 +110,9 @@ export const studioMigrations=Object.freeze([...appMigrations,Object.freeze({ver
  CREATE INDEX studio_composition_project ON studio_composition_jobs(project_id);
  `}),Object.freeze({version:23,sql:`
  CREATE TABLE studio_clip_metadata(asset_id TEXT PRIMARY KEY REFERENCES studio_assets(id),video_codec TEXT NOT NULL CHECK(video_codec IN('h264','vp8')),audio_codec TEXT CHECK(audio_codec IN('aac','opus')),frame_count INTEGER NOT NULL CHECK(frame_count>0 AND frame_count<=4321),audio_duration_ms INTEGER, CHECK((audio_codec IS NULL)=(audio_duration_ms IS NULL)));
- `})]);
+ `}),Object.freeze({version:24,sql:`
+ CREATE TABLE studio_presentation_exports(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES studio_projects(id),revision INTEGER NOT NULL,format TEXT NOT NULL CHECK(format='pptx'),sha256 TEXT NOT NULL CHECK(length(sha256)=64),byte_count INTEGER NOT NULL CHECK(byte_count>0 AND byte_count<=67108864),data BLOB NOT NULL CHECK(length(data)=byte_count),FOREIGN KEY(project_id,revision) REFERENCES studio_revisions(project_id,revision)); CREATE INDEX studio_presentation_project ON studio_presentation_exports(project_id,revision);
+ `}),creativeProposalMigration]);
 // Both backfill and normal writes use the same ordered identity digest. A
 // snapshot retains its original image ID and hash; no conflicting registration
 // can overwrite it. All callers run inside the existing SQLite transaction.
