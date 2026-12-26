@@ -1,0 +1,37 @@
+name: Bussola - diagnostico de transporte R3 (sem coleta)
+on:
+  push:
+    branches: [dot/bussola-pesquisa-r1]
+    paths: ['.github/workflows/bussola-transport-diagnose.yml', '.github/diagnostic/bussola-r3/**']
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Diagnostico focado - nao coleta nem valida documento
+        shell: bash
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/.github/diagnostic/bussola-r3/diagnostic-r3.mjs"
+          echo "4b1834b1ba63bdc8d01d040385aab3f61dfdc3c93d774cfb8f38173d25b6860e  $P" | sha256sum -c -
+          OUT="$RUNNER_TEMP/bussola-r3-diagnostic"
+          mkdir -p "$OUT"
+          git rev-parse HEAD > "$OUT/head.txt"
+          node "$P" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.github/relay/bussola-research/research-preparation.preflight-draft.json" | tee "$OUT/diagnostic.json"
+          cd "$OUT"
+          sha256sum head.txt diagnostic.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bussola-r3-transport-diagnostic
+          path: ${{ runner.temp }}/bussola-r3-diagnostic/
+          retention-days: 7
+          if-no-files-found: error
