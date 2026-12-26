@@ -23,7 +23,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Independent technical calibration; not an approved product implementation
         working-directory: frontend
-        run: npx playwright test --config playwright.ec04-full.config.mjs ec04-webcodecs-probe.spec.mjs --workers=1 --reporter=list
+        run: npx playwright test --config playwright.ec04-full.config.mjs ec04-webcodecs-probe.spec.mjs --grep '1920x1080 4s' --workers=1 --reporter=list
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

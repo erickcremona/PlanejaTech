@@ -42,7 +42,7 @@ for(const {width,height,seconds} of [{width:1920,height:1080,seconds:4},{width:1
     // standard container identification from the observed decoder config,
     // not an invented encoder preskip. Independent decoder checks unchanged.
     req(audioDecoderConfig?.codec==='opus'&&audioDecoderConfig.sampleRate===48000&&audioDecoderConfig.numberOfChannels===1,'Actual raw Opus decoder config absent');
-    req(!metadata,'Raw profile unexpectedly returned Ogg metadata; reject');
+    if(metadata){const header={length:metadata.length,bytes:Array.from(metadata.subarray(0,64)),signature:new TextDecoder().decode(metadata.subarray(0,8)),observedConfig:audioDecoderConfig,requestedOpusFormat:aSupport.config?.opus?.format,firstAudioTimestamp:op[0]?.t,firstAudioDuration:op[0]?.d,lastAudioTimestamp:op.at(-1)?.t};console.info('EC04_WEB_CODECS_RAW_HEADER '+JSON.stringify(header));req(metadata.length===19&&header.signature==='OpusHead'&&metadata[8]===1&&metadata[9]===audioDecoderConfig.numberOfChannels&&metadata[18]===0,'Unexpected raw Opus header structure');throw Error('Diagnostic only: actual raw Opus returned validated identification header '+JSON.stringify(header));}
     metadata=new Uint8Array(19);metadata.set(new TextEncoder().encode('OpusHead'));metadata[8]=1;metadata[9]=audioDecoderConfig.numberOfChannels;new DataView(metadata.buffer).setUint32(12,audioDecoderConfig.sampleRate,true);
     req(metadata.length===19&&metadata[9]===1,'Invalid raw container identification');
     const preSkip=new DataView(metadata.buffer,metadata.byteOffset,metadata.byteLength).getUint16(10,true),delayUs=preSkip*1e6/48000;
