@@ -278,7 +278,7 @@ for mode in global perSlide; do
 done
 record_stage analyze-real-screenshots-and-pcm
 /usr/bin/python3 - "$out" <<'PY'
-import pathlib,sys,wave,struct,math,json,subprocess,re
+import pathlib,sys,wave,struct,math,json,subprocess,re,itertools,collections
 from PIL import Image,ImageChops
 p=pathlib.Path(sys.argv[1]); results=[]
 for mode in ('global','perSlide'):
@@ -302,8 +302,16 @@ for mode in ('global','perSlide'):
  titles=[subprocess.check_output(['tesseract',str(f('slide%d.png'%i)),'stdout','-l','eng','--psm','11'],stderr=subprocess.DEVNULL,text=True).lower() for i in (1,2)]
  visible=changed>2000 and 'primeiro quadro' in ' '.join(titles[0].split()) and 'segundo quadro' in ' '.join(titles[1].split())
  audible=[x for x in rms if x['rms']>.012]
- pre=[x['rms'] for x in rms if start<=x['timeSec']<transition]
- post=[x['rms'] for x in rms if transition+.2<=x['timeSec']<transition+1.3]
+ # Full 50ms bins must be wholly before/after the observed transition.
+ # Bound uncertainty by measured acquisition drift+gap, round upward to a
+ # whole bin; fail if that guard exceeds 100ms or leaves no usable windows.
+ # Do not alter PCM or timestamps. Prior V5 run remains failed.
+ guardBasis=clock['maxReadGapSec']+clock['maxCumulativeDriftSec']
+ guard=math.ceil(guardBasis/.05)*.05
+ assert guardBasis>0 and guard>=guardBasis and guard<=.1, 'Transition guard not bounded'
+ pre=[x['rms'] for x in rms if start+guard<=x['timeSec'] and x['timeSec']+.05<=transition-guard]
+ post=[x['rms'] for x in rms if transition+.2<=x['timeSec'] and x['timeSec']+.05<=transition+1.3]
+ assert len(pre)>=3 and len(post)>=3, 'Complete classification windows missing'
  # PCM evidence spans the specific observed transition. Distinct real
  # amplitude is required for per-slide fixture; global should remain audible.
  pre_peak=max(pre,default=0); post_peak=max(post,default=0)
@@ -317,7 +325,24 @@ for mode in ('global','perSlide'):
  if mode=='global':
   maxgap=max((b['timeSec']-a['timeSec'] for a,b in zip(audible,audible[1:])),default=0)
   audio=bool(audio and .03<=pre_peak<=.07 and .03<=post_peak<=.07 and 3.6<=end-onset<=4.4 and transition-onset>.15 and end-transition>.35 and maxgap<=.2)
- record={'mode':mode,'captureProcessStartNs':time('capture-start'),'firstReadWallAnchorNs':origin,'clockMeasuredSec':clock['measuredSpanSec'],'clockMaxReadGapSec':clock['maxReadGapSec'],'clockMaxCumulativeDriftSec':clock['maxCumulativeDriftSec'],'pcmFrames':len(a),'baselinePeakRms':baseline,'visibleDistinctSlides':visible,'changedPixels':changed,'ocr':titles,'captureStartNs':origin,'presentationStartSec':start,'transitionSec':transition,'prePeakRms':pre_peak,'postPeakRms':post_peak,'audioAcrossSlideTransition':audio,'audibleOnsetSec':onset,'audibleEndSec':end,'maxAudibleGapSec':max((b['timeSec']-a['timeSec'] for a,b in zip(audible,audible[1:])),default=None),'maxRms':max(x['rms'] for x in rms),'rms':rms}
+ # Additional strict sample-level guard on these exact original calibration
+ # fixtures: reject overlapping/mixed amplitudes, unexpected level, gaps or
+ # restart, and verify the actual second 2s clip. This is not a general
+ # music/voice waveform classifier and not a replacement of RMS evidence.
+ amplitudeCounts=collections.Counter(map(abs,a)); runs=[]; cursor=0
+ for level,g in itertools.groupby(map(abs,a)):
+  n=sum(1 for _ in g)
+  if level:runs.append((level,cursor/48000,(cursor+n)/48000,n))
+  cursor+=n
+ expected=[1500] if mode=='global' else [3000,9000]
+ exactOrder=[q[0] for q in runs]==expected
+ exactLevels=set(amplitudeCounts)<=set(expected+[0])
+ if mode=='global':
+  sampleGuard=exactOrder and exactLevels and runs[0][1]<transition-guard and runs[0][2]>transition+.35 and abs(runs[0][2]-runs[0][1]-4)<=.1
+ else:
+  sampleGuard=exactOrder and exactLevels and abs(runs[0][2]-transition)<=guard and abs(runs[1][1]-transition)<=guard and abs(runs[1][2]-runs[1][1]-2)<=.1 and 0<=runs[1][1]-runs[0][2]<=2*guard
+ audio=bool(audio and sampleGuard)
+ record={'transitionGuardSec':guard,'transitionGuardBasisSec':guardBasis,'completePreWindows':len(pre),'completePostWindows':len(post),'sampleGuard':sampleGuard,'observedAmplitudeCounts':dict(amplitudeCounts),'observedNonzeroRuns':runs[:20],'observedNonzeroRunCount':len(runs),'mode':mode,'captureProcessStartNs':time('capture-start'),'firstReadWallAnchorNs':origin,'clockMeasuredSec':clock['measuredSpanSec'],'clockMaxReadGapSec':clock['maxReadGapSec'],'clockMaxCumulativeDriftSec':clock['maxCumulativeDriftSec'],'pcmFrames':len(a),'baselinePeakRms':baseline,'visibleDistinctSlides':visible,'changedPixels':changed,'ocr':titles,'captureStartNs':origin,'presentationStartSec':start,'transitionSec':transition,'prePeakRms':pre_peak,'postPeakRms':post_peak,'audioAcrossSlideTransition':audio,'audibleOnsetSec':onset,'audibleEndSec':end,'maxAudibleGapSec':max((b['timeSec']-a['timeSec'] for a,b in zip(audible,audible[1:])),default=None),'maxRms':max(x['rms'] for x in rms),'rms':rms}
  f('pcm-observed.json').write_text(json.dumps(record,indent=2)); results.append({k:v for k,v in record.items() if k!='rms'});print(mode,'different slides',visible,'audio',audio,'max RMS',record['maxRms'])
 (p/'result.json').write_text(json.dumps(results,indent=2))
 if not all(r['visibleDistinctSlides'] and r['audioAcrossSlideTransition'] for r in results):raise SystemExit('Independent reader capability not proved for both profiles; evidence retained')
