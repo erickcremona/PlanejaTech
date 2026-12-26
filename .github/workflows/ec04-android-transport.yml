@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [720p-180s]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     environment: android-qa-fixture
     env:
       PLANEJA_EC04_NATIVE_LONG_ONLY: ${{ matrix.mode != 'clip' && '1' || '0' }}
