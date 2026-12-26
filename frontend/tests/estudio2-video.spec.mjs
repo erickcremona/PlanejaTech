@@ -107,6 +107,7 @@ test('jornada real: duas cenas, personagem/áudio originais, revisão explícita
  }finally{await h.close();}
 });
 test('cancelamento de composição em andamento não entrega arquivo nem altera revisão; reabrir e retomar snapshot aprovado',async({page})=>{
+ page.on('console',m=>{if(m.text().startsWith('EC04_RESUME_DIAGNOSTIC'))console.log(m.text())});
  const h=await fixture(page),external=await noExternal(page);
  try{
   const s=await seed(h);await open(page);

@@ -68,6 +68,7 @@ export function VideoPanel({post,saved,dirty,busy,onBusy,headingRef}){
    if(final.status!=='completed'||final.result?.sha256!==await digest(bytes)||final.result?.bytes!==bytes.length)throw Error('Resultado não confirmado.');
    setProgress(1);show(final,bytes);
   }catch(e){
+   console.warn('EC04_RESUME_DIAGNOSTIC',JSON.stringify({stage:reason,error:String(e?.message??'').slice(0,200),kind:e?.name,aborted:controller.signal.aborted,attempt:job?.attempt,jobStatus:job?.status}));
    const cancelled=controller.signal.aborted||e?.name==='AbortError';
    if(job)try{await post(endpoint,cancelled?{action:'cancel',jobId:job.id,operationId:newId()}:{action:'fail',jobId:job.id,attempt:job.attempt,operationId:newId(),reason});}catch{}
    if(alive.current){if(cancelled)setNotice('Composição cancelada. O projeto e a revisão foram preservados.');else setError('Não foi possível concluir e verificar o vídeo. Confira a capacidade do dispositivo e tente retomar a revisão; nenhum original foi alterado.');}
