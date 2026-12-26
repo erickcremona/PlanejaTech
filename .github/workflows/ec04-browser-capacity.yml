@@ -1,0 +1,53 @@
+name: EC04 browser capability after timestamp correction
+on:
+  push:
+    branches: ['dot/estudio2-ec04-browser-capability']
+permissions:
+  contents: read
+jobs:
+  browser-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix frontend run build
+      - run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+      - name: Real browser full focused suite
+        shell: bash
+        run: |
+          printf '%s\n' "import base from './playwright.config.mjs'; export default {...base,use:{...base.use,channel:'chromium',headless:true}};" > frontend/playwright.ec04-actual.config.mjs
+          npm --prefix frontend run test:browser -- --config playwright.ec04-actual.config.mjs --workers=1 --reporter=line tests/estudio2-video.spec.mjs tests/estudio2-video.a11y.spec.mjs
+      - name: Independently decode 1080p short and 720p 180s exported actual media
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { sudo apt-get update; sudo apt-get install -y --no-install-recommends ffmpeg; }
+          mkdir -p actual-media
+          for profile in 1080p-4s 720p-180s; do
+            mapfile -t matches < <(find frontend/test-results -type f -name "ec04-capability-${profile}-*" \( -name '*.mp4' -o -name '*.webm' \))
+            test "${#matches[@]}" -eq 1
+            f="${matches[0]}"; b=$(basename "$f"); expected="${b##*-}"; expected="${expected%.*}"; test "$(sha256sum "$f" | cut -d' ' -f1)" = "$expected"
+            if [[ "$f" == *.mp4 ]]; then format=mp4-avc-aac; else format=webm-vp8-opus; fi
+            if [[ "$profile" == 1080p-4s ]]; then width=1920; height=1080; seconds=4; else width=1280; height=720; seconds=180; fi
+            cp "$f" "actual-media/$b"
+            python .github/relay/verify-media.py "$f" --format "$format" --duration "$seconds" --width "$width" --height "$height" > "actual-media/$profile.json"
+            cat "actual-media/$profile.json"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec04-real-browser-capability
+          path: |
+            actual-media/**
+            frontend/test-results/**/ec04-capability-*.mp4
+            frontend/test-results/**/ec04-capability-*.webm
+            frontend/test-results/**/error-context.md
+            frontend/test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 5

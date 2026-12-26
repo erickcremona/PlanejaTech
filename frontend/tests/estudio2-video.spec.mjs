@@ -254,3 +254,30 @@ test('narração por cena pode ser escolhida de áudio canônico e permanece ap�
   expect(await read(h,s.audio)).toEqual(s.original);
  }finally{await h.close();}
 });
+
+// Separate actual capability boundaries: no lowered resolution or shortened
+// maximum duration. The attached file is independently decoded in QA.
+for(const profile of [{resolution:'1080p',width:1920,height:1080,seconds:4,scenes:2},{resolution:'720p',width:1280,height:720,seconds:180,scenes:24}])test('capacidade real EC04 navegador '+profile.resolution+' '+profile.seconds+'s',async({page})=>{
+ test.setTimeout(profile.seconds===180?480000:120000);
+ const h=await fixture(page),external=await noExternal(page);
+ try{
+  const s=await seed(h);
+  let p=s.p;
+  if(profile.scenes===24){
+   const scene=p.draft.scenes,track=p.draft.tracks[0];
+   p=await h.api(e,{action:'save',operationId:id(),projectId:p.id,expectedRevision:p.revision,draft:{...p.draft,scenes:Array.from({length:24},(_,i)=>({...scene[i%2],id:id(),duration:i%2?8:7})),tracks:[track,{...track,id:id(),startMs:176000}]}});
+  }
+  await open(page);await enterVideo(page);await panel(page).getByLabel('Resolução do vídeo',{exact:true}).selectOption(profile.resolution);
+  await expect(panel(page).getByRole('button',{name:'Compor vídeo',exact:true})).toBeDisabled();const accepted=await review(page,h,p);
+  const format=await chooseFormat(page);await panel(page).getByRole('button',{name:'Compor vídeo',exact:true}).click();
+  await expect(panel(page).getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:profile.seconds===180?390000:90000});
+  const video=panel(page).locator('video');await expect(video).toBeVisible();await expect.poll(()=>video.evaluate(v=>v.readyState)).toBeGreaterThanOrEqual(2);
+  const observed=await video.evaluate(v=>({width:v.videoWidth,height:v.videoHeight,duration:v.duration}));expect(observed.width).toBe(profile.width);expect(observed.height).toBe(profile.height);expect(Math.abs(observed.duration-profile.seconds)).toBeLessThan(.25);
+  const jobs=await h.api(e,{action:'jobs',projectId:p.id,limit:10}),job=jobs.find(j=>j.status==='completed');expect(job).toBeTruthy();expect(job.result.width).toBe(profile.width);expect(job.result.height).toBe(profile.height);expect(Math.abs(job.result.frameCount-profile.seconds*24)).toBeLessThanOrEqual(1);
+  const [download]=await Promise.all([page.waitForEvent('download'),panel(page).getByRole('button',{name:'Salvar cópia',exact:true}).click()]);expect(await download.failure()).toBeNull();const file=await readFile(await download.path());
+  const artifactName='ec04-capability-'+profile.resolution+'-'+profile.seconds+'s-'+sha(file)+(format==='mp4-avc-aac'?'.mp4':'.webm');await download.saveAs(test.info().outputPath(artifactName));expect(sha(file)).toBe(job.result.sha256);expect(file.length).toBe(job.result.bytes);
+  await test.info().attach('capability-manifest',{body:JSON.stringify({artifactName,format,sha256:sha(file),bytes:file.length,...profile,observed}),contentType:'application/json'});
+  await h.reopen();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();await open(page);await enterVideo(page);await panel(page).getByLabel('Resolução do vídeo',{exact:true}).selectOption(profile.resolution);await panel(page).getByRole('button',{name:'Conferir vídeo guardado',exact:true}).click();await expect(panel(page).getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:90000});
+  expect(await h.api(e,{action:'get',projectId:p.id})).toEqual(accepted);expect((await h.api(e,{action:'status',jobId:job.id})).result.sha256).toBe(sha(file));expect(await read(h,s.sourceAudio)).toEqual(s.original);expect(await read(h,s.photo)).toEqual(s.image);expect(external).toEqual([]);
+ }finally{await h.close();}
+});
