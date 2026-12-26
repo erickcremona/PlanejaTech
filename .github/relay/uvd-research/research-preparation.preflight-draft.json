@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "context_sha256": "c682dc90868bd6d2039e202970d6c74afeb5cda835f7d9e5ea3e079fb0056298",
+  "context_sha256": "3c009f4b43cb1c35cd44f940d358a2e476d98d3b55999a13fe31905335b86cf9",
   "assessment": {
     "domain": "Avaliação técnica exclusiva MP4 audiovisual local Windows Media Foundation",
     "main_flow": "Pesquisa e laboratório isolados da alternativa Windows, sem alterar produto; professor conserva controle, experiência única e arquivos autorizados. A decisão de motor/formato permanece pendente.",
@@ -25,7 +25,7 @@
         "conclusion": "Avaliar APIs nativas MF e fronteira helper Windows, não supor disponibilidade de MFT ou adoção.",
         "origin": "research",
         "open_questions": [
-          "R2 strict PTS FAIL; R3 readback VT_UI4 zero B, vídeo timing correto, strict FAIL porque ffprobe não reportou duração do primeiro AAC packet. Parse nativo do contêiner e prova independente pendentes; longo condicionado a real PASS curto.",
+          "R2 strict PTS FAIL, R3 strict original FAILED por duração AAC omitida ffprobe; análise suplementar prova stts188×1024 e cada amostra ligada aos pacotes originais, decode96 e AAC192512. Sucessor diagnóstico exato proposto PASS, sem aprovação. Revisão do novo oráculo antes de longa.",
           "Capacidade N/não N, produto instalado e licença?"
         ]
       },
@@ -120,13 +120,13 @@
     },
     {
       "id": "windows-n",
-      "url": "https://support.microsoft.com/en-us/windows/experience/platform-variants/media-feature-pack-for-windows-n",
-      "title": "Media Feature Pack for Windows N",
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/aafd6e7debeccd146efdefa531f2a3523166fc16/packages/playwright-core/src/server/registry/dependencies.ts",
+      "title": "Microsoft Playwright Windows dependency preflight (commit aafd6e7debeccd146efdefa531f2a3523166fc16)",
       "publisher": "Microsoft",
-      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
-      "relevance": "Windows10/11 N vs não N e dependência opcional",
+      "authority": "Implementação primária oficial do fornecedor, fonte versionada exata verificada no catálogo GitHub; não é documentação de compatibilidade completa de SO. Blob f472aaa3c9b0defba82be7e09a64b4e31ea18f8c, SHA256 6a1ab39554bc39eae51bbcf878b7a321d5ed146e8c15f3fb9b9bc2a271b5090f; coleta oficial pendente.",
+      "relevance": "Ausência de componentes Windows MF e orientação para Media Feature Pack N; preflight de execução real por edição, não instalar.",
       "findings": [
-        "Edições N excluem tecnologias multimídia; pacote opcional recupera componentes inclusive codecs. Não instalar por inferência nem declarar suporte baseado em edição apenas; provar MFT/encode real e explicar indisponibilidade."
+        "Código do fornecedor classifica dependências ausentes mf.dll/mfplat.dll/msmpeg2vdec.dll/evr.dll/avrt.dll e orienta consulta ao catálogo oficial de Media Feature Pack para Windows N, com caminho distinto Server. Não prova presença da MFT H.264/AAC, disponibilidade em builds específicos nem autoriza instalar. Artigo Microsoft Support Windows10/11 N anterior no histórico R3 descrevia Media Foundation/codecs ausentes e recurso opcional, mas bytes mudaram em nova coleta. Conservar evidência histórica sem transferir recibo; substituição cobre diagnóstico de dependência, não tabela de suporte/guia de instalação. Exigir sondagem de encoder real em N/não N e versão."
       ],
       "required": true
     },
@@ -242,7 +242,7 @@
     },
     {
       "topic": "windows-n",
-      "finding": "Edições N excluem tecnologias multimídia; pacote opcional recupera componentes inclusive codecs. Não instalar por inferência nem declarar suporte baseado em edição apenas; provar MFT/encode real e explicar indisponibilidade.",
+      "finding": "Código do fornecedor classifica dependências ausentes mf.dll/mfplat.dll/msmpeg2vdec.dll/evr.dll/avrt.dll e orienta consulta ao catálogo oficial de Media Feature Pack para Windows N, com caminho distinto Server. Não prova presença da MFT H.264/AAC, disponibilidade em builds específicos nem autoriza instalar. Artigo Microsoft Support Windows10/11 N anterior no histórico R3 descrevia Media Foundation/codecs ausentes e recurso opcional, mas bytes mudaram em nova coleta. Conservar evidência histórica sem transferir recibo; substituição cobre diagnóstico de dependência, não tabela de suporte/guia de instalação. Exigir sondagem de encoder real em N/não N e versão.",
       "source_ids": [
         "windows-n"
       ],
@@ -359,7 +359,7 @@
     },
     {
       "topic": "windows-n",
-      "rationale": "Windows10/11 N vs não N e dependência opcional",
+      "rationale": "Ausência de componentes Windows MF e orientação para Media Feature Pack N; preflight de execução real por edição, não instalar.",
       "source_ids": [
         "windows-n"
       ]
@@ -403,8 +403,8 @@
   "risks": [
     "Fontes12 tratam exclusivamente MP4 Windows MF; não cobrem inteiro produto, Linux, Android ou pedagogia. Não combinar recibos.",
     "Termos OEM Microsoft, AVC/AAC pools e eventual licença SDK/helper exigem revisão específica competente; documentação não resolve custo ou licença. PDFs oficiais requerem coleta byte a byte e inspeção textual separada; se fonte indisponível, não substituir por interpretação.",
-    "N pode não ter componentes; sem instalação. Server2025 R2/R3 produziram MP4 mas verificações independentes FAILED, R2 timing e R3 duração AAC reportada; não repetir inalterado, nem extrapolar suporte cliente.",
-    "MF sink documenta limitação edit list e necessidade DTS B frames; AAC1024. R2 PTS+1 frame, AAC+512 amostras. R3 corrigiu vídeo via B-picture zero readback, mas primeira duração AAC omitida no ffprobe; parse independente deve verificar contêiner real, sem imputação, alterar bytes ou promover resultado. A leitura suplementar de R2 não prova áudio R3.",
+    "N/Server/cliente não equivalentes; não instalar. Fuente Microsoft Support R3 mudou bytes entre coleta/verificação; pin Microsoft Playwright cobre diagnóstico real de dependência MF e referência N, não toda compatibilidade. Exigir prova cliente. Server R2/R3 original FAILED; sucessor diagnóstico proposto não aprovado.",
+    "R2 PTS+1 frame. R3 vídeo correto, duração AAC omitida pelo ffprobe índice0, stts real188×1024, mdhd192511. Parse suplementar ligou cada amostra a pacote, decode96 e AAC192512 com marcadores reais, sucessor proposto PASS apenas bytes R3; resultado strict original FAILED imutável. Não alterar mídia nem usar parser restrito como geral.",
     "Fronteira IPC/HTTP helper eleva risco de execução e acesso local; manter sandbox, origem, limites, cancelamento e revisão independente."
   ],
   "assumptions": [
@@ -438,11 +438,11 @@
         "avaliar-mf"
       ],
       "deliverables": [
-        "R2 curto FAIL +41,6667ms; R3 vídeo timing correto, FAIL duração AAC indisponível do primeiro packet. Prova de parse nativo e áudio independentes pendente; só após PASS curto real, 720p180s4320, decoder independente, PCM/energia, hashes PTS/DTS, duração e limites.",
+        "R2 corto FAIL timing; R3 strict original FAIL duração AAC reportada, forense stts188×1024 e decode real 96 ordinais/AAC192512; sucessor diagnóstico exato proposto PASS mas sem aceite. Após qualificação curta autorizada, 720p180s4320 e limites.",
         "OS/edição/build/ABI e cadeia DLL/helper; prova N/não N/posterior instalado separada."
       ],
       "acceptance_criteria": [
-        "Sem remux, rewrite, fallback ou guard reduzido; R2/R3 permanecem FAILED. Prova curta real com verificador independente abrangente, sem preencher metadados ausentes por inferência, antes de testar longa. Nenhuma alteração produto."
+        "Sem remux/rewrite/fallback/guard reduzido. R2/R3 originais FAILED. Sucessor proposto prova duração explícita de contêiner, não imputada, aprovação formal necessária antes de qualificar formato ou testar longa. Sem alteração produto."
       ],
       "validation": [
         "Registros observados e decoder independente original; positivos e silêncio."
