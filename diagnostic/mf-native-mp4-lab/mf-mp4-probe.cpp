@@ -25,7 +25,7 @@
 #include <chrono>
 
 using Microsoft::WRL::ComPtr;
-constexpr UINT32 W=1920,H=1080,FPS=24,RATE=48000,SECONDS=4,FRAMES=FPS*SECONDS;
+constexpr UINT32 W=1280,H=720,FPS=24,RATE=48000,SECONDS=180,FRAMES=FPS*SECONDS;
 constexpr LONGLONG TICKS=10000000;
 static std::chrono::steady_clock::time_point started;
 static void check(HRESULT hr,const char* phase){
@@ -105,7 +105,7 @@ static void frame(std::vector<BYTE>& b,UINT32 i){
 }
 static int16_t pcm(UINT32 i){
  // Nonmusical diagnostic square-wave bursts, no external or protected material.
- const bool active=(i>=RATE&&i<RATE+RATE/4)||(i>=3*RATE&&i<3*RATE+RATE/4);
+ const bool active=(i>=RATE&&i<RATE+RATE/4)||(i>=(SECONDS-1)*RATE&&i<(SECONDS-1)*RATE+RATE/4);
  return active?(i%48<24?11468:-11468):0;
 }
 int wmain(int argc,wchar_t** argv){

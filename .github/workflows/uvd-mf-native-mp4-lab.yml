@@ -1,7 +1,7 @@
-name: UVD Windows Media Foundation MP4 capability pre-encode B-picture configuration (diagnostic only)
+name: UVD Windows Media Foundation MP4 capability 180-second capability (diagnostic only)
 on:
   push:
-    branches: ['dot/uvd-mf-native-mp4-lab']
+    branches: ['dot/uvd-mf-native-mp4-long']
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Compile synthetic four-second proof using existing MSVC and Windows SDK
+      - name: Compile synthetic 180-second proof using existing MSVC and Windows SDK
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -22,7 +22,7 @@ jobs:
           @'
           import os, pathlib, hashlib, subprocess, json
           root=pathlib.Path('diagnostic/mf-native-mp4-lab'); dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'mf-lab-exact-source'; dest.mkdir()
-          expected={'mf-mp4-probe.cpp':'c54723facaf23358e05385b4d7cd24dcc11b0ee1d30dcb01be925540492ae424','run-windows.ps1':'dd0022903df1098b134f80cacddaa89f812fed1193749a35fecc106fc184ee00'}
+          expected={'mf-mp4-probe.cpp':'35c1b424a8cf12414b0f5fd67c83dccfdd99285ec83808e2108850c4535d7849','run-windows.ps1':'dd0022903df1098b134f80cacddaa89f812fed1193749a35fecc106fc184ee00'}
           evidence={}
           for n,h in expected.items():
            path=(root/n).as_posix(); checkout=(root/n).read_bytes(); b=subprocess.check_output(['git','show','HEAD:'+path]); actual=hashlib.sha256(b).hexdigest(); evidence[n]={'checkoutSha256':hashlib.sha256(checkout).hexdigest(),'gitBytesSha256':actual,'expected':h,'checkoutCrlfOnly':checkout.replace(b'\r\n',b'\n')==b}; assert actual==h; (dest/n).write_bytes(b)
