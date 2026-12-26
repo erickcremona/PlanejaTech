@@ -1,0 +1,107 @@
+// DIAGNOSTIC ONLY; not an SDD oracle. Run in dedicated GitHub Actions emulator.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync,appendFileSync,readFileSync,writeFileSync} from 'node:fs';
+import {join,resolve,dirname} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {waveFixture,hash} from './b7-fixture.mjs';
+const mode=process.argv[2],out=resolve(process.argv[3]),root=process.cwd();
+assert.ok(['A','B','C'].includes(mode));assert.equal(process.env.GITHUB_ACTIONS,'true');
+mkdirSync(out,{recursive:true});
+const pkg=JSON.parse(readFileSync(join(root,'android/release-identity.json'))).packageName+'.qa';
+const here=dirname(fileURLToPath(import.meta.url));
+const run=(bin,args,options={})=>execFileSync(bin,args,{encoding:'utf8',timeout:20000,maxBuffer:2*1024*1024,stdio:['pipe','pipe','pipe'],...options}).trim();
+const adb=(...args)=>run('adb',['-s','emulator-5554',...args]);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const emit=(kind,data={})=>appendFileSync(join(out,'stages.jsonl'),JSON.stringify({utc:new Date().toISOString(),monotonic:performance.now(),kind,...data})+'\n');
+function safeError(e){
+ // Do not include raw exception strings (headers, paths, command stdout possible).
+ const m=String(e?.message??'');
+ return {name:['Error','AssertionError','TimeoutError'].includes(e?.name)?e.name:'Unknown',classification:/target page|context or browser has been closed/i.test(m)?'target-closed':/device offline|device.*not found/i.test(m)?'adb-transport':/timeout/i.test(m)?'timeout':'failed-or-unknown',code:Number.isInteger(e?.status)?e.status:null};
+}
+async function stage(name,fn,fields={}){
+ emit('stage-start',{stage:name,...fields});
+ try{const result=await fn();emit('stage-end',{stage:name,status:'observed-success'});return result;}
+ catch(e){emit('stage-end',{stage:name,status:'failed',...safeError(e)});throw e;}
+}
+function witness(){
+ try{
+  const row=run('adb',['devices','-l']).split('\n').filter(x=>/^emulator-5554\s/.test(x));
+  assert.equal(row.length,1);
+  const m=row[0].match(/^emulator-5554\s+(\w+).*transport_id:(\d+)\s*$/);
+  assert.ok(m); const online=m[1]==='device';
+  let boot=null,appPid=null;if(online){boot=adb('shell','cat','/proc/sys/kernel/random/boot_id');try{const p=adb('shell','pidof',pkg);if(/^\d+$/.test(p))appPid=+p}catch{}}
+  return {state:m[1],transportId:+m[2],boot:/^[a-f0-9-]{36}$/.test(boot??'')?boot:null,appPid};
+ }catch(e){return {state:'unknown',...safeError(e)}}
+}
+function windowProof(){
+ const f=adb('shell','dumpsys','window','windows');
+ const path='/sdcard/b7-diagnostic-window.xml';adb('shell','uiautomator','dump',path);
+ const xml=adb('shell','cat',path);
+ return JSON.parse(run('python3',[join(here,'b7-window.py')],{input:JSON.stringify({xml,focus:f,pkg})}));
+}
+function windowEvidence(name){try{const w=windowProof();emit('window',{stage:name,...w});return w}catch(e){emit('window',{stage:name,status:'unavailable',...safeError(e)});throw e}}
+let device,page,expect;
+async function start(){
+ adb('shell','am','start','-n',pkg+'/br.com.planejatech.homologacao.MainActivity');
+ const pw=await import(pathToFileURL(join(root,'frontend/node_modules/playwright/index.mjs')).href);
+ const t=await import(pathToFileURL(join(root,'frontend/node_modules/@playwright/test/index.mjs')).href);expect=t.expect;
+ const devices=await pw._android.devices();assert.equal(devices.length,1);device=devices[0];const view=await device.webView({pkg},{timeout:90000});page=await view.page();page.setDefaultTimeout(15000);
+ page.on('close',()=>emit('webview-closed'));
+ await page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'})).waitFor({timeout:60000});
+}
+const btn=n=>page.getByRole('button',{name:n,exact:true}),label=n=>page.getByLabel(n,{exact:true});
+const click=n=>btn(n).click();
+async function nav(n){let m=page.getByRole('navigation',{name:'Menu principal'});if(!await m.isVisible())await click('Menu de navegação');await m.getByRole('button',{name:n,exact:true}).click()}
+async function api(name,path,body,fields={}){
+ // No headers, payloads, response body or identifiers logged. Response status is measured.
+ return stage(name,async()=>{
+  const r=await page.evaluate(async({path,body})=>{const h={Authorization:'Bearer '+sessionStorage.getItem('planejatech.session.v2')};const s=await(await fetch('/session',{headers:h})).json();const r=await fetch(path,{method:'POST',headers:{...h,'X-CSRF-Token':s.csrfToken,'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,ok:r.ok,value:r.ok?await r.json():null}},{path,body});
+  emit('http-status',{stage:name,status:r.status});assert.equal(r.ok,true);return r.value;
+ },fields);
+}
+let classification='diagnostic-failure',completed=false;
+try{
+ assert.equal(run('adb',['devices']).split('\n').slice(1).filter(x=>x.trim()).join('').trim(),'emulator-5554\tdevice');assert.equal(adb('shell','getprop','ro.kernel.qemu'),'1');assert.equal(adb('shell','getprop','ro.build.type'),'user');assert.equal(adb('shell','getprop','ro.debuggable'),'0');
+ emit('witness-before',witness());
+ const wave=waveFixture(),sha=hash(wave);emit('fixture',{bytes:wave.length,sha256:sha});
+ if(mode==='A'){
+  await stage('disable-wifi',()=>adb('shell','svc','wifi','disable'));await stage('disable-data',()=>adb('shell','svc','data','disable'));
+  windowEvidence('no-app-offline-before-transfer');const tmp=join(out,'fixture.tmp');writeFileSync(tmp,wave);
+  await stage('push-wav',()=>adb('push',tmp,'/sdcard/Download/b7-fixture.wav'));
+  await stage('pull-wav',()=>adb('pull','/sdcard/Download/b7-fixture.wav',join(out,'pulled.tmp')));
+  assert.equal(hash(readFileSync(join(out,'pulled.tmp'))),sha);
+  await sleep(5000);windowEvidence('no-app-after-transfer');classification='control-A-transport-observed';
+ }else{
+  const apk=resolve(process.argv[4]);await stage('install-fixture-qa',()=>adb('install','-r',apk));
+  // Fresh disposable emulator, no pm clear or user data. Exact debug APK must use .qa.
+  assert.ok(adb('shell','pm','path',pkg).startsWith('package:'));
+  await stage('disable-wifi',()=>adb('shell','svc','wifi','disable'));await stage('disable-data',()=>adb('shell','svc','data','disable'));
+  await stage('launch-qa-webview',start);windowEvidence('qa-profile-initial');
+  await stage('profile',async()=>{await expect(page.getByRole('heading',{name:'Cadastre seu perfil'})).toBeVisible();await label('Nome completo para os documentos').fill('Professora QA Fictícia');await label('Como prefere ser chamado(a)').fill('Professora QA');await click('Salvar perfil');await expect(btn('Começar planejamento')).toBeEnabled()});
+  if(mode==='B'){
+   const base=await api('project-create','/api/studio2',{action:'save',operationId:randomUUID(),projectId:randomUUID(),expectedRevision:0,draft:{title:'Vídeo EC04 Android 180s QA',age:'infantil-3',kind:'video',theme:'Experiência fictícia QA',objectives:'Escuta e imaginação',scenes:[],slides:[],tracks:[],characters:[],materials:[]}});
+   const ap='/api/studio2/assets';let a=await api('wav-begin',ap,{action:'begin',operationId:randomUUID(),projectId:base.id,kind:'audio',mime:'audio/wav',bytes:wave.length,sha256:sha,authorization:'own',provenance:'Sinal e desenho fictícios QA'},{bytes:wave.length,sha256:sha});
+   for(let offset=0;offset<wave.length;offset+=128*1024){const b=wave.subarray(offset,offset+128*1024);a=await api('wav-append',ap,{action:'append',assetId:a.id,offset,data:b.toString('base64')},{offset,bytes:b.length,sha256:hash(b)})}
+   const done=await api('wav-complete',ap,{action:'complete',assetId:a.id});assert.equal(done.sha256,sha);assert.equal(done.bytes,wave.length);
+   // This ends at the historical failure boundary. No derive, render, save or retry.
+   windowEvidence('after-wav-complete');classification='control-B-upload-observed';
+  }else{
+   await stage('stop-app-before-restart',async()=>{adb('shell','am','force-stop',pkg);await device.close();device=null});
+   const old=witness();await stage('planned-cold-restart-same-image',()=>run('bash',['android/qa-media-checkpoint.sh'],{timeout:480000}));const current=witness();assert.ok(old.boot&&current.boot&&old.boot!==current.boot);emit('restart-witness',{before:old,after:current});writeFileSync(join(out,'restart-observed'),'planned-restart-complete');
+   const wRestart=windowEvidence('post-restart-before-launch');if(wRestart.osAnr){classification=wRestart.pixelLauncherAnr?'control-C-pixel-launcher-anr':'control-C-os-anr';throw Error('observed OS ANR after planned restart')}await stage('launch-after-restart',start);
+   await stage('minimal-legacy-preview',async()=>{
+    await nav('Estúdio Criativo');await click('Vídeos animados');await click('Começar do zero');await label('Título do filme').fill('Filme Android QA');await label('Texto da cena').fill('Amizade QA');await label('Duração').selectOption('1');await click('Adicionar cena');await label('Texto da cena').fill('Brincar juntos QA');await label('Duração').selectOption('1');
+    await click('Salvar projeto');await expect(page.locator('.film-export [role=status]')).toContainText('Projeto guardado');await label('Conferi o filme para uso pedagógico').check();await click('Confirmar revisão');await expect(btn('Exportar vídeo')).toBeEnabled();await click('Exportar vídeo');const movie=page.locator('.film-export video');await expect(movie).toBeVisible({timeout:30000});await expect.poll(()=>movie.evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);assert.ok(await movie.evaluate(v=>v.videoWidth>0&&v.videoHeight>0))
+   });
+   const pre=windowEvidence('pre-save-request');if(pre.osAnr){classification=pre.pixelLauncherAnr?'control-C-pixel-launcher-anr':'control-C-os-anr';throw Error('observed OS ANR before request');}assert.equal(pre.foreground,pkg);
+   await stage('request-save-ui-once',()=>click('Salvar arquivo de vídeo'));
+   // Observe only: no Save tap, no Wait/Close app, no recovery/mutation.
+   let seen=null;for(let i=0;i<5;i++){await sleep(1000);const w=windowEvidence('save-dialog-observation-'+i);if(w.osAnr){classification=w.pixelLauncherAnr?'control-C-pixel-launcher-anr':'control-C-os-anr';throw Error('observed OS ANR')}if(w.saveForeground){seen=w;break}}
+   assert.ok(seen,'diagnostic Save control not observed in effective foreground');classification='control-C-save-dialog-observed-no-save';
+  }
+ }
+ completed=true;
+}catch(e){emit('failure',{...safeError(e)});try{windowEvidence('failure')}catch{}process.exitCode=1}
+finally{emit('witness-after',witness());writeFileSync(join(out,'result.json'),JSON.stringify({classification,control:mode,completed,product_e2e:'NOT_RUN',sdd_approval:false,release:false},null,2));if(device)try{await device.close()}catch{}}
