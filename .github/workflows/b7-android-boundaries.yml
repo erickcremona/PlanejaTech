@@ -154,11 +154,9 @@ jobs:
           out="$RUNNER_TEMP/b7-diagnostic"
           mkdir -p "$out"
           test -f .github/relay/b7-boundaries.mjs
-          tracker_rc=0
-          timeout 3 adb track-devices -l > "$RUNNER_TEMP/b7-adb-track-probe.txt" 2>/dev/null || tracker_rc=$?
-          [[ "$tracker_rc" = 124 ]]
-          grep -Eq '^emulator-5554[[:space:]]+device.*transport_id:[0-9]+' "$RUNNER_TEMP/b7-adb-track-probe.txt"
-          printf 'track_probe_exit=%s\n' "$tracker_rc" > "$out/tracker-probe.txt"
+          # The actual SDK 37.0.3 probe proved four-hex length framing.
+          # Parse the bounded binary stream; capture receipt before assertion.
+          python3 .github/relay/b7-observer.py --probe "$out"
           adb version > "$out/adb-version.txt"
           python3 .github/relay/b7-observer.py "$out" > /dev/null 2>&1 &
           observer=$!
@@ -170,6 +168,14 @@ jobs:
             return 0
           }
           trap 'finish' EXIT
+          # Verify the live observer's first framed snapshot against the same
+          # preflight poll and boot before any A/B/C action starts.
+          for i in $(seq 1 30); do
+            [[ -s "$out/observer.ready" ]] && break
+            kill -0 "$observer" || break
+            sleep 1
+          done
+          test -s "$out/observer.ready"
           case_rc=0
           node .github/relay/b7-boundaries.mjs "$B7_CONTROL" "$out" android/app/build/outputs/apk/debug/app-debug.apk || case_rc=$?
           finish
@@ -183,6 +189,9 @@ jobs:
           assert all(k in kinds for k in ('track-start','events-start','sample','observer-stop'))
           stop=kinds.index('observer-stop')
           assert 'track-exit' not in kinds[:stop], 'host tracker lost before stop'
+          assert 'track-error' not in kinds and 'observer-error' not in kinds
+          assert any(r['kind']=='tracker-initial-comparison' and r.get('matches') is True for r in rows)
+          assert any(r['kind']=='transport-frame' and r.get('declaredBytes',0)>0 for r in rows)
           assert any(r.get('rows') for r in rows if r['kind']=='sample'), 'no sampled transport'
           result=json.loads((p/'result.json').read_text())
           assert result['product_e2e']=='NOT_RUN' and not result['sdd_approval'] and not result['release']
@@ -199,6 +208,6 @@ jobs:
             ${{ runner.temp }}/b7-diagnostic/stages.jsonl
             ${{ runner.temp }}/b7-diagnostic/result.json
             ${{ runner.temp }}/b7-diagnostic/adb-version.txt
-            ${{ runner.temp }}/b7-diagnostic/tracker-probe.txt
+            ${{ runner.temp }}/b7-diagnostic/tracker-probe.json
           if-no-files-found: warn
           retention-days: 3
