@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "problem": "Avaliar alternativa de ponte Android com origem e frame autenticados para operações nativas e pré-requisitos separados de compilação Windows e verificação QA, sem alterar produto.",
+  "current_situation": "No baseline d00, MainActivity valida handoff HTTP loopback 127.0.0.1 porta dinâmica e token fragment, mas injeta PlanejaAndroid Documents via addJavascriptInterface que não fornece origem/frame do caller; API inclui documento, vídeo, arte, PNG/WAV, impressão e callbacks evaluateJavascript. Filtros de navegação e URL atual não autenticam caller. Security HIGH exige solução candidata antes de aceite N4. Android minSdk26, target/compileSdk35, Java17, NDK27.2.12479018, CMake Android3.22.1 e ABI arm64-v8a/x86_64. AndroidX WebKit não consta no app build.gradle; documentação candidata 1.18.0 estável e 1.16 navegação estável não prova artefato compatível, runtime WebView ou dependência aprovada. LAB MF Server2025 usou VS2026 18.13, MSVC14.52.37025, cl19.52.37032, link14.52.37032, SDK10.0.26100.0 diretamente, não CMake ou app instalado. FFprobe omitiu duration AAC inicial R3 strict FAILED; tabela original comprovou duração explícita em diagnóstico sucessor sem alterar bytes. MP4 é prioridade escolhida, Linux ainda depende de decisão; nenhuma mudança de escopo ou implementação autorizada. Regeneração nova independente após perda de arquivo anterior; não transfere recibos.",
+  "stakeholders": [
+    "Professor individual",
+    "Equipe técnica responsável pela segurança e validação",
+    "Usuários Android com dispositivos e WebView suportados"
+  ],
+  "desired_outcomes": [
+    "Avaliar ponte com origem/frame/epoch/session/gesture e replyProxy verificáveis, mantendo todas operações nativas e dados locais.",
+    "Determinar requisitos de versão, origem, hashes, licenças, transitive lock e feature runtime para AndroidX candidato, sem instalação.",
+    "Separar capacidades host Windows build e verificador independente QA das exigências de cliente instalado, sem ferramentas para professor."
+  ],
+  "success_criteria": [
+    "Investigar AndroidX WebViewCompat.addWebMessageListener exact scheme/host/port, sourceOrigin/isMainFrame, WebView instance/epoch, replyProxy por requisição, gesto nativo one-use, autenticação/autorizações; sem addJavascriptInterface paralelo ou fallback. HTTP loopback exige prova de identidade servidor/porta/sessão e revisão da exceção, XSS same-origin permanece risco.",
+    "Definir preflight real Android WebView package/versão/features e SDK/ABI, seleção futura de release estável, AAR/POM/module/source SHA, licença/notices/lock/verificação/SBOM, sem instalar ou selecionar versão.",
+    "Propor testes RED e positivos origin/frame/iframe/replay/stale/reload/back/gesture/SAF e paridade de doc/video/arte/PNG/WAV/print, no app instalado, device WebView feature presente e bloqueio ausente, bytes/hash após recibo final sem placeholder/polling.",
+    "Propor comprovação de MSVC/SDK/CMake generator/toolset e build host/manifest, cliente sem compiler e decoder FFprobe QA pin/config/licença/parse tabela física original. Preservar strict FAIL/guards/oráculos e separar diagnóstico de entrega."
+  ],
+  "scope": [
+    "Pesquisa de fronteira Android e proposta exact origin dynamic loopback/http, sourceOrigin/isMainFrame/epoch, auth e gesto nativo, replyProxy request-bound e typed bounded operações; sem mudar código.",
+    "Avaliar AndroidX feature, versão/proveniência/licença/lock e compatibilidade minSDK/compileSDK/ABI, sem download/install, sem API de execução ou caminho livre.",
+    "Avaliar host build Windows MSVC/SDK/CMake, decoder/verificador QA independente, manifesto e rights; nenhuma ferramenta adotada.",
+    "Manter MP4 prioridade e Linux decisão pendente, Android e todos planos EC04/UVD/EC05–07/LGPD sem alteração ou recibo emprestado."
+  ],
+  "out_of_scope": [
+    "Implementação, instalação/dependência, atualização SDK/permissões/assinatura, alteração writer/source/estado/oráculos/arquitetura, custo, release ou publicação.",
+    "Decidir Linux, trocar formato, gerar mídia/IA, usar dados reais de menores ou reclassificar diagnóstico em E2E."
+  ],
+  "known_rules": [
+    "Professor controla revisão, dados autorizados, gesto e destino; não enviar dados reais, mídia protegida ou chamadas externas/pagas.",
+    "Não confiar URL atual ou callback ID como origem; top frame do SDK, operação autorizada e epoch ativo; origem confiável não remove XSS. Negar stale/replay e dados fora de escopo, manter cancelamento/rascunho.",
+    "Feature indisponível bloqueia caminho nativo correspondente, sem fallback legado ou instalação automática. Propostas não aprovam dependência/stack/licença.",
+    "Preservar histórico e resultados originais, novo esquema/óraculo só com aprovação formal, sem transferência de recibos."
+  ],
+  "data": [
+    "QA somente sintético não musical, snapshot/revisão/receipt/attempt e bytes/hash, originais privados; logs sanitizados sem token ou identificação.",
+    "Manifestos SDK/ABI/version/dependency/build/verifier, licença e proveniência, resultado diagnóstico separado de candidato produto."
+  ],
+  "constraints": [
+    "Não alterar minSDK26/compileSDK35/target35/assinatura por inferência. AndroidX feature real e SDK/artefato compatibilidade pendentes, exigir licença pin/transitivos/lock/SBOM.",
+    "HTTP loopback atual é hipótese de exceção, exact scheme/host/port, identidade servidor/porta/sessão, no wildcard, sourceOrigin/isMainFrame, epoch e gesto nativo one-use. Sem arbitrary nav, shell/path/network, legacy fallback.",
+    "Host Windows toolchain MSVC/SDK/CMake explicitamente verificado, não no professor; QA FFprobe/decoder pin e direitos, sem remux/rewrite/imputação, guards anteriores e strict FAIL preservados.",
+    "Sem custo, compra, instalação, upload de dados, CI/produto, estado/gates. Linux escopo não definido; nenhuma exclusão."
+  ],
+  "integrations": [
+    "Candidato AndroidX WebKit WebViewCompat.addWebMessageListener, WebViewFeature.WEB_MESSAGE_LISTENER e epoch de navegação efetivo, sourceOrigin/isMainFrame e replyProxy; native gesture SAF, contrato de operação bounded. Não aprovar versão ainda.",
+    "Host build MSVC/WindowsSDK/CMake e verificador independente FFprobe/decoder/parser QA distinto de runtime cliente; prova de build e instalado em candidato posterior."
+  ],
+  "open_questions": [
+    "Qual versão/commit/AAR/POM/source/hash/licença/transitivos/lock compatíveis com compileSDK35 e WebView do aparelho real? Se feature ausente, manter bloqueio; não fallback.",
+    "Como provar HTTP loopback identidade servidor/porta/sessão e invalidação epoch/autorização com riscos XSS? Exceção aprovada ou exigir nova proposta HTTPS/AssetLoader? APIs todas preservadas?",
+    "Qual host MSVC/SDK/CMake preexistente e pin decoder QA/rights real? Prova LAB não significa produto instalado.",
+    "Linux produto ou QA continua decisão separada, sem deduzir mudança. Qual N4, fonte/writer/lease, plano/testes e dependência serão aprovados após pesquisa?"
+  ],
+  "assumptions": [
+    "Avaliação documental específica, sem implementação ou configuração/instalação automática. Perguntas de tecnologia/privacidade/compatibilidade/versão bloqueiam escolha futura.",
+    "Preservar contextos anteriores, MP4 e oráculos; nenhuma transferência de recibos."
+  ]
+}

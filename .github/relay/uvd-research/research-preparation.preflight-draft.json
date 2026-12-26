@@ -1,0 +1,898 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d9a48fca17f842ac2da251d4bfde83ae1bacd65c27abad9b491d5fadcbf197cc",
+  "assessment": {
+    "domain": "Avaliação exclusiva ponte Android autenticada e toolchain/verificador host",
+    "main_flow": "Investigar risco e propor preflight/provas, sem alterar produto ou Linux, professor mantém arquivos autorizados.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Avaliação técnica autorizada apenas para preparar proposta, MP4 preservado, Linux pendente.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "data",
+        "conclusion": "Snapshot e recibos por attempt, epoch, autorização e destino, QA fictícia.",
+        "origin": "research",
+        "open_questions": [
+          "Provar operação one-use e rollback/stale sem regressão."
+        ]
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Candidato AndroidX, host MSVC/SDK/CMake, decoder QA; versão/compatibilidade/direitos não aprovados.",
+        "origin": "research",
+        "open_questions": [
+          "Qual artefato exato e features reais? Qual host build/decoder?"
+        ]
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Sem instalação/custo/fallback; HTTP local exige prova de identidade e review.",
+        "origin": "user",
+        "open_questions": [
+          "Exceção HTTP e XSS/epoch exigem parecer e teste real."
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Sem implementação, mudança de escopo Linux ou direitos; preservar históricos e gates.",
+        "origin": "not_applicable",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "android-bridge-risk",
+      "url": "https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges",
+      "title": "WebView Native Bridges risk",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Risco origem/frame não verificável",
+      "findings": [
+        "addJavascriptInterface não permite app identificar origem de frame chamadora, URL principal não prova caller; minimizar superfície, avaliar riscos de XSS."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-bridge-guide",
+      "url": "https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge",
+      "title": "Access native APIs with JavaScript bridge",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Origem e autorização",
+      "findings": [
+        "Guia recomenda HTTPS e regras origem restritas, sourceOrigin e superfície mínima; same-origin XSS não é eliminado. Loopback HTTP local exige revisão e prova identidade servidor/porta/sessão."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-webviewcompat",
+      "url": "https://developer.android.com/reference/androidx/webkit/WebViewCompat",
+      "title": "WebViewCompat",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Registro do listener e regras",
+      "findings": [
+        "addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-message-listener",
+      "url": "https://developer.android.com/reference/androidx/webkit/WebViewCompat.WebMessageListener",
+      "title": "WebMessageListener",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Caller frame e reply",
+      "findings": [
+        "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-reply-proxy",
+      "url": "https://developer.android.com/reference/androidx/webkit/JavaScriptReplyProxy",
+      "title": "JavaScriptReplyProxy",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Resposta caller-bound",
+      "findings": [
+        "postMessage envia à instância JS emissora do proxy; vincular a request/epoch e revalidar antes de responder, sem executeJavaScript arbitrário."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-feature",
+      "url": "https://developer.android.com/reference/androidx/webkit/WebViewFeature",
+      "title": "WebViewFeature",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Disponibilidade runtime",
+      "findings": [
+        "WEB_MESSAGE_LISTENER e navegação exigem isFeatureSupported por WebView instalado; ausência bloqueia sem fallback, SDK/versão biblioteca não garantem feature."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-webkit-release",
+      "url": "https://developer.android.com/jetpack/androidx/releases/webkit",
+      "title": "AndroidX WebKit release history",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Versão e source provenance",
+      "findings": [
+        "Registro estável1.18.0 em16dez2026 e1.16 nav estável/minSDK24. Não escolher versão até verificar AAR/POM/module/source/license/transitivos e compatibilidade compileSDK35/WebView."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-dep-verify",
+      "url": "https://developer.android.com/build/dependency-verification",
+      "title": "Android Dependency verification",
+      "publisher": "Android Developers",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Verificação Gradle",
+      "findings": [
+        "Checksums e assinaturas e verification metadata; exigir pin/lock, SBOM e licença, sem confiar download automático."
+      ],
+      "required": true
+    },
+    {
+      "id": "msvc-host",
+      "url": "https://learn.microsoft.com/en-us/cpp/build/building-on-the-command-line",
+      "title": "Microsoft C++ build tools command line",
+      "publisher": "Microsoft",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Host MSVC/SDK",
+      "findings": [
+        "Developer prompt e toolset/SDK por host e target, obter logs/path/version e compile prova. LAB cl não prova CMake ou cliente."
+      ],
+      "required": true
+    },
+    {
+      "id": "cmake-host",
+      "url": "https://cmake.org/cmake/help/v4.2/manual/cmake.1.html",
+      "title": "CMake command reference v4.2",
+      "publisher": "Kitware",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Configuração/build host",
+      "findings": [
+        "Configure/build distintos, source/build tree, generator/toolset/SDK, compiler env. Versão referência não instalada/selecionada."
+      ],
+      "required": true
+    },
+    {
+      "id": "ffprobe-qa",
+      "url": "https://www.ffmpeg.org/ffprobe.html",
+      "title": "ffprobe documentation",
+      "publisher": "FFmpeg",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Packet/frame/hash verificador QA",
+      "findings": [
+        "Inspeção de packets e frames e hashes; omissão de metadata não autoriza imputação, tabela original physically bound e decoder independente."
+      ],
+      "required": true
+    },
+    {
+      "id": "ffmpeg-legal",
+      "url": "https://www.ffmpeg.org/legal.html",
+      "title": "FFmpeg license and legal considerations",
+      "publisher": "FFmpeg",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes.",
+      "relevance": "Direitos QA e distribuição",
+      "findings": [
+        "LGPL/GPL/nonfree dependem build e patentes distintas, QA tool não produto. Pin/licença/configuração/proveniência e revisão competente."
+      ],
+      "required": true
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "android-bridge-risk",
+      "finding": "addJavascriptInterface não permite app identificar origem de frame chamadora, URL principal não prova caller; minimizar superfície, avaliar riscos de XSS.",
+      "source_ids": [
+        "android-bridge-risk"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-bridge-guide",
+      "finding": "Guia recomenda HTTPS e regras origem restritas, sourceOrigin e superfície mínima; same-origin XSS não é eliminado. Loopback HTTP local exige revisão e prova identidade servidor/porta/sessão.",
+      "source_ids": [
+        "android-bridge-guide"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-webviewcompat",
+      "finding": "addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente.",
+      "source_ids": [
+        "android-webviewcompat"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-message-listener",
+      "finding": "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal.",
+      "source_ids": [
+        "android-message-listener"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-reply-proxy",
+      "finding": "postMessage envia à instância JS emissora do proxy; vincular a request/epoch e revalidar antes de responder, sem executeJavaScript arbitrário.",
+      "source_ids": [
+        "android-reply-proxy"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-feature",
+      "finding": "WEB_MESSAGE_LISTENER e navegação exigem isFeatureSupported por WebView instalado; ausência bloqueia sem fallback, SDK/versão biblioteca não garantem feature.",
+      "source_ids": [
+        "android-feature"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-webkit-release",
+      "finding": "Registro estável1.18.0 em16dez2026 e1.16 nav estável/minSDK24. Não escolher versão até verificar AAR/POM/module/source/license/transitivos e compatibilidade compileSDK35/WebView.",
+      "source_ids": [
+        "android-webkit-release"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-dep-verify",
+      "finding": "Checksums e assinaturas e verification metadata; exigir pin/lock, SBOM e licença, sem confiar download automático.",
+      "source_ids": [
+        "android-dep-verify"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "msvc-host",
+      "finding": "Developer prompt e toolset/SDK por host e target, obter logs/path/version e compile prova. LAB cl não prova CMake ou cliente.",
+      "source_ids": [
+        "msvc-host"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "cmake-host",
+      "finding": "Configure/build distintos, source/build tree, generator/toolset/SDK, compiler env. Versão referência não instalada/selecionada.",
+      "source_ids": [
+        "cmake-host"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "ffprobe-qa",
+      "finding": "Inspeção de packets e frames e hashes; omissão de metadata não autoriza imputação, tabela original physically bound e decoder independente.",
+      "source_ids": [
+        "ffprobe-qa"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "ffmpeg-legal",
+      "finding": "LGPL/GPL/nonfree dependem build e patentes distintas, QA tool não produto. Pin/licença/configuração/proveniência e revisão competente.",
+      "source_ids": [
+        "ffmpeg-legal"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "bridge",
+      "finding": "Avaliar origem/frame/epoch e auth com gesto nativo one-use, sem bridge legado, incluindo todas operações. HTTP loopback exige prova identidade e review, AndroidX candidata sem adoção.",
+      "source_ids": [
+        "android-bridge-risk",
+        "android-bridge-guide",
+        "android-webviewcompat",
+        "android-message-listener",
+        "android-reply-proxy",
+        "android-feature",
+        "android-webkit-release",
+        "android-dep-verify"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "host",
+      "finding": "Separar host build e verificador independente QA do cliente, pin/config/rights reais sem instalar/dependência produto.",
+      "source_ids": [
+        "msvc-host",
+        "cmake-host",
+        "ffprobe-qa",
+        "ffmpeg-legal"
+      ],
+      "kind": "recommendation"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "android-bridge-risk",
+      "rationale": "Risco origem/frame não verificável",
+      "source_ids": [
+        "android-bridge-risk"
+      ]
+    },
+    {
+      "topic": "android-bridge-guide",
+      "rationale": "Origem e autorização",
+      "source_ids": [
+        "android-bridge-guide"
+      ]
+    },
+    {
+      "topic": "android-webviewcompat",
+      "rationale": "Registro do listener e regras",
+      "source_ids": [
+        "android-webviewcompat"
+      ]
+    },
+    {
+      "topic": "android-message-listener",
+      "rationale": "Caller frame e reply",
+      "source_ids": [
+        "android-message-listener"
+      ]
+    },
+    {
+      "topic": "android-reply-proxy",
+      "rationale": "Resposta caller-bound",
+      "source_ids": [
+        "android-reply-proxy"
+      ]
+    },
+    {
+      "topic": "android-feature",
+      "rationale": "Disponibilidade runtime",
+      "source_ids": [
+        "android-feature"
+      ]
+    },
+    {
+      "topic": "android-webkit-release",
+      "rationale": "Versão e source provenance",
+      "source_ids": [
+        "android-webkit-release"
+      ]
+    },
+    {
+      "topic": "android-dep-verify",
+      "rationale": "Verificação Gradle",
+      "source_ids": [
+        "android-dep-verify"
+      ]
+    },
+    {
+      "topic": "msvc-host",
+      "rationale": "Host MSVC/SDK",
+      "source_ids": [
+        "msvc-host"
+      ]
+    },
+    {
+      "topic": "cmake-host",
+      "rationale": "Configuração/build host",
+      "source_ids": [
+        "cmake-host"
+      ]
+    },
+    {
+      "topic": "ffprobe-qa",
+      "rationale": "Packet/frame/hash verificador QA",
+      "source_ids": [
+        "ffprobe-qa"
+      ]
+    },
+    {
+      "topic": "ffmpeg-legal",
+      "rationale": "Direitos QA e distribuição",
+      "source_ids": [
+        "ffmpeg-legal"
+      ]
+    }
+  ],
+  "risks": [
+    "HTTP loopback origem exata não garante servidor/sessão nem ausência de XSS; gesto nativo e epoch e auth precisam teste real.",
+    "AAR/POM/source/SDK/transitivos e runtime feature pendentes; nenhum download/instalação/custo ou fallback.",
+    "LAB cl e decoder auxiliar não provam CMake/cliente nem autorização de distribuição; preservar strict FAILED e tabela original.",
+    "Linux ainda pendente; avaliação separada, sem transferir recibos ou alterar gates."
+  ],
+  "assumptions": [
+    "A investigação proposta não seleciona dependência ou arquitetura.",
+    "QA sintética, nenhum dado de menor ou mídia externa; direitos e prova cliente pendentes."
+  ],
+  "action_plan": [
+    {
+      "id": "avaliar-bridge",
+      "objective": "Investigar fronteira Android e versão/runtime/proveniência, proposta de auth/epoch/gesto.",
+      "depends_on": [],
+      "deliverables": [
+        "Cobertura e riscos bridge, critérios de versão e features, casos negativos/positivos e paridade APIs."
+      ],
+      "acceptance_criteria": [
+        "Recibos novos, consulta competente e revisão HIGH futuras; nenhuma adoção ou instalação."
+      ],
+      "validation": [
+        "Contrato, preflight e fontes oficiais."
+      ],
+      "risks": [
+        "Versão, HTTP e XSS/epoch sem prova e licença bloqueiam escolha."
+      ]
+    },
+    {
+      "id": "qualificar-host",
+      "objective": "Distinguir host MSVC/SDK/CMake e QA decoder do cliente.",
+      "depends_on": [
+        "avaliar-bridge"
+      ],
+      "deliverables": [
+        "Matriz de preflight build/QA e cliente, hashes/pin/config e testes contenção/verificação independente."
+      ],
+      "acceptance_criteria": [
+        "Sem instalar, reduzir guard ou reclassificar FAIL; não embutir QA tool automaticamente."
+      ],
+      "validation": [
+        "Proposta de prova real posterior, direitos e capability."
+      ],
+      "risks": [
+        "Ausência de executor/decode registra bloqueio."
+      ]
+    },
+    {
+      "id": "coherence",
+      "objective": "Entregar avaliação condicionada sem mudança produto/Linux.",
+      "depends_on": [
+        "qualificar-host"
+      ],
+      "deliverables": [
+        "Recomendação, limites e gates, histórico preservado."
+      ],
+      "acceptance_criteria": [
+        "Nova consulta e decisão formal antes de N4/implementação; sem recibos emprestados."
+      ],
+      "validation": [
+        "Coerência documental e revisão independente futura."
+      ],
+      "risks": [
+        "Nenhuma licença, custo ou escolha por inferência."
+      ]
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhuma conexão adicional necessária, sem serviço externo.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Skills toolkit para arquitetura, UI, aplicação, QA, segurança, rastreabilidade e revisão UX.",
+        "item_ids": [
+          "planejatech-arquitetura",
+          "planejatech-interface-contextual",
+          "planejatech-aplicacao",
+          "planejatech-qa",
+          "planejatech-seguranca",
+          "planejatech-ux-review",
+          "planejatech-rastreabilidade"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Separar revisão independente de futura execução, não despachar por inferência.",
+        "item_ids": [
+          "architecture-analyst",
+          "system-design-analyst",
+          "application-engineer",
+          "ui-engineer",
+          "qa-engineer",
+          "security-reviewer",
+          "data-migration-reviewer",
+          "code-reviewer",
+          "ux-accessibility-reviewer"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "evaluate",
+        "rationale": "AndroidX candidato e host build/QA distintos; nenhum adotado.",
+        "item_ids": [
+          "android-webkit",
+          "windows-toolchain",
+          "qa-verifier"
+        ]
+      }
+    ],
+    "items": [
+      {
+        "id": "planejatech-arquitetura",
+        "category": "skills",
+        "name": "planejatech-arquitetura",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Avaliar confiança e N4, host vs cliente.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear progresso dependente se prova insuficiente."
+        ],
+        "risks": [
+          "Não constitui autorização de implementação."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-interface-contextual",
+        "category": "skills",
+        "name": "planejatech-interface-contextual",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Mapear consumidores de API, gesto e estado de bloqueio.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear progresso dependente se prova insuficiente."
+        ],
+        "risks": [
+          "Não constitui autorização de implementação."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-aplicacao",
+        "category": "skills",
+        "name": "planejatech-aplicacao",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Contratos de operação limitados e revisão autorizada.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear progresso dependente se prova insuficiente."
+        ],
+        "risks": [
+          "Não constitui autorização de implementação."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-qa",
+        "category": "skills",
+        "name": "planejatech-qa",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Provas caller/epoch e toolchain/verificador.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear progresso dependente se prova insuficiente."
+        ],
+        "risks": [
+          "Não constitui autorização de implementação."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-seguranca",
+        "category": "skills",
+        "name": "planejatech-seguranca",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Risco HTTP, origem, XSS, autorização e dependência.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear progresso dependente se prova insuficiente."
+        ],
+        "risks": [
+          "Não constitui autorização de implementação."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-ux-review",
+        "category": "skills",
+        "name": "planejatech-ux-review",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Paridade e gesto legítimo, falha clara.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear progresso dependente se prova insuficiente."
+        ],
+        "risks": [
+          "Não constitui autorização de implementação."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-rastreabilidade",
+        "category": "skills",
+        "name": "planejatech-rastreabilidade",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Vincular versão, fonte, evidência e limites.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear progresso dependente se prova insuficiente."
+        ],
+        "risks": [
+          "Não constitui autorização de implementação."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "architecture-analyst",
+        "category": "agents",
+        "name": "architecture-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Fronteira e dependências futuras/N4.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "system-design-analyst",
+        "category": "agents",
+        "name": "system-design-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Estados auth/epoch/reply, falhas e cancelamento.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "application-engineer",
+        "category": "agents",
+        "name": "application-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Orientar contrato futuro sem implementar.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ui-engineer",
+        "category": "agents",
+        "name": "ui-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Cobertura consumidores sem fallback.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "qa-engineer",
+        "category": "agents",
+        "name": "qa-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Negativos origin/epoch/SAF e executores.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "security-reviewer",
+        "category": "agents",
+        "name": "security-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Parecer independente confiança e dependency.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "data-migration-reviewer",
+        "category": "agents",
+        "name": "data-migration-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Preservar snapshot/recibo e dados.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "code-reviewer",
+        "category": "agents",
+        "name": "code-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar futura ponte e testes sem inventar aprovação.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ux-accessibility-reviewer",
+        "category": "agents",
+        "name": "ux-accessibility-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Gesto, estados, paridade e acessibilidade.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter gate e registrar revisão pendente."
+        ],
+        "risks": [
+          "Sem afirmar revisor ou aprovação já executados."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "android-webkit",
+        "category": "tools",
+        "name": "AndroidX WebKit WebViewCompat candidato",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Avaliar origem/frame e versão compatível, feature runtime, AAR/lock/proveniência e licença.",
+        "context_refs": [
+          "integrations",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter bloqueio quando feature/rights não demonstrados."
+        ],
+        "risks": [
+          "Nenhuma instalação ou dependência autorizada."
+        ],
+        "source_ids": [
+          "android-bridge-risk",
+          "android-bridge-guide",
+          "android-webviewcompat",
+          "android-message-listener",
+          "android-reply-proxy",
+          "android-feature",
+          "android-webkit-release",
+          "android-dep-verify"
+        ]
+      },
+      {
+        "id": "windows-toolchain",
+        "category": "tools",
+        "name": "MSVC Windows SDK e CMake",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Avaliar host build distinto de cliente e pin/configuração.",
+        "context_refs": [
+          "integrations",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter bloqueio quando feature/rights não demonstrados."
+        ],
+        "risks": [
+          "Nenhuma instalação ou dependência autorizada."
+        ],
+        "source_ids": [
+          "msvc-host",
+          "cmake-host"
+        ]
+      },
+      {
+        "id": "qa-verifier",
+        "category": "tools",
+        "name": "FFprobe/decoder QA independente",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Verificar bytes/timing e proveniência sem virar produto.",
+        "context_refs": [
+          "integrations",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter bloqueio quando feature/rights não demonstrados."
+        ],
+        "risks": [
+          "Nenhuma instalação ou dependência autorizada."
+        ],
+        "source_ids": [
+          "ffprobe-qa",
+          "ffmpeg-legal"
+        ]
+      }
+    ]
+  }
+}
