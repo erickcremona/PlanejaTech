@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "problem": "Avaliar um motor audiovisual determinístico local para o Estúdio Criativo nas superfícies web e desktop. A composição em tempo real falhou na prova longa e não garante a entrega dos quadros e do som. Manter a experiência pedagógica já definida, sem motor paralelo visível nem serviço pago.",
+  "current_situation": "A direção de Estúdio Criativo unificado e áudio opcional foi aprovada anteriormente. A correção qualificada do motor em tempo real não passou na prova longa web Linux/Windows nem desktop; condição de parada atingida. O responsável autorizou avaliar nova tecnologia determinística e corrigir a preparação dos testes, não implementação final. Diagnóstico independente isolado Windows Chromium e Electron 45.8.2 bruto, não app instalado: WebM VP8/Opus 720p4 s com 96 quadros, 720p180 s com 4320, mesmo hash do resultado curto/longo nos dois runtimes, tempos de geração longa 10,083 e 9,899 s; 1080p4 s ambos 96 quadros, 0,507 e 0,664 s. Decoder independente confirmou índices e hashes de pacotes e áudio real positivo com silêncio contrastante, máximo erro de representação 333 microssegundos vídeo e 1 microssegundo áudio. O PCM autorado longo tem 8640000 amostras/canal, decoder retornou 8640648; curto 192000 autoradas e 192648 decodificadas. Não declarar ausência de priming/padding ou exatidão em microssegundos no contêiner de 1 ms. Laboratório observou filas máximas vídeo9 e áudio14–16, não limites de produto aprovados. Sandbox/contextIsolation registrados no Electron bruto. AAC WebCodecs indisponível nos dois runtimes; não inferir MP4 audiovisual. Linux bloqueado por requisito de sandbox antes de iniciar, não falha de encoder; fronteira preservada. Laboratório usa VP8 1,5 Mbps, Opus mono 64 kbps, não presume qualidade/configuração de produto (2,2 Mbps/128 kbps anteriormente). Formatos por superfície aguardam decisão: WebM Web/Windows e manter MP4 Android comprovado, ou manter exigência MP4 Web/Windows e pesquisar rota alternativa. Nenhuma prova de candidato completo, homologação, stack definitiva, licença ou dependência aprovada.",
+  "stakeholders": [
+    "Professor individual, especialmente Educação Infantil",
+    "Crianças beneficiadas indiretamente por conteúdos revisados pelo professor",
+    "Coordenação pedagógica que recebe materiais para conferência"
+  ],
+  "desired_outcomes": [
+    "Decidir por evidência se o compositor determinístico web/desktop é uma alternativa local adequada, preservando qualidade, áudio opcional, revisão do professor e capacidades da experiência aprovada.",
+    "Dimensionar capacidade real e limites por runtime, origem/licença/SBOM, recuperação e plano de migração reversível, sem enviar dados ou comprar recursos.",
+    "Manter Android nativo e o compromisso da validação nas três interfaces, unificação, slides, IA consultiva e homologação como continuidade obrigatória, sem afirmar etapa concluída."
+  ],
+  "success_criteria": [
+    "Pesquisar e aferir codec, muxer, runtime e licenças, comparando a rota WebCodecs VP8/Opus com alternativa encoder local nativo/WASM. Somente recomendação nesta etapa, decisão de stack posterior com aceite.",
+    "Provar laboratório AV real WebM 720p180 s com 4320 quadros exatos e 1080p4 s com 96, índices/PTS/DTS/packet hash, áudio estrutural e energia positiva, trajetória temporal, duração, capacidade e limites. Não remux/rewrite; erro de quantização deve ser explicitado e precisa de aceite de representação, sem relaxar guard histórico. Confirmar em runtimes web Linux/Windows e Electron exigidos; diagnóstico separado de produto.",
+    "Definir evidência para perfil de produto, decoder independente, memória/filas/cap, interrupção e preservação snapshot/original, prévia distinta de cópia e destino confirmado. Preparação dos oráculos sucessores acessibilidade/SAF sem eliminar asserções, históricos preservados.",
+    "Entregar comparação documentada e cobertura/recibos desta avaliação, sem trocar tecnologia, activar plano, habilitar formato, instalar dependência ou publicar. A execução candidata integrada e Android, unificação, slides, IA e homologação continuam obrigatórias."
+  ],
+  "scope": [
+    "Pesquisa técnica exclusivamente de alternativa determinística audiovisual Web/Desktop como etapa de decisão; WebCodecs VideoEncoder e AudioEncoder VP8/Opus, mux WebM com biblioteca mantida candidata versionada, comportamento de runtime, tempo de apresentação e reprodução.",
+    "Comparação de encoder nativo local/WASM e custo/complexidade de distribuição, sem escolha automática nem runtime adicional. Se a primeira opção não comprovar qualidade/compatibilidade/licença, registrar bloqueio e nova análise aprovada.",
+    "Avaliar autoria temporal por índice de quadro e amostra PCM, normalização de timeline, codec delay/padding e quantização, backpressure e memória limitada, preservação de hash/playlist/origem autorizada, cancelamento, validação de conteúdo real antes de qualquer saída.",
+    "Avaliar propriedade intelectual, versão e integridade pacote/bundle, licença e fonte correspondente, dependências transitivas, avisos, SBOM, vulnerabilidades e rede/isolamento. Verificação competente para distribuição, não promessa de direitos.",
+    "Preservar visual Estúdio Criativo único, áudio opcional, revisão pedagógica e formatos explicitamente escolhidos; análise restrita à fronteira tecnológica web/desktop. Android e demais requisitos existentes permanecem registrados em contexto anterior e cadeia obrigatória de validação, não são removidos.",
+    "Corrigir somente em novo oráculo formal a preparação de QA: menu móvel fechado precisa ser aberto pelo controle semântico; existência de placeholder SAF não prova cópia concluída. Nenhuma modificação/freeze nesta pesquisa."
+  ],
+  "out_of_scope": [
+    "Implementação definitiva, instalação automática de dependências, seleção final de arquitetura/muxer/codec, migração material, alteração de writer/estado/checkpoints, alteração de produto ou execução de release.",
+    "Qualificar ou substituir o motor Android nativo, redesenhar o Estúdio ou reimplementar acervo, pedagogia, perfil, cadastro, slides, IA e distribuição nesta avaliação; todos continuam como obrigações do contexto de produto e fases sucessoras. MP4/H.264/AAC requer avaliação própria e prova/termos, não liberar com base nesta pesquisa WebM.",
+    "Publicação em loja ou produção, dados identificáveis de alunos/crianças, mídia não autorizada, chamada externa/paga, fallback automático, geração automática de som, downgrade de qualidade ou exclusão de histórico/arquivo."
+  ],
+  "known_rules": [
+    "Professor controla, revisa e aprova cada proposta e revisão de material. Edição invalida aceite; duplicação não transfere aceite.",
+    "Receber mídia por referências opacas e blocos limitados; validar origem, tipo, bytes, limites, integridade, direitos e autorização; exportação preserva original.",
+    "Chamadas externas opcionais com reserva e limite de custo conhecido; bloquear tentativa sem saldo seguro, sem retry pago automático ou identificadores de crianças.",
+    "BNCC é referência; não inventar habilidade; adequar à faixa etária e manter brincar, interação e imaginação.",
+    "Não declarar produção, parecer formal, teste físico ou IA real sem evidência.",
+    "Criar com IA continua opcional, sem geração/compra automática; áudio, música e narração somente escolhidos e autorizados pelo professor; saída silenciosa usa o mesmo compositor.",
+    "Avaliação laboratorial autorizada não constitui autorização de produto. Formato indisponível deve ser identificado, sem troca ou encoder fallback automático. O nome visível permanece Estúdio Criativo, sem rótulos de versões históricas."
+  ],
+  "data": [
+    "Projetos e revisões de vídeo, slides e kits, personagens e ativos versionados, mídia local autorizada, manifesto de integridade e backup.",
+    "Configurações do professor e modelos existentes permanecem; não coletar dados de crianças nesta evolução.",
+    "Provas sintéticas não musicais, ordinal visual, PTS/DTS, hash de pacote e bytes, PCM por canal, perfis de codec/tempo, custos de recursos e recibos vinculados; resultados de laboratório são distintos do candidato de produto."
+  ],
+  "constraints": [
+    "Local/offline por padrão: web, Windows 10/11 e Android permanecem. Nada de nova instalação manual pelo professor, nenhuma rede necessária para composição, nenhum envio de mídia.",
+    "Guard histórico 180 s, 720p, 24 fps, 4320 quadro(s) tolerância ±1 produto e ±2 prova independente, intervalo máximo 85,333 ms; 1080p4 s, 96 e clipes exatos. Laboratório determinístico exige contagem exata adicional e marcadores, nenhum timestamp reescrito, fallback ou downgrade. Distância de quantização de eventual contêiner exige perfil/aceite explícitos, exatidão em microssegundos não presumida.",
+    "Limites atuais de mídia/memória/armazenamento/concorrência, 24 cenas e 180 s, 8 MiB imagem, 20 MiB áudio, 50 MiB clipe, 250 MiB projeto; saída web/desktop 64 MiB original, 1080p backend/native 128 MiB somente prova. Filas/frame/PCM bounded, cancelamento e timeout, preservar integridade/full decoder.",
+    "Identidade, assinatura e atualização Android permanentes; no final todas as três interfaces testadas e compiladas juntamente. Responsividade/teclado/foco/zoom/contraste/a11y e visual aprovado seguem; nenhum gate ou histórico reduzido.",
+    "Não somar recibos de contextos diferentes; novo contexto de avaliação restrito à rota Web/Desktop, sem declará-lo suficiente para concluir o plano audiovisual/unificação completo, Android, slides, IA ou homologação. Novo orçamento, fonte, baseline, licença e N4/plan exigem aceite."
+  ],
+  "integrations": [
+    "Investigar WebCodecs VideoEncoder/AudioEncoder via APIs locais, WebM muxer com pin explícito e verificador independente; alternativa nativa/WASM apenas comparação. Não reaproveitar MediaRecorder como fallback automático.",
+    "Frontend React/Vite, Node/SQLite, Electron e Android WebView/adaptador nativo existentes preservados. Native Save As/SAF verifica destino somente após recibo final; browser sem acesso ao destino informa download solicitado. Provedores de IA existentes permanecem facultativos, não acionados nesta etapa."
+  ],
+  "open_questions": [
+    "Windows Chromium e Electron bruto passaram laboratório 720p4/180 e 1080p4 com VP8/Opus; falta prova Linux sob sandbox real, Windows app instalado e configuração/qualidade de produto. Avaliar +648 amostras por delay/padding e metadados reais. Confirmar decisão do responsável sobre quais formatos serão exigidos por superfície; AAC indisponível nos runtimes ensaiados.",
+    "Validar exata licença do pacote/dependências, codec/patentes e runtime/distribuição, versão/lock/source notice, SBOM, segurança, tamanho/CPU/GPU e memória, sem promessa legal.",
+    "Confirmar escolha da tecnologia/perfil de saída, fonte/writer/baseline, novo N4/plano e orçamento formal só após evidência. Verificar fonte selecionada por impacto; se 12 não cobrem avaliação posterior integrada, manter outros contextos e etapas explícitos, sem combinar recibos.",
+    "Vincular correções dos oráculos mobile/SAF com contexto integrador, preservar antigos e validar sucessores em novo ciclo autorizado."
+  ],
+  "assumptions": [
+    "Somente dados de QA fictícios e autorizados; sinais técnicos não musicais. Resultado conhecido do laboratório não equivale a E2E da aplicação instalada.",
+    "Avaliação web/desktop é escopo técnico dedicado, não ignora regras pedagógicas e não reduz a validação do produto inteiro. O contexto anterior e seus recibos/aceites permanecem históricos, sem validade emprestada."
+  ]
+}
