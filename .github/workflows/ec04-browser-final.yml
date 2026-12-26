@@ -1,7 +1,7 @@
 name: EC04 exact final candidate browser and product matrix
 on:
   push:
-    branches: ['dot/estudio2-ec04-final-clean']
+    branches: ['dot/estudio2-ec04-final-saf']
 permissions:
   contents: read
 jobs:

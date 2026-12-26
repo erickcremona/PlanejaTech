@@ -1,7 +1,7 @@
 name: EC04 exact final candidate native matrix (homologation)
 on:
   push:
-    branches: ['dot/estudio2-ec04-final-clean']
+    branches: ['dot/estudio2-ec04-final-saf']
   workflow_dispatch:
   workflow_call:
 permissions:
