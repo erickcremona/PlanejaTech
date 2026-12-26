@@ -1,4 +1,4 @@
-name: EC05 leitor PPTX com áudio - prova independente de capacidade
+name: EC05 leitor PPTX com áudio - prova independente de capacidade v2
 on:
   push:
     branches: ['dot/estudio2-ec05-reader-probe']
@@ -16,13 +16,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ec05-reader-observed"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-impress xvfb x11-utils openbox xdotool wmctrl pulseaudio pulseaudio-utils ffmpeg fonts-dejavu
+          sudo apt-get install -y --no-install-recommends libreoffice-impress xvfb x11-utils openbox xdotool wmctrl pulseaudio pulseaudio-utils ffmpeg fonts-dejavu gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-x python3-pil tesseract-ocr tesseract-ocr-eng
       - name: Observe actual local presentation and audio monitor
         run: bash .github/relay/ec05-observe-reader.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: ec05-actual-reader-capability
+          name: ec05-actual-reader-capability-v2
           path: ${{ runner.temp }}/ec05-reader-observed
           retention-days: 5
           if-no-files-found: error
