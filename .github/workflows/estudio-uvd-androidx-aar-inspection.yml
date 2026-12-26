@@ -1,0 +1,98 @@
+name: Estudio - AndroidX WebKit exact AAR static inspection
+on:
+  push:
+    branches: [dot/uvd-androidx-aar-inspection]
+    paths:
+      - '.github/workflows/estudio-uvd-androidx-aar-inspection.yml'
+      - '.github/relay/uvd-androidx-aar-inspection/**'
+permissions:
+  contents: read
+concurrency:
+  group: uvd-androidx-aar-inspection
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-androidx-aar-inspection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm exact parent and bounded diagnostic files
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BASE=f285ed6e2fef23b0dfa1845a69dab349b96469d9
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test -z "$(git status --porcelain)"
+          test "$(git rev-parse "$BASE:tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs")" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          python3 - <<'PY'
+          import os,subprocess
+          x=subprocess.check_output(['git','diff','--name-status','-z',os.environ['BASE'],'HEAD']).decode().split('\0')
+          expected={'.github/workflows/estudio-uvd-androidx-aar-inspection.yml','.github/relay/uvd-androidx-aar-inspection/retrieve.mjs','.github/relay/uvd-androidx-aar-inspection/inspect.py'}
+          assert len(x)==7 and x[-1]=='' and all(s=='A' for s,n in zip(x[0:-1:2],x[1:-1:2])) and {n for s,n in zip(x[0:-1:2],x[1:-1:2])}==expected
+          PY
+          cd .github/relay/uvd-androidx-aar-inspection
+          echo '5329474025b78ff747a93574f00ef130dcc23bcbbe273159e74a3fd79d813245  retrieve.mjs' | sha256sum -c -
+          echo 'ed8dad85a8bee548ba49007caecb27db4c112840ac7da3f1a51b157e04955576  inspect.py' | sha256sum -c -
+          node --check retrieve.mjs
+          python3 -B inspect.py --selftest
+      - name: Retrieve once and inspect only verified bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
+          umask 077
+          TMP="$(mktemp -d "$RUNNER_TEMP/uvd-aar-private.XXXXXX")"
+          trap 'rm -rf -- "$TMP"' EXIT
+          OUT="$RUNNER_TEMP/uvd-aar-report"
+          mkdir "$OUT"
+          RELAY="$GITHUB_WORKSPACE/.github/relay/uvd-androidx-aar-inspection"
+          RC=0
+          timeout 60s node "$RELAY/retrieve.mjs" "$GITHUB_WORKSPACE" "$TMP" >/dev/null 2>&1 || RC=$?
+          test -f "$TMP/retrieval.json"
+          IC=0
+          timeout 60s python3 -B "$RELAY/inspect.py" "$TMP" "$OUT" >/dev/null 2>&1 || IC=$?
+          test ! -f "$TMP/artifact.aar"
+          test "$RC" = 0 && test "$IC" = 0
+      - name: Validate allowlisted report only
+        id: safe
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          OUT="$RUNNER_TEMP/uvd-aar-report"
+          python3 - "$OUT" <<'PY'
+          import json,pathlib,sys,re
+          p=pathlib.Path(sys.argv[1]);f=p/'inspection.json'
+          assert {q.name for q in p.iterdir()}=={'inspection.json'} and f.is_file() and not f.is_symlink() and f.stat().st_size<65536
+          raw=f.read_text();assert not re.search(r'(?i)(github_pat_|gh[pousr]_[A-Za-z0-9]{20,}|/home/runner/|/workspace/|BEGIN .*PRIVATE KEY)',raw)
+          x=json.loads(raw)
+          assert set(x)=={'schema','coordinate','approval','signature_verified','runtime_verified','dependency_resolution','binary_published','metadata_receipt_sha256','retrieval','inspection'}
+          assert x['coordinate']=='androidx.webkit:webkit:1.18.0' and all(x[k] is False for k in ('approval','signature_verified','runtime_verified','dependency_resolution','binary_published'))
+          r=x['retrieval'];assert r['url']=='https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.aar'
+          assert set(r)<={'request','url','status','reason','http_status','bytes','sha256'}
+          if r['status']=='exact_bytes_verified': assert r['bytes']==295710 and r['sha256']=='f15a0bd7d51f4bb8dffdd3a2cf5829f9a7de9ad4ba2682fa85d619032050581f'
+          i=x['inspection']
+          assert i['status'] in ('static_bytes_inspected','not_run','static_parser_blocked')
+          assert set(i)<={'status','reason','manifest_sdk','aar_metadata','class_signatures','notice_files','aar_entries','jar_entries','classes_jar_sha256','nested_jars'}
+          if i['status']=='static_bytes_inspected': assert r['status']=='exact_bytes_verified'
+          PY
+          cd "$OUT"
+          sha256sum inspection.json > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo 'ok=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.safe.outputs.ok == 'true'
+        with:
+          name: uvd-androidx-aar-static-inspection
+          path: |
+            ${{ runner.temp }}/uvd-aar-report/inspection.json
+            ${{ runner.temp }}/uvd-aar-report/SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error
