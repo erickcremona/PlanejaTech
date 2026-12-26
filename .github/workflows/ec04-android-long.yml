@@ -1,7 +1,7 @@
-name: EC04 Android isolated capabilities with verified alternative emulation backend
+name: EC04 Android long proof with observed host processing allowance
 on:
   push:
-    branches: ['dot/estudio2-ec04-android-isolated-surfaces']
+    branches: ['dot/estudio2-ec04-android-long-observed-budget']
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [clip, 1080p-short, 720p-180s]
+        mode: [720p-180s]
     runs-on: ubuntu-24.04
     environment: android-qa-fixture
     env:
@@ -148,7 +148,7 @@ jobs:
             fi
             sleep 10
           done) > "$out/media-host-heartbeat.txt" 2>&1 & monitor=$!
-          timeout 2400s adb logcat -s PlanejaLongQA:I '*:S' > "$out/media-ec04-long-guest-stages.txt" 2>&1 & guest=$!
+          timeout 2700s adb logcat -s PlanejaLongQA:I '*:S' > "$out/media-ec04-long-guest-stages.txt" 2>&1 & guest=$!
           trap 'rc=$?; kill "$monitor" "$guest" 2>/dev/null || true; wait "$monitor" "$guest" 2>/dev/null || true; (dmesg --color=never 2>/dev/null || true) | grep -Ei "oom|out of memory|killed process|qemu.*segfault|emulator.*segfault" | tail -30 > "$out/media-kernel-diagnostic.txt" || true; exit "$rc"' EXIT
           node android/qa-e2e.mjs android/app/build/outputs/apk/debug/app-debug.apk "$out"
       - name: Save failure evidence (no APK promotion)
