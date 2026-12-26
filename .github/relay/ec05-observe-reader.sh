@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Independent fictional QA only. Preserve evidence even on unsupported reader.
-set -euo pipefail
+set -Eeuo pipefail
+mode=setup; stage=initializing
 out="$RUNNER_TEMP/ec05-reader-observed"
 mkdir -p "$out" "$RUNNER_TEMP/ec05-fixtures"
 printf '%s  %s\n' 492d367bf34cdb78e23d58dca1a72b4e1c3dfaa7c4e672c64d2aa7d4d8ec9c53 .github/relay/ec05-fixtures/global.pptx | sha256sum -c
@@ -56,56 +57,131 @@ find_window() {
 capture_screen() {
   ffmpeg -nostdin -loglevel error -y -f x11grab -video_size 1280x720 -i "$DISPLAY" -frames:v 1 "$1"
 }
+record_stage() { stage="$1"; printf '%s %s %s\n' "$(date -u +%FT%T.%3NZ)" "$mode" "$stage" | tee -a "$out/stages.log"; }
+on_error() {
+ local rc=$?
+ printf 'FAILED mode=%s stage=%s exit=%s\n' "$mode" "$stage" "$rc" >> "$out/stages.log"
+ wmctrl -lG > "$out/$mode-failed-windows.txt" || true
+ capture_screen "$out/$mode-failed-screen.png" || true
+ exit "$rc"
+}
+trap on_error ERR
+# Dismiss only observed real Tip of the Day. Escape and then Return on the
+# specific foreground dialog's default button, not an arbitrary desktop key.
+dismiss_tip() {
+ local tip="$1" n
+ printf 'Observed Tip of Day %s\n' "$tip" >> "$out/$mode-dialog-actions.txt"
+ wmctrl -ia "$tip"
+ [[ "$(xdotool getactivewindow)" == "$((tip))" ]] || return 1
+ capture_screen "$out/$mode-tip-visible.png" || true
+ xdotool key Escape
+ for n in $(seq 1 10); do
+   [[ -z "$(find_window 'Tip of the Day:')" ]] && { printf 'Closed after Escape\n' >> "$out/$mode-dialog-actions.txt"; return 0; }
+   sleep .2
+ done
+ [[ "$(xdotool getactivewindow)" == "$((tip))" ]] || return 1
+ xdotool key Return
+ for n in $(seq 1 20); do
+   [[ -z "$(find_window 'Tip of the Day:')" ]] && { printf 'Closed after Return\n' >> "$out/$mode-dialog-actions.txt"; return 0; }
+   sleep .2
+ done
+ return 1
+}
+# Require ten consecutive observations over five seconds AFTER the last
+# dialog. In V2 the editor existed while the first-start tip was still queued.
+stable_editor() {
+ local n tip stable=0
+ editor=""
+ for n in $(seq 1 120); do
+   tip="$(find_window 'Tip of the Day:')"
+   if [[ -n "$tip" ]]; then
+     record_stage dismissing-tip
+     dismiss_tip "$tip" || return 1
+     stable=0
+   else
+     editor="$(find_window "$mode[.]pptx.*LibreOffice Impress")"
+     if [[ -n "$editor" ]]; then
+       wmctrl -ia "$editor"
+       if [[ "$(xdotool getactivewindow)" == "$((editor))" ]]; then
+         stable=$((stable+1))
+         if (( stable >= 10 )); then return 0; fi
+       else stable=0
+       fi
+     else stable=0
+     fi
+   fi
+   sleep .5
+ done
+ return 1
+}
 for mode in global perSlide; do
+  record_stage open-relocated-editor
   mkdir -p "$RUNNER_TEMP/relocated-$mode"
   install -m 0644 "$RUNNER_TEMP/ec05-fixtures/$mode.pptx" "$RUNNER_TEMP/relocated-$mode/$mode.pptx"
-  # Open normal editor first, dismiss real Tip of Day by normal dialog Escape,
-  # then start slideshow using F5; no hidden preferences/profile alterations.
   libreoffice "-env:UserInstallation=file://$RUNNER_TEMP/lo-$mode" --norestore --nodefault --nofirststartwizard "$RUNNER_TEMP/relocated-$mode/$mode.pptx" > "$out/$mode-reader.log" 2>&1 &
   lopid=$!
   editor=""
-  for i in $(seq 1 150); do
-    tip="$(find_window 'Tip of the Day:')"
-    if [[ -n "$tip" ]]; then
-      wmctrl -ia "$tip"; xdotool key Escape; sleep .3
-      printf 'Dismissed actual modal via Escape\n' >> "$out/$mode-dialog-actions.txt"
-    fi
-    editor="$(find_window "$mode[.]pptx.*LibreOffice Impress")"
-    [[ -n "$editor" && -z "$(find_window 'Tip of the Day:')" ]] && break
-    sleep .2
-  done
+  record_stage stabilize-editor
+  stable_editor
   wmctrl -lG > "$out/$mode-editor-windows.txt"
-  [[ -n "$editor" && -z "$(find_window 'Tip of the Day:')" ]]
-  wmctrl -ia "$editor"; sleep .3
-  # Start actual monitor before slideshow activation.
-  date +%s%N > "$out/$mode-capture-start-ns"
-  ffmpeg -nostdin -loglevel error -f pulse -i ec05_fixture_sink.monitor -t 10 -ac 1 -ar 48000 -c:a pcm_s16le "$out/$mode-monitor.wav" &
-  capturepid=$!
-  sleep .6
-  date +%s%N > "$out/$mode-start-presentation-ns"
-  xdotool key F5
+  # A second attempt is permitted ONLY when an actual late modal blocked F5
+  # before any Presenting window existed. Preserve the first attempt evidence.
   win=""
-  for i in $(seq 1 120); do
-    win="$(find_window "Presenting: $mode")"
-    [[ -n "$win" ]] && break
-    sleep .1
+  for attempt in 1 2; do
+    record_stage "prepare-presentation-attempt-$attempt"
+    [[ -z "$(find_window 'Tip of the Day:')" ]]
+    [[ "$(xdotool getactivewindow)" == "$((editor))" ]]
+    date +%s%N > "$out/$mode-capture-start-ns"
+    ffmpeg -nostdin -loglevel error -f pulse -i ec05_fixture_sink.monitor -t 10 -ac 1 -ar 48000 -c:a pcm_s16le "$out/$mode-monitor.wav" &
+    capturepid=$!
+    sleep .7
+    # Verify again immediately before F5. A late modal is a setup issue.
+    date +%s%N > "$out/$mode-start-presentation-ns"
+    late="$(find_window 'Tip of the Day:')"
+    if [[ -z "$late" && "$(xdotool getactivewindow)" == "$((editor))" ]]; then
+      xdotool key F5
+      record_stage "waiting-presenting-attempt-$attempt"
+      for i in $(seq 1 100); do
+        win="$(find_window "Presenting: $mode")"
+        [[ -n "$win" ]] && break
+        late="$(find_window 'Tip of the Day:')"
+        [[ -n "$late" ]] && break
+        sleep .1
+      done
+    fi
+    wmctrl -lG > "$out/$mode-presentation-attempt-$attempt-windows.txt"
+    if [[ -n "$win" ]]; then break; fi
+    # Never retry a failed media observation or an unexplained missing window.
+    [[ -n "$late" && "$attempt" == 1 ]]
+    record_stage actual-late-modal-before-presentation
+    kill -INT "$capturepid" 2>/dev/null || true
+    wait "$capturepid" || true; capturepid=""
+    mv "$out/$mode-monitor.wav" "$out/$mode-late-modal-monitor.wav"
+    mv "$out/$mode-capture-start-ns" "$out/$mode-late-modal-capture-start-ns"
+    mv "$out/$mode-start-presentation-ns" "$out/$mode-late-modal-start-presentation-ns"
+    dismiss_tip "$late"
+    record_stage stabilize-editor-after-late-modal
+    stable_editor
   done
+  [[ -n "$win" && -z "$(find_window 'Tip of the Day:')" ]]
+  record_stage observed-real-presenting-window
   wmctrl -lG > "$out/$mode-presentation-windows.txt"
-  [[ -n "$win" ]]
   wmctrl -ia "$win"
-  # Require presenting window frontmost and exactly the observed GUI geometry.
   [[ "$(xdotool getactivewindow)" == "$((win))" ]]
   xdotool getwindowgeometry "$((win))" > "$out/$mode-presentation-geometry.txt"
   grep -q 'Geometry: 1280x720' "$out/$mode-presentation-geometry.txt"
   sleep .25
+  record_stage capture-slide1
   capture_screen "$out/$mode-slide1.png"
   date +%s%N > "$out/$mode-slide1-observed-ns"
   pactl list short sink-inputs > "$out/$mode-slide1-streams.txt"
   sleep .4
   date +%s%N > "$out/$mode-transition-ns"
+  record_stage transition-to-slide2
   xdotool key Right
   sleep .25
   [[ "$(xdotool getactivewindow)" == "$((win))" ]]
+  record_stage capture-slide2
   capture_screen "$out/$mode-slide2.png"
   date +%s%N > "$out/$mode-slide2-observed-ns"
   pactl list short sink-inputs > "$out/$mode-slide2-streams.txt"
@@ -113,8 +189,10 @@ for mode in global perSlide; do
   xdotool key Escape || true
   kill "$lopid" 2>/dev/null || true; wait "$lopid" || true; lopid=""
   wait "$capturepid"; capturepid=""
+  record_stage monitor-complete
   sleep .3
 done
+record_stage analyze-real-screenshots-and-pcm
 /usr/bin/python3 - "$out" <<'PY'
 import pathlib,sys,wave,struct,math,json,subprocess,re
 from PIL import Image,ImageChops
