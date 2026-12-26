@@ -194,7 +194,7 @@ async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDum
    await click('Salvar cópia');const picker=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'?x:false},120000);
    const expectedFile='PlanejaTech-video-'+completed.id+'.mp4';assert.ok(picker.includes(expectedFile)||picker.includes(expectedFile.slice(0,-4)),'Exact native copy filename');
    writeFileSync(join(out,'media-ec04-android-'+key+'-picker.xml'),picker);capture('android-ec04-'+key+'-picker.png');
-   const saveNodes=(picker.match(/<node\b[^>]*>/g)??[]).filter(x=>/(?:text="(?:Save|Salvar)"|resource-id="[^"]*:id\/action_menu_save")/.test(x)&&/enabled="true"/.test(x));assert.equal(saveNodes.length,1);
+   const saveNodes=(picker.match(/<node\b[^>]*>/g)??[]).filter(x=>/(?=[^>]*class="android.widget.Button")(?=[^>]*text="(?:Save|SAVE|Salvar|SALVAR)")(?=[^>]*resource-id="(?:android:id\/button1|[^"]*:id\/action_menu_save)")/.test(x)&&/enabled="true"/.test(x));assert.equal(saveNodes.length,1);
    const b=saveNodes[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));
    const found=await poll(()=>{const paths=[];for(const dir of ['/sdcard/Download','/sdcard/Documents','/sdcard/Music','/sdcard/Movies'])try{const matches=adb('shell','find',dir,'-maxdepth','3','-type','f','-name',expectedFile).split('\n').filter(p=>p.startsWith(dir+'/')&&p.endsWith('/'+expectedFile));paths.push(...matches);}catch{}if(paths.length!==1)return false;return paths[0];},120000);
    adb('pull',found,join(out,artifact));const copied=readFileSync(join(out,artifact));assert.equal(copied.length,native.bytes);assert.equal(createHash('sha256').update(copied).digest('hex'),native.sha256);
@@ -227,11 +227,11 @@ async function nativeClipScenario(){
  const tap=(x,predicate)=>{assert.equal(classifyPickerWindow(x,pkg).kind,'documents');const hits=nodes(x).filter(n=>predicate(n)&&active(n));assert.equal(hits.length,1);const b=hits[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));};
  const drawer=x=>nodes(x).some(n=>/:id\/drawer_roots"/.test(n)&&active(n))&&nodes(x).some(n=>/:id\/roots_list"/.test(n)&&active(n));
  const file=n=>n.includes('text="'+name+'"')||n.includes('text="'+name.slice(0,-4)+'"')||n.includes('content-desc="'+name+',');
- const destination=x=>!drawer(x)&&nodes(x).some(n=>/:id\/header_title"/.test(n)&&/(?:text="Downloads"|text="Transferências")/.test(n)&&active(n))&&nodes(x).filter(n=>file(n)&&active(n)).length===1;
+ const destination=x=>!drawer(x)&&nodes(x).some(n=>/:id\/header_title"/.test(n)&&/(?:text="Downloads"|text="Transferências"|text="Files in Downloads"|text="Arquivos em Transferências")/.test(n)&&active(n))&&nodes(x).filter(n=>file(n)&&active(n)).length===1;
  let picker=await waitDocuments(x=>destination(x)||drawer(x)||nodes(x).some(n=>/content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"/.test(n)&&active(n)));
  if(!destination(picker)){
   if(!drawer(picker)){tap(picker,n=>/content-desc="(?:Show roots|Open navigation drawer|Mostrar raízes|Abrir menu de navegação)"/.test(n));picker=await waitDocuments(drawer);}
-  const dl=n=>/resource-id="android:id\/title"/.test(n)&&/(?:text="Downloads"|text="Transferências")/.test(n);
+  const dl=n=>/resource-id="android:id\/title"/.test(n)&&/(?:text="Downloads"|text="Transferências"|text="Files in Downloads"|text="Arquivos em Transferências")/.test(n);
   picker=await waitDocuments(x=>drawer(x)&&nodes(x).filter(n=>dl(n)&&active(n)).length===1);tap(picker,dl);picker=await waitDocuments(destination);
  }
  writeFileSync(join(out,'media-ec04-clip-picker.xml'),picker);capture('android-ec04-clip-picker.png');tap(picker,file);
@@ -256,7 +256,7 @@ async function nativeClipScenario(){
   await click('Salvar cópia');const savePicker=await waitDocuments(x=>true);
   const expectedFile='PlanejaTech-video-'+job.id+'.mp4';assert.ok(savePicker.includes(expectedFile)||savePicker.includes(expectedFile.slice(0,-4)));
   capture('android-ec04-clip-'+mode+'-save-picker.png');
-  tap(savePicker,n=>/(?:text="(?:Save|Salvar)"|resource-id="[^"]*:id\/action_menu_save")/.test(n));
+  tap(savePicker,n=>/(?=[^>]*class="android.widget.Button")(?=[^>]*text="(?:Save|SAVE|Salvar|SALVAR)")(?=[^>]*resource-id="(?:android:id\/button1|[^"]*:id\/action_menu_save)")/.test(n));
   await expect(panel().getByText('Cópia local salva.',{exact:true})).toBeVisible({timeout:30000});
   const found=await poll(()=>{const paths=[];for(const dir of ['/sdcard/Download','/sdcard/Documents','/sdcard/Music','/sdcard/Movies'])try{paths.push(...adb('shell','find',dir,'-maxdepth','3','-type','f','-name',expectedFile).split('\n').filter(path=>path.startsWith(dir+'/')&&path.endsWith('/'+expectedFile)));}catch{}return paths.length===1?paths[0]:false;},120000);
   const copyPath=join(out,'media-ec04-clip-'+mode+'.mp4');adb('pull',found,copyPath);const copied=readFileSync(copyPath);assert.equal(copied.length,receipt.bytes);assert.equal(createHash('sha256').update(copied).digest('hex'),receipt.sha256);

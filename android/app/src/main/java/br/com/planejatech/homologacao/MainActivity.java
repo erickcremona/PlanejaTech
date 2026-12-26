@@ -22,7 +22,7 @@ import java.util.Arrays;
 import java.util.zip.*;
 
 public final class MainActivity extends Activity {
- private static final int SAVE=90, IMPORT_ART=91, SAVE_VIDEO=92, IMPORT_STUDIO_PNG=93, IMPORT_STUDIO_WAV=94, STUDIO_MIC_PERMISSION=95, IMPORT_STUDIO_CLIP=96;
+ private static final int SAVE=90, IMPORT_ART=91, SAVE_VIDEO=92, IMPORT_STUDIO_PNG=93, IMPORT_STUDIO_WAV=94, STUDIO_MIC_PERMISSION=95, IMPORT_STUDIO_CLIP=97;
  private static final int MAX_STUDIO_CLIP=50*1024*1024, STUDIO_CLIP_CHUNK=128*1024;
  private static final long STUDIO_CLIP_TIMEOUT_MS=150000;
  private static final int MAX_STUDIO_WAV=20*1024*1024, STUDIO_WAV_CHUNK=256*1024;

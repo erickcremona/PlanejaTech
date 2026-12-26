@@ -144,3 +144,14 @@ for(const fault of ['malformed-encoded','wrong-output-ack'])test('resultado nati
  if(fault==='malformed-encoded')assert.equal(accepted.length,0);
  else{assert.equal(accepted.length,1);assert.equal(bridge.calls.filter(x=>x.type==='read').length,1);assert.ok(bridge.calls.find(x=>x.type==='read').length<=128*1024);}
 });
+
+// Regression from the real Android cancellation route: one activity request
+// code per native operation. Source check is supplemental, not native proof.
+test('picker request codes unique for clip import and every existing Android route',async()=>{
+ const {readFile}=await import('node:fs/promises'),base=new URL('../android/app/src/main/java/br/com/planejatech/homologacao/',import.meta.url);
+ const activity=await readFile(new URL('MainActivity.java',base),'utf8'),bridge=await readFile(new URL('StudioVideoBridge.java',base),'utf8');
+ const names=['SAVE','IMPORT_ART','SAVE_VIDEO','IMPORT_STUDIO_PNG','IMPORT_STUDIO_WAV','STUDIO_MIC_PERMISSION','IMPORT_STUDIO_CLIP'];
+ const values=names.map(name=>{const m=activity.match(new RegExp('\\b'+name+'=(\\d+)'));assert.ok(m,name);return Number(m[1]);});
+ const media=bridge.match(/\bSAVE_REQUEST=(\d+)/);assert.ok(media);values.push(Number(media[1]));
+ assert.equal(new Set(values).size,values.length,'native activity result routes must have distinct codes');
+});
