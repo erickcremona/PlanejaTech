@@ -1,6 +1,9 @@
 import {packIvf,stamp,WIDTH,HEIGHT,LIMIT} from './ivf-lab.mjs';
+import * as lib from './vendor/mediabunny.mjs';
+import {muxFixture} from './mux-fixture.mjs';
 const stage=s=>console.info('PT-STAGE:'+s);stage('renderer-module');
-const result=document.querySelector('#result'),save=document.querySelector('#save');let url=null,metaUrl=null;
+const result=document.querySelector('#result'),save=document.querySelector('#save');let url=null,metaUrl=null,muxUrl=null,muxInput=null;
+const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
 function bounded(p,ms){let t;return Promise.race([p,new Promise((_,reject)=>t=setTimeout(()=>reject(Error('deadline')),ms))]).finally(()=>clearTimeout(t))}
 function render(ctx,index){
  ctx.fillStyle='rgb('+((index*17)%220+20)+','+((index*7)%220+20)+','+((index*3)%220+20)+')';ctx.fillRect(0,0,WIDTH,HEIGHT);
@@ -35,13 +38,24 @@ async function run(seconds,signal){
   stage('flush-start');await bounded(encoder.flush(),10000);check();stage('flush-ok');
   const packed=packIvf(chunks,count),bytes=packed.bytes;check();const blob=new Blob([bytes],{type:'application/octet-stream'});
 
-  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+  const sha=await hash(bytes);
   check();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);save.href=url;save.download='qa-interframe.ivf';save.hidden=false;
-  if(metaUrl)URL.revokeObjectURL(metaUrl);metaUrl=URL.createObjectURL(new Blob([JSON.stringify({classification:'qa-original-packet-transfer',seconds,sha256:sha,rawBytes:bytes.length,packets:packed.manifest})],{type:'application/json'}));const metadata=document.querySelector('#metadata');metadata.href=metaUrl;metadata.download='qa-interframe.json';metadata.hidden=false;
-  stage('raw-ready');result.textContent=JSON.stringify({status:'raw-packets-not-product-webm',codec:'vp8',width:WIDTH,height:HEIGHT,expectedFrames:count,observedChunks:chunks.length,maxQueue,bytes:bytes.length,sha256:sha,elapsedMs:Math.round(performance.now()-start),audioTracks:0},null,2);
+  if(metaUrl)URL.revokeObjectURL(metaUrl);const meta=new TextEncoder().encode(JSON.stringify({classification:'qa-original-packet-transfer',seconds,sha256:sha,rawBytes:bytes.length,packets:packed.manifest}));const metaSha=await hash(meta);check();if(meta.length>LIMIT)throw Error('manifest bound');metaUrl=URL.createObjectURL(new Blob([meta],{type:'application/json'}));muxInput={bytes,meta,sha,metaSha};document.querySelector('#mux').hidden=false;const metadata=document.querySelector('#metadata');metadata.href=metaUrl;metadata.download='qa-interframe.json';metadata.hidden=false;
+  stage('raw-ready');result.textContent=JSON.stringify({status:'raw-packets-not-product-webm',codec:'vp8',width:WIDTH,height:HEIGHT,expectedFrames:count,observedChunks:chunks.length,maxQueue,bytes:bytes.length,sha256:sha,metaSha256:metaSha,elapsedMs:Math.round(performance.now()-start),audioTracks:0},null,2);
  }finally{signal.removeEventListener('abort',onAbort);if(encoder.state!=='closed')encoder.close()}
 }
 let controller;
-document.querySelector('#run').onclick=async()=>{const b=document.querySelector('#run');b.disabled=true;save.hidden=true;document.querySelector('#metadata').hidden=true;if(metaUrl){URL.revokeObjectURL(metaUrl);metaUrl=null}if(url){URL.revokeObjectURL(url);url=null}result.textContent='Running';controller=new AbortController();stage('click-handler');try{await run(1,controller.signal)}catch(e){stage('renderer-failure');save.hidden=true;document.querySelector('#metadata').hidden=true;result.textContent=JSON.stringify({status:'failed',category:'renderer-failure'})}finally{b.disabled=false;controller=null}};
+document.querySelector('#run').onclick=async()=>{const b=document.querySelector('#run');b.disabled=true;save.hidden=true;document.querySelector('#metadata').hidden=true;if(metaUrl){URL.revokeObjectURL(metaUrl);metaUrl=null}if(url){URL.revokeObjectURL(url);url=null}result.textContent='Running';controller=new AbortController();stage('click-handler');try{await run(60,controller.signal)}catch(e){stage('renderer-failure');save.hidden=true;document.querySelector('#metadata').hidden=true;result.textContent=JSON.stringify({status:'failed',category:'renderer-failure'})}finally{b.disabled=!!muxInput;controller=null}};
+document.querySelector('#mux').onclick=async()=>{
+ const b=document.querySelector('#mux'),r=document.querySelector('#mux-result'),a=document.querySelector('#webm');b.disabled=true;
+ try{
+  if(!muxInput||document.hidden||!window.isSecureContext)throw Error('mux input unavailable');
+  stage('mux-start');const out=await bounded(muxFixture(lib,muxInput.bytes,muxInput.meta,muxInput.sha,muxInput.metaSha),35000);
+  if(document.hidden||out.length===0||out.length>LIMIT)throw Error('mux bound');
+  const sha=await hash(out);
+  muxUrl=URL.createObjectURL(new Blob([out],{type:'video/webm'}));a.href=muxUrl;a.download='candidate-unpromoted.webm';a.hidden=false;
+  r.textContent=JSON.stringify({classification:'standalone-mux-feasibility-unverified-output',bytes:out.length,sha256:sha,productE2E:'NOT_RUN'});stage('mux-ready');
+ }catch{stage('renderer-failure');r.textContent='Mux failed';a.hidden=true;}
+};
 stage('renderer-ready');
-window.addEventListener('pagehide',()=>{controller?.abort();if(url)URL.revokeObjectURL(url);if(metaUrl)URL.revokeObjectURL(metaUrl)});
+window.addEventListener('pagehide',()=>{controller?.abort();if(url)URL.revokeObjectURL(url);if(metaUrl)URL.revokeObjectURL(metaUrl);if(muxUrl)URL.revokeObjectURL(muxUrl)});
