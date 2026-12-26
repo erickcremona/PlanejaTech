@@ -1,7 +1,5 @@
 param([Parameter(Mandatory)][string]$Root)
 $ErrorActionPreference='Stop'
-# Native command exit codes are evaluated and recorded below.
-$PSNativeCommandUseErrorActionPreference=$false
 if($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:OS -ne 'Windows_NT'){throw 'invalid fixture host'}
 $root=[IO.Path]::GetFullPath($Root)
 $base=[IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\')+'\'
@@ -39,19 +37,14 @@ try{
  $sriOK=$sri -ceq '/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og=='
  Record 'sri' ([ordered]@{matches=$sriOK})
  if(-not $sriOK){throw 'pinned SRI mismatch'}
- $phase='python-discovery';$python=(Get-Command python -CommandType Application -ErrorAction Stop).Source
- Record 'python-discovery' ([ordered]@{applicationFound=([bool]$python)})
- $phase='python-capability';$version=& $python -I -c 'import sys,tarfile,hashlib,base64;print(sys.version_info.major)'
- $code=$LASTEXITCODE;Record 'python-capability' ([ordered]@{exitCode=$code;python3=([string]$version -eq '3')})
- if($code -ne 0 -or [string]$version -ne '3'){throw 'python capability'}
+ $phase='dotnet-tar-capability'
+ Add-Type -AssemblyName System.Formats.Tar
+ Record 'dotnet-tar-capability' ([ordered]@{tarReaderAvailable=([bool]('System.Formats.Tar.TarReader' -as [type]));dotnetMajor=[Environment]::Version.Major})
+ . (Join-Path $PSScriptRoot 'extract-pinned-bundle.ps1')
  $phase='extract-verify';$bundle=Join-Path $private 'mediabunny.mjs'
- Record 'extract-start' ([ordered]@{onlyPinnedMember=$true})
- # No installation, imports, or lifecycle scripts. stdout/stderr fixed categories only.
- $result=& $python -I (Join-Path $PSScriptRoot 'verify-bundle.py') $tar $bundle
- $code=$LASTEXITCODE
- $category=if([string]$result -cmatch '^FAIL:(file|archive|member|bundle-integrity|write)$'){$Matches[1]}elseif($code -eq 0){'verified'}else{'unknown'}
- Record 'extract-exit' ([ordered]@{exitCode=$code;category=$category;bundleCreated=(Test-Path -LiteralPath $bundle -PathType Leaf)})
- if($code -ne 0){throw 'bundle extraction'}
+ Record 'extract-start' ([ordered]@{onlyPinnedMember=$true;inProcess=$true})
+ Export-PinnedBundle $tar $bundle
+ Record 'extract-done' ([ordered]@{bundleCreated=(Test-Path -LiteralPath $bundle -PathType Leaf)})
  $phase='bundle-check';$bundleOK=(Get-Item -LiteralPath $bundle).Length -eq 1662754 -and (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant() -ceq '1da140cda11ea3e56f377872b1bacef78e736bb246faa99cfdf9dd7e710299bf'
  Record 'bundle-check' ([ordered]@{matches=$bundleOK})
  if(-not $bundleOK){throw 'pinned bundle mismatch'}

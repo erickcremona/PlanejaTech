@@ -1,13 +1,13 @@
 name: EC04 Windows pinned package-only qualification (NOT Electron)
 'on':
   push:
-    branches: ['dot/estudio2-windows-package-preflight']
+    branches: ['dot/estudio2-windows-package-preflight-r2']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   qualify:
-    if: github.ref == 'refs/heads/dot/estudio2-windows-package-preflight'
+    if: github.ref == 'refs/heads/dot/estudio2-windows-package-preflight-r2'
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
@@ -15,12 +15,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Exact R3 parent and isolated paths
+      - name: Exact preflight parent and isolated paths
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = e2baf337868edf921b42cc4919e3b586fc5a8a1f
-          printf '%s\n' .github/relay/ec04-windows-package-preflight/qualify-package.ps1 .github/relay/ec04-windows-package-preflight/verify-bundle.py .github/workflows/ec04-windows-package-preflight.yml | LC_ALL=C sort > "$RUNNER_TEMP/package-expected"
+          test "$(git rev-parse HEAD^)" = d92f899109d4735d0c3aeeaeaa45d90a16c80153
+          printf '%s\n' .github/relay/ec04-windows-package-preflight/qualify-package.ps1 .github/relay/ec04-windows-package-preflight/extract-pinned-bundle.ps1 .github/workflows/ec04-windows-package-preflight.yml | LC_ALL=C sort > "$RUNNER_TEMP/package-expected"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u "$RUNNER_TEMP/package-expected" -
           git diff --check HEAD^ HEAD
       - name: Package-only diagnostic; no Electron launch
@@ -28,9 +28,11 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $path=(Resolve-Path '.github/relay/ec04-windows-package-preflight/qualify-package.ps1').Path
-          $tokens=$null;$errors=$null
-          [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
-          if(@($errors).Count -ne 0){throw 'fixture parser invalid'}
+          foreach($file in @($path,(Resolve-Path '.github/relay/ec04-windows-package-preflight/extract-pinned-bundle.ps1').Path)){
+            $tokens=$null;$errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$errors)
+            if(@($errors).Count -ne 0){throw 'fixture parser invalid'}
+          }
           & $path -Root (Join-Path $env:RUNNER_TEMP 'ec04-package-preflight')
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
