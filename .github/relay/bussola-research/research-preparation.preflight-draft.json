@@ -61,10 +61,10 @@
     },
     {
       "id": "bncc",
-      "url": "https://www.gov.br/mec/pt-br/novo-ensino-medio-descontinuado/pdfs/1.1.20.ResoluoFNDEn4__DE_17_DE_DEZEMBRO_DE_2018___BNCC_Ensino_Medio.pdf",
-      "title": "Resolução CNE/CP 4/2018 que completa a BNCC",
-      "publisher": "CNE/MEC (cópia oficial DOU)",
-      "authority": "Fonte primária da autoridade, autor do guia ou reprodução oficial; conteúdo consultado publicamente na preparação preliminar, recibo oficial ainda inexistente.",
+      "url": "https://goias.gov.br/educacao/wp-content/uploads/sites/40/2024/08/rcp004_18.pdf",
+      "title": "Resolução CNE/CP 4/2018 que completa a BNCC — reprodução institucional do ato",
+      "publisher": "Conselho Nacional de Educação/MEC; cópia publicada pela Secretaria de Educação de Goiás",
+      "authority": "Reprodução institucional integral da resolução assinada, 9 páginas, com referência DOU 18/12/2018 seção 1 pp.120–122; corpo consultado em pesquisa pública; sem recibo oficial.",
       "relevance": "CER-01 BAP-08,12: objetivos progressivos, redes e etapas",
       "findings": [
         "A norma de 2018 completa BNCC EI e EF instituída na resolução 2/2017, organiza aprendizagens essenciais e respeita autonomia curricular das redes. É fonte histórica de fundamento, não certificação da vigência de todas regras do EM após alterações legais. Não importar códigos nem currículo institucional sem fonte específica atual."
@@ -181,13 +181,13 @@
     },
     {
       "id": "anpd",
-      "url": "https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes/Enunciado1ANPD.pdf/%40%40display-file/file",
-      "title": "Enunciado CD/ANPD nº 1, 22/05/2023 — reprodução DOU publicada pela ANPD",
-      "publisher": "Autoridade Nacional de Proteção de Dados, DOU 24/05/2023 edição98 seção1 p129",
-      "authority": "Texto legislativo/ato original disponibilizado pela autoridade pública; corpo consultado em fonte pública, recibo oficial ainda pendente.",
+      "url": "https://www.in.gov.br/web/dou/-/enunciado-cd/anpd-n-1-de-22-de-maio-de-2023-485306934",
+      "title": "Enunciado CD/ANPD nº 1, 22/05/2023 — texto oficial DOU",
+      "publisher": "Imprensa Nacional, Diário Oficial da União 24/05/2023 edição 98 seção 1 p.129; Conselho Diretor ANPD",
+      "authority": "Texto oficial HTML publicado pela Imprensa Nacional, remetendo à versão certificada; corpo normativo consultado publicamente, sem recibo oficial.",
       "relevance": "CER-06, BAP-11 e IA: melhor interesse e base adequada",
       "findings": [
-        "Enunciado permite hipóteses legais previstas nos arts.7 ou 11 da LGPD desde que o melhor interesse de crianças/adolescentes prevaleça, avaliado no caso concreto conforme art.14. PDF de uma página reproduz texto DOU, vinculado diretamente à nota institucional ANPD de publicação. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente."
+        "Enunciado prevê hipóteses legais dos arts.7 ou 11 da LGPD se prevalecer o melhor interesse de crianças e adolescentes, avaliado no caso concreto conforme art.14. Texto DOU HTML, edição 98 seção 1 pág.129; página informa que não substitui versão certificada. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente."
       ],
       "required": true
     }
@@ -283,7 +283,7 @@
     },
     {
       "topic": "anpd",
-      "finding": "Enunciado permite hipóteses legais previstas nos arts.7 ou 11 da LGPD desde que o melhor interesse de crianças/adolescentes prevaleça, avaliado no caso concreto conforme art.14. PDF de uma página reproduz texto DOU, vinculado diretamente à nota institucional ANPD de publicação. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente.",
+      "finding": "Enunciado prevê hipóteses legais dos arts.7 ou 11 da LGPD se prevalecer o melhor interesse de crianças e adolescentes, avaliado no caso concreto conforme art.14. Texto DOU HTML, edição 98 seção 1 pág.129; página informa que não substitui versão certificada. Não escolher base legal automaticamente, nem considerar aceite do professor requisito suficiente; revisão competente.",
       "source_ids": [
         "anpd"
       ],
