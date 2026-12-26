@@ -1,0 +1,965 @@
+{
+  "schema_version": 1,
+  "context_sha256": "91d3f913a17f8d9073c62e3aad2ee85c092a75d12a3451f664370b4b9c97b581",
+  "assessment": {
+    "domain": "Etapa integrada EC04/UVD audiovisual e unificação Estúdio Criativo MP4 local",
+    "main_flow": "Professor escolhe fontes autorizadas, cria e revisa vídeo num editor único, salva projeto, exporta MP4 local em dispositivo e perfil qualificado, verifica prévia e confirma destino; formato indisponível informa motivo sem troca. Escolha de formato aprovada, nova arquitetura/tecnologia/licença/plano/implementação pendentes.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Formato MP4 e experiência única aprovados, áudio opcional e revisão humana, sem custo ou instalação não autorizados. O único escopo essencial desta preparação é definir requisitos e os critérios de avaliação, não habilitar produto.",
+        "origin": "user",
+        "open_questions": [
+          "Direitos, decisão arquitetural, capacidades Windows/Android alvo e qualificação QA interna Linux bloqueiam etapas dependentes; oferta MP4 ao usuário Linux está fora desta entrega por decisão expressa, futura oferta requer nova decisão/pesquisa/prova."
+        ]
+      },
+      {
+        "topic": "data",
+        "conclusion": "Snapshot/revisão imutável, originais autorizados, PCM efetivo e destino confirmado; massa fictícia, histórico e vinte oráculos preservados.",
+        "origin": "user",
+        "open_questions": [
+          "Contrato geral de parser, priming/padding e limites precisam decisão técnica e revisão."
+        ]
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Candidato MF para web local Windows e desktop Windows, Android nativo preservado; Linux somente QA interna (UI/domínio/isolamento/regressões e negativos de indisponibilidade), sem oferta MP4 Linux ao usuário nesta entrega nem substituição WebM; fronteira local estrita.",
+        "origin": "research",
+        "open_questions": [
+          "W10/11 N/não N, MFT, backend/IPC/helper instalado, Android WebView/SAF e perfil produto real; executor isolado Linux para QA interna, compatibilidade e licenças."
+        ]
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Manter qualidade e guard histórico, adicional determinismo exato, sem remux/rewrite/fallback, UX e custos/privacidade. Licenças/termos e orçamento não aprovados.",
+        "origin": "user",
+        "open_questions": [
+          "Revisão competente uso profissional e distribuição por plataforma, contrato de tempo/limites, fonte/writer/baseline, N4/plano e revisão independente."
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Não implementar ou publicar neste candidato de pesquisa; EC05/06/07 e LGPD/termos seguem planos próprios. Recibos históricos sem transferir validade.",
+        "origin": "not_applicable",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "android-codec",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaCodec.java",
+      "title": "AOSP Android 15 MediaCodec API source",
+      "publisher": "Android Open Source Project",
+      "authority": "Fonte primária oficial AOSP em commit fixado, consultada e coletada anteriormente sob outro contexto; nova coleta e revisão necessárias neste escopo sucessor.",
+      "relevance": "audiovisual/unificação: API MediaCodec de entrada, saída, timestamps em microssegundos e EOS; não atesta capacidade do dispositivo nem encoder real.",
+      "findings": [
+        "Javadocs do queueInputBuffer descrevem PTS em microssegundos e EOS; BufferInfo contém presentationTimeUs, offset e size. O contrato exige validação de saída e decoder no candidato real."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-muxer",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaMuxer.java",
+      "title": "AOSP Android 15 MediaMuxer API source",
+      "publisher": "Android Open Source Project",
+      "authority": "Fonte primária oficial AOSP em commit fixado, consultada e coletada anteriormente sob outro contexto; nova coleta e revisão necessárias neste escopo sucessor.",
+      "relevance": "audiovisual/unificação: addTrack, writeSampleData, informações e ordenação de amostras e final sample; avaliar AVC/AAC real, não inferir licença.",
+      "findings": [
+        "Javadocs apresentam faixas áudio/vídeo separadas e amostras em ordem cronológica por faixa, com PTS e EOS; inspecionar várias faixas e final de arquivo produzido."
+      ],
+      "required": true
+    },
+    {
+      "id": "mf-sinkwriter",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/using-the-sink-writer",
+      "title": "Using the Sink Writer",
+      "publisher": "Microsoft",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "Entrada não comprimida, encoder e sink MP4, finalize",
+      "findings": [
+        "Sink Writer combina tipos de entrada e saída quando encoder adequado existe, não garante resampling/conversão. Selecione tipos e preserve tamanhos/timing; Finalize é etapa distinta de confirmação e validar saída independente."
+      ],
+      "required": true
+    },
+    {
+      "id": "mf-h264",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/h-264-video-encoder",
+      "title": "H.264 Video Encoder",
+      "publisher": "Microsoft",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "MFT H.264, tipos/subtipos e controles de qualidade",
+      "findings": [
+        "Documenta MFT e DLL Mfh264enc.dll e requisitos de tipos. A documentação registra disponibilidade cliente desde Windows7 e nenhum servidor suportado nessa tabela; execução real do runner deve ser identificada, não garante Windows10/11 ou distribuição."
+      ],
+      "required": true
+    },
+    {
+      "id": "mf-aac",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder",
+      "title": "AAC Encoder",
+      "publisher": "Microsoft",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "AAC-LC, 48kHz PCM, blocos e taxa",
+      "findings": [
+        "MFT suporta AAC-LC, entrada16-bit PCM a 44,1/48kHz e perfis de canais definidos. Saída corresponde a 1024 amostras PCM por frame; 48kHz ~21,33ms. Medir priming/padding e áudio efetivo, não tratar como autorização legal."
+      ],
+      "required": true
+    },
+    {
+      "id": "mf-mp4",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/mpeg-4-file-sink",
+      "title": "MPEG-4 File Sink",
+      "publisher": "Microsoft",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "AVC/AAC no contêiner, DTS/PTS, edit lists",
+      "findings": [
+        "O sink MP4 não é encoder. Para AVC admite SPS/PPS e exige PTS/DTS em B frames para evitar descarte; AAC metadata e falta declarada de edit lists exigem prova real de priming/padding e início/fim, não pressupor compatibilidade ou corrigir bytes."
+      ],
+      "required": true
+    },
+    {
+      "id": "windows-n",
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/aafd6e7debeccd146efdefa531f2a3523166fc16/packages/playwright-core/src/server/registry/dependencies.ts",
+      "title": "Microsoft Playwright Windows dependency preflight (commit aafd6e7debeccd146efdefa531f2a3523166fc16)",
+      "publisher": "Microsoft",
+      "authority": "Implementação primária oficial do fornecedor, fonte versionada exata verificada no catálogo GitHub; não é documentação de compatibilidade completa de SO. Blob f472aaa3c9b0defba82be7e09a64b4e31ea18f8c, SHA256 6a1ab39554bc39eae51bbcf878b7a321d5ed146e8c15f3fb9b9bc2a271b5090f; coleta oficial pendente.",
+      "relevance": "Ausência de componentes Windows MF e orientação para Media Feature Pack N; preflight de execução real por edição, não instalar.",
+      "findings": [
+        "Código do fornecedor classifica dependências ausentes mf.dll/mfplat.dll/msmpeg2vdec.dll/evr.dll/avrt.dll e orienta consulta ao catálogo oficial de Media Feature Pack para Windows N, com caminho distinto Server. Não prova presença da MFT H.264/AAC, disponibilidade em builds específicos nem autoriza instalar. Artigo Microsoft Support Windows10/11 N anterior no histórico R3 descrevia Media Foundation/codecs ausentes e recurso opcional, mas bytes mudaram em nova coleta. Conservar evidência histórica sem transferir recibo; substituição cobre diagnóstico de dependência, não tabela de suporte/guia de instalação. Exigir sondagem de encoder real em N/não N e versão."
+      ],
+      "required": true
+    },
+    {
+      "id": "windows10-terms",
+      "url": "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/10/oem-pre-installed/UseTerms_OEM_Windows_10_PortugueseBrazil.pdf",
+      "title": "Windows 10 termos OEM pt-BR",
+      "publisher": "Microsoft",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "Termos de Windows10 e risco de licença AVC",
+      "findings": [
+        "Termos OEM divulgados incluem limitação da concessão de portfólio AVC/VC-1/MPEG-4 Part2 a uso pessoal não comercial do consumidor. Não assumem direitos do produto ou uso docente; versão/edição/contrato efetivos, patentes e jurisdição precisam revisão competente."
+      ],
+      "required": true
+    },
+    {
+      "id": "windows11-terms",
+      "url": "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/11/oem-%28pre-installed%29/UseTerms_OEM_Windows_11_English.pdf",
+      "title": "Windows 11 OEM terms",
+      "publisher": "Microsoft",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "Termos Windows11 e risco de licença AVC",
+      "findings": [
+        "Termos OEM publicados incluem limite de uso pessoal não comercial do consumidor da licença de portfólio AVC/VC-1/MPEG-4 Part2; nenhuma autorização geral a uso profissional ou distribuição do helper. Revisar termos efetivos por edição/jurisdição."
+      ],
+      "required": true
+    },
+    {
+      "id": "avc-license",
+      "url": "https://www.via-la.com/licensing-programs/avc-h-264/",
+      "title": "AVC/H.264 licensing program",
+      "publisher": "Via Licensing Alliance",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "Condições do portfólio AVC e distribuição",
+      "findings": [
+        "O administrador do programa descreve licenças de encoder/decoder e limites de uso; lista de licenciados não confirma produto específico coberto. Não garante licença universal nem custo zero; consultar especialista competente."
+      ],
+      "required": true
+    },
+    {
+      "id": "aac-license",
+      "url": "https://www.via-la.com/licensing-programs/aac/",
+      "title": "AAC licensing program",
+      "publisher": "Via Licensing Alliance",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "Condições AAC encoder/decoder",
+      "findings": [
+        "O administrador descreve requisitos de licenças para fabricantes/desenvolvedores de produtos encoder/decoder AAC e limites de patentes licenciadas. Uso via componente do SO requer avaliação específica; não inferir dispensa, custo ou cobertura."
+      ],
+      "required": true
+    },
+    {
+      "id": "electron-security",
+      "url": "https://www.electronjs.org/docs/latest/tutorial/security",
+      "title": "Electron security",
+      "publisher": "Electron",
+      "authority": "Documentação primária oficial do fornecedor ou administrador de licença; consultada preliminarmente, coleta oficial e revisão pendentes.",
+      "relevance": "Fronteira IPC, sandbox e origem",
+      "findings": [
+        "Guia recomenda validação do sender IPC e isolamento; não expor APIs genéricas. Aplicar ao helper de path fixo, operação autorizada, limites e isolamento, validar efetivamente no app instalado posteriormente."
+      ],
+      "required": true
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "android-codec",
+      "finding": "Javadocs do queueInputBuffer descrevem PTS em microssegundos e EOS; BufferInfo contém presentationTimeUs, offset e size. O contrato exige validação de saída e decoder no candidato real.",
+      "source_ids": [
+        "android-codec"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-muxer",
+      "finding": "Javadocs apresentam faixas áudio/vídeo separadas e amostras em ordem cronológica por faixa, com PTS e EOS; inspecionar várias faixas e final de arquivo produzido.",
+      "source_ids": [
+        "android-muxer"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mf-sinkwriter",
+      "finding": "Sink Writer combina tipos de entrada e saída quando encoder adequado existe, não garante resampling/conversão. Selecione tipos e preserve tamanhos/timing; Finalize é etapa distinta de confirmação e validar saída independente.",
+      "source_ids": [
+        "mf-sinkwriter"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mf-h264",
+      "finding": "Documenta MFT e DLL Mfh264enc.dll e requisitos de tipos. A documentação registra disponibilidade cliente desde Windows7 e nenhum servidor suportado nessa tabela; execução real do runner deve ser identificada, não garante Windows10/11 ou distribuição.",
+      "source_ids": [
+        "mf-h264"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mf-aac",
+      "finding": "MFT suporta AAC-LC, entrada16-bit PCM a 44,1/48kHz e perfis de canais definidos. Saída corresponde a 1024 amostras PCM por frame; 48kHz ~21,33ms. Medir priming/padding e áudio efetivo, não tratar como autorização legal.",
+      "source_ids": [
+        "mf-aac"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mf-mp4",
+      "finding": "O sink MP4 não é encoder. Para AVC admite SPS/PPS e exige PTS/DTS em B frames para evitar descarte; AAC metadata e falta declarada de edit lists exigem prova real de priming/padding e início/fim, não pressupor compatibilidade ou corrigir bytes.",
+      "source_ids": [
+        "mf-mp4"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "windows-n",
+      "finding": "Código do fornecedor classifica dependências ausentes mf.dll/mfplat.dll/msmpeg2vdec.dll/evr.dll/avrt.dll e orienta consulta ao catálogo oficial de Media Feature Pack para Windows N, com caminho distinto Server. Não prova presença da MFT H.264/AAC, disponibilidade em builds específicos nem autoriza instalar. Artigo Microsoft Support Windows10/11 N anterior no histórico R3 descrevia Media Foundation/codecs ausentes e recurso opcional, mas bytes mudaram em nova coleta. Conservar evidência histórica sem transferir recibo; substituição cobre diagnóstico de dependência, não tabela de suporte/guia de instalação. Exigir sondagem de encoder real em N/não N e versão.",
+      "source_ids": [
+        "windows-n"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "windows10-terms",
+      "finding": "Termos OEM divulgados incluem limitação da concessão de portfólio AVC/VC-1/MPEG-4 Part2 a uso pessoal não comercial do consumidor. Não assumem direitos do produto ou uso docente; versão/edição/contrato efetivos, patentes e jurisdição precisam revisão competente.",
+      "source_ids": [
+        "windows10-terms"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "windows11-terms",
+      "finding": "Termos OEM publicados incluem limite de uso pessoal não comercial do consumidor da licença de portfólio AVC/VC-1/MPEG-4 Part2; nenhuma autorização geral a uso profissional ou distribuição do helper. Revisar termos efetivos por edição/jurisdição.",
+      "source_ids": [
+        "windows11-terms"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "avc-license",
+      "finding": "O administrador do programa descreve licenças de encoder/decoder e limites de uso; lista de licenciados não confirma produto específico coberto. Não garante licença universal nem custo zero; consultar especialista competente.",
+      "source_ids": [
+        "avc-license"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "aac-license",
+      "finding": "O administrador descreve requisitos de licenças para fabricantes/desenvolvedores de produtos encoder/decoder AAC e limites de patentes licenciadas. Uso via componente do SO requer avaliação específica; não inferir dispensa, custo ou cobertura.",
+      "source_ids": [
+        "aac-license"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "electron-security",
+      "finding": "Guia recomenda validação do sender IPC e isolamento; não expor APIs genéricas. Aplicar ao helper de path fixo, operação autorizada, limites e isolamento, validar efetivamente no app instalado posteriormente.",
+      "source_ids": [
+        "electron-security"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "mp4-priority",
+      "finding": "Escolha expressa MP4 com áudio do responsável preservada para web local Windows, desktop Windows e Android; Linux somente QA interna nesta entrega, sem oferta MP4 ao usuário Linux. Avaliar formalmente arquitetura unificada com adaptadores Windows MF e Android nativo, sem inferir implementação, fallback ou redução de QA. Guard e UX preservados.",
+      "source_ids": [
+        "android-codec",
+        "android-muxer",
+        "mf-sinkwriter",
+        "mf-h264",
+        "mf-aac",
+        "mf-mp4",
+        "windows-n",
+        "electron-security"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "licensing-blocker",
+      "finding": "Revisão competente de contratos reais, uso profissional e redistribuição de helper/codec, SDK/avisos/SBOM, termos por edição/jurisdição e direitos AVC/AAC. Nenhuma licença gratuita ou compra inferida; bloquear quando não confirmado.",
+      "source_ids": [
+        "windows10-terms",
+        "windows11-terms",
+        "avc-license",
+        "aac-license"
+      ],
+      "kind": "recommendation"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "android-codec",
+      "rationale": "audiovisual/unificação: API MediaCodec de entrada, saída, timestamps em microssegundos e EOS; não atesta capacidade do dispositivo nem encoder real.",
+      "source_ids": [
+        "android-codec"
+      ]
+    },
+    {
+      "topic": "android-muxer",
+      "rationale": "audiovisual/unificação: addTrack, writeSampleData, informações e ordenação de amostras e final sample; avaliar AVC/AAC real, não inferir licença.",
+      "source_ids": [
+        "android-muxer"
+      ]
+    },
+    {
+      "topic": "mf-sinkwriter",
+      "rationale": "Entrada não comprimida, encoder e sink MP4, finalize",
+      "source_ids": [
+        "mf-sinkwriter"
+      ]
+    },
+    {
+      "topic": "mf-h264",
+      "rationale": "MFT H.264, tipos/subtipos e controles de qualidade",
+      "source_ids": [
+        "mf-h264"
+      ]
+    },
+    {
+      "topic": "mf-aac",
+      "rationale": "AAC-LC, 48kHz PCM, blocos e taxa",
+      "source_ids": [
+        "mf-aac"
+      ]
+    },
+    {
+      "topic": "mf-mp4",
+      "rationale": "AVC/AAC no contêiner, DTS/PTS, edit lists",
+      "source_ids": [
+        "mf-mp4"
+      ]
+    },
+    {
+      "topic": "windows-n",
+      "rationale": "Ausência de componentes Windows MF e orientação para Media Feature Pack N; preflight de execução real por edição, não instalar.",
+      "source_ids": [
+        "windows-n"
+      ]
+    },
+    {
+      "topic": "windows10-terms",
+      "rationale": "Termos de Windows10 e risco de licença AVC",
+      "source_ids": [
+        "windows10-terms"
+      ]
+    },
+    {
+      "topic": "windows11-terms",
+      "rationale": "Termos Windows11 e risco de licença AVC",
+      "source_ids": [
+        "windows11-terms"
+      ]
+    },
+    {
+      "topic": "avc-license",
+      "rationale": "Condições do portfólio AVC e distribuição",
+      "source_ids": [
+        "avc-license"
+      ]
+    },
+    {
+      "topic": "aac-license",
+      "rationale": "Condições AAC encoder/decoder",
+      "source_ids": [
+        "aac-license"
+      ]
+    },
+    {
+      "topic": "electron-security",
+      "rationale": "Fronteira IPC, sandbox e origem",
+      "source_ids": [
+        "electron-security"
+      ]
+    }
+  ],
+  "risks": [
+    "Limite12 fontes atinge núcleo novo e Android preservado; inventário histórico separado explícito, nenhuma cobertura emprestada. Fontes anteriores MF lifecycle/timing e Android extractor e Web Audio/pedagogia ficam histórico auxiliar da etapa anterior, preservadas; escopo mantém seus critérios e provas exigidas. Se especialista novo exigir fontes adicionais, nova pesquisa e contexto separado legítimo, sem reduzir requisito.",
+    "Windows OEM/AVC/AAC profissionais e redistribuição helper/SDK/runtime/Android requerem conclusão competente por edição/jurisdição. Nenhum custo zero ou compra presumidos; bloqueio antes de adoção/habilitação/distribuição, consulta não resolve direito.",
+    "Server2025 laboratorial não comprova Windows10/11 N ou não N, instalação cliente, Android nem resultados de QA Linux. MF N detecta ausência real, nenhum feature pack/codec instalado; Linux exclusivamente QA interna, sem MP4 de produto nesta entrega.",
+    "Strict R2/R3 FAILED histórico preservado e parser diagnóstico sucessor restrito; prova longa independente positiva não aprova parser geral ou E2E. Determinismo, AAC +512 e mdhd diferença 1 tick explicitamente tratados sem reescrita.",
+    "Fronteira helper eleva riscos de execução/acesso local e recursos; exigir origem/auth, snapshot, processos bounded, cancelamento, segurança/arquitetura/dados/UX/revisões independentes, provas reais."
+  ],
+  "assumptions": [
+    "A escolha MP4 e experiência estão informadas por responsável; licença, arquitetura, implementação e release não são autorizadas por essa escolha.",
+    "Contexto produto sucessor e recibos/revisões próprios, nenhum empréstimo de pesquisas históricas. Android e demais planos preservados; Linux preservado como QA interna, oferta futura de produto separada, nenhum fallback sem aprovação.",
+    "Somente QA fictícia/sinais técnicos não musicais, sem dados pessoais, mídia externa, instalação ou cobrança."
+  ],
+  "action_plan": [
+    {
+      "id": "qualificar-escopo",
+      "objective": "Pesquisar escopo produto e conferir cobertura necessária, revisão competente dos termos, capacidade e fronteiras, antes de decisão.",
+      "depends_on": [],
+      "deliverables": [
+        "Fontes novas válidas e especialista materializado, nova consulta EC04/UVD.",
+        "Questões legais/compatibilidade e gate custo/instalação claros, inventário histórico."
+      ],
+      "acceptance_criteria": [
+        "Contrato/recibos12, especialista e consulta vinculados ao novo contexto, revisão de cobertura; sem presumir licença ou eliminar requisitos."
+      ],
+      "validation": [
+        "Diagnose/collect/specialist-check e materialização oficial posteriormente autorizada; consulta real."
+      ],
+      "risks": [
+        "Direitos, clientes Windows/Android e QA interna Linux pendentes bloqueiam decisão/liberação dependente, conforme escopo respectivo."
+      ]
+    },
+    {
+      "id": "desenho-n4",
+      "objective": "Desenhar sucessor N4, tecnologia e plano vinculados ao escopo/consultas e evidências reais.",
+      "depends_on": [
+        "qualificar-escopo"
+      ],
+      "deliverables": [
+        "Contratos funcionais/técnicos, plano e N4 propostos, source/writer/baseline, orçamento, oráculos sucessores, perfil e limites e riscos.",
+        "Traceability, segurança/dados/arquitetura/UX/código independentes, decisão de licença e compatibilidade."
+      ],
+      "acceptance_criteria": [
+        "Exigir aceite exato e gates anteriores à implementação; não sobrescrever oráculos antigos nem ativar sem autorização."
+      ],
+      "validation": [
+        "Contratos, baseline e prechecks oficiais, pareceres e aprovação formal."
+      ],
+      "risks": [
+        "Sem implementação até gates; QA interna Linux continua obrigatória, sem requisito de encoder MP4 Linux nesta entrega."
+      ]
+    },
+    {
+      "id": "prova-produto",
+      "objective": "Somente após plano aprovado e gates, validar EC04/UVD no candidato exato nas três superfícies e preservar requisitos.",
+      "depends_on": [
+        "desenho-n4"
+      ],
+      "deliverables": [
+        "Provas MP4 1080p4s96,720p180s4320, tempo/audio/duração/ordinais, recursos, preview/destino, negativo/cancelamento, UI/SAF e instalado por plataforma.",
+        "Preservação de histórico e verificação legal/técnica, qualidade, uso docente."
+      ],
+      "acceptance_criteria": [
+        "Sem remux/rewrite/fallback/guard reduzido; verificação independente e E2E real, não promover laboratório; licença e compatibilidade qualificadas antes de habilitação."
+      ],
+      "validation": [
+        "Freeze sucessor autorizado, loop/gates e revisões formais, QA E2E real."
+      ],
+      "risks": [
+        "Sem prova ou direito, manter bloqueio e explicação; não lançar."
+      ]
+    },
+    {
+      "id": "coherence",
+      "objective": "Conferir cobertura e continuidade obrigatória de EC05–07 e LGPD/termos sem declarar entrega antecipada.",
+      "depends_on": [
+        "prova-produto"
+      ],
+      "deliverables": [
+        "Relatório rastreável, limites e pendências, continuidade dos registros e planos posteriores."
+      ],
+      "acceptance_criteria": [
+        "Nenhum gate por inferência, nenhuma publicação/merge/CI green reivindicada sem evidência."
+      ],
+      "validation": [
+        "Coherence oficial posterior e revisão global."
+      ],
+      "risks": [
+        "Sem abandono de requisitos anteriores ou histórico."
+      ]
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum plugin adicional necessário para pesquisa local/offline. Não conectar serviço de mídia, não enviar dados de crianças.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Conjunto interno conferido no toolkit existente; arquitetura, interface, aplicação, QA, segurança, UX e rastreabilidade, somente dentro de gates e escopo aprovado.",
+        "item_ids": [
+          "planejatech-arquitetura",
+          "planejatech-interface-contextual",
+          "planejatech-aplicacao",
+          "planejatech-qa",
+          "planejatech-seguranca",
+          "planejatech-ux-review",
+          "planejatech-rastreabilidade"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Papéis internos do catálogo, separados entre execução e revisão; recomendações candidatas não despacham agente nem autorizam operação externa.",
+        "item_ids": [
+          "architecture-analyst",
+          "system-design-analyst",
+          "application-engineer",
+          "ui-engineer",
+          "qa-engineer",
+          "security-reviewer",
+          "data-migration-reviewer",
+          "code-reviewer",
+          "ux-accessibility-reviewer"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "evaluate",
+        "rationale": "Avaliar adaptadores locais e preflight por superfície, sem instalação. Windows web/desktop e Android nativo são destinos MP4; Linux apenas QA interna nesta entrega, licença e fontes exigem novas evidências.",
+        "item_ids": [
+          "mf-native",
+          "mf-mp4-profile",
+          "mf-helper",
+          "android-native"
+        ]
+      }
+    ],
+    "items": [
+      {
+        "id": "planejatech-arquitetura",
+        "category": "skills",
+        "name": "planejatech-arquitetura",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar fronteiras e evolução do compositor local, contratos de snapshot, recuperação, impacto de unificar entradas; não atesta aprovação N4.",
+        "context_refs": [
+          "scope",
+          "constraints",
+          "data"
+        ],
+        "alternatives": [
+          "Manter dois fluxos preservaria duplicação; adiar unificação se gates não satisfeitos."
+        ],
+        "risks": [
+          "Sem alteração de código em revisão; baseline e gates próprios."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-interface-contextual",
+        "category": "skills",
+        "name": "planejatech-interface-contextual",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Verificar perfil e interface aprovada, rota semântica para criação de vídeo e IA e responsividade.",
+        "context_refs": [
+          "scope",
+          "success_criteria",
+          "constraints"
+        ],
+        "alternatives": [
+          "Preservar interface existente enquanto candidata não validada."
+        ],
+        "risks": [
+          "Sem mudança visual por inferência; preservar paridade."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-aplicacao",
+        "category": "skills",
+        "name": "planejatech-aplicacao",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Após aprovações formais, orientar menor mudança do produto compatível com tecnologia e arquitetura escolhidas.",
+        "context_refs": [
+          "scope",
+          "known_rules"
+        ],
+        "alternatives": [
+          "Bloquear implementação até plano e gates exatos."
+        ],
+        "risks": [
+          "Não altera escopo, não instala ferramentas."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-qa",
+        "category": "skills",
+        "name": "planejatech-qa",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Testar conteúdo audiovisual, cadência, áudio derivado, cancelar, reabrir, preservar hash, realmente executar nas superfícies.",
+        "context_refs": [
+          "success_criteria",
+          "data",
+          "constraints"
+        ],
+        "alternatives": [
+          "Provas laboratoriais apenas como diagnóstico."
+        ],
+        "risks": [
+          "Não transferir resultados entre candidatos; usar massa fictícia, sem música protegida."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-seguranca",
+        "category": "skills",
+        "name": "planejatech-seguranca",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar origem/autorizações de mídia, IPC/WebView e dependências, segredos, autorização humana e fronteiras de exportação.",
+        "context_refs": [
+          "known_rules",
+          "data",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter bloqueio se revisão independente não disponível."
+        ],
+        "risks": [
+          "Não usar dados reais ou inferir rede isolada."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-ux-review",
+        "category": "skills",
+        "name": "planejatech-ux-review",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar independente acessibilidade e interação real da experiência única nas três superfícies.",
+        "context_refs": [
+          "stakeholders",
+          "desired_outcomes",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisão de código apenas não prova visual."
+        ],
+        "risks": [
+          "Necessária evidência de execução."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-rastreabilidade",
+        "category": "skills",
+        "name": "planejatech-rastreabilidade",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Conservar vínculo entre contexto e evidências, propostas posteriores e histórico; reavaliar divergência sem substituir aprovação.",
+        "context_refs": [
+          "scope",
+          "known_rules",
+          "constraints"
+        ],
+        "alternatives": [
+          "Preservar história e bloquear vínculos ambíguos."
+        ],
+        "risks": [
+          "Não escrever estado/gates nesta análise."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "architecture-analyst",
+        "category": "agents",
+        "name": "architecture-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Examinar decisão de integração, dependências, migração desnecessária e N4.",
+        "context_refs": [
+          "problem",
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Manter arquitetura existente quando suficiente."
+        ],
+        "risks": [
+          "Sem aprovação em nome do responsável."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "system-design-analyst",
+        "category": "agents",
+        "name": "system-design-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Examinar estados de falha, compositor, persistência, UX e prova de áudio, mantendo desenho incluído.",
+        "context_refs": [
+          "scope",
+          "data",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Reutilizar contratos locais existentes."
+        ],
+        "risks": [
+          "Não reduzir revisão por recorte da etapa."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "application-engineer",
+        "category": "agents",
+        "name": "application-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Implementação futura somente após aprovação formal; manter contrato de dados e efeitos.",
+        "context_refs": [
+          "scope",
+          "known_rules"
+        ],
+        "alternatives": [
+          "Sem implementação nesta pesquisa."
+        ],
+        "risks": [
+          "Não presumir codec disponível."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ui-engineer",
+        "category": "agents",
+        "name": "ui-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Paridade de entradas, editor único, escolha explícita som/formato e recuperação.",
+        "context_refs": [
+          "stakeholders",
+          "scope",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Manter entrada atual até prova semântica equivalente."
+        ],
+        "risks": [
+          "Sem prometer IA paga ou automática."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "qa-engineer",
+        "category": "agents",
+        "name": "qa-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Provar áudio/vídeo real, instalação/runtime, cadência original e oráculos independentes.",
+        "context_refs": [
+          "success_criteria",
+          "constraints"
+        ],
+        "alternatives": [
+          "Bloquear sem capacidade de ensaio."
+        ],
+        "risks": [
+          "Prova em cada candidato; nenhuma flexibilização de testes."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "security-reviewer",
+        "category": "agents",
+        "name": "security-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Parecer independente sobre mídia, fronteiras nativas, confiança e dependências.",
+        "context_refs": [
+          "constraints",
+          "known_rules",
+          "data"
+        ],
+        "alternatives": [
+          "Bloquear se acesso restrito/evidência insuficiente."
+        ],
+        "risks": [
+          "Somente leitura; não inferir isolamento."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "data-migration-reviewer",
+        "category": "agents",
+        "name": "data-migration-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar persistência, snapshot, reabertura e ausência de migração obrigatória de projetos externos; não apagar dados.",
+        "context_refs": [
+          "data",
+          "out_of_scope",
+          "scope"
+        ],
+        "alternatives": [
+          "Manter esquema compatível e backups quando aplicáveis."
+        ],
+        "risks": [
+          "Não alterar banco nesta pesquisa."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "code-reviewer",
+        "category": "agents",
+        "name": "code-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar diffs/oráculos e efeito real do guard de cadência/expectativa sonora.",
+        "context_refs": [
+          "success_criteria",
+          "known_rules"
+        ],
+        "alternatives": [
+          "Solicitar correção vinculada ao candidato."
+        ],
+        "risks": [
+          "Nenhum autoaceite."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ux-accessibility-reviewer",
+        "category": "agents",
+        "name": "ux-accessibility-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Avaliar interfaces realmente executadas, estados, responsividade e foco; parecer independente.",
+        "context_refs": [
+          "stakeholders",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Bloquear ausência de evidência."
+        ],
+        "risks": [
+          "Não usar caminho de captura como prova visual."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "mf-native",
+        "category": "tools",
+        "name": "Windows Media Foundation (APIs nativas do SO)",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Avaliar disponibilidade, inicialização e capacidade real MP4 em Windows, não instalar.",
+        "context_refs": [
+          "integrations",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Manter bloqueio e propor avaliação/decisão posterior se MP4 indisponível; sem troca automática."
+        ],
+        "risks": [
+          "Capacidade, licenças, segurança e aceites pendentes. Nenhuma instalação ou adoção."
+        ],
+        "source_ids": [
+          "mf-sinkwriter",
+          "mf-h264",
+          "mf-aac",
+          "windows-n"
+        ]
+      },
+      {
+        "id": "mf-mp4-profile",
+        "category": "tools",
+        "name": "H.264/AAC/MP4 nativo Windows",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Avaliar timing, perfil, conteúdo e direitos sem presumir licença.",
+        "context_refs": [
+          "integrations",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Manter bloqueio e propor avaliação/decisão posterior se MP4 indisponível; sem troca automática."
+        ],
+        "risks": [
+          "Capacidade, licenças, segurança e aceites pendentes. Nenhuma instalação ou adoção."
+        ],
+        "source_ids": [
+          "mf-mp4",
+          "windows10-terms",
+          "windows11-terms",
+          "avc-license",
+          "aac-license"
+        ]
+      },
+      {
+        "id": "mf-helper",
+        "category": "tools",
+        "name": "Helper local Windows e fronteira Electron",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Avaliar operação limitada e isolada, sem implementar ou expor execução genérica.",
+        "context_refs": [
+          "integrations",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Manter bloqueio e propor avaliação/decisão posterior se MP4 indisponível; sem troca automática."
+        ],
+        "risks": [
+          "Capacidade, licenças, segurança e aceites pendentes. Nenhuma instalação ou adoção."
+        ],
+        "source_ids": [
+          "mf-sinkwriter",
+          "electron-security"
+        ]
+      },
+      {
+        "id": "android-native",
+        "category": "tools",
+        "name": "Android MediaCodec/MediaMuxer existentes",
+        "decision": "evaluate",
+        "scope": "project",
+        "rationale": "Preservar adaptador nativo de Android e verificar MP4/AVC/AAC real e SAF, compatibilidade e direitos; não substituir/inferir aprovação.",
+        "context_refs": [
+          "scope",
+          "integrations",
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Bloquear formato no dispositivo sem capacidade ou licença, sem fallback."
+        ],
+        "risks": [
+          "API não garante perfil/dispositivo, licenciamento ou driver; prova física e dados ainda exigidos."
+        ],
+        "source_ids": [
+          "android-codec",
+          "android-muxer",
+          "avc-license",
+          "aac-license"
+        ]
+      }
+    ]
+  }
+}
