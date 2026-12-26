@@ -206,6 +206,32 @@ async function recoverCompletedCopy({expected,bytes,hash,io}){
  return copied;
 }
 // END EC04 COMPLETED COPY RECOVERY
+// BEGIN EC04 QUALIFIED SAVE GATE (QA-only)
+function qualifySaveFocus(before,narrow,after,xml,appPackage,expectedFile=null){
+ const allowed=new Set([appPackage,'com.android.documentsui','com.google.android.documentsui']);
+ function focus(raw){const lines=[...raw.matchAll(/^\s*mCurrentFocus=(.*)$/gm)];if(!lines.length)return {status:'absent'};if(lines.length!==1)return {status:'ambiguous'};const m=/^Window\{([0-9a-fA-F]+) u(\d+) ([\w.]+)\/([\w.$]+)\}$/.exec(lines[0][1].trim());return m&&allowed.has(m[3])?{status:'observed',identity:m.slice(1).join('|'),pkg:m[3]}:{status:'invalid'};}
+ const b=focus(before),a=focus(after),n=focus(narrow),ui=classifyPickerWindow(xml,appPackage),anr=/resource-id="android:id\/(?:aerr_close|aerr_wait)"/.test(xml);
+ const same=b.status==='observed'&&a.status==='observed'&&b.identity===a.identity;
+ const consistent=/^WINDOW MANAGER WINDOWS \(dumpsys window windows\)\s*$/m.test(narrow)&&(n.status==='absent'||n.status==='observed'&&n.identity===b.identity);
+ const match=ui.packages.length===1&&ui.packages[0]===b.pkg;
+ const qualified=same&&consistent&&match&&!anr;
+ const nodes=xml.match(/<node\b[^>]*>/g)??[];
+ const saves=nodes.filter(x=>/(?=[^>]*class="android.widget.Button")(?=[^>]*text="(?:Save|SAVE|Salvar|SALVAR)")(?=[^>]*resource-id="(?:android:id\/button1|[^\"]*:id\/action_menu_save)")/.test(x)&&/enabled="true"/.test(x)&&/clickable="true"/.test(x));
+ const bound=saves.length===1?saves[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/):null;
+ const exactName=expectedFile===null||nodes.some(x=>x.includes('text="'+expectedFile+'"')||x.includes('text="'+expectedFile.replace(/\.[^.]+$/,'')+'"'));
+ const center=bound&&+bound[3]>+bound[1]&&+bound[4]>+bound[2]?[String((+bound[1]+ +bound[3])>>1),String((+bound[2]+ +bound[4])>>1)]:null;
+ return {qualified,anr,foreground:qualified?b.pkg:null,ui:ui.kind,exactName,saveControls:saves.length,center:qualified&&ui.kind==='documents'&&exactName?center:null};
+}
+async function qualifiedWindow(expectedFile=null){const before=adb('shell','dumpsys','window'),narrow=adb('shell','dumpsys','window','windows'),xml=await freshPickerDump(),after=adb('shell','dumpsys','window');return {xml,...qualifySaveFocus(before,narrow,after,xml,pkg,expectedFile)};}
+async function guardedSave({buttonName,expectedFile,key}){
+ const pre=await qualifiedWindow();assert.equal(pre.foreground,pkg,'qualified app focus required before Save request');
+ await click(buttonName);let observed=null;const journal=[];
+ for(let i=0;i<5;i++){const w=await qualifiedWindow(expectedFile);const {xml,...proof}=w;journal.push(proof);writeFileSync(join(out,'media-ec04-save-focus-'+key+'.json'),JSON.stringify(journal,null,2));assert.equal(w.anr,false,'ANR blocks Save');if(w.center){observed=w;break;}await sleep(1000);}
+ assert.ok(observed,'qualified exact native Save control required');writeFileSync(join(out,'media-ec04-save-focus-'+key+'.xml'),observed.xml);capture('android-ec04-save-focus-'+key+'.png');const final=await qualifiedWindow(expectedFile);assert.deepEqual(final.center,observed.center,'same qualified Save target immediately before tap');assert.ok(final.center);adb('shell','input','tap',...final.center);return final.xml;
+}
+function matchingNativePaths(expectedFile){const paths=[],dirs=new Set(adb('shell','ls','-1','/sdcard/').split('\n'));for(const dir of ['/sdcard/Download','/sdcard/Documents','/sdcard/Music','/sdcard/Movies']){if(!dirs.has(dir.slice('/sdcard/'.length)))continue;const x=adb('shell','find',dir,'-maxdepth','3','-type','f','-name',expectedFile);paths.push(...x.split('\n').filter(p=>p.startsWith(dir+'/')&&p.endsWith('/'+expectedFile)));}return paths;}
+// END EC04 QUALIFIED SAVE GATE
+
 function copyWitness(){return {serial:adb('get-serialno'),boot:adb('shell','cat','/proc/sys/kernel/random/boot_id'),pid:adb('shell','pidof',pkg)};}
 function exactOffline(serial){const rows=adb('devices','-l').split('\n').filter(x=>/^emulator-\d+\s/.test(x));return rows.length===1&&rows[0].split(/\s+/)[0]===serial?rows[0].split(/\s+/)[1]:'unknown';}
  // EC04 new composer: actual Android MediaCodec file, independent decoded
@@ -245,11 +271,9 @@ function exactOffline(serial){const rows=adb('devices','-l').split('\n').filter(
   const artifact='media-ec04-android-'+key+'.mp4';
   if(save){
    const witness=copyWitness();
-   await click('Salvar cópia');const picker=await poll(async()=>{const x=await freshPickerDump();return classifyPickerWindow(x,pkg).kind==='documents'?x:false},120000);
-   const expectedFile='PlanejaTech-video-'+completed.id+'.mp4';assert.ok(picker.includes(expectedFile)||picker.includes(expectedFile.slice(0,-4)),'Exact native copy filename');
-   writeFileSync(join(out,'media-ec04-android-'+key+'-picker.xml'),picker);capture('android-ec04-'+key+'-picker.png');
-   const saveNodes=(picker.match(/<node\b[^>]*>/g)??[]).filter(x=>/(?=[^>]*class="android.widget.Button")(?=[^>]*text="(?:Save|SAVE|Salvar|SALVAR)")(?=[^>]*resource-id="(?:android:id\/button1|[^"]*:id\/action_menu_save)")/.test(x)&&/enabled="true"/.test(x));assert.equal(saveNodes.length,1);
-   const b=saveNodes[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));
+   const expectedFile='PlanejaTech-video-'+completed.id+'.mp4';assert.deepEqual(matchingNativePaths(expectedFile),[],'fresh unique native filename');
+   const picker=await guardedSave({buttonName:'Salvar cópia',expectedFile,key});
+   assert.ok(picker.includes(expectedFile)||picker.includes(expectedFile.slice(0,-4)),'Exact native copy filename');writeFileSync(join(out,'media-ec04-android-'+key+'-picker.xml'),picker);
    await expect(panel().getByText('Cópia local salva.',{exact:true})).toBeVisible({timeout:30000});
    const found=await poll(()=>{const paths=[];for(const dir of ['/sdcard/Download','/sdcard/Documents','/sdcard/Music','/sdcard/Movies'])try{const matches=adb('shell','find',dir,'-maxdepth','3','-type','f','-name',expectedFile).split('\n').filter(p=>p.startsWith(dir+'/')&&p.endsWith('/'+expectedFile));paths.push(...matches);}catch{}if(paths.length!==1)return false;return paths[0];},120000);
    await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toBeEnabled({timeout:30000});
@@ -679,8 +703,12 @@ try{
   await click('Voltar ao Estúdio');await click('Vídeos animados');await click('Começar do zero');await fill('Título do filme','Filme Android QA');await fill('Texto da cena','Amizade QA');await select('Duração','1');await click('Adicionar cena');await fill('Texto da cena','Brincar juntos QA');await select('Duração','1');await click('Mover cena para cima');
   await click('Sugerir roteiro');await click('Pedir nova proposta');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');await click('Recusar proposta');await click('Salvar projeto');await expect(page.locator('.film-export [role=status]')).toContainText('Projeto guardado');await label('Conferi o filme para uso pedagógico').check();await click('Confirmar revisão');await expect(button('Exportar vídeo')).toBeEnabled();
   const finishObservation=await observeLegacyVideo();let observedPass=false;try{await click('Exportar vídeo');const movie=page.locator('.film-export video');await expect(movie).toBeVisible({timeout:30000});await expect.poll(()=>movie.evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2);assert.ok(await movie.evaluate(v=>v.videoWidth>0&&v.videoHeight>0));capture('android-filme.png');observedPass=true;}finally{await finishObservation(observedPass);}
-  await click('Salvar arquivo de vídeo');await nativeClick(/<node[^>]*(?:text="(?:Save|Salvar)"|resource-id="[^"]*:id\/action_menu_save")[^>]*>/i);await expect(page.locator('.film-export [role=status]')).toContainText('Vídeo salvo',{timeout:30000});
-  await stop();await start();await nav('Estúdio Criativo');await click('Vídeos animados');await click('Abrir Filme Android QA');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const legacyBytes=await page.locator('.film-export video').evaluate(async v=>{const r=await fetch(v.currentSrc||v.src),b=await r.blob();return {bytes:b.size,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join(''),mime:b.type};});
+  assert.ok(legacyBytes.bytes>0&&/^video\/(?:webm|mp4)(?:;|$)/.test(legacyBytes.mime));const legacyFile='Filme-Android-QA.'+(legacyBytes.mime.startsWith('video/webm')?'webm':'mp4');assert.deepEqual(matchingNativePaths(legacyFile),[]);
+  await guardedSave({buttonName:'Salvar arquivo de vídeo',expectedFile:legacyFile,key:'legacy'});await expect(page.locator('.film-export [role=status]')).toContainText('Vídeo salvo',{timeout:30000});
+  const legacyPath=await poll(()=>{const paths=matchingNativePaths(legacyFile);assert.ok(paths.length<=1);return paths[0]||false},120000);const legacyTarget=join(out,'media-ec04-legacy-'+legacyFile);adb('pull',legacyPath,legacyTarget);const copiedLegacy=readFileSync(legacyTarget);assert.equal(copiedLegacy.length,legacyBytes.bytes);assert.equal(createHash('sha256').update(copiedLegacy).digest('hex'),legacyBytes.sha256);
+  writeFileSync(join(out,'media-ec04-legacy-proof.json'),JSON.stringify({...legacyBytes,artifact:'media-ec04-legacy-'+legacyFile,saved:true,reopened:false},null,2));
+  await stop();await start();await nav('Estúdio Criativo');await click('Vídeos animados');await click('Abrir Filme Android QA');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(adb('shell','sha256sum',legacyPath).split(/\s+/)[0],legacyBytes.sha256);writeFileSync(join(out,'media-ec04-legacy-proof.json'),JSON.stringify({...legacyBytes,artifact:'media-ec04-legacy-'+legacyFile,saved:true,reopened:true},null,2));
  });
  await scenario('ateliê de ideias: criação e nova proposta independente',async()=>{await click('Voltar ao Estúdio');await click('Explorar ideias criativas');await page.getByRole('button',{name:/Teatro de personagens/}).click();await click('Começar do zero');await fill('Título da criação','Teatro Android QA');await fill('Conteúdo da criação','Roteiro fictício');await click('Receber proposta offline');await click('Pedir nova proposta');await expect(label('Conteúdo da criação')).toHaveValue('Roteiro fictício');await click('Recusar proposta');await click('Salvar rascunho');await text('Rascunho guardado na biblioteca.');capture('android-atelie-ideias.png');});
  await scenario('portfólio infantil e comunicado revisável',async()=>{

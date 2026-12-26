@@ -1,7 +1,7 @@
-name: EC04 exact transport diagnosis (Android only)
+name: EC04 qualified actual save and reopen diagnosis (Android only)
 on:
   push:
-    branches: ['dot/estudio2-ec04-copy-recovery']
+    branches: ['dot/estudio2-ec04-qualified-save']
   workflow_dispatch:
   workflow_call:
 permissions:
@@ -248,6 +248,8 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/media-emulator-version.txt
             ${{ runner.temp }}/planeja-android-evidence/media-emulator-gpu-modes.txt
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.mp4
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-save-focus-*
+            ${{ runner.temp }}/planeja-android-evidence/android-ec04-save-focus-*.png
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.json
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.xml
             ${{ runner.temp }}/planeja-android-evidence/android-ec04-*.png
@@ -259,4 +261,5 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/media-adb-version.txt
           if-no-files-found: ignore
           retention-days: 3
+
 

@@ -303,7 +303,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: planeja-android-homologacao
+          name: planeja-android-diagnostic-observed-not-release
           path: ${{ runner.temp }}/planeja-android-evidence
           retention-days: 7
       - name: Preserve independently decodable fictional media evidence
@@ -316,6 +316,9 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/upgrade-result.json
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.mp4
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.json
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-save-focus-*
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-legacy-*
+            ${{ runner.temp }}/planeja-android-evidence/android-ec04-save-focus-*.png
             ${{ runner.temp }}/planeja-android-evidence/media-host-heartbeat.txt
             ${{ runner.temp }}/planeja-android-evidence/media-transport-preflight.txt
             ${{ runner.temp }}/planeja-android-evidence/media-adb-version.txt
@@ -354,3 +357,4 @@ jobs:
             ${{ runner.temp }}/planeja-android-evidence/media-*
           if-no-files-found: ignore
           retention-days: 3
+
