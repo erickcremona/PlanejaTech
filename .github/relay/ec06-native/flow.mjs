@@ -141,3 +141,30 @@ export function createBoundaryRecorder(emit){
   catch(e){failed=stage;emit({stage,status:'failed',...classify(e)});throw e}
  },lastFailed:()=>failed};
 }
+
+// Aggregate settings without exporting subscription IDs or unrelated settings.
+export function mobileDataWitness(globalValue, settingsList) {
+ const category=v=>v==='0'?'disabled':v==='1'?'enabled':v==='null'||v===''?'unset':'other';
+ const result={global:category(globalValue),subscriptionDisabled:0,subscriptionEnabled:0,subscriptionOther:0};
+ for(const line of String(settingsList).split(/\r?\n/)){
+  const m=/^mobile_data\d+=(.*)$/.exec(line);
+  if(!m)continue;
+  const state=category(m[1]);
+  result[state==='disabled'?'subscriptionDisabled':state==='enabled'?'subscriptionEnabled':'subscriptionOther']++;
+ }
+ return result;
+}
+// Playwright may include browser/process diagnostics in its exception. Never
+// persist raw strings, paths, PID, endpoints, stack, or arbitrary exit data.
+export function launchFailureWitness(error) {
+ const m=String(error?.message??'');
+ const exit=/<process did exit: exitCode=(-?\d{1,11}|null), signal=[^>\r\n]+>/.exec(m);
+ const n=exit&&/^\d+$|^-\d+$/.test(exit[1])?Number(exit[1]):null;
+ return {attempted:/<launching>/.test(m),started:/<launched> pid=\d+/.test(m),
+  nodeInspector:/Debugger listening on ws:\/\//.test(m),chromiumInspector:/DevTools listening on ws:\/\//.test(m),
+  processExit:!!exit,exitCode:Number.isSafeInteger(n)?n:null,
+  executableMissing:/not recognized as an internal or external command|cannot find the file specified|executable doesn't exist/i.test(m),
+  inspectorConnectionRefused:/ECONNREFUSED|ERR_CONNECTION_REFUSED/i.test(m),
+  accessDenied:/access is denied|EPERM|EACCES/i.test(m),
+  nativeCrashMarker:/0xc0000005|STATUS_ACCESS_VIOLATION/i.test(m)};
+}

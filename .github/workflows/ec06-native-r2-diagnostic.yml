@@ -2,7 +2,7 @@
 name: EC06 R2 native fixture diagnostics (NOT product E2E)
 'on':
   push:
-    branches: ['dot/estudio2-ec06-native-r2-boundary-witness']
+    branches: ['dot/estudio2-ec06-native-r2-exact-observation']
   workflow_dispatch: null
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        base=eb318f19c1307de8db3aa97fd05f58b6c7d541f8
+        base=6a27541f3f2846beda175cf189972a7c67b827b7
         test "$(git rev-parse HEAD^)" = "$base"
         git diff --name-only "$base" HEAD | sort > "$RUNNER_TEMP/ec06-paths"
         printf '%s
@@ -164,7 +164,7 @@ jobs:
         path: ${{ runner.temp }}/ec06-native-evidence/
         if-no-files-found: warn
         retention-days: 7
-    if: github.ref == 'refs/heads/dot/estudio2-ec06-native-r2-boundary-witness'
+    if: github.ref == 'refs/heads/dot/estudio2-ec06-native-r2-exact-observation'
   windows:
     runs-on: windows-2025
     timeout-minutes: 30
@@ -177,7 +177,7 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        base=eb318f19c1307de8db3aa97fd05f58b6c7d541f8
+        base=6a27541f3f2846beda175cf189972a7c67b827b7
         test "$(git rev-parse HEAD^)" = "$base"
         git diff --name-only "$base" HEAD | sort > "$RUNNER_TEMP/ec06-paths"
         printf '%s
@@ -275,4 +275,4 @@ jobs:
         path: ${{ runner.temp }}/ec06-native-evidence/
         if-no-files-found: warn
         retention-days: 7
-    if: github.ref == 'refs/heads/dot/estudio2-ec06-native-r2-boundary-witness'
+    if: github.ref == 'refs/heads/dot/estudio2-ec06-native-r2-exact-observation'

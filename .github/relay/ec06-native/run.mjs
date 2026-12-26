@@ -6,7 +6,7 @@ import {mkdirSync,readFileSync,writeFileSync,appendFileSync,existsSync} from 'no
 import {resolve,join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {runNativeFlow,createBoundaryRecorder} from './flow.mjs';
+import {runNativeFlow,createBoundaryRecorder,mobileDataWitness,launchFailureWitness} from './flow.mjs';
 const [kind,entryArg,outArg,localArg]=process.argv.slice(2);
 assert.equal(process.env.GITHUB_ACTIONS,'true');assert.ok(['android','desktop'].includes(kind));assert.ok(entryArg&&outArg);
 const out=resolve(outArg),root=process.cwd(),temp=resolve(process.env.RUNNER_TEMP);
@@ -32,6 +32,13 @@ async function androidOpen(){
  await step('android-profile-or-home',()=>expect(page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'}))).toBeVisible({timeout:60000}));
  await step('android-loopback-page',()=>assert.match(page.url(),/^http:\/\/127\.0\.0\.1:\d+\/$/));return page;
 }
+async function observeMobile(stage,globalValue){
+ const name='android-mobile-observation-'+stage+'.json';
+ const rows=[];
+ try{const list=adb('shell','settings','list','global');rows.push(mobileDataWitness(globalValue,list))}
+ catch{rows.push({global:mobileDataWitness(globalValue,'').global,subscriptionObservation:'unavailable'})}
+ write(name,{samples:rows,network_isolation:'not_proven'});
+}
 async function androidBoundary(stage){
  await step('android-boundary-transport-'+stage,()=>assert.equal(adb('get-state'),'device'));
  await step('android-boundary-qemu-'+stage,()=>assert.equal(adb('shell','getprop','ro.kernel.qemu'),'1'));
@@ -39,7 +46,27 @@ async function androidBoundary(stage){
  await step('android-boundary-debuggable-'+stage,()=>assert.equal(adb('shell','getprop','ro.debuggable'),'0'));
  await step('android-boot-identity-'+stage,()=>{const observedBoot=adb('shell','cat','/proc/sys/kernel/random/boot_id');assert.match(observedBoot,/^[a-f0-9-]{36}$/);if(boot)assert.equal(observedBoot,boot);else boot=observedBoot});
  await step('android-wifi-disabled-'+stage,()=>assert.equal(adb('shell','settings','get','global','wifi_on'),'0'));
- await step('android-data-disabled-'+stage,()=>assert.equal(adb('shell','settings','get','global','mobile_data'),'0'));
+ let data=adb('shell','settings','get','global','mobile_data');
+ await observeMobile(stage+'-initial',data);
+ // CTS waits for telephony's asynchronous state change. Poll the original
+ // exact singleton guard; command exit, unset and per-sub observations
+ // remain insufficient to authorize installation or UI actions.
+ const sampled=[mobileDataWitness(data,'').global];
+ const start=performance.now();
+ while(data!=='0'&&sampled.length<6&&performance.now()-start<10000){
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  data=adb('shell','settings','get','global','mobile_data');sampled.push(mobileDataWitness(data,'').global);
+ }
+ await observeMobile(stage+'-settled',data);
+ write('android-mobile-poll-'+stage+'.json',{sampled,elapsedMs:Math.round(performance.now()-start),exactSingletonDisabled:data==='0'});
+ if(data!=='0'){
+  // Observational only: these witnesses do not replace the failing guard.
+  try{
+   const r=adb('shell','ip','route','show','table','all'),v6=adb('shell','ip','-6','route','show','table','all'),c=adb('shell','dumpsys','connectivity');
+   write('android-mobile-route-observation-'+stage+'.json',{externalDefaultRouteCount:(r+'\n'+v6).split('\n').filter(l=>/^default\b/.test(l)&&!/^default (?:dev lo|via ::1)\b/.test(l)).length,activeDefaultNetworkNoneObserved:/Active default network:\s*(?:none|null|NO_ACTIVE_DEFAULT_NETWORK)\b/i.test(c),network_isolation:'not_proven'});
+  }catch{write('android-mobile-route-observation-'+stage+'.json',{status:'unavailable',network_isolation:'not_proven'})}
+ }
+ await step('android-data-disabled-'+stage,()=>assert.equal(data,'0'));
  // Policy-routing info sampled; default route not equivalent to reachable network.
  const routes=await step('android-ipv4-routes-'+stage,()=>adb('shell','ip','route','show','table','all')),v6=await step('android-ipv6-routes-'+stage,()=>adb('shell','ip','-6','route','show','table','all'));
  const externalDefault=(routes+'\n'+v6).split('\n').filter(l=>/^default\b/.test(l)&&!/^default (?:dev lo|via ::1)\b/.test(l)).length;
@@ -51,7 +78,7 @@ async function androidBoundary(stage){
 }
 let base,local;
 async function desktopOpen(){
- desktop=await step('desktop-electron-launch',()=>pw._electron.launch({executablePath:entry,args:['--offline'],env:{SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot,PATH:process.env.SystemRoot+'\\System32;'+process.env.SystemRoot,TEMP:temp,TMP:temp,USERPROFILE:local,APPDATA:local,LOCALAPPDATA:local,ELECTRON_RUN_AS_NODE:'1'},timeout:120000}));
+ desktop=await step('desktop-electron-launch',async()=>{try{return await pw._electron.launch({executablePath:entry,args:['--offline'],env:{SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot,PATH:process.env.SystemRoot+'\\System32;'+process.env.SystemRoot,TEMP:temp,TMP:temp,USERPROFILE:local,APPDATA:local,LOCALAPPDATA:local,ELECTRON_RUN_AS_NODE:'1'},timeout:120000})}catch(e){write('desktop-launch-witness.json',launchFailureWitness(e));throw e}});
  const page=await step('desktop-first-window',()=>desktop.firstWindow({timeout:120000}));page.setDefaultTimeout(30000);
  await step('desktop-profile-or-home',()=>expect(page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'}))).toBeVisible({timeout:90000}));
  const e=await step('desktop-web-preferences',()=>desktop.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0],p=w.webContents.getLastWebPreferences();return {electron:process.versions.electron,visible:w.isVisible(),sandbox:p.sandbox,contextIsolation:p.contextIsolation,nodeIntegration:p.nodeIntegration,webSecurity:p.webSecurity,webviewTag:p.webviewTag}}));
