@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "mode": "evolution",
+  "profile": "modular-monolith",
+  "layout": {
+    "name": "PlanejaTech",
+    "presentation": "Três interfaces existentes web local, desktop Windows e Android, operação offline",
+    "stack": "React/Vite, Node.js/SQLite, Electron, Android WebView/MediaCodec existentes; adaptador Media Foundation H.264/AAC local Windows proposto"
+  },
+  "context_sha256": "91d3f913a17f8d9073c62e3aad2ee85c092a75d12a3451f664370b4b9c97b581",
+  "technology_sha256": "07d3c0ba97a67acbda25e0ce21a4017ab13d64cdefb8bd169a9fe1141f4d2673",
+  "requirements": {
+    "schema_version": 1,
+    "context_sha256": "91d3f913a17f8d9073c62e3aad2ee85c092a75d12a3451f664370b4b9c97b581",
+    "domain_complexity": "complex",
+    "modules": [
+      {
+        "name": "acervo",
+        "depends_on": [],
+        "context_refs": [
+          {
+            "pointer": "/scope/0",
+            "quote": "Acervo local privado de imagens, áudio e clipes próprios, originais ou autorizados, persistência versionada e backup consistente de mídia."
+          }
+        ]
+      },
+      {
+        "name": "estudio",
+        "depends_on": [
+          "acervo"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/1",
+            "quote": "Galeria e criação expressa de kit, histórias, artes, jogos, personagens com descrição livre e ativos autorizados, edição humana e reaproveitamento de personagem versionado."
+          },
+          {
+            "pointer": "/scope/2",
+            "quote": "Gravação de voz com consentimento, narração local quando comprovada, importação autorizada de áudio e músicas, mixagem, fades e ducking."
+          },
+          {
+            "pointer": "/scope/7",
+            "quote": "Unificar experiência de vídeos animados, criação com IA e Estúdio num único editor e compositor audiovisual coordenado; provar paridade funcional antes de desligar entradas legadas, com áudio opcional e silêncio estrutural quando nenhuma fonte sonora foi escolhida; revisão humana, recuperação e MP4 verificado no web local Windows, desktop Windows e Android."
+          }
+        ]
+      },
+      {
+        "name": "composicao",
+        "depends_on": [
+          "estudio",
+          "acervo"
+        ],
+        "context_refs": [
+          {
+            "pointer": "/scope/3",
+            "quote": "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original."
+          },
+          {
+            "pointer": "/scope/9",
+            "quote": "Preservar prioridade MP4 e mesma lógica de composição, snapshot/PCM/render; avaliar/adotar somente após N4 aceito adaptadores qualificados Media Foundation local Windows e Android nativo existentes, sem dois editores visíveis. Helper Windows e backend local limitados por autorização, identidade e origem, sem shell, caminhos arbitrários, rede ou acesso livre. Linux somente QA interna nesta entrega, sem oferta MP4 Linux ao usuário; futura rota Linux produto exige nova decisão, pesquisa e prova, nenhuma troca automática por WebM."
+          },
+          {
+            "pointer": "/scope/10",
+            "quote": "Provar tempo/duração e conteúdo audiovisual real, MP4 parser/verificador independente bound a bytes, PTS/DTS e PCM; aceitar novo oráculo de diagnóstico por decisão explícita sem borrar falhas originais. Limites e qualidade históricos, cancelamento/recuperação e testes nativos, sem promoção de laboratório."
+          }
+        ]
+      }
+    ],
+    "drivers": [
+      {
+        "kind": "strict_domain_rules",
+        "pointer": "/known_rules/0",
+        "quote": "Professor controla, revisa e aprova cada proposta e revisão de material. Edição invalida aceite; duplicação não transfere aceite."
+      },
+      {
+        "kind": "async_processing",
+        "pointer": "/scope/3",
+        "quote": "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original."
+      }
+    ],
+    "unknowns": [
+      "Pesquisa/consultas/especialista atuais registrados em disposable. Decisão tecnologia/N4/plano, reconciliação trace e qualificação técnica ainda pendentes; Linux QA interna é escopo aceito.",
+      "Licença profissional/redistribuição bundle Windows incluindo ffmpeg.dll, web/Android distintos, Via resposta pendente, custo não autorizado; inventário instalador parcial, InnoExtract não deu parse, não inferir byte instalado.",
+      "Preflight toolchain Windows, SDK/CMake/decoder e perfis nativos não registrados em d00; definir fluxo atestado e isolamento real antes implementação.",
+      "Win10/11 N/não N e Android host preflight/produto instalado/isolamento, QA interna Linux ainda sem prova; visual 390/320 nativo aceito somente como conceito, perfil UX/TalkBack/acessibilidade e gesto nativo efetivos pendentes."
+    ]
+  },
+  "rationale": [
+    "Preservar monólito modular e limites de acervo, estúdio, composição; uma API loopback autenticada, mesmo backend MF no navegador local Windows e Electron, Android nativo atual.",
+    "Snapshot aprovado imutável, timeline racional, job isolado e chunks/recibo transacional SQLite, destino externo separado.",
+    "Não usar MediaRecorder tempo real para promoção MP4; antigo R1/R2 bloqueado. MF laboratório Server2025 tecnicamente promissor, não product E2E.",
+    "Linux somente QA interna, sem oferta MP4 nesta entrega ou substituição WebM. Licenciamento profissional/redistribuição e W10/11 prova bloqueadores."
+  ],
+  "alternatives": [
+    {
+      "profile": "simple-application",
+      "reason": "Sem módulos explícitos aumenta acoplamento de mídia, estado, edição e credenciais."
+    },
+    {
+      "profile": "distributed",
+      "reason": "Serviços obrigatórios contrariam offline, simplicidade, custo e privacidade."
+    }
+  ],
+  "research": [
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaCodec.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Javadocs do queueInputBuffer descrevem PTS em microssegundos e EOS; BufferInfo contém presentationTimeUs, offset e size. O contrato exige validação de saída e decoder no candidato real. Recibo atual contexto91d3… SHA de5e5027753ff9fbff9365837a33480bb114b98d04ecba3beab9c75f0ceb6c72 (251551 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaMuxer.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Javadocs apresentam faixas áudio/vídeo separadas e amostras em ordem cronológica por faixa, com PTS e EOS; inspecionar várias faixas e final de arquivo produzido. Recibo atual contexto91d3… SHA 6989fef14b2fdaff09c936dbb70cf48ba9e99590d449b47a89bac60b3f9d0a85 (29356 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/using-the-sink-writer",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Sink Writer combina tipos de entrada e saída quando encoder adequado existe, não garante resampling/conversão. Selecione tipos e preserve tamanhos/timing; Finalize é etapa distinta de confirmação e validar saída independente. Recibo atual contexto91d3… SHA 7e7cfc7fafac886a01a5470b18316a00de75cb9b140d2983edbfb341ec5569f8 (50626 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/h-264-video-encoder",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Documenta MFT e DLL Mfh264enc.dll e requisitos de tipos. A documentação registra disponibilidade cliente desde Windows7 e nenhum servidor suportado nessa tabela; execução real do runner deve ser identificada, não garante Windows10/11 ou distribuição. Recibo atual contexto91d3… SHA aefbc70907c671fff75bb3601e6f1e1993ac5a32cbb228e307652b51b39db74c (68843 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "MFT suporta AAC-LC, entrada16-bit PCM a 44,1/48kHz e perfis de canais definidos. Saída corresponde a 1024 amostras PCM por frame; 48kHz ~21,33ms. Medir priming/padding e áudio efetivo, não tratar como autorização legal. Recibo atual contexto91d3… SHA 4534a48fcbc2962d9a9ad492260e8f07685943e3875dc70cb526ea537fd3e4d6 (61439 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/mpeg-4-file-sink",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "O sink MP4 não é encoder. Para AVC admite SPS/PPS e exige PTS/DTS em B frames para evitar descarte; AAC metadata e falta declarada de edit lists exigem prova real de priming/padding e início/fim, não pressupor compatibilidade ou corrigir bytes. Recibo atual contexto91d3… SHA 69354c26b6217c40aff4d2bb022fabb326ce9333f15a7c726de930a7202d91bd (60640 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/aafd6e7debeccd146efdefa531f2a3523166fc16/packages/playwright-core/src/server/registry/dependencies.ts",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Código do fornecedor classifica dependências ausentes mf.dll/mfplat.dll/msmpeg2vdec.dll/evr.dll/avrt.dll e orienta consulta ao catálogo oficial de Media Feature Pack para Windows N, com caminho distinto Server. Não prova presença da MFT H.264/AAC, disponibilidade em builds específicos nem autoriza instalar. Artigo Microsoft Support Windows10/11 N anterior no histórico R3 descrevia Media Foundation/codecs ausentes e recurso opcional, mas bytes mudaram em nova coleta. Conservar evidência histórica sem transferir recibo; substituição cobre diagnóstico de dependência, não tabela de suporte/guia de instalação. Exigir sondagem de encoder real em N/não N e versão. Recibo atual contexto91d3… SHA 6a1ab39554bc39eae51bbcf878b7a321d5ed146e8c15f3fb9b9bc2a271b5090f (16885 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/10/oem-pre-installed/UseTerms_OEM_Windows_10_PortugueseBrazil.pdf",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Termos OEM divulgados incluem limitação da concessão de portfólio AVC/VC-1/MPEG-4 Part2 a uso pessoal não comercial do consumidor. Não assumem direitos do produto ou uso docente; versão/edição/contrato efetivos, patentes e jurisdição precisam revisão competente. Recibo atual contexto91d3… SHA f65b2a21203d64e732626739effcc7f91c21b9cbceed076eab0a5577fcc83383 (186864 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/11/oem-%28pre-installed%29/UseTerms_OEM_Windows_11_English.pdf",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Termos OEM publicados incluem limite de uso pessoal não comercial do consumidor da licença de portfólio AVC/VC-1/MPEG-4 Part2; nenhuma autorização geral a uso profissional ou distribuição do helper. Revisar termos efetivos por edição/jurisdição. Recibo atual contexto91d3… SHA 8f101a507f559a64f5eb6f2636f11c74063f9d50f868614386f47eaf6ccfd747 (194497 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.via-la.com/licensing-programs/avc-h-264/",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "O administrador do programa descreve licenças de encoder/decoder e limites de uso; lista de licenciados não confirma produto específico coberto. Não garante licença universal nem custo zero; consultar especialista competente. Recibo atual contexto91d3… SHA ac0ca419454e8ff59e246dc85a893a51902c147060f15403fa49789f269ba48f (191741 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.via-la.com/licensing-programs/aac/",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "O administrador descreve requisitos de licenças para fabricantes/desenvolvedores de produtos encoder/decoder AAC e limites de patentes licenciadas. Uso via componente do SO requer avaliação específica; não inferir dispensa, custo ou cobertura. Recibo atual contexto91d3… SHA 041fb36bac1ddee36b6e534c501d53fffd5df3f5d5248423cb5bd7ae555366d7 (595576 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.electronjs.org/docs/latest/tutorial/security",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Guia recomenda validação do sender IPC e isolamento; não expor APIs genéricas. Aplicar ao helper de path fixo, operação autorizada, limites e isolamento, validar efetivamente no app instalado posteriormente. Recibo atual contexto91d3… SHA 8f22773dd34cf6ca76abc1c9da29ba3bf6126168ce27ef6eded175367add855f (186271 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    }
+  ],
+  "validation_strategy": [
+    "Nova consulta e capability oficiais do contexto exato; arquitetura/UX/segurança/dados/código independentes conforme N4; não importar aprovação antiga.",
+    "Preservar oráculos históricos e critérios; plano test-only RED/coverage/freeze nova época, prova de tabela/offset físico AAC sem imputação, Android setup semantically corrected e readback final, E2E real por superfície produto e QA Linux isolada.",
+    "Não publicar/homologar; EC05-07 e privacidade continuam obrigatórios.",
+    "Licença de distribuição deve analisar o pacote inteiro, não somente MF. Baseline público f49de17 workflow stock Electron45.8.2 e Inno cópia recursiva; release.gn/all.gn indicam default shared FFmpeg proprietary codecs enabled, companion ffmpeg sem proprietary codecs é opção não testada. Não inferir presença/ausência ou capability pelo build flag: inventariar ffmpeg.dll efetivamente entregue, SHA/proveniência, codec encode/decode, notices, bundle e termos por distribuição; web portable e Android distintos. Via inquiry sobre export nativo não garante todo bundle. Inventário e direito ou substituição condicional pendentes; não mudar runtime sem aprovação/prova. MF ausente/incompatível deve informar em português antes de render longo, manter projeto editável, não instalar/baixar ou fallback.",
+    "ARCH-MP4-02: somente node-tests-v1 registrado para JS host_controlled/unverified; backend UI linux-docker-network-none-v1 explicitamente separado, não valida native Windows/Android. Mapa fitness-qualification.json propõe evidências por perfil/superfície; não há perfil nativo C++/Windows/Android cadastrado, política e executor complementar precisam decisão e prova independentes, não usar dotnet como substituto.",
+    "ARCH-MP4-03: escopo Linux QA-only aceito, nova pesquisa/especialista/consulta atuais em disposable. Trace novo, licença, host e aceites N4/tecnologia/plano ainda bloqueiam, sem etapa fictícia.",
+    "ARCH-MP4-04: mapa path interaction-map.json bidirecional com d00 observado e MF/Android propostos; arquivo não existente ou mudança além da matriz exige nova ownership/aceite.",
+    "R3/R3b: native broker capability lifecycle, authenticated bridge and legacy caller closure, exact DATA R2 constraints and independent decoder; visual accepted concept only. New ownership/test-only freeze and real W10/11 Android and Linux internal QA gates pending.",
+    "Pesquisa contextual atual 12 recibos run52011458338 + materialização skill bc63da8f… run52011880887, três consultas reais check/record/check ready em cópia descartável. Não constitui aprovação técnica, licenciamento, N4 ou plano."
+  ],
+  "migration": {
+    "from_profile": "modular-monolith",
+    "baseline_sha256": "4720e0288d8b025d41c7f0da21f49eae9e1ba55b671b6fba7f44787d81a8debd",
+    "phases": [
+      "ec04-audiovisual",
+      "uvd-unificacao"
+    ],
+    "compatibility": [
+      "Migração aditiva v19 sem apagar tabelas antigas, preserva revisão v18 e rascunhos, dados e preferências.",
+      "Preservar APIs antigas, assinatura Android e versões sincronizadas.",
+      "Versão v19 e checkpoint EC-01 validado são a linha de base preservada; não reaplicar/acoplar recibo antigo. Evoluções de mídia, jobs e native bridge são versionadas e aditivas; manter leitura de dados e rotas anteriores.",
+      "EC02 v20 aditiva: índice de versões imutáveis de personagem com backfill v19 e bloqueio seguro de IDs conflitantes; nenhum original/revisão apagado. Nova entrada de PNG Android com bridge específico, sem permissão ampla. Conservar compatibilidade dos caminhos legado e v19.",
+      "Candidato EC02 v20 já contém correções de acervo, versão imutável, cancelamento e recuperação. B4 não introduz migração adicional para EC02: revisão de interface/concorrência no mesmo modelo e rotas, não descartar histórico, original, dados ou aceites. Fases EC03–07 permanecem conforme aprovada evolução aditiva.",
+      "EC02 oficial: run sdd-31b3ef64718d-7082b645425af0dd22e3, candidato 75528b57fd629153032fc93b71968088840f488b65714a8d4c2d3d08b19493e6, checkpoint f70edd6a1991a9cde9265af92e35c460990190aae3c36d5554a52f196ea6a42a, plano B4 3bf8c2bebcffa32b58888b5639d3e1b2b035b34d4a704bb33caf23d80368ff24. Referência histórica; não importar como conclusão da nova época.",
+      "EC03 v21 aditiva de relação de derivação, identidade e quota próprias; preservar leitura dos esquemas e snapshots históricos, inclusive os módulos appMigrations quando a base estiver em 21. Provar estágio v20 real, depois v21, e v19 direto para ativa. Testes antigos são registrados no B4; nova época captura somente a base de testes autorizada, sem substituir oráculos históricos. A igualdade exata ao último schema declarado substitui números rígidos apenas em testes de schema ativo; provas históricas permanecem com versões literais.",
+      "EC03 B5 run sdd-9ecbb9e10de3-3567f1267846fb1c4dcd rev3 implementation_pending, tentativas 0 no registro oficial, estado f802ce112e54e4debf2642a070270cf580be1aca45f7bd254c0bfddd22b4583d, aceite 2026-12-25T21:27:27Z: preservar estado, histórico, orçamento registrado e oráculos sem transferir conclusão. Foi observado defeito independente de implementação na asserção congelada de tests/estudio2-audio.test.mjs: objeto de linha SQLite de protótipo nulo não é estritamente igual ao literal de protótipo Object.prototype mesmo com os mesmos campos e valores; cópia diagnóstica com spread passou todas as asserções de migração (sem conceder gate).",
+      "B6 altera somente a preparação da comparação estrutural do oráculo de registro de personagem: spread da linha efetivamente retornada pelo SQLite antes de deepStrictEqual; nenhum campo, valor, contagem, cenário, migração, backup, rollback, revisão ou origem é suprimido. O registro B5 SHA 1a755317f2d32ca555f9300f30d9377049b7e8f2eff2f3953510c9e774d60fbf permanece histórico; proposta B6 SHA a00c0d3a645be95dac7aff0f137d0aec1b0666fdfa6aaf4e4bb076f3f3497bfb. A nova base deve demonstrar RED sem implementação, passar gates oficiais somente sobre bytes aprovados e congelados, e não reiniciar ou alterar o estado B5.",
+      "Orientação atual E 26/12: sem migração obrigatória de projetos externos inexistentes; retirar experiência duplicada só com equivalência e aprovação exata. Conservar históricos, dados/upgrade não relacionados e rollback. Não apagar tabelas/arquivos automaticamente.",
+      "EC04: somente alteração aditiva de schema se necessária para job/recibo, confirmar ownership store/operations/database e histórico v21→ativa, backup e rollback. UVD não migra projetos públicos inexistentes; manter histórico QA e dados genuínos, resolver qualquer referência interna antes de retirar acesso a motor alternativo.",
+      "Escolha 1 apenas direção de estudo MP4; adapter MF não altera formato/qualidade sem autorização, não incluir DLLs do SO, preservar atualização e assinatura. Linux QA interna somente nesta entrega, decisão expressa 18:27:23; sem oferta MP4 Linux."
+    ],
+    "rollback": [
+      "Backup íntegro de banco e mídias antes de migração; restaurar cópia anterior em ambiente isolado, não descartar alterações do professor.",
+      "Se composição falhar, manter original e rascunho, remover somente parcial privado próprio após morte comprovada da árvore do processo e informar estado bloqueado, preservando arquivo externo e preview; não ativar recurso sem prova.",
+      "Restaurar cópia anterior íntegra em ambiente independente, conservar arquivo novo e alterações do professor; nunca fazer downgrade destrutivo sobre banco atualizado.",
+      "Comprovar backup v20 anterior à v21, bytes/hash e permissões, restauração em cópia distinta e preservação de PNG/áudio autorizados, vínculo de personagem, revisões, aprovações e recibos. Não restaurar por baixo de base atual.",
+      "Recuperação por reconciliar job/recibo/chunks privados SQLite sem concluir antes de revalidar hash; teste de crash antes/depois da transação interna e cópia externa, cancelamento e disco cheio; externo não atômico, informar parcial sem destruir destino.",
+      "Helper e spool privado somente job own; remover apenas parciais próprios após morte comprovada da árvore do processo, preservar versão anterior/recibo e dados originais; backup restaurado em cópia separada; não downgrade destrutivo.",
+      "R3b supersedes vague partial cleanup: only own private spool, after process tree death and unlink verified; never delete external destination or existing preview."
+    ],
+    "data_changes": true,
+    "irreversible": false,
+    "validation_profile": "node-tests-v1"
+  },
+  "approval": {
+    "status": "proposed"
+  }
+}

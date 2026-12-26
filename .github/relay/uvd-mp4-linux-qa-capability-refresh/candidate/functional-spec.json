@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "context_sha256": "8c8d5473d5581992c9fb85921059c667aa47295dad7b2925e13e59d5e6e0cb13",
+  "requirements": [
+    {
+      "id": "EC-04",
+      "description": "Compor vídeo MP4 H.264/AAC 16:9 real de snapshot aprovado, com áudio e cancelamento/retomada, MF Windows local e motor Android atual quando qualificados.",
+      "context_refs": [
+        {
+          "pointer": "/scope/3",
+          "quote": "Editor de vídeo com cenas, áudio, legenda, transições e exportação real; processamento assíncrono interrompível, cancelamento e retomada sem edição do original."
+        },
+        {
+          "pointer": "/scope/9",
+          "quote": "Preservar prioridade MP4 e mesma lógica de composição, snapshot/PCM/render; avaliar/adotar somente após N4 aceito adaptadores qualificados Media Foundation local Windows e Android nativo existentes, sem dois editores visíveis. Helper Windows e backend local limitados por autorização, identidade e origem, sem shell, caminhos arbitrários, rede ou acesso livre. Linux somente QA interna nesta entrega, sem oferta MP4 Linux ao usuário; futura rota Linux produto exige nova decisão, pesquisa e prova, nenhuma troca automática por WebM."
+        },
+        {
+          "pointer": "/success_criteria/2",
+          "quote": "Provar guard histórico 180s/720p24fps 4320, ±1 produto/±2 decoder independente, gap máximo85,333ms, 1080p4s96, clipes e recuperação, com adicional determinístico exato por ordinal e PCM, material autorizado, snapshot e bytes originais. Não reescrever/remux/re-encode para obter aparência verde. MP4 stts/ctts/stsc/stco/stsz e ligação física com pacotes sem inventar metadados, AAC priming/padding/mdhd diferença e tolerância formal revisados; preservar vinte oráculos rev4 e FAIL históricos e aceitar sucessores separadamente antes de novo freeze."
+        },
+        {
+          "pointer": "/scope/11",
+          "quote": "Licenças uso profissional docente/redistribuição e condições N/não N por SO e codec, inventário helper/SDK/runtime/lock/SBOM, privacidade e segurança; sem custo ou instalação manual/automática por inferência. LGPD/termos e demais fases preservados no histórico separado; não liberar antes de gates globais aplicáveis."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "complex_async_workflow",
+          "evidence": "processamento assíncrono interrompível, cancelamento e retomada sem edição do original"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "EC-04-S1",
+          "given": "Candidato local com dados e mídia fictícios",
+          "when": "Executar a jornada de compor vídeo 16:9 real com áudio, cancelar e retomar.",
+          "then": "MP4 AVC/AAC sem fallback, só quando autorizado/licenciado e qualificado. Windows local web e Electron instalado usam o mesmo compositor Media Foundation pelo backend local; Android usa motor nativo existente. Provar 1080p4s96 e 720p180s4320, guard histórico, ordinais, PTS/DTS, PCM/áudio efetivo, verificação independente, parcial nunca sucesso. Linux somente QA interna nesta entrega, sem oferta MP4 Linux ou fallback; prova interna obrigatória, futura oferta somente por nova decisão/pesquisa/prova. Android: JS apenas solicita estado pendente inerte, sem efeito/popup/permissão; ação nativa externa ao WebView iniciada pelo professor, autorização de uso único e picker/destino verificado. Ausência de transporte autenticado/gesto/recebimento → bloquear e preservar material. Conferir regressões de documentos/arte/print/PNG/WAV/clipe e vídeo. MP4 áudio real obrigatório em web Windows, desktop Windows, Android; opção ausência de fonte mantém silêncio estrutural. Linux QA interno: UI/domínio/isolamento/regressões e indisponibilidade com explicação PT-BR, sem fallback e sem iniciar job de produto."
+        }
+      ]
+    },
+    {
+      "id": "UVD-01",
+      "description": "Unificar entradas de vídeo/IA no Estúdio e comprovar paridade e expectativa sonora na reabertura.",
+      "context_refs": [
+        {
+          "pointer": "/scope/7",
+          "quote": "Unificar experiência de vídeos animados, criação com IA e Estúdio num único editor e compositor audiovisual coordenado; provar paridade funcional antes de desligar entradas legadas, com áudio opcional e silêncio estrutural quando nenhuma fonte sonora foi escolhida; revisão humana, recuperação e MP4 verificado no web local Windows, desktop Windows e Android."
+        },
+        {
+          "pointer": "/scope/8",
+          "quote": "Derivar expectativa de áudio do snapshot aprovado e imutável: trilhas de vídeo sem slideId, narração implícita de cena (deduplicada por ativo, início e kind) e áudio de clipe explicitamente mix com ativo autorizado e faixa presente; reproduzir e verificar o resultado real ao reabrir. Sem trilha efetiva, PCM silencioso estrutural, sem inferir arquivo de zero faixas nem geração automática."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "complex_async_workflow",
+          "evidence": "revisão humana, recuperação e MP4 verificado no web local Windows, desktop Windows e Android"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "UVD-01-S1",
+          "given": "Professor com projeto fictício e entrada Vídeos animados, Criar com IA ou Estúdio",
+          "when": "Criar, editar, aprovar, salvar, reabrir e exportar",
+          "then": "Chegar ao único editor Studio2 com personagens, cenas, modelos/ideias, biblioteca e capacidade consultiva equivalentes; nenhum editor/motor antigo paralelo ou envio pago; destino semântico, navegação acessível, controles responsivos. Apresentar somente “Estúdio Criativo”, como primeira disponibilização pública: sem número 2.2, versão antiga/nova ou editor duplicado em menus, títulos, mensagens e guias do professor. Preservar histórico interno, dados e versão genuína do aplicativo, não dizer que QA já observado nunca ocorreu."
+        },
+        {
+          "id": "UVD-01-S2",
+          "given": "Snapshot aprovado sem fontes sonoras, com trilha explícita, narração de cena implícita ou clipe mix autorizado; variantes clipe silent e narração duplicada",
+          "when": "Compor e reabrir o resultado guardado no mesmo fluxo",
+          "then": "Preservar aprovação, hash, duração, áudio positivo/silêncio estrutural, clipe mix/silent, arquivos e recibos, reprodução/reabertura e saída MP4 explicitamente escolhida. Indisponibilidade explicada, sem troca de formato ou instalação automática; formato WebM não é substituição autorizada."
+        }
+      ]
+    }
+  ]
+}

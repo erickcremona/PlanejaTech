@@ -1,0 +1,133 @@
+name: Estudio - refresh capability report in disposable copy
+on:
+  push:
+    branches: [dot/uvd-mp4-product-linux-qa-research]
+    paths:
+      - '.github/workflows/estudio2-uvd-mp4-linux-qa-capability-refresh.yml'
+      - '.github/relay/uvd-mp4-linux-qa-capability-refresh/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: uvd-capability-refresh-diagnostic
+  cancel-in-progress: false
+jobs:
+  capability:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-mp4-product-linux-qa-research'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Exact source parent and only diagnostic payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=4c91ecdcec2d87ab890cc8b60825f2329045978c
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test -z "$(git status --porcelain)"
+          test "$(node --version)" = v24.24.0
+          B=.github/relay/uvd-mp4-linux-qa-capability-refresh
+          export B BASE
+          python3 - <<'PY'
+          import os,subprocess
+          b=os.environ['B']; base=os.environ['BASE']
+          files={'architecture-decision.json','business-plan-v2.json','functional-spec.json','technical-design.json','technology-decision.json','ec04-audiovisual.json','uvd-unificacao.json','ec04-uvd-mp4-product-linux-qa.json','SHA256SUMS'}
+          allowed={b+'/prepare.py','.github/workflows/estudio2-uvd-mp4-linux-qa-capability-refresh.yml',*(b+'/candidate/'+n for n in files)}
+          diff=subprocess.check_output(['git','diff','--name-status','-z',base,'HEAD']).decode().split('\0')
+          assert diff[-1]=='' and len(diff[:-1])%2==0
+          pairs=list(zip(diff[0:-1:2],diff[1:-1:2]))
+          assert all(s=='A' for s,p in pairs) and {p for s,p in pairs}==allowed
+          PY
+          echo '0671511d737cafbe4eceb9ece16fc851de3695f40a304eb5eee34a5fc322d190  .github/relay/uvd-mp4-linux-qa-capability-refresh/prepare.py' | sha256sum -c -
+          test "$(git rev-parse "$BASE:tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs")" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          test "$(git rev-parse "$BASE:tools/PlanejaTech.IA.Toolkit/scripts/lib/capability-report.mjs")" = cb6ce2a88f25d46a18f30bff9159cecbeb8317b8
+          WORK="$RUNNER_TEMP/uvd-capability-refresh"
+          mkdir "$WORK" "$WORK/copy" "$WORK/out"
+          git archive "$BASE" | tar -x -C "$WORK/copy"
+      - name: Retrieve exact original specialist artifact only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/uvd-capability-refresh"
+          API=https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17936997618
+          curl --fail --silent --show-error --max-time 30 --proto '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$API" -o "$WORK/artifact.json"
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 200000 --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$API/zip" -o "$WORK/specialist.zip"
+          test "$(stat -c %s "$WORK/specialist.zip")" = 28520
+          echo 'a564227fad86a7ed2622b5550fb2d2dd2f1a9e4986b41fdb7a5be4862e63cbe5  specialist.zip' | (cd "$WORK"; sha256sum -c -)
+      - name: Guarded official capability-report and read-only checks in disposable
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
+          WORK="$RUNNER_TEMP/uvd-capability-refresh"
+          COPY="$WORK/copy"
+          B="$GITHUB_WORKSPACE/.github/relay/uvd-mp4-linux-qa-capability-refresh"
+          CONTEXT="$COPY/.github/relay/uvd-mp4-linux-qa-research/context-candidate.json"
+          python3 "$B/prepare.py" stage "$WORK" "$B/candidate" "$CONTEXT"
+          T="$COPY/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          P=docs/planos/estudio-criativo-2-etapa-ec04-mf-uvd-proposta/business-plan-v2.json
+          run() {
+            local label="$1" limit="$2"
+            shift 2
+            set +e
+            timeout "$limit" node "$T" "$@" >"$WORK/private/$label.json" 2>"$WORK/private/$label.stderr"
+            local rc=$?
+            set -e
+            printf '%s\n' "$rc" >"$WORK/private/$label.exit"
+          }
+          run capability-before 30s capability-status --repo "$COPY"
+          run capability-refresh 420s capability-report --repo "$COPY" --preparation-file "$COPY/references/domain-preparation.json"
+          run capability-after 30s capability-status --repo "$COPY"
+          run plan-check-after 45s sdd-plan-check --repo "$COPY" --plan-file "$P"
+          run graph-after 30s graph-validate --repo "$COPY"
+          python3 "$B/prepare.py" finish "$WORK"
+          test -z "$(git status --porcelain)"
+          # Actual official refresh failure is a failed job, while safe result artifact is preserved.
+          test "$(cat "$WORK/private/capability-refresh.exit")" = 0
+      - name: Allowlisted evidence only
+        id: evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          OUT="$RUNNER_TEMP/uvd-capability-refresh/out"
+          if [ ! -f "$OUT/results.json" ]; then
+            # Stage or validation did not complete: no raw logs/snapshots are uploaded.
+            exit 1
+          fi
+          python3 - "$OUT" <<'PY'
+          import json,pathlib,re,sys
+          p=pathlib.Path(sys.argv[1]); allowed={'binding.json','results.json','capability-recommendations.md'}
+          names={f.name for f in p.iterdir()}
+          assert {'binding.json','results.json'}<=names<=allowed
+          for f in p.iterdir():
+              assert f.is_file() and not f.is_symlink() and f.stat().st_size<131072
+              assert not re.search(r'(?i)(github_pat_|gh[pousr]_[A-Za-z0-9]{20,}|/home/runner/|/workspace/|BEGIN .*PRIVATE KEY)',f.read_text())
+          x=json.loads((p/'results.json').read_text())
+          assert x['graph_unchanged'] and not x['graph_sync_executed'] and not x['plan_activated'] and not x['implementation_authorized']
+          if x['commands']['plan-check-after']['status'] in {'valid','blocked'}:
+              assert x['commands']['plan-check-after']['implementation_authorized'] is False and x['commands']['plan-check-after']['approval_required'] is True
+          PY
+          cd "$OUT"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo "safe=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.evidence.outputs.safe == 'true'
+        with:
+          name: uvd-mp4-linux-qa-capability-refresh-diagnostic
+          path: ${{ runner.temp }}/uvd-capability-refresh/out/
+          retention-days: 3
+          if-no-files-found: error
