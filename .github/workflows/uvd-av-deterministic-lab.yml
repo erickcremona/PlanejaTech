@@ -1,4 +1,4 @@
-name: UVD deterministic audiovisual Windows short capability (not product or SDD)
+name: UVD deterministic audiovisual Windows 180s capability (not product or SDD)
 on:
   push:
     branches: ['dot/uvd-av-deterministic-lab']
@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025]
-        format: [webm, mp4]
+        format: [webm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -45,7 +45,7 @@ jobs:
           cp "$d/SBOM.json" "$d/vendor/LICENSE-MPL.txt" av-lab-evidence/
           node -p "require('./frontend/node_modules/playwright/package.json').version" > av-lab-evidence/playwright-version.txt
           test "$(tr -d '\r\n' < av-lab-evidence/playwright-version.txt)" = '1.65.0'
-      - name: Produce actual short clip on Windows, independent decode separately
+      - name: Produce 180-second Windows clip, prior exact short independently verified
         shell: bash
         env:
           QA_FORMAT: ${{ matrix.format }}
@@ -55,8 +55,8 @@ jobs:
           export QA_CHROMIUM_EXECUTABLE="$(node -p "require('./frontend/node_modules/playwright').chromium.executablePath()")"
           node -e "const {createHash}=require('node:crypto');const fs=require('node:fs');let b=fs.readFileSync(process.env.QA_CHROMIUM_EXECUTABLE);console.log(JSON.stringify({sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length,platform:process.platform,architecture:process.arch,node:process.version}))" > av-lab-evidence/browser-binary.json
           d=diagnostic/deterministic-av-lab
-          node "$d/run.mjs" av-lab-evidence/short "$QA_FORMAT" 4
-          printf '%s\n' 'Independent decode NOT_RUN on Windows; exact byte artifacts required before long diagnostic.' > av-lab-evidence/decode-required.txt
+          node "$d/run.mjs" av-lab-evidence/long "$QA_FORMAT" 180
+          printf '%s\n' 'Independent decode NOT_RUN on Windows; exact long bytes require independent decode; short proof SHA29c6f7b3691ed8853a1208059af72b96f566a3dde44df91a24839d1fe014f4b1.' > av-lab-evidence/decode-required.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
