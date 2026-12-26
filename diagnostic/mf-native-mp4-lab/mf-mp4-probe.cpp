@@ -7,6 +7,11 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <mferror.h>
+#include <strmif.h>
+#include <codecapi.h>
+#include <oleauto.h>
+#pragma comment(lib,"strmiids.lib")
+#pragma comment(lib,"oleaut32.lib")
 #include <wrl/client.h>
 #include <vector>
 #include <cstdint>
@@ -120,10 +125,34 @@ int wmain(int argc,wchar_t** argv){
   ComPtr<IMFSinkWriter> writer;check(MFCreateSinkWriterFromURL(target.c_str(),nullptr,attrs.Get(),&writer),"create MP4 sink");
   DWORD vs=0,as=0;auto vo=type(),vi=type(),ao=type(),ai=type();video(vo.Get(),true);video(vi.Get(),false);audio(ao.Get(),true);audio(ai.Get(),false);
   check(writer->AddStream(vo.Get(),&vs),"H264 output negotiation");
-  check(writer->SetInputMediaType(vs,vi.Get(),nullptr),"NV12 input negotiation");
+  // The H.264 MFT documents this property as pre-SetOutputType. Supply
+  // it through the initial SinkWriter encoder configuration, rather than
+  // setting it after negotiation or rewriting any output timestamps.
+  ComPtr<IMFAttributes> videoEncoding;check(MFCreateAttributes(&videoEncoding,1),"video encoder parameters");
+  check(videoEncoding->SetUINT32(CODECAPI_AVEncMPVDefaultBPictureCount,0),"request B picture count zero");
+  check(writer->SetInputMediaType(vs,vi.Get(),videoEncoding.Get()),"NV12 input negotiation with B picture count zero");
   check(writer->AddStream(ao.Get(),&as),"AAC output negotiation");
   check(writer->SetInputMediaType(as,ai.Get(),nullptr),"PCM input negotiation");
   check(writer->BeginWriting(),"begin exact negotiated format");
+  // Observe the actual instantiated encoder before sending any media. No
+  // post-negotiation SetValue: the encoder might already ignore this property.
+  ComPtr<ICodecAPI> actualCodec;
+  check(writer->GetServiceForStream(vs,GUID_NULL,__uuidof(ICodecAPI),reinterpret_cast<void**>(actualCodec.GetAddressOf())),"actual video encoder ICodecAPI");
+  const auto supported=actualCodec->IsSupported(&CODECAPI_AVEncMPVDefaultBPictureCount);
+  const auto modifiable=actualCodec->IsModifiable(&CODECAPI_AVEncMPVDefaultBPictureCount);
+  std::printf("B picture API support=0x%08lX modifiable=0x%08lX requested=0\n",static_cast<unsigned long>(supported),static_cast<unsigned long>(modifiable));
+  need(supported==S_OK,"actual video encoder B picture property unsupported");
+  VARIANT minValue{},maxValue{},stepValue{};
+  const auto range=actualCodec->GetParameterRange(&CODECAPI_AVEncMPVDefaultBPictureCount,&minValue,&maxValue,&stepValue);
+  std::printf("B picture API range=0x%08lX types=%u,%u,%u",static_cast<unsigned long>(range),minValue.vt,maxValue.vt,stepValue.vt);
+  if(SUCCEEDED(range)&&minValue.vt==VT_UI4&&maxValue.vt==VT_UI4&&stepValue.vt==VT_UI4)std::printf(" values=%lu,%lu,%lu",minValue.ulVal,maxValue.ulVal,stepValue.ulVal);
+  std::printf("\n");VariantClear(&minValue);VariantClear(&maxValue);VariantClear(&stepValue);
+  VARIANT configured{};const auto got=actualCodec->GetValue(&CODECAPI_AVEncMPVDefaultBPictureCount,&configured);
+  const bool zero=got==S_OK&&configured.vt==VT_UI4&&configured.ulVal==0;
+  std::printf("B picture API get=0x%08lX type=%u actual=%lu\n",static_cast<unsigned long>(got),configured.vt,configured.vt==VT_UI4?configured.ulVal:0ul);
+  VariantClear(&configured);
+  need(zero,"actual video encoder did not confirm B picture count zero before encoding");
+  actualCodec.Reset();
   constexpr UINT32 BLOCK=960,TOTAL=RATE*SECONDS;std::vector<BYTE> pixels(W*H*3/2);std::vector<int16_t> words(BLOCK);
   UINT32 v=0,a=0;
   while(v<FRAMES||a<TOTAL){

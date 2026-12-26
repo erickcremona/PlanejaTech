@@ -1,4 +1,4 @@
-name: UVD Windows Media Foundation MP4 capability exact Git bytes (diagnostic only)
+name: UVD Windows Media Foundation MP4 capability pre-encode B-picture configuration (diagnostic only)
 on:
   push:
     branches: ['dot/uvd-mf-native-mp4-lab']
@@ -22,7 +22,7 @@ jobs:
           @'
           import os, pathlib, hashlib, subprocess, json
           root=pathlib.Path('diagnostic/mf-native-mp4-lab'); dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'mf-lab-exact-source'; dest.mkdir()
-          expected={'mf-mp4-probe.cpp':'23406adfca4d885d9afe6dabff7c906104e4b48e81ddad9c1d02be159b1e85a4','run-windows.ps1':'dd0022903df1098b134f80cacddaa89f812fed1193749a35fecc106fc184ee00'}
+          expected={'mf-mp4-probe.cpp':'c54723facaf23358e05385b4d7cd24dcc11b0ee1d30dcb01be925540492ae424','run-windows.ps1':'dd0022903df1098b134f80cacddaa89f812fed1193749a35fecc106fc184ee00'}
           evidence={}
           for n,h in expected.items():
            path=(root/n).as_posix(); checkout=(root/n).read_bytes(); b=subprocess.check_output(['git','show','HEAD:'+path]); actual=hashlib.sha256(b).hexdigest(); evidence[n]={'checkoutSha256':hashlib.sha256(checkout).hexdigest(),'gitBytesSha256':actual,'expected':h,'checkoutCrlfOnly':checkout.replace(b'\r\n',b'\n')==b}; assert actual==h; (dest/n).write_bytes(b)
