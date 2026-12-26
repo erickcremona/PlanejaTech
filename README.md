@@ -1,113 +1,94 @@
+<div align="center">
+  <img src="frontend/public/planejatech-icon.svg" width="108" alt="Ícone do PlanejaTech">
+
 # PlanejaTech
 
-## Estúdio de planejamento — Web, Desktop e Android
+### Mais tempo para ensinar. Menos tempo organizando papéis.
 
-**[Escolha sua interface e baixe a versão compilada](interfaces/README.md).** As três versões são compiladas e testadas juntas a cada alteração; somente o conjunto aprovado é disponibilizado como pré-versão pública de homologação. [Downloads diretos atualizados](https://github.com/erickcremona/PlanejaTech/tree/compilacoes) · [Histórico](https://github.com/erickcremona/PlanejaTech/releases).
+Planejamento, acompanhamento da turma e ideias para aulas reunidos em um só lugar, no seu computador ou no celular.
 
+**[Quero experimentar o PlanejaTech](#experimente-no-seu-dispositivo)** · **[Conheça os recursos](#o-que-você-pode-fazer)**
 
-Planeje por turma e período, prepare aulas ou vivências, cadastre alunos, registre frequência, avaliações e observações, organize agenda e materiais, e gere documentos de apoio. O professor trabalha localmente, inclusive offline; a assistência de IA é opcional e exige configuração e autorização. Escola e turno são opcionais, e a lista **Buscar / adicionar** permite cadastrar opções sem sair do formulário.
+</div>
 
-Para experimentar a versão Windows de homologação, obtenha o pacote portátil verificável do workflow correspondente, extraia-o em uma pasta e abra `Abrir-PlanejaTech.cmd`. O navegador é apenas a interface: o servidor e os dados ficam neste computador. Não é necessário instalar Node ou um banco separado. Não desative proteções do Windows. Use exclusivamente dados fictícios até concluir a homologação e os pareceres formais.
+> 🌱 **Versão para experimentar:** o PlanejaTech está em homologação, isto é, em fase de testes. Explore com nomes e situações inventados. Não utilize informações reais de alunos, famílias ou escolas nesta versão.
 
-**Estúdio Criativo (primeiro incremento):** modelos locais de histórias, artes, cartões, jogos, rotina visual e vivências. Escolha uma turma opcional, a faixa, o tema e os materiais, revise/edite, salve na biblioteca, duplique e imprima em A4. Ilustrações locais originais, opção econômica e ajuda textual contextual pelos controles existentes. Rotina visual reordenável, portfólio pedagógico e comunicado à família revisáveis, exclusivamente locais. Novas imagens por provedor ainda dependem de integração específica e autorização de custo; nenhuma geração paga automática.
+## O que você pode fazer
 
-O aplicativo prepara a disponibilidade da IA automaticamente ao abrir, sem perguntar se deve carregar os modelos. Você escolhe se deseja conectar sua conta, selecionar um modelo e confirmar cada pedido de geração. Se a prova do cofre ou a conexão não estiver disponível, o planejamento offline funciona normalmente. Nenhuma chamada paga é ativada automaticamente.
+| Seu dia a dia | Como o PlanejaTech ajuda |
+| --- | --- |
+| 📅 Planejar a semana | Organize aulas, vivências, períodos e próximos passos. Reaproveite planejamentos em vez de começar sempre do zero. |
+| 📚 Cuidar de cada turma | Cadastre turmas, componentes curriculares e alunos fictícios e registre frequência, avaliações e acompanhamento pedagógico. |
+| 🖨️ Preparar seu trabalho | Reúna materiais, consulte a agenda e prepare documentos para conferir ou imprimir, como os relatórios de apoio. |
+| 🎨 Dar vida às ideias | Experimente histórias, artes, cartões, jogos, rotina visual e vídeos animados locais no Estúdio Criativo. |
+| ✨ Receber ajuda quando quiser | Use a IA opcional para sugerir ideias e rascunhos. Você escolhe, modifica ou recusa cada proposta. |
 
-A atualização mantém a base local e o cofre separados; as migrações v15/v16/v17 criam backup SQLite privado antes de atualizar o banco anterior. Não abra o banco migrado com versões antigas. O protótipo aprovado, o histórico de desenvolvimento e os limites estão em [encerramento da evolução web](docs/planos/estudio-web-final/plan.md). O estado oficial do SDD e a liberação de produção permanecem separados.
+O PlanejaTech foi pensado para a rotina da **Educação Infantil, do Ensino Fundamental e do Ensino Médio**. Cada etapa tem suas particularidades: na Educação Infantil, o acompanhamento é descritivo, por observações, e não uma classificação por notas.
 
+## Imagine sua próxima semana de aula
 
-Produto em desenvolvimento com fábrica de engenharia dedicada ao seu contexto.
+| 1. Organize | 2. Crie | 3. Acompanhe |
+| :---: | :---: | :---: |
+| 📖 Escolha a turma, o componente e o período. | 📝 Planeje aulas, adapte propostas e separe os materiais. | 📋 Registre o que aconteceu, observe a aprendizagem e prepare os relatórios. |
 
-[Relatório inicial de prontidão do toolkit](references/toolkit-readiness.md) e [recomendações de plugins, skills, agents e ferramentas](references/capability-recommendations.md) devem ser apresentados antes de iniciar trabalho de produto. Antes de apresentar recomendações como atuais, execute `capability-status`; se o relatório estiver obsoleto, faça nova pesquisa e atualize-o com `capability-report`.
+Se o planejamento mudar, você pode adaptar o material e reutilizar suas ideias. A decisão pedagógica continua sendo sua.
 
-A implementação segue a decisão tecnológica aprovada e o plano do produto, usando as capacidades disponíveis. Criação e adoção não geram scaffold de produto nem instalam recomendações.
+### 🎨 Um cantinho especial para a Educação Infantil
 
-## Contexto do produto
+Que tal preparar uma semana sobre os animais da floresta?
 
-Ajudar professores a efetuar o planejamento de aulas e outros planejamentos pedagógicos, reduzindo o trabalho manual sem substituir a decisão pedagógica.
+- Elaborar uma história curta e adaptá-la à faixa etária.
+- Criar cartões ilustrados ou uma atividade artística.
+- Organizar uma rotina visual com os momentos do dia.
+- Planejar brincadeiras, jogos e vivências.
+- Guardar materiais na sua biblioteca para reutilizá-los e imprimir o que precisar.
+- Experimentar a edição de um vídeo animado com os recursos locais já disponíveis.
 
-Público: Professor do Ensino Fundamental (anos iniciais e finais), usuário individual; Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória; Estudantes beneficiados indiretamente, sem cadastro individual inicial.
+O Estúdio Criativo ajuda a organizar essas ideias. A evolução para vídeos com áudio, apresentações multimídia e novas possibilidades de assistência criativa ainda está em desenvolvimento e não faz parte da versão de teste disponível hoje.
 
-### Resultados esperados
+## Experimente no seu dispositivo
 
-- Reduzir elaboração repetitiva e reaproveitar informações do planejamento do período nas aulas
-- Organizar habilidades, conteúdos, metodologia, recursos e avaliação em linguagem familiar ao professor
-- Gerar documentos editáveis e para conferência conforme o padrão de sua escola
-- Permitir trabalho offline, preservando dados e retomada
-- Assistência de IA facultativa e configurável pelo professor, com decisão pedagógica humana
+Para conhecer o aplicativo, você **não precisa instalar ferramentas de programação, criar uma conta de desenvolvedor ou baixar o código-fonte**. Escolha uma das opções abaixo. Abra a página da versão escolhida e toque no link de download. Essas páginas mostram os arquivos mais recentes que passaram pelas verificações conjuntas de homologação.
 
-### Escopo registrado
+| 💻 Windows — no navegador | 🖥️ Windows — aplicativo | 📱 Android — celular |
+| --- | --- | --- |
+| [Baixar versão portátil ZIP](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/web/compilado) | [Baixar instalador Windows](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/desktop/compilado) | [Baixar APK Android](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/android/compilado) |
+| Extraia todos os arquivos em uma pasta e abra **Abrir-PlanejaTech.cmd**. | Baixe o instalador e siga as instruções na tela. | Baixe no celular e toque no arquivo para instalar. |
 
-- Primeira entrega: planejamento integrado, individual e local para professores do Ensino Fundamental brasileiro, extensível a outros segmentos
-- Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)
-- Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola
-- Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo
-- Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior
-- Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola
-- IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA
-- Backup e restauração local; distribuição inicial instalável em Windows 10/11
+Se aparecer um aviso ou bloqueio de segurança, não desative as proteções do Windows nem o Play Protect. Caso não consiga instalar com segurança, entre em contato pelo [repositório do projeto](https://github.com/erickcremona/PlanejaTech/issues).
 
-### Critérios de sucesso
+**Já tem o PlanejaTech instalado?** Feche a versão em uso antes de atualizar. No Android, a versão atualizável mantém a instalação antiga separada; os dados antigos não são transferidos automaticamente. Não desinstale uma versão que contenha informações que deseja preservar. Ao instalar uma versão compatível mais recente, o instalador do Android oferece a opção **Atualizar**, sem precisar remover a atual.
 
-- Em um cenário fictício, o professor cria turma, disciplina, período e plano de aula vinculado sem repetir dados já informados, adapta uma cópia, registra realização e replaneja
-- O professor encontra habilidades com códigos e fonte curricular verificável; sugestões de IA não substituem a referência oficial
-- O plano fictício pode ser exportado em DOCX e PDF, com conteúdo e modelo conferidos e sem alterar o original
-- O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup
-- IA desativada não realiza chamadas; seu uso opcional exige configuração e autorização, revisão do resultado e controles verificáveis de gasto
-- Comparação acompanhada com professor e planejamento equivalente mede tempo, retrabalho e clareza sem impor redução fictícia de tempo; metas quantitativas serão acordadas após observar a linha de base
+[Ver todas as versões e arquivos oficiais de teste](https://github.com/erickcremona/PlanejaTech/releases)
 
-Os fatos e as dúvidas atuais estão em references/business-context.json; consulte esse registro antes de continuar. Este resumo descreve o ponto de partida e deve acompanhar a evolução do produto.
+### Seu primeiro passeio pelo app
 
-## Estado e próximo passo
+1. Ao abrir, cadastre um perfil fictício de professor.
+2. Crie uma turma de exemplo e escolha o período.
+3. Experimente um planejamento de aula ou uma vivência.
+4. Salve, feche e abra novamente para conferir como retomar.
+5. Visite o **Estúdio Criativo** e experimente um dos materiais.
 
-A identidade, as decisões técnicas e a fábrica de PlanejaTech estão registradas. Na materialização, a fase registrada é discovery e os gates de escopo/plano permanecem pendentes.
+Você pode começar sem configurar IA.
 
-**Próximo passo:** leia references/project-state.json para confirmar o estado atual, revise o escopo e as dúvidas já registrados, consulte o especialista de domínio e prepare a próxima fase com critérios de aceite. Implemente somente após os aceites aplicáveis. Não reinicie cadastro, renomeação ou perguntas já respondidas.
+## Você continua no controle
 
-## Decisões técnicas registradas
+**Internet ou IA não são necessárias para planejar.** Os recursos essenciais funcionam localmente, inclusive offline. O navegador da versão portátil abre o aplicativo no próprio computador, não em um site hospedado na internet.
 
-Stack aprovada: Node.js 24 LTS / React 19 / Vite 8 / SQLite. Tecnologias selecionadas: Node.js 24.24.0, React 19.3.1, Vite 8.3.7, SQLite com adaptador isolado; node:sqlite candidato a validar. Apresentação registrada: Aplicativo Windows instalado por usuário, aberto no navegador local, sem hospedagem online. Consulte references/technology-decision.json para justificativas e fontes. A arquitetura aprovada está em references/architecture-decision.json; system design é incluído no desenho SDD somente se os requisitos justificarem, conforme docs/inicio/system-design.md; siga docs/inicio/arquitetura-contextual.md para reavaliar mudanças e preservar seus limites.
+**A IA é uma ajuda, não uma obrigação.** Se você quiser, poderá conectar um provedor de IA compatível e selecionar um modelo. Quando estiver configurada, a lista de modelos é preparada automaticamente. Você decide quando solicitar ajuda e revisa cada resultado antes de usar. Serviços externos podem exigir uma conta e ter custos próprios: nenhuma geração paga é ativada automaticamente.
 
-Domínio pesquisado: Planejamento pedagógico individual no Ensino Fundamental brasileiro. O especialista está registrado em references/domain-specialist.json e deve ser consultado por funcionalidade.
+**Os dados ficam no dispositivo.** A versão de computador e a de celular têm bases locais separadas; não há sincronização automática entre elas. Use somente informações fictícias durante os testes. No Windows, feche uma das versões antes de abrir a outra.
 
-Interface selecionada: react-vite 19.3.1. Consulte references/interface-profile.json e o briefing de UX/UI; a referência visual aprovada orienta o produto. Preparação não instala frontend nem aprova funcionalidades.
+## Quer entender melhor o projeto?
 
-## Trabalhe neste produto
+- [Detalhes das três interfaces](interfaces/README.md)
+- [Guia técnico e histórico do desenvolvimento](docs/guia-tecnico-professores.md)
+- [Avisos de licença e créditos de terceiros](THIRD-PARTY-NOTICES.md)
 
-Peça ao agente: “Retome PlanejaTech, confira contexto, decisões e estado atual e proponha o próximo passo autorizado.” Você não precisa conhecer comandos: a fábrica consulta product-status e explica onde está, o que falta e quem pode agir. Antes de aprovar o plano, peça orientação sobre como distribuir, testar e operar a versão; a fábrica usa release-preflight para preparar a estratégia proporcional ao contexto.
+<div align="center">
 
-[Retomada do produto](references/README.md) · [Arquitetura](docs/arquitetura/base.md) · [Fábrica dedicada](tools/PlanejaTech.IA.Toolkit/README.md) · [Planejamento da entrega](docs/inicio/planejamento-entrega.md) · [Publicação e operação](docs/inicio/publicacao.md).
+**PlanejaTech — um espaço para organizar, criar e acompanhar.**
 
-## Validação
+Projeto desenvolvido com base no [IntegraTech](https://github.com/erickcremona/IntegraTech), ferramenta-base criada por [Erick Cremona](https://www.linkedin.com/in/erick-cremona-6983a1383/).
 
-```powershell
-npm test
-npm run check
-```
-
-Estes comandos verificam o toolkit. Antes de aprovar o plano do produto, rode npm run toolkit -- validation-host no executor previsto e registre as capacidades e os limites observados.
-
-## Referências operacionais
-
-[Fluxo de uso do toolkit](docs/inicio/fluxo-toolkit.md) · [Loop assistido](docs/inicio/loop-engenharia.md) · [Interfaces](docs/inicio/interfaces.md) · [System design contextual](docs/inicio/system-design.md). Os manuais gerais são apoio técnico; o contexto e o estado deste produto definem o trabalho atual.
-
-Git, remotos existentes e arquivos pessoais foram preservados. Adoção não autoriza push, deploy ou implementação sem os gates aplicáveis.
-
-## Autoria da ferramenta
-
-**Ferramenta-base criada por [Erick Cremona](https://www.linkedin.com/in/erick-cremona-6983a1383/).**
-
-Este crédito identifica o criador da ferramenta de desenvolvimento. Não atribui a autoria dos produtos gerados, adotados ou desenvolvidos com ela a Erick Cremona; cada produto mantém seus próprios responsáveis e colaboradores.
-
-Os avisos de licença e os créditos de terceiros permanecem em [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-Este projeto foi criado com base no [IntegraTech](https://github.com/erickcremona/IntegraTech).
-
-A menção acima acompanha os projetos criados ou adotados com a ferramenta e registra sua origem, preservando a identidade e a autoria próprias de cada produto.
-
-### Opção desktop Windows (candidata de homologação V6.5)
-A interface Estúdio continua disponível na web local, sem hospedagem externa. O frontend desktop adicional utiliza os mesmos componentes e registros; os lançadores atualizados compartilham uma trava de sessão para evitar uso simultâneo. Feche uma versão antes de abrir a outra. A opção desktop terá instalador clássico por usuário (sem Node instalado à parte nem certificado próprio obrigatório). Pode haver alertas/bloqueios do Windows; não desative proteções. O pacote e os resultados ficam no workflow [Desktop Windows development validation](../../actions/workflows/planeja-desktop.yml), quando a execução completar. Não é uma publicação de produção: Windows 10/11 cliente, assinatura/revisões formais e testes nativos manuais permanecem separados. Use somente dados fictícios.
-
-## Android (candidato de homologação)
-
-O terceiro frontend utiliza a mesma interface adaptável e os módulos locais do PlanejaTech em uma janela Android. Os dados do celular ficam no armazenamento privado do próprio aplicativo, separados do computador; não há sincronização automática. O pacote de homologação será fornecido após os testes automatizados em emulador, com validação em aparelho físico ainda separada. A preparação de catálogo de IA não exige pergunta ao abrir, mas conectar a conta e autorizar a geração continuam escolhas do professor. Não introduza dados reais até concluir homologação e revisões formais. [Plano Android](docs/planos/estudio-android/design.md).
+</div>
