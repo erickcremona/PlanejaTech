@@ -1,4 +1,4 @@
-name: B7 Android C postrestart diagnosis (not product E2E)
+name: B7 Android C typed legacy alert diagnosis (not product E2E)
 on:
   push:
     branches: ['dot/estudio2-b7-boundary-diagnostic']
@@ -24,9 +24,19 @@ jobs:
         if: matrix.control != 'A'
         run: |
           npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
-          npm --prefix frontend run build
+          # Disposable QA overlay only: source tree unchanged in this branch.
+          # Exact hashes and explicit compile-time flag; never release this APK.
+          printf '%s  %s\n' e7c12c7a0139fd84b069e6e6d9d1b1734d2c55b05013ee99938f2d4f1d43be9e .github/relay/b7-legacy-overlay/animation-export.mjs | sha256sum -c
+          cp .github/relay/b7-legacy-overlay/animation-export.mjs frontend/src/animation-export.mjs
+          printf '%s  %s\n' d973a7d4b2e607958468e306f0d2c279de10f2fc874b2017c0f62b7c2e39f68e .github/relay/b7-legacy-overlay/animation.jsx | sha256sum -c
+          cp .github/relay/b7-legacy-overlay/animation.jsx frontend/src/animation.jsx
+          printf '%s  %s\n' 0835e4e3fa3e1b078c3f085ff25ccb5747720d435e5419756206d700cc4c1049 .github/relay/b7-legacy-overlay/b7-legacy-diagnostic.mjs | sha256sum -c
+          cp .github/relay/b7-legacy-overlay/b7-legacy-diagnostic.mjs frontend/src/b7-legacy-diagnostic.mjs
+          VITE_B7_LEGACY_DIAGNOSTIC=1 npm --prefix frontend run build
           node --test tests/android-session.test.mjs
           bash android/prepare-runtime.sh
+          git restore -- frontend/src/animation.jsx frontend/src/animation-export.mjs
+          rm -- frontend/src/b7-legacy-diagnostic.mjs
       - name: Prepare Android command line tools without assuming runner image
         run: |
           set -euo pipefail
@@ -209,5 +219,6 @@ jobs:
             ${{ runner.temp }}/b7-diagnostic/result.json
             ${{ runner.temp }}/b7-diagnostic/adb-version.txt
             ${{ runner.temp }}/b7-diagnostic/tracker-probe.json
+            ${{ runner.temp }}/b7-diagnostic/legacy-media-observation.json
           if-no-files-found: warn
           retention-days: 3

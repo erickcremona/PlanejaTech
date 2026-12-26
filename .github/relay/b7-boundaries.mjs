@@ -132,10 +132,19 @@ try{
    await legacyStep('teacher-review-check',()=>label('Conferi o filme para uso pedagógico').check());
    await legacyStep('confirm-review',()=>click('Confirmar revisão'));
    await legacyStep('export-enabled',()=>expect(btn('Exportar vídeo')).toBeEnabled());
-   await legacyStep('request-export',()=>click('Exportar vídeo'));
-   await legacyStep('preview-visible',()=>expect(movie()).toBeVisible({timeout:30000}));
-   await legacyStep('preview-ready',()=>expect.poll(()=>movie().evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2));
-   await legacyStep('preview-dimensions',async()=>assert.ok(await movie().evaluate(v=>v.videoWidth>0&&v.videoHeight>0)));
+   // Diagnostic observer only. Original actions/assertions remain identical.
+   let installed=false;
+   try{await page.evaluate(()=>{const events=[],start=performance.now();let overflow=false;window.__b7LegacyDiagnosticSink=record=>{if(events.length<240)events.push({ms:Math.round(performance.now()-start),...record});else overflow=true};window.__b7LegacyObservation={finish(){delete window.__b7LegacyDiagnosticSink;delete window.__b7LegacyObservation;return {events,overflow,telemetryPresent:events.some(e=>e.stage==='ui-render-begin')}}}});installed=true;emit('legacy-media-observer',{status:'installed'})}
+   catch(e){emit('legacy-media-observer',{status:'unavailable',...safeError(e)})}
+   try{
+    await legacyStep('request-export',()=>click('Exportar vídeo'));
+    await legacyStep('preview-visible',()=>expect(movie()).toBeVisible({timeout:30000}));
+    await legacyStep('preview-ready',()=>expect.poll(()=>movie().evaluate(v=>v.readyState),{timeout:30000}).toBeGreaterThanOrEqual(2));
+    await legacyStep('preview-dimensions',async()=>assert.ok(await movie().evaluate(v=>v.videoWidth>0&&v.videoHeight>0)));
+   }finally{
+    if(installed)try{const observation=await page.evaluate(()=>window.__b7LegacyObservation?.finish()??null);writeFileSync(join(out,'legacy-media-observation.json'),JSON.stringify({diagnosticOnly:true,observation},null,2));emit('legacy-media-observer',{status:observation?.telemetryPresent?'recorded':'missing'})}
+    catch(e){emit('legacy-media-observer',{status:'unavailable',...safeError(e)})}
+   }
    const pre=windowEvidence('pre-save-request');if(pre.osAnr){classification=pre.pixelLauncherAnr?'control-C-pixel-launcher-anr':'control-C-os-anr';throw Error('observed OS ANR before request');}assert.equal(pre.foreground,pkg);
    await stage('request-save-ui-once',()=>click('Salvar arquivo de vídeo'));
    // Observe only: no Save tap, no Wait/Close app, no recovery/mutation.
