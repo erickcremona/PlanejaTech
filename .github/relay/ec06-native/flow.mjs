@@ -114,3 +114,30 @@ export async function runNativeFlow({page,expect,reopen,mark,capture,boundary}){
   return {counts,afterRestart:{...tracker.counts},projectSha256:createHash('sha256').update(JSON.stringify(applied)).digest('hex'),status:'observed-pass'};
  }finally{tracker.detach()}
 }
+
+// Retain only fixed step IDs and allowlisted classifications, never an
+// exception message, stack, actual/expected value, path, URL or credential.
+export function createBoundaryRecorder(emit){
+ let failed=null;
+ const safeCode=new Set(['ERR_ASSERTION','EPERM','EACCES','ENOENT','ETIMEDOUT','ECONNREFUSED','EPIPE','ECONNRESET']);
+ const safeClass=new Set(['AssertionError','Error','TimeoutError','TypeError']);
+ function classify(e){
+  const errorClass=safeClass.has(e?.name)?e.name:'unknown';
+  const errorCode=safeCode.has(e?.code)?e.code:null;
+  const m=String(e?.message??'');
+  const errorKind=errorClass==='AssertionError'?'assertion':
+   errorClass==='TimeoutError'||errorCode==='ETIMEDOUT'||/timed out|timeout .* exceeded/i.test(m)?'timeout':
+   errorCode==='EPERM'||errorCode==='EACCES'||/spawn .* (EPERM|EACCES)/i.test(m)?'process-permission':
+   errorCode==='ENOENT'||/executable doesn't exist|executable not found/i.test(m)?'missing-executable':
+   /process failed to launch|failed to launch|process did exit|process exited/i.test(m)?'launch-failed':
+   /target.*closed|browser.*closed|connection.*closed/i.test(m)?'connection-closed':
+   errorCode==='ECONNREFUSED'?'connection-refused':'unclassified';
+  return {errorClass,errorCode,errorKind};
+ }
+ return {async check(stage,fn){
+  if(!/^[a-z0-9-]{1,80}$/.test(stage))throw Error('invalid static evidence stage');
+  emit({stage,status:'started'});
+  try {const value=await fn();emit({stage,status:'passed'});return value}
+  catch(e){failed=stage;emit({stage,status:'failed',...classify(e)});throw e}
+ },lastFailed:()=>failed};
+}
