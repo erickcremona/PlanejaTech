@@ -46,37 +46,37 @@
   "sources": [
     {
       "id": "android-codec",
-      "url": "https://developer.android.com/reference/android/media/MediaCodec",
-      "title": "android-codec",
-      "publisher": "Android Developers",
-      "authority": "primary official documentation/specification",
-      "relevance": "audiovisual/unificação MediaCodec contrato de timestamps/encoder/decoder; qualificação real necessária.",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaCodec.java",
+      "title": "AOSP Android 15 MediaCodec API source",
+      "publisher": "Android Open Source Project",
+      "authority": "Código fonte primário AOSP e Javadocs fixados no commit da tag Android 15 API 35, verificados por blob Git; coleta oficial pendente",
+      "relevance": "audiovisual/unificação: API MediaCodec de entrada, saída, timestamps em microssegundos e EOS; não atesta capacidade do dispositivo nem encoder real.",
       "findings": [
-        "API recebe timestamps de apresentação em microssegundos e expõe encoder/decoder. Capacidade real exige ensaio."
+        "Javadocs do queueInputBuffer descrevem PTS em microssegundos e EOS; BufferInfo contém presentationTimeUs, offset e size. O contrato exige validação de saída e decoder no candidato real."
       ],
       "required": true
     },
     {
       "id": "android-muxer",
-      "url": "https://developer.android.com/reference/android/media/MediaMuxer",
-      "title": "android-muxer",
-      "publisher": "Android Developers",
-      "authority": "primary official documentation/specification",
-      "relevance": "audiovisual/unificação faixas AVC/AAC e ordem de amostras, adaptação de vídeo-only para prova real audiovisual.",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaMuxer.java",
+      "title": "AOSP Android 15 MediaMuxer API source",
+      "publisher": "Android Open Source Project",
+      "authority": "Código fonte primário AOSP e Javadocs fixados no commit da tag Android 15 API 35, verificados por blob Git; coleta oficial pendente",
+      "relevance": "audiovisual/unificação: addTrack, writeSampleData, informações e ordenação de amostras e final sample; avaliar AVC/AAC real, não inferir licença.",
       "findings": [
-        "Tracks e amostras são registrados explicitamente em ordem cronológica; testar contêiner de vídeo sem áudio e último sample."
+        "Javadocs apresentam faixas áudio/vídeo separadas e amostras em ordem cronológica por faixa, com PTS e EOS; inspecionar várias faixas e final de arquivo produzido."
       ],
       "required": true
     },
     {
       "id": "android-extractor",
-      "url": "https://developer.android.com/reference/android/media/MediaExtractor",
-      "title": "android-extractor",
-      "publisher": "Android Developers",
-      "authority": "primary official documentation/specification",
-      "relevance": "audiovisual/unificação verificação de faixas e PTS; decoder real e testes.",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaExtractor.java",
+      "title": "AOSP Android 15 MediaExtractor API source",
+      "publisher": "Android Open Source Project",
+      "authority": "Código fonte primário AOSP e Javadocs fixados no commit da tag Android 15 API 35, verificados por blob Git; coleta oficial pendente",
+      "relevance": "audiovisual/unificação: oracle independente de índice de faixa, formato e tempo de amostra, combinado com decoder completo e hashes.",
       "findings": [
-        "A leitura fornece índice de faixa e PTS de amostra; combinar com decodificação integral e oracle independente."
+        "Código e Javadocs expõem getTrackFormat, readSampleData, getSampleTrackIndex, getSampleTime e advance; verificar ordem e PTS reais e decodificação, não mera abertura."
       ],
       "required": true
     },
@@ -93,14 +93,14 @@
       "required": true
     },
     {
-      "id": "w3-audio",
-      "url": "https://www.w3.org/TR/2021/REC-webaudio-20210617/",
-      "title": "Web Audio API",
-      "publisher": "W3C",
-      "authority": "Fonte primária oficial do titular, projeto ou organismo especificador; leitura preliminar; requer coleta oficial",
-      "relevance": "audiovisual/unificação composição, áudio estrutural silencioso quando escolhido, prova sonora no arquivo; substituição proposta MDN.",
+      "id": "mdn-audio",
+      "url": "https://raw.githubusercontent.com/mdn/content/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/api/audiocontext/createmediastreamdestination/index.md",
+      "title": "AudioContext createMediaStreamDestination developer reference",
+      "publisher": "MDN Web Docs",
+      "authority": "Referência de desenvolvedores da Web fixada por commit e blob Git verificado; aponta para Web Audio API. Não é texto normativo integral; coleta oficial pendente.",
+      "relevance": "audiovisual/unificação: grafo Web Audio para captura local de áudio por MediaStream, exemplo MediaRecorder, prova de faixa silente ou audível ainda depende do produto.",
       "findings": [
-        "MediaStreamAudioDestinationNode pode fornecer uma faixa de áudio a um MediaStream."
+        "Método cria MediaStreamAudioDestinationNode com stream de áudio acessível; exemplo conecta um nó a destino e usa MediaRecorder no stream para criar arquivo. Não garante cadência, MIME ou som efetivo; esses critérios continuam em testes e MediaStream Recording."
       ],
       "required": true
     },
@@ -192,7 +192,7 @@
   "synthesis": [
     {
       "topic": "android-codec",
-      "finding": "API recebe timestamps de apresentação em microssegundos e expõe encoder/decoder. Capacidade real exige ensaio.",
+      "finding": "Javadocs do queueInputBuffer descrevem PTS em microssegundos e EOS; BufferInfo contém presentationTimeUs, offset e size. O contrato exige validação de saída e decoder no candidato real.",
       "source_ids": [
         "android-codec"
       ],
@@ -200,7 +200,7 @@
     },
     {
       "topic": "android-muxer",
-      "finding": "Tracks e amostras são registrados explicitamente em ordem cronológica; testar contêiner de vídeo sem áudio e último sample.",
+      "finding": "Javadocs apresentam faixas áudio/vídeo separadas e amostras em ordem cronológica por faixa, com PTS e EOS; inspecionar várias faixas e final de arquivo produzido.",
       "source_ids": [
         "android-muxer"
       ],
@@ -208,7 +208,7 @@
     },
     {
       "topic": "android-extractor",
-      "finding": "A leitura fornece índice de faixa e PTS de amostra; combinar com decodificação integral e oracle independente.",
+      "finding": "Código e Javadocs expõem getTrackFormat, readSampleData, getSampleTrackIndex, getSampleTime e advance; verificar ordem e PTS reais e decodificação, não mera abertura.",
       "source_ids": [
         "android-extractor"
       ],
@@ -223,10 +223,10 @@
       "kind": "external_finding"
     },
     {
-      "topic": "w3-audio",
-      "finding": "MediaStreamAudioDestinationNode pode fornecer uma faixa de áudio a um MediaStream.",
+      "topic": "mdn-audio",
+      "finding": "Método cria MediaStreamAudioDestinationNode com stream de áudio acessível; exemplo conecta um nó a destino e usa MediaRecorder no stream para criar arquivo. Não garante cadência, MIME ou som efetivo; esses critérios continuam em testes e MediaStream Recording.",
       "source_ids": [
-        "w3-audio"
+        "mdn-audio"
       ],
       "kind": "external_finding"
     },
@@ -290,21 +290,21 @@
   "coverage": [
     {
       "topic": "android-codec",
-      "rationale": "audiovisual/unificação MediaCodec contrato de timestamps/encoder/decoder; qualificação real necessária.",
+      "rationale": "audiovisual/unificação: API MediaCodec de entrada, saída, timestamps em microssegundos e EOS; não atesta capacidade do dispositivo nem encoder real.",
       "source_ids": [
         "android-codec"
       ]
     },
     {
       "topic": "android-muxer",
-      "rationale": "audiovisual/unificação faixas AVC/AAC e ordem de amostras, adaptação de vídeo-only para prova real audiovisual.",
+      "rationale": "audiovisual/unificação: addTrack, writeSampleData, informações e ordenação de amostras e final sample; avaliar AVC/AAC real, não inferir licença.",
       "source_ids": [
         "android-muxer"
       ]
     },
     {
       "topic": "android-extractor",
-      "rationale": "audiovisual/unificação verificação de faixas e PTS; decoder real e testes.",
+      "rationale": "audiovisual/unificação: oracle independente de índice de faixa, formato e tempo de amostra, combinado com decoder completo e hashes.",
       "source_ids": [
         "android-extractor"
       ]
@@ -317,10 +317,10 @@
       ]
     },
     {
-      "topic": "w3-audio",
-      "rationale": "audiovisual/unificação composição, áudio estrutural silencioso quando escolhido, prova sonora no arquivo; substituição proposta MDN.",
+      "topic": "mdn-audio",
+      "rationale": "audiovisual/unificação: grafo Web Audio para captura local de áudio por MediaStream, exemplo MediaRecorder, prova de faixa silente ou audível ainda depende do produto.",
       "source_ids": [
-        "w3-audio"
+        "mdn-audio"
       ]
     },
     {
