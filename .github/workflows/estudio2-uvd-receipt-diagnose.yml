@@ -1,0 +1,67 @@
+name: Estudio - diagnostico de estabilidade dos recibos R3
+on:
+  push:
+    branches: [dot/uvd-android-bridge-research]
+    paths: ['.github/workflows/estudio2-uvd-receipt-diagnose.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Recuperar recibos originais
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          A="$RUNNER_TEMP/original-r3.zip"
+          curl -fsSL --retry 1 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17934855705/zip" -o "$A"
+          echo "461c313deb5ea9710c9e10d82e1d2da4d8fd1e1ed19b9617d4b6209db7c1d6d0  $A" | sha256sum -c -
+          python3 - "$A" "$RUNNER_TEMP" <<'PY'
+          import zipfile,sys,hashlib,json,pathlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+            sums=z.read('SHA256SUMS').decode().splitlines()
+            for line in sums:
+              h,name=line.split('  ',1); name=name.removeprefix('./')
+              assert len(pathlib.PurePosixPath(name).parts)==1 and hashlib.sha256(z.read(name)).hexdigest()==h
+            assert z.read('head.txt').decode().strip()=='b9e7669df361530a3fef364c51f1f8f6895e2576'
+            p=z.read('domain-preparation-with-receipts.json'); assert hashlib.sha256(p).hexdigest()=='5e0074a6f563eb2efeff80c6ad756c2243046649850923a6d071d09f751d4607'
+            j=json.loads(p); assert len(j['sources'])==11 and all(s.get('receipt') for s in j['sources'])
+            assert j['context_sha256']=='d9a48fca17f842ac2da251d4bfde83ae1bacd65c27abad9b491d5fadcbf197cc'
+            (pathlib.Path(sys.argv[2])/'original-r3-preparation.json').write_bytes(p)
+          PY
+      - name: Diagnosticar estabilidade de todas as fontes, sem recolher ou aprovar
+        shell: bash
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/.github/relay/uvd-research/context-candidate.json"
+          T="$GITHUB_WORKSPACE/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs"
+          echo "a4dd495f67bd2854571555e440f80716a907be0f2f318de1fbd401f555a35c5d  $P" | sha256sum -c -
+          test "$(git hash-object tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs)" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          O="$RUNNER_TEMP/receipt-stability"
+          mkdir -p "$O"
+          set +e
+          node "$T" research-diagnose --context-file "$P" --preparation-file "$RUNNER_TEMP/original-r3-preparation.json" > "$O/diagnose.json" 2>"$O/diagnose.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$O/diagnose.exit"
+          git rev-parse HEAD > "$O/head.txt"
+          node -e 'const x=require(process.argv[1]);console.log("Observed stability",x.status,"approval",x.approval,(x.sources||[]).map(s=>({id:s.id,status:s.status,reason:s.reason_code})))' "$O/diagnose.json"
+          (cd "$O"; sha256sum diagnose.json diagnose.stderr diagnose.exit head.txt > SHA256SUMS)
+          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-r3-receipt-stability
+          path: ${{ runner.temp }}/receipt-stability/
+          retention-days: 7
+          if-no-files-found: error
