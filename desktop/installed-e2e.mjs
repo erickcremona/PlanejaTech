@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {join,resolve} from 'node:path';
+import {join,resolve,win32} from 'node:path';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,lstat} from 'node:fs/promises';
 import {_electron,chromium,expect} from '../frontend/node_modules/@playwright/test/index.mjs';
 import {ensureProfile} from '../frontend/tests/profile-fixture.mjs';
 import {prepareHomologationBase} from '../packaging/homologacao/private-storage.mjs';
@@ -45,7 +45,7 @@ async function desktopSaveVideoDialog(destination,expectedName,imageName){
  const identity=await desktop.evaluate(({BrowserWindow})=>{const ws=BrowserWindow.getAllWindows();if(ws.length!==1)throw Error('one window required');const h=ws[0].getNativeWindowHandle();return {pid:process.pid,hwnd:(h.length===8?h.readBigUInt64LE():BigInt(h.readUInt32LE())).toString()}});
  const script=String.raw`
  $ErrorActionPreference='Stop'
- Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing
+ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing,System.Windows.Forms
  Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -58,6 +58,8 @@ public static class PlanejaSaveDialog {
  [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
  [DllImport("user32.dll")]static extern IntPtr GetWindow(IntPtr h,uint cmd);
  [DllImport("user32.dll")]public static extern bool IsWindow(IntPtr h);
+ [DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);
+ [DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);
  [DllImport("user32.dll")]public static extern bool IsWindowEnabled(IntPtr h);
  [DllImport("user32.dll")]public static extern bool IsChild(IntPtr p,IntPtr c);
@@ -124,12 +126,28 @@ public static class PlanejaSaveDialog {
  $r=[PlanejaSaveDialog]::Bounds($popup);if($r.Width -lt 1 -or $r.Height -lt 1){throw 'Save As not visible'}
  $bitmap=[System.Drawing.Bitmap]::new($r.Width,$r.Height);$graphics=[System.Drawing.Graphics]::FromImage($bitmap)
  try{$graphics.CopyFromScreen($r.Left,$r.Top,0,0,$bitmap.Size);$bitmap.Save($env:PLANEJA_SAVE_IMAGE,[System.Drawing.Imaging.ImageFormat]::Png)}finally{$graphics.Dispose();$bitmap.Dispose()}
+ # A real key event updates the shell dialog model, not just displayed edit text.
+ $entry=if($pickMethod -eq 'win32'){[System.Windows.Automation.AutomationElement]::FromHandle($edit)}else{$uiaEdit}
+ if($entry.Current.ProcessId -ne $appPid -or !$entry.Current.IsEnabled -or $entry.Current.IsOffscreen){throw 'Unverified filename input'}
+ $null=[PlanejaSaveDialog]::SetForegroundWindow($popup)
+ $entry.SetFocus()
+ $focused=[System.Windows.Automation.AutomationElement]::FocusedElement
+ if([PlanejaSaveDialog]::GetForegroundWindow() -ne $popup -or $focused.Current.ProcessId -ne $appPid -or ![System.Windows.Automation.Automation]::Compare($focused,$entry)){throw 'Native filename focus not established'}
+ if($env:PLANEJA_SAVE_DESTINATION -notmatch '^[A-Za-z]:\\(?:[A-Za-z0-9_. -]+\\)+[A-Za-z0-9_. -]+\.(mp4|webm)$'){throw 'Unexpected isolated QA destination'}
+ [System.Windows.Forms.SendKeys]::SendWait('^a')
+ [System.Windows.Forms.SendKeys]::SendWait($env:PLANEJA_SAVE_DESTINATION)
+ Start-Sleep -Milliseconds 100
+ $observed=if($pickMethod -eq 'win32'){[PlanejaSaveDialog]::Text($popup,$edit,$appPid)}else{$entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value}
+ if($observed -cne $env:PLANEJA_SAVE_DESTINATION -or [PlanejaSaveDialog]::GetForegroundWindow() -ne $popup){throw 'Native filename readback failed'}
+ [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+ if(![PlanejaSaveDialog]::Owns($owner,$popup,$appPid) -or [PlanejaSaveDialog]::GetForegroundWindow() -ne $popup){throw 'Native save owner changed'}
+ $observedAfter=if($pickMethod -eq 'win32'){[PlanejaSaveDialog]::Text($popup,$edit,$appPid)}else{$entry.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value}
+ if($observedAfter -cne $env:PLANEJA_SAVE_DESTINATION){throw 'Native filename changed on focus exit'}
+ @{ownerVerified=$true;popupObserved=$true;method='keyboard';focusedExact=$true;typedExact=$true;afterTabExact=$true;controls=$records} | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 $env:PLANEJA_SAVE_DIAGNOSTIC
  if($pickMethod -eq 'win32'){
-  if(![PlanejaSaveDialog]::SetFile($popup,$edit,$appPid,$previous,$env:PLANEJA_SAVE_DESTINATION) -or ![PlanejaSaveDialog]::Click($owner,$popup,$button,$appPid)){throw 'Verified native save input failed'}
+  if(![PlanejaSaveDialog]::Click($owner,$popup,$button,$appPid)){throw 'Verified native Save button failed'}
  }else{
-  $vp=$uiaEdit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-  if($vp.Current.Value -cne $previous -or $vp.Current.IsReadOnly -or !$uiaButton.Current.IsEnabled -or $uiaButton.Current.ProcessId -ne $appPid -or $uiaButton.Current.Name.Replace('&','').Trim() -notin @('Save','Salvar')){throw 'Native save controls changed'}
-  $vp.SetValue($env:PLANEJA_SAVE_DESTINATION);if($vp.Current.Value -cne $env:PLANEJA_SAVE_DESTINATION){throw 'Native filename readback failed'}
+  if(!$uiaButton.Current.IsEnabled -or $uiaButton.Current.ProcessId -ne $appPid -or $uiaButton.Current.Name.Replace('&','').Trim() -notin @('Save','Salvar')){throw 'Native Save button changed'}
   $uiaButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
  }
  Write-Output 'native-save-dialog-observed-and-invoked'
@@ -168,10 +186,13 @@ async function desktopVideoJourney(page,{title,profile,width,height,scenes,secon
  const extension=format==='mp4-avc-aac'?'mp4':'webm',artifact='media-ec04-desktop-'+key+'.'+extension,dest=join(out,artifact);
  // Observe real filename from native download event without selecting a
  // path programmatically. The actual native Save As does the selection.
- await desktop.evaluate(({BrowserWindow})=>{globalThis.__planejaEC04Download=null;BrowserWindow.getAllWindows()[0].webContents.session.once('will-download',(_e,item)=>{globalThis.__planejaEC04Download={filename:item.getFilename(),state:'started'};item.once('done',(_e,state)=>globalThis.__planejaEC04Download.state=state);});});
+ await desktop.evaluate(({BrowserWindow})=>{globalThis.__planejaEC04Download=null;BrowserWindow.getAllWindows()[0].webContents.session.once('will-download',(_e,item)=>{globalThis.__planejaEC04Download={filename:item.getFilename(),state:'started'};item.once('done',(_e,state)=>{globalThis.__planejaEC04Download.state=state;globalThis.__planejaEC04Download.savePath=item.getSavePath();});});});
  await click('Salvar cópia');await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaEC04Download?.filename??null)).not.toBeNull();
  const filename=await desktop.evaluate(()=>globalThis.__planejaEC04Download.filename);assert.match(filename,format==='mp4-avc-aac'?/\.mp4$/i:/\.webm$/i);assert.ok(!/[\\/]/.test(filename));await desktopSaveVideoDialog(dest,filename,'desktop-ec04-'+key+'-save-dialog.png');
- await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaEC04Download?.state),{timeout:30000}).toBe('completed');const copied=await readFile(dest);assert.equal(copied.length,preview.bytes);assert.equal(sha(copied),preview.sha256);
+ await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaEC04Download?.state),{timeout:30000}).toBe('completed');
+ const receipt=await desktop.evaluate(()=>globalThis.__planejaEC04Download),actualPath=receipt?.savePath??'',same=(a,b)=>win32.normalize(a).toLowerCase()===win32.normalize(b).toLowerCase();
+ const requestedFile=await lstat(dest).catch(()=>null),saveCheck={sameRequestedPath:!!actualPath&&same(actualPath,dest),sameRequestedDirectory:!!actualPath&&same(win32.dirname(actualPath),win32.dirname(dest)),sameFilename:!!actualPath&&win32.basename(actualPath).toLowerCase()===win32.basename(dest).toLowerCase(),expectedExtension:'.'+extension,actualExtension:win32.extname(actualPath).toLowerCase(),requestedFileExists:!!requestedFile?.isFile()};
+ console.log('DESKTOP_EC04_SAVE_RESULT '+JSON.stringify(saveCheck));assert.ok(saveCheck.sameRequestedPath&&saveCheck.sameFilename&&saveCheck.requestedFileExists&&saveCheck.actualExtension===saveCheck.expectedExtension,'Native Save As destination mismatch');const copied=await readFile(dest);assert.equal(copied.length,preview.bytes);assert.equal(sha(copied),preview.sha256);
  await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');await panel().getByRole('button',{name:'Conferir vídeo guardado',exact:true}).click();await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:120000});assert.deepEqual(await api(ep,{action:'get',projectId:p.id}),accepted);assert.equal((await api(ep,{action:'status',jobId:job.id})).result.sha256,preview.sha256);
  async function originalHash(q){const digest=createHash('sha256');for(let off=0;off<q.bytes;off+=128*1024){const length=Math.min(128*1024,q.bytes-off),v=await api(assets,{action:'read',assetId:q.id,offset:off,length});assert.equal(v.offset,off);const b=Buffer.from(v.data,'base64');assert.equal(b.length,length);digest.update(b);}return digest.digest('hex');}
  assert.equal(await originalHash(original),sha(wave));assert.equal(await originalHash(photo),sha(image));await page.screenshot({path:join(out,'desktop-ec04-'+key+'-reopened.png')});await writeFile(join(out,'media-ec04-desktop-'+key+'.json'),JSON.stringify({artifact,jobId:job.id,snapshotHash:job.snapshotHash,revision:accepted.revision,format,preview,bytes:copied.length,sha256:sha(copied),width,height,frameCount:job.result.frameCount,reopened:true,originalsPreserved:true,nativeSaveAs:true},null,2));

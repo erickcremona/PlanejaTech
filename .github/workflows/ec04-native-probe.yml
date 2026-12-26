@@ -1,4 +1,4 @@
-name: EC04 native installed probe
+name: EC04 native installed probe (desktop Save As)
 on:
   push:
     branches: ['dot/estudio2-ec04-native-probe']
@@ -7,7 +7,3 @@ permissions:
 jobs:
   desktop-native:
     uses: ./.github/workflows/planeja-desktop.yml
-  android-native:
-    uses: ./.github/workflows/planeja-android.yml
-    with:
-      distribution: false
