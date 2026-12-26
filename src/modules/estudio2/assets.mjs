@@ -5,7 +5,8 @@ import {openDatabase,studioMigrations,runTransaction} from '../../runtime/databa
 import {conflict,integer,invalid,readTx,shape,text,uuid} from '../acompanhamento/common.mjs';
 import {limits,projectAssets,inspectPcmWav,assetRangeReader} from './validate.mjs';
 import {studioMutation} from './operations.mjs';
-const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio']]);
+import {inspectClip} from './validate.mjs';
+const formats=new Map([['image/png','image'],['audio/wav','audio'],['audio/wave','audio'],['video/mp4','clip'],['video/webm','clip']]);
 const authorizations=new Set(['own','original','authorized']);
 const shaExpression=/^[a-f0-9]{64}$/;
 function canonicalBytes(value){
@@ -142,10 +143,14 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    Object.assign(value,{canonical:info.canonical,channels:info.channels,sampleRate:info.sampleRate,bits:info.bits,frames:info.frames});
    const derived=relation.get(row.id);if(derived){value.originalAssetId=derived.original_asset_id;value.profile=derived.profile;}
   }
+  if(row.kind==='clip'&&row.status==='ready'){
+   const c=db.prepare('SELECT * FROM studio_clip_metadata WHERE asset_id=?').get(row.id);if(!c)invalid('media');
+   Object.assign(value,{validation:'structural',videoCodec:c.video_codec,audioCodec:c.audio_codec,frameCount:c.frame_count,audioDurationMs:c.audio_duration_ms});
+  }
   return value;
  }
  const verifiedReady=new Set();
- function reserved(){return db.prepare("SELECT coalesce(sum(byte_count),0) AS bytes,coalesce(sum(CASE WHEN status='uploading' THEN byte_count-received ELSE 0 END),0) AS pending FROM studio_assets").get();}
+ function reserved(){return db.prepare("SELECT (SELECT coalesce(sum(byte_count),0) FROM studio_assets)+(SELECT coalesce(sum(byte_count),0) FROM studio_composition_jobs) AS bytes,(SELECT coalesce(sum(CASE WHEN status='uploading' THEN byte_count-received ELSE 0 END),0) FROM studio_assets)+(SELECT coalesce(sum(CASE WHEN status='running' THEN byte_count-received ELSE 0 END),0) FROM studio_composition_jobs) AS pending").get();}
  function diskRoom(bytes){let available;try{const st=diskStats(dir,{bigint:true});available=BigInt(st.bavail)*BigInt(st.bsize);}catch{invalid('storage');}if(available<BigInt(limits.storageReserve)+BigInt(bytes))invalid('storage');}
  function verifyChunks(row){
   const hash=createHash('sha256');let next=0;
@@ -175,7 +180,8 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    if(row.received!==row.byte_count)conflict();
    verifyChunks(row);
    const read=(off,len)=>range(row.id,off,len);
-   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):inspectPcmWav(read,row.byte_count);
+   const metadata=row.mime==='image/png'?png(read(0,row.byte_count)):row.kind==='clip'?inspectClip(read,row.byte_count,row.mime):inspectPcmWav(read,row.byte_count);
+   if(row.kind==='clip')db.prepare('INSERT INTO studio_clip_metadata(asset_id,video_codec,audio_codec,frame_count,audio_duration_ms) VALUES(?,?,?,?,?)').run(row.id,metadata.videoCodec,metadata.audioCodec,metadata.frameCount,metadata.audioDurationMs);
    db.prepare("UPDATE studio_assets SET status='ready',width=?,height=?,duration_ms=? WHERE id=?").run(metadata.width,metadata.height,metadata.durationMs,row.id);
    return map(fetch(row.id));
   });
@@ -260,6 +266,13 @@ export function openMediaStore(dir,{libraryLimitBytes=limits.libraryBytes,diskSt
    case 'complete':shape(input,['action','assetId']);return complete(input.assetId);
    case 'abort':shape(input,['action','assetId']);return this.abort(input.assetId);
    case 'read':shape(input,['action','assetId','offset','length']);return this.read(input.assetId,input.offset,input.length);
+   case 'clipFrameMap':shape(input,['action','assetId']);return readTx(db,()=>{
+    const row=fetch(input.assetId);if(row.kind!=='clip'||row.status!=='ready')invalid('assetId');verifyChunks(row);
+    const actual=inspectClip((off,len)=>range(row.id,off,len),row.byte_count,row.mime);
+    const saved=db.prepare('SELECT * FROM studio_clip_metadata WHERE asset_id=?').get(row.id);
+    if(!saved||saved.video_codec!==actual.videoCodec||saved.audio_codec!==actual.audioCodec||saved.frame_count!==actual.frameCount||saved.audio_duration_ms!==actual.audioDurationMs||row.width!==actual.width||row.height!==actual.height||row.duration_ms!==actual.durationMs)invalid('media');
+    const {frameMapSha256,framePtsUs,endUs}=actual;return {assetId:row.id,sha256:row.sha256,frameMapSha256,framePtsUs,endUs};
+   });
    case 'inspect':shape(input,['action','assetId']);return readTx(db,()=>map(fetch(input.assetId)));
    default:invalid('action');
   }},

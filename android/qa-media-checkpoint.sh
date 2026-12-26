@@ -41,7 +41,22 @@ done
 # Repeat the same per-runner per-user ACL preflight as the initial boot.
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
 [[ -r /dev/kvm && -w /dev/kvm ]]
-emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swangle -no-snapshot > "$out/media-emulator.log" 2>&1 </dev/null &
+# Preserve the explicitly preflighted runner backend across the same-image restart.
+# Existing callers without that configured preflight retain the previously tested swangle route.
+gpu=${PLANEJA_QA_GPU:-swangle}
+[[ "$gpu" = lavapipe || "$gpu" = swangle ]]
+if [[ "$gpu" = lavapipe ]]; then
+  test -s "$out/media-emulator-gpu-modes.txt"
+  grep -qi 'lavapipe' "$out/media-emulator-gpu-modes.txt"
+  test -s "$out/media-emulator-ldd.txt"
+  grep -Eq 'libpulse\.so\.0 => /' "$out/media-emulator-ldd.txt"
+  test -s "$out/media-emulator-version.txt"
+fi
+if [[ "$gpu" = lavapipe ]]; then
+  emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu lavapipe -no-snapshot > "$out/media-emulator.log" 2>&1 </dev/null &
+else
+  emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swangle -no-snapshot > "$out/media-emulator.log" 2>&1 </dev/null &
+fi
 pid=$!
 printf '%s\n' "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
 for i in $(seq 1 120); do
