@@ -255,10 +255,13 @@ async function desktopClipJourney(page){
   await click('Compor vídeo');await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:120000});
   const v=panel().locator('video');await expect(v).toBeVisible();await expect.poll(()=>v.evaluate(x=>x.readyState)).toBeGreaterThanOrEqual(2);
   const actual=await v.evaluate(async el=>{
-   const ctx=new OfflineAudioContext(1,1,48000),bytes=await(await fetch(el.currentSrc||el.src)).arrayBuffer(),audio=await ctx.decodeAudioData(bytes);
+   const ctx=new OfflineAudioContext(1,1,48000),bytes=await(await fetch(el.currentSrc||el.src)).arrayBuffer();
+   // Web Audio consumes/detaches the buffer passed to decodeAudioData. Keep
+   // the actual preview bytes immutable while independently decoding a copy.
+   const byteLength=bytes.byteLength,hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),audio=await ctx.decodeAudioData(bytes.slice(0));
    const rms=(begin,end)=>{let q=0,n=0;for(let c=0;c<audio.numberOfChannels;c++){const a=audio.getChannelData(c);for(let i=Math.floor(begin*audio.sampleRate);i<Math.min(a.length,Math.floor(end*audio.sampleRate));i++){q+=a[i]*a[i];n++;}}return Math.sqrt(q/Math.max(1,n));};
    let peak=0;for(let c=0;c<audio.numberOfChannels;c++)for(const sample of audio.getChannelData(c))peak=Math.max(peak,Math.abs(sample));
-   return {duration:el.duration,width:el.videoWidth,height:el.videoHeight,bytes:bytes.byteLength,hash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join(''),firstRms:rms(.2,.75),lastRms:rms(1.25,1.75),peak};
+   return {duration:el.duration,width:el.videoWidth,height:el.videoHeight,bytes:byteLength,hash,firstRms:rms(.2,.75),lastRms:rms(1.25,1.75),peak};
   });
   assert.equal(actual.width,1280);assert.equal(actual.height,720);assert.ok(Math.abs(actual.duration-seconds)<.15);
   if(mode==='mix')assert.ok(actual.firstRms>.01&&actual.lastRms>.01);else assert.ok(actual.peak<.001);
@@ -266,7 +269,9 @@ async function desktopClipJourney(page){
   await click('Reproduzir prévia');await expect.poll(()=>v.evaluate(x=>x.ended),{timeout:15000}).toBe(true);
   const pixels=await page.evaluate(()=>{const {q,stop}=window.qaClipPixels;stop();delete window.qaClipPixels;return q});assert.ok(pixels.length>3);
   if(mode==='mix')assert.ok(pixels.some(x=>x.t>.2&&x.t<.8&&x.red-x.blue>80)&&pixels.some(x=>x.t>1.2&&x.t<1.8&&x.blue-x.red>80));else assert.ok(pixels.some(x=>x.t>.2&&x.t<.8&&x.blue-x.red>80));
-  const job=(await api(ep,{action:'jobs',projectId:p.id,limit:10})).find(x=>x.status==='completed'&&x.result.sha256===actual.hash);assert.ok(job);assert.equal(job.result.frameCount,seconds*24);assert.equal(job.result.bytes,actual.bytes);
+  const jobs=await api(ep,{action:'jobs',projectId:p.id,limit:10});
+  console.log('DESKTOP_CLIP_ACTUAL '+JSON.stringify({mode,preview:{bytes:actual.bytes,sha256:actual.hash,rms:[actual.firstRms,actual.lastRms],peak:actual.peak},jobs:jobs.map(x=>({status:x.status,sha256:x.result?.sha256??null,bytes:x.result?.bytes??null}))}));
+  const job=jobs.find(x=>x.status==='completed'&&x.result.sha256===actual.hash);assert.ok(job);assert.equal(job.result.frameCount,seconds*24);assert.equal(job.result.bytes,actual.bytes);
   const extension=format==='mp4-avc-aac'?'mp4':'webm',artifact='media-ec04-desktop-clip-'+mode+'.'+extension,dest=join(out,artifact);
   await desktop.evaluate(({BrowserWindow})=>{globalThis.__planejaEC04Download=null;BrowserWindow.getAllWindows()[0].webContents.session.once('will-download',(_e,item)=>{globalThis.__planejaEC04Download={filename:item.getFilename(),state:'started'};item.once('done',(_e,state)=>{globalThis.__planejaEC04Download.state=state;globalThis.__planejaEC04Download.savePath=item.getSavePath();});});});
   await click('Salvar cópia');await expect.poll(()=>desktop.evaluate(()=>globalThis.__planejaEC04Download?.filename??null)).not.toBeNull();
