@@ -18,8 +18,8 @@ jobs:
         run: |
           set -euo pipefail
           A="$RUNNER_TEMP/original-evidence.zip"
-          curl -fsSL --retry 1 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17934012301/zip" -o "$A"
-          echo "0ea69ae1bc91f21bf1e65867f418e767a4b46293d251bf21e4cf4ab66a55564d  $A" | sha256sum -c -
+          curl -fsSL --retry 1 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17934855705/zip" -o "$A"
+          echo "461c313deb5ea9710c9e10d82e1d2da4d8fd1e1ed19b9617d4b6209db7c1d6d0  $A" | sha256sum -c -
           python3 - "$A" <<'PY'
           import zipfile,sys,hashlib,json,re
           from pathlib import PurePosixPath
@@ -36,7 +36,7 @@ jobs:
               h,name=line.split('  ',1);name=name.removeprefix('./')
               assert name in data and hashlib.sha256(data[name]).hexdigest()==h
             assert len(sums.splitlines())==len(data)-1
-            assert data['head.txt'].decode().strip()=='ccb235587ed307e3b8fd5b091a05b4d3ad78234f'
+            assert data['head.txt'].decode().strip()=='b9e7669df361530a3fef364c51f1f8f6895e2576'
             print('Files verified:',', '.join(sorted(data)))
             for name in ('offline-diagnose.json','network-diagnose.json','specialist-check.json'):
               if name not in data: continue
@@ -47,6 +47,14 @@ jobs:
                 print(json.dumps(keep,ensure_ascii=False)[:1000])
               for k in ('errors','blockers','checks','network_status','capability_status'):
                 if k in x: print(k, json.dumps(x[k],ensure_ascii=False)[:3000])
+            for f in ('domain-preparation-with-receipts.json',):
+              if f in data:
+                p=json.loads(data[f]); print(f,hashlib.sha256(data[f]).hexdigest(), 'receipts=',sum(bool(s.get('receipt')) for s in p.get('sources',[])))
+            for name in ('collect.stderr','specialist-check.stderr'):
+              if name in data and data[name].strip():
+                line=data[name].decode('utf-8',errors='replace').strip()
+                # Only explicit toolkit errors, no URL queries, response bodies or secrets.
+                for m in re.findall(r'(?:Fonte [a-z0-9-]+ \([a-z0-9.-]+\) mudou entre consultas|Consulta HTTPS falhou em [a-z0-9.-]+|Fonte [a-z0-9-]+ indisponível, vazia ou acima do limite|Pesquisa bloqueada: evidência de consulta obrigatória ausente)',line):print(name,m)
             for name in ('network-diagnose.exit','collect.exit','specialist-check.exit','outcome.txt'):
               if name in data: print(name,data[name].decode().strip()[:500])
           PY
