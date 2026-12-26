@@ -2,7 +2,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 const root=resolve(process.argv[2]??'.');if(process.argv[3]!=='--isolated-diagnostic-copy'||/(?:^|\/)(planeja-ec02-source|ec04-clip-backend)$/.test(root))throw Error('Use isolated diagnostic clone.');
-async function patch(path,pairs){const f=join(root,path);let s=await readFile(f,'utf8');for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error('Unexpected source: '+path+' '+a.slice(0,100));s=s.replace(a,b);}await writeFile(f,s);}
+async function patch(path,pairs){const f=join(root,path);let s=(await readFile(f,'utf8')).replace(/\r\n/g,'\n');for(const [a,b] of pairs){if(s.split(a).length!==2)throw Error('Unexpected source: '+path+' '+a.slice(0,100));s=s.replace(a,b);}await writeFile(f,s);}
 await patch('frontend/src/studio2/VideoPanel.jsx',[
  ['}catch(e){\n   const cancelled=','}catch(e){\n   const safe=/^(?:Composição |Codificação |Vídeo |Duração |Faixa |Áudio |Resolução |Não foi possível decodificar|Codificador |Captura |Tempo |Estrutura |Contêiner |Codec |Tamanho |Formação |Quadro |Resultado )/;const msg=String(e?.message??"");console.info("EC04_LONG_DIAG "+JSON.stringify({stage:reason,errorName:e?.name,error:safe.test(msg)?msg.slice(0,180):"unclassified",revision:job?.revision}));\n   const cancelled='],
  ['composition=await prepareComposition({snapshot:job.snapshot,post,width,height,signal:controller.signal});','composition=await prepareComposition({snapshot:job.snapshot,post,width,height,signal:controller.signal});console.info("EC04_LONG_DIAG "+JSON.stringify({stage:"prepared",durationMs:job.snapshot.durationMs,frames:composition.frameCount,audioFrames:composition.audioFrames,channels:composition.channels}));'],

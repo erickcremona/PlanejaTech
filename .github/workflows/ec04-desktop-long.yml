@@ -25,7 +25,7 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $hash=(Get-FileHash '.github/relay/ec04-desktop-long-diagnostic.mjs' -Algorithm SHA256).Hash.ToLowerInvariant()
-          if($hash -ne '286df403b7ccd9dfa9676a6f3fc5efbc12f62425fa3473dc413fe1d0327ba974'){throw 'QA diagnostic script hash mismatch'}
+          if($hash -ne '6bd49c3ff0eeff457377e33da707411e0119526a8fb6dd683141dd5024b68b4e'){throw 'QA diagnostic script hash mismatch'}
           node .github/relay/ec04-desktop-long-diagnostic.mjs $env:GITHUB_WORKSPACE --isolated-diagnostic-copy
           if($LASTEXITCODE){throw 'QA instrumentation failed'}
       - name: Build shared frontend and test native boundary
