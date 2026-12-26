@@ -1,7 +1,7 @@
-name: UVD deterministic audiovisual raw Electron 180s capability (not installed product)
+name: UVD deterministic 1080p four-second capability (not product)
 on:
   push:
-    branches: ['dot/uvd-av-deterministic-lab']
+    branches: ['dot/uvd-av-1080-capability']
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025]
-        format: [webm]
+        runtime: [chromium, electron]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -22,6 +22,8 @@ jobs:
           node-version: '24.24.0'
       - name: Prepare exact Playwright from existing lock
         run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+      - if: matrix.runtime == 'chromium'
+        run: npm --prefix frontend exec -- playwright install chromium --no-shell
       - name: Fetch and verify exact muxer package for diagnostic only
         shell: bash
         run: |
@@ -41,10 +43,18 @@ jobs:
           cp "$d/SBOM.json" "$d/vendor/LICENSE-MPL.txt" av-lab-evidence/
           node -p "require('./frontend/node_modules/playwright/package.json').version" > av-lab-evidence/playwright-version.txt
           test "$(tr -d '\r\n' < av-lab-evidence/playwright-version.txt)" = '1.65.0'
-      - name: Exact raw Electron runtime and actual 180-second clip (short independent proof passed)
+      - name: Actual 1080p Chromium short clip
+        if: matrix.runtime == 'chromium'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_PLAYWRIGHT_MODULE="$(node -p "require('node:path').resolve('frontend/node_modules/playwright')")"
+          export QA_CHROMIUM_EXECUTABLE="$(node -p "require('./frontend/node_modules/playwright').chromium.executablePath()")"
+          node -e "const {createHash}=require('node:crypto');const fs=require('node:fs');let b=fs.readFileSync(process.env.QA_CHROMIUM_EXECUTABLE);console.log(JSON.stringify({sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length,platform:process.platform,architecture:process.arch,node:process.version}))" > av-lab-evidence/browser-binary.json
+          node diagnostic/deterministic-av-lab/run.mjs av-lab-evidence/short webm 4 1080p
+      - name: Exact raw Electron runtime and actual four-second 1080p clip
+        if: matrix.runtime == 'electron' 
         shell: pwsh
-        env:
-          QA_FORMAT: ${{ matrix.format }}
         run: |
           $ErrorActionPreference='Stop'
           $zip=Join-Path $env:RUNNER_TEMP 'ec04-electron-runtime.zip'
@@ -56,19 +66,19 @@ jobs:
           $env:QA_ELECTRON_EXECUTABLE=Join-Path $runtime 'electron.exe'
           $env:QA_PLAYWRIGHT_MODULE=(Resolve-Path frontend/node_modules/playwright).Path
           [ordered]@{archive=$runtimeHash;executable=(Get-FileHash $env:QA_ELECTRON_EXECUTABLE -Algorithm SHA256).Hash.ToLowerInvariant();version='45.8.2';installed=$false} | ConvertTo-Json | Set-Content -Encoding utf8 av-lab-evidence/electron-runtime.json
-          node diagnostic/electron-av-lab/run-electron.mjs diagnostic/deterministic-av-lab av-lab-evidence/long $env:QA_FORMAT 180
+          node diagnostic/electron-av-lab/run-electron.mjs diagnostic/deterministic-av-lab av-lab-evidence/short webm 4 1080p
           if($LASTEXITCODE){throw 'Raw Electron diagnostic failed; preserve first failure'}
           'Independent decode NOT_RUN here; exact artifact bytes verified on approved decoder separately.' | Set-Content av-lab-evidence/decode-required.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: av-lab-${{ matrix.os }}-${{ matrix.format }}
+          name: av-lab-1080p-${{ matrix.runtime }}
           path: |
             av-lab-evidence/*.json
             av-lab-evidence/*.txt
-            av-lab-evidence/long/run.json
-            av-lab-evidence/long/downloads.json
-            av-lab-evidence/long/manifest.json
-            av-lab-evidence/long/candidate.*
+            av-lab-evidence/short/run.json
+            av-lab-evidence/short/downloads.json
+            av-lab-evidence/short/manifest.json
+            av-lab-evidence/short/candidate.*
           if-no-files-found: warn
           retention-days: 3
