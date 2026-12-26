@@ -1,0 +1,117 @@
+name: Estudio - diagnose exact twelve receipt sources (read-only)
+on:
+  push:
+    branches: [dot/uvd-mp4-product-linux-qa-research]
+    paths:
+      - '.github/workflows/estudio2-uvd-mp4-linux-qa-receipt-diagnosis.yml'
+      - '.github/relay/uvd-mp4-linux-qa-receipt-diagnosis/diagnose.mjs'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: uvd-product-receipt-diagnosis
+  cancel-in-progress: false
+jobs:
+  diagnosis:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-mp4-product-linux-qa-research'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Exact prior diagnostic source, only two new files
+        shell: bash
+        run: |
+          set -euo pipefail
+          PREVIOUS=eeab3e5c89dff79e54abf0946b479f600ef04c4e
+          BASE=4c91ecdcec2d87ab890cc8b60825f2329045978c
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PREVIOUS"
+          test "$(git rev-parse HEAD^^)" = "$BASE"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test -z "$(git status --porcelain)"
+          test "$(node --version)" = v24.24.0
+          export PREVIOUS
+          python3 - <<'PY'
+          import os,subprocess
+          p=os.environ['PREVIOUS']
+          x=subprocess.check_output(['git','diff','--name-status','-z',p,'HEAD']).decode().split('\0')
+          expected={'.github/workflows/estudio2-uvd-mp4-linux-qa-receipt-diagnosis.yml','.github/relay/uvd-mp4-linux-qa-receipt-diagnosis/diagnose.mjs'}
+          assert x[-1]=='' and len(x)==5
+          assert all(s=='A' for s,n in zip(x[0:-1:2],x[1:-1:2])) and {n for s,n in zip(x[0:-1:2],x[1:-1:2])}==expected
+          PY
+          echo 'e9cbb7e263b060961db04ca98653fb46083c18fcf691c8a31790544eab74831a  .github/relay/uvd-mp4-linux-qa-receipt-diagnosis/diagnose.mjs' | sha256sum -c -
+          echo '0671511d737cafbe4eceb9ece16fc851de3695f40a304eb5eee34a5fc322d190  .github/relay/uvd-mp4-linux-qa-capability-refresh/prepare.py' | sha256sum -c -
+          test "$(git rev-parse "$BASE:tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs")" = e527663eaaa893a5e31043495452a9b8b5ec6b08
+          test "$(git rev-parse "$BASE:tools/PlanejaTech.IA.Toolkit/scripts/lib/capability-report.mjs")" = cb6ce2a88f25d46a18f30bff9159cecbeb8317b8
+          test "$(git rev-parse "$BASE:tools/PlanejaTech.IA.Toolkit/scripts/lib/capability-recommendations.mjs")" = bb1d61e421386507768533d8721da8cd47758336
+          WORK="$RUNNER_TEMP/uvd-receipt-diagnosis"
+          mkdir "$WORK" "$WORK/copy" "$WORK/out"
+          git archive "$BASE" | tar -x -C "$WORK/copy"
+      - name: Retrieve only original specialist artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/uvd-receipt-diagnosis"
+          API=https://api.github.com/repos/erickcremona/PlanejaTech/actions/artifacts/17936997618
+          curl --fail --silent --show-error --max-time 30 --proto '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$API" -o "$WORK/artifact.json"
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 200000 --proto '=https' --proto-redir '=https' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$API/zip" -o "$WORK/specialist.zip"
+          test "$(stat -c %s "$WORK/specialist.zip")" = 28520
+          echo 'a564227fad86a7ed2622b5550fb2d2dd2f1a9e4986b41fdb7a5be4862e63cbe5  specialist.zip' | (cd "$WORK"; sha256sum -c -)
+      - name: Read-only structure checks and single official research-diagnose
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
+          WORK="$RUNNER_TEMP/uvd-receipt-diagnosis"
+          COPY="$WORK/copy"
+          B="$GITHUB_WORKSPACE/.github/relay/uvd-mp4-linux-qa-capability-refresh"
+          D="$GITHUB_WORKSPACE/.github/relay/uvd-mp4-linux-qa-receipt-diagnosis/diagnose.mjs"
+          python3 "$B/prepare.py" stage "$WORK" "$B/candidate" "$COPY/.github/relay/uvd-mp4-linux-qa-research/context-candidate.json"
+          node "$D" pre "$WORK"
+          # Exactly one live official diagnosis, with original context and original 12 receipts.
+          set +e
+          timeout 420s node "$COPY/tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs" research-diagnose --context-file "$COPY/references/domain-context-uvd-materialization-candidate.json" --preparation-file "$COPY/references/domain-preparation.json" > "$WORK/private/research-diagnose.json" 2>"$WORK/private/research-diagnose.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" >"$WORK/private/research-diagnose.exit"
+          node "$D" post "$WORK"
+          test -z "$(git status --porcelain)"
+          # Mark changed/unavailable sources as failed; retain only safe result artifact.
+          exit "$rc"
+      - name: Validate safe diagnostic artifact
+        id: evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          OUT="$RUNNER_TEMP/uvd-receipt-diagnosis/out"
+          python3 - "$OUT" <<'PY'
+          import json,pathlib,re,sys
+          p=pathlib.Path(sys.argv[1]); names={'binding.json','diagnostic-pre.json','diagnostic-result.json'}
+          assert {f.name for f in p.iterdir()}==names
+          for f in p.iterdir():
+              assert f.is_file() and not f.is_symlink() and f.stat().st_size<65536
+              assert not re.search(r'(?i)(github_pat_|gh[pousr]_[A-Za-z0-9]{20,}|/home/runner/|/workspace/|BEGIN .*PRIVATE KEY)',f.read_text())
+          x=json.loads((p/'diagnostic-result.json').read_text())
+          assert x['all_declared_hashes_unchanged'] and not x['graph_sync_executed'] and not x['plan_activated'] and not x['implementation_authorized'] and not x['capability_report_executed']
+          PY
+          cd "$OUT"
+          sha256sum binding.json diagnostic-pre.json diagnostic-result.json > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo "safe=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.evidence.outputs.safe == 'true'
+        with:
+          name: uvd-mp4-linux-qa-receipt-diagnosis
+          path: ${{ runner.temp }}/uvd-receipt-diagnosis/out/
+          retention-days: 3
+          if-no-files-found: error
