@@ -1,4 +1,4 @@
-name: UVD Windows Media Foundation MP4 capability (diagnostic only)
+name: UVD Windows Media Foundation MP4 capability exact Git bytes (diagnostic only)
 on:
   push:
     branches: ['dot/uvd-mf-native-mp4-lab']
@@ -16,14 +16,27 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
-          $d='diagnostic/mf-native-mp4-lab'
-          if((Get-FileHash "$d/mf-mp4-probe.cpp" -Algorithm SHA256).Hash.ToLowerInvariant() -ne '23406adfca4d885d9afe6dabff7c906104e4b48e81ddad9c1d02be159b1e85a4'){throw 'source SHA divergent'}
-          & "$d/run-windows.ps1" -OutputDirectory mf-native-evidence
+          # Windows checkout can translate text EOL. Retain observed checkout
+          # hashes, then materialize exact Git blob bytes to a new temp dir.
+          $preflight=Join-Path $env:RUNNER_TEMP 'mf-lab-preflight.py'
+          @'
+          import os, pathlib, hashlib, subprocess, json
+          root=pathlib.Path('diagnostic/mf-native-mp4-lab'); dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'mf-lab-exact-source'; dest.mkdir()
+          expected={'mf-mp4-probe.cpp':'23406adfca4d885d9afe6dabff7c906104e4b48e81ddad9c1d02be159b1e85a4','run-windows.ps1':'dd0022903df1098b134f80cacddaa89f812fed1193749a35fecc106fc184ee00'}
+          evidence={}
+          for n,h in expected.items():
+           path=(root/n).as_posix(); checkout=(root/n).read_bytes(); b=subprocess.check_output(['git','show','HEAD:'+path]); actual=hashlib.sha256(b).hexdigest(); evidence[n]={'checkoutSha256':hashlib.sha256(checkout).hexdigest(),'gitBytesSha256':actual,'expected':h,'checkoutCrlfOnly':checkout.replace(b'\r\n',b'\n')==b}; assert actual==h; (dest/n).write_bytes(b)
+          pathlib.Path('mf-native-preflight.json').write_text(json.dumps(evidence,indent=2))
+          '@ | Set-Content -Encoding utf8NoBOM -LiteralPath $preflight
+          python $preflight
+          if($LASTEXITCODE){throw 'Exact source preflight failed'}
+          & "$env:RUNNER_TEMP/mf-lab-exact-source/run-windows.ps1" -OutputDirectory mf-native-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: mf-native-mp4-proof
           path: |
+            mf-native-preflight.json
             mf-native-evidence/run.json
             mf-native-evidence/compile.log
             mf-native-evidence/native.stdout.log
