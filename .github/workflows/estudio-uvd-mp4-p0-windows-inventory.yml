@@ -1,0 +1,66 @@
+name: Estudio UVD MP4 - P0 Windows inventory only
+on:
+  push:
+    branches: [dot/uvd-mp4-p0-windows-inventory]
+    paths:
+      - '.github/workflows/estudio-uvd-mp4-p0-windows-inventory.yml'
+      - '.github/relay/uvd-mp4-p0-windows/inventory.ps1'
+permissions:
+  contents: read
+concurrency:
+  group: uvd-mp4-p0-windows-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-mp4-p0-windows-inventory'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/relay/uvd-mp4-p0-windows/inventory.ps1
+          sparse-checkout-cone-mode: false
+      - name: P0 read-only inventory (no binary invocation)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $script = Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-mp4-p0-windows/inventory.ps1'
+          $actual = (Get-FileHash -LiteralPath $script -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne 'dab614f2f167c677d3c979d017d9a4bab37ab02b7b0bf8f32245cbff391887a9') { throw 'P0 script hash mismatch' }
+          $head = (git -C $env:GITHUB_WORKSPACE rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) { throw 'P0 source mismatch' }
+          & $script -OutputDirectory (Join-Path $env:RUNNER_TEMP 'uvd-mp4-p0-windows-evidence')
+      - name: Verify bounded sanitized evidence
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'uvd-mp4-p0-windows-evidence'
+          $json = Join-Path $out 'inventory.json'
+          $sums = Join-Path $out 'SHA256SUMS'
+          if (-not (Test-Path -LiteralPath $json -PathType Leaf) -or -not (Test-Path -LiteralPath $sums -PathType Leaf)) {
+            if (-not (Test-Path -LiteralPath $out)) { [void](New-Item -ItemType Directory -Path $out) }
+            # Only the sanitized failure marker; do not upload incomplete inventory.
+            $failure = Join-Path $out 'contract-failure.json'
+            '{"status":"P0_CONTRACT_BLOCKED","detail":"Inventory evidence incomplete; no capability conclusion."}' | Set-Content -LiteralPath $failure -Encoding utf8
+            throw 'P0 inventory evidence incomplete'
+          }
+          if ((Get-Item -LiteralPath $json).Length -gt 524289) { throw 'P0 evidence size' }
+          $raw = Get-Content -LiteralPath $json -Raw
+          if ($raw -match '[A-Za-z]:\\|\\\\[A-Za-z0-9]|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}') { throw 'P0 evidence sanitation' }
+          $j = $raw | ConvertFrom-Json
+          if ($j.schema -ne 'uvd-mp4-p0-windows-inventory-v1' -or $j.sourceCommit -ne $env:GITHUB_SHA -or $j.sourceScriptSha256 -ne 'dab614f2f167c677d3c979d017d9a4bab37ab02b7b0bf8f32245cbff391887a9' -or $j.contextSha256 -ne '91d3f913a17f8d9073c62e3aad2ee85c092a75d12a3451f664370b4b9c97b581' -or $j.contractStatus -ne 'observed_inventory_only' -or $j.mediaFoundation.capability -ne 'NOT_RUN' -or $j.independentProbe.capability -ne 'NOT_RUN') { throw 'P0 evidence contract' }
+          $actual = (Get-FileHash -LiteralPath $json -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content -LiteralPath $sums -Raw).Trim() -ne "$actual  inventory.json") { throw 'P0 manifest mismatch' }
+          Write-Host 'P0 bounded inventory validated; not product evidence.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: uvd-mp4-p0-windows-inventory
+          path: |
+            ${{ runner.temp }}/uvd-mp4-p0-windows-evidence/inventory.json
+            ${{ runner.temp }}/uvd-mp4-p0-windows-evidence/SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error
