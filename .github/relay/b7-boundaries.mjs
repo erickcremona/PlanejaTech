@@ -6,6 +6,7 @@ import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {waveFixture,hash} from './b7-fixture.mjs';
+import {boundedOperation,DeadlineError} from './b7-launch-deadline.mjs';
 const mode=process.argv[2],out=resolve(process.argv[3]),root=process.cwd();
 assert.ok(['A','B','C'].includes(mode));assert.equal(process.env.GITHUB_ACTIONS,'true');
 mkdirSync(out,{recursive:true});
@@ -17,6 +18,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const emit=(kind,data={})=>appendFileSync(join(out,'stages.jsonl'),JSON.stringify({utc:new Date().toISOString(),monotonic:performance.now(),kind,...data})+'\n');
 function safeError(e){
  // Do not include raw exception strings (headers, paths, command stdout possible).
+ if(e instanceof DeadlineError)return {name:'DeadlineError',classification:'operation-deadline',code:null};
  const m=String(e?.message??'');
  return {name:['Error','AssertionError','TimeoutError'].includes(e?.name)?e.name:'Unknown',classification:/target page|context or browser has been closed/i.test(m)?'target-closed':/device offline|device.*not found/i.test(m)?'adb-transport':/timeout/i.test(m)?'timeout':'failed-or-unknown',code:Number.isInteger(e?.status)?e.status:null};
 }
@@ -50,14 +52,20 @@ function windowProof(){
  return parsed;
 }
 function windowEvidence(name){try{const w=windowProof();emit('window',{stage:name,...w});return w}catch(e){emit('window',{stage:name,status:'unavailable',...safeError(e)});throw e}}
-let device,page,expect;
+let device,page,expect,deadlineObserved=false;
+async function finiteLaunch(name,ms,fn){
+ return stage(name,async()=>{
+  try{return await boundedOperation(name,ms,fn)}
+  catch(e){if(e instanceof DeadlineError){deadlineObserved=true;emit('operation-deadline',{stage:name,deadlineMs:ms})}throw e}
+ },{deadlineMs:ms});
+}
 async function start(){
- adb('shell','am','start','-n',pkg+'/br.com.planejatech.homologacao.MainActivity');
- const pw=await import(pathToFileURL(join(root,'frontend/node_modules/playwright/index.mjs')).href);
- const t=await import(pathToFileURL(join(root,'frontend/node_modules/@playwright/test/index.mjs')).href);expect=t.expect;
- const devices=await pw._android.devices();assert.equal(devices.length,1);device=devices[0];const view=await device.webView({pkg},{timeout:90000});page=await view.page();page.setDefaultTimeout(15000);
+ await finiteLaunch('launch-am-start',22000,()=>adb('shell','am','start','-n',pkg+'/br.com.planejatech.homologacao.MainActivity'));
+ const pw=await finiteLaunch('launch-import-playwright',20000,()=>import(pathToFileURL(join(root,'frontend/node_modules/playwright/index.mjs')).href));
+ const t=await finiteLaunch('launch-import-test',20000,()=>import(pathToFileURL(join(root,'frontend/node_modules/@playwright/test/index.mjs')).href));expect=t.expect;
+ const devices=await finiteLaunch('launch-android-devices',30000,()=>pw._android.devices());assert.equal(devices.length,1);device=devices[0];const view=await finiteLaunch('launch-webview-discovery',95000,()=>device.webView({pkg},{timeout:90000}));page=await finiteLaunch('launch-webview-page',30000,()=>view.page());page.setDefaultTimeout(15000);
  page.on('close',()=>emit('webview-closed'));
- await page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'})).waitFor({timeout:60000});
+ await finiteLaunch('launch-profile-or-dashboard',65000,()=>page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'})).waitFor({timeout:60000}));
 }
 const btn=n=>page.getByRole('button',{name:n,exact:true}),label=n=>page.getByLabel(n,{exact:true});
 const click=n=>btn(n).click();
@@ -96,7 +104,7 @@ try{
    // This ends at the historical failure boundary. No derive, render, save or retry.
    windowEvidence('after-wav-complete');classification='control-B-upload-observed';
   }else{
-   await stage('stop-app-before-restart',async()=>{adb('shell','am','force-stop',pkg);await device.close();device=null});
+   await stage('stop-app-before-restart',async()=>{adb('shell','am','force-stop',pkg);await finiteLaunch('close-app-before-restart',15000,()=>device.close());device=null});
    const old=witness();await stage('planned-cold-restart-same-image',()=>run('bash',['android/qa-media-checkpoint.sh'],{timeout:480000}));const current=witness();assert.ok(old.boot&&current.boot&&old.boot!==current.boot);emit('restart-witness',{before:old,after:current});writeFileSync(join(out,'restart-observed'),'planned-restart-complete');
    const wRestart=windowEvidence('post-restart-before-launch');if(wRestart.osAnr){classification=wRestart.pixelLauncherAnr?'control-C-pixel-launcher-anr':'control-C-os-anr';throw Error('observed OS ANR after planned restart')}await stage('launch-after-restart',start);
    // Exact actions and assertions are unchanged; only substage labels and
@@ -154,4 +162,11 @@ try{
  }
  completed=true;
 }catch(e){emit('failure',{...safeError(e)});try{windowEvidence('failure')}catch{}process.exitCode=1}
-finally{emit('witness-after',witness());writeFileSync(join(out,'result.json'),JSON.stringify({classification,control:mode,completed,product_e2e:'NOT_RUN',sdd_approval:false,release:false},null,2));if(device)try{await device.close()}catch{}}
+finally{
+ emit('witness-after',witness());
+ if(device)try{await finiteLaunch('close-diagnostic-device',15000,()=>device.close())}catch{process.exitCode=1;completed=false}
+ writeFileSync(join(out,'result.json'),JSON.stringify({classification,control:mode,completed,product_e2e:'NOT_RUN',sdd_approval:false,release:false,deadlineObserved},null,2));
+ // A timed-out Playwright operation may leave a socket/handle alive. Evidence is
+ // synchronously flushed before terminating this diagnostic-only Node process.
+ if(deadlineObserved)process.exit(1);
+}
