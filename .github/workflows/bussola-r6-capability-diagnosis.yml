@@ -1,0 +1,83 @@
+name: Bussola R6 - reobservacao unica de recibos (sem refresh)
+on:
+  push:
+    branches: [dot/bussola-pesquisa-r1]
+    paths: ['.github/workflows/bussola-r6-capability-diagnosis.yml', '.github/diagnostic/bussola-r6-capability-diagnosis/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  refresh:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 3a1db8197365692de5845cb67af83a491df17f56
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Recuperar somente especialista R6 oficial
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $D = Join-Path $env:GITHUB_WORKSPACE 'control/.github/diagnostic/bussola-r6-capability-diagnosis'
+          $P = Join-Path $D 'artifact-r6.py'
+          git -C (Join-Path $env:GITHUB_WORKSPACE 'control') check-attr text eol -- '.github/diagnostic/bussola-r6-capability-diagnosis/artifact-r6.py'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host ("artifact helper SHA256: " + (Get-FileHash -Algorithm SHA256 -LiteralPath $P).Hash.ToLowerInvariant())
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $P).Hash.ToLowerInvariant() -ne 'd472f49032309f81e4f2b20b48f8f24b55791e37fa9cb4d0a47154b49a959910') { throw 'artifact helper mismatch' }
+          python $P '--download' (Join-Path $env:RUNNER_TEMP 'bussola-r6-capability-diagnosis-input')
+          exit $LASTEXITCODE
+      - name: Reobservar recibos originais uma vez e verificar invariantes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $D = Join-Path $env:GITHUB_WORKSPACE 'control/.github/diagnostic/bussola-r6-capability-diagnosis'
+          $S = Join-Path $D 'diagnose-r6.mjs'
+          $T = Join-Path $D 'diagnose-r6.test.mjs'
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $S).Hash.ToLowerInvariant() -ne 'b0e3df39a4cddfe1275ca3da32c8f215a794f09d6cfa98263b1425f2d3ac0269') { throw 'diagnostic script mismatch' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $T).Hash.ToLowerInvariant() -ne '5474ee48255889474ccd43517be619cb6a6bc500f00a99a4e25d69ade3c55b70') { throw 'test mismatch' }
+          node --check $S
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test $T
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node $S (Join-Path $env:GITHUB_WORKSPACE 'source') (Join-Path $env:GITHUB_WORKSPACE 'control') (Join-Path $env:RUNNER_TEMP 'bussola-r6-capability-diagnosis-input') (Join-Path $env:RUNNER_TEMP 'bussola-r6-capability-diagnosis-output')
+          exit $LASTEXITCODE
+      - name: Manifesto fechado de resultados permitidos
+        id: evidence
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $S = Join-Path $env:GITHUB_WORKSPACE 'control/.github/diagnostic/bussola-r6-capability-diagnosis/diagnose-r6.mjs'
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $S).Hash.ToLowerInvariant() -ne 'b0e3df39a4cddfe1275ca3da32c8f215a794f09d6cfa98263b1425f2d3ac0269') { throw 'finalizer mismatch' }
+          node $S '--finalize' (Join-Path $env:GITHUB_WORKSPACE 'source') (Join-Path $env:GITHUB_WORKSPACE 'control') (Join-Path $env:RUNNER_TEMP 'bussola-r6-capability-diagnosis-output')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          'safe=true' | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.evidence.outputs.safe == 'true'
+        with:
+          name: bussola-r6-capability-diagnosis-evidence
+          path: ${{ runner.temp }}/bussola-r6-capability-diagnosis-output/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Descartar copia e pesquisa temporaria
+        if: always()
+        shell: pwsh
+        run: |
+          $W = Join-Path $env:RUNNER_TEMP 'bussola-r6-capability-diagnosis-input'
+          if (Test-Path -LiteralPath $W) { Remove-Item -LiteralPath $W -Recurse -Force }
+
