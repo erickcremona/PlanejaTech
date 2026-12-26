@@ -1,4 +1,4 @@
-name: UVD deterministic audiovisual Windows 180s capability (not product or SDD)
+name: UVD deterministic audiovisual raw Electron capability (not installed product)
 on:
   push:
     branches: ['dot/uvd-av-deterministic-lab']
@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025]
-        format: [webm]
+        format: [webm, mp4]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -20,12 +20,8 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.24.0'
-      - name: Prepare exact full browser from existing lock
+      - name: Prepare exact Playwright from existing lock
         run: npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
-      - if: runner.os == 'Linux'
-        run: npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
-      - if: runner.os == 'Windows'
-        run: npm --prefix frontend exec -- playwright install chromium --no-shell
       - name: Fetch and verify exact muxer package for diagnostic only
         shell: bash
         run: |
@@ -45,22 +41,34 @@ jobs:
           cp "$d/SBOM.json" "$d/vendor/LICENSE-MPL.txt" av-lab-evidence/
           node -p "require('./frontend/node_modules/playwright/package.json').version" > av-lab-evidence/playwright-version.txt
           test "$(tr -d '\r\n' < av-lab-evidence/playwright-version.txt)" = '1.65.0'
-      - name: Produce 180-second Windows clip, prior exact short independently verified
-        shell: bash
+      - name: Exact raw Electron runtime and actual four-second clip
+        shell: pwsh
         env:
           QA_FORMAT: ${{ matrix.format }}
         run: |
-          set -euo pipefail
-          export QA_PLAYWRIGHT_MODULE="$(node -p "require('node:path').resolve('frontend/node_modules/playwright')")"
-          export QA_CHROMIUM_EXECUTABLE="$(node -p "require('./frontend/node_modules/playwright').chromium.executablePath()")"
-          node -e "const {createHash}=require('node:crypto');const fs=require('node:fs');let b=fs.readFileSync(process.env.QA_CHROMIUM_EXECUTABLE);console.log(JSON.stringify({sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length,platform:process.platform,architecture:process.arch,node:process.version}))" > av-lab-evidence/browser-binary.json
-          d=diagnostic/deterministic-av-lab
-          node "$d/run.mjs" av-lab-evidence/long "$QA_FORMAT" 180
-          printf '%s\n' 'Independent decode NOT_RUN on Windows; exact long bytes require independent decode; short proof SHA29c6f7b3691ed8853a1208059af72b96f566a3dde44df91a24839d1fe014f4b1.' > av-lab-evidence/decode-required.txt
+          $ErrorActionPreference='Stop'
+          $zip=Join-Path $env:RUNNER_TEMP 'ec04-electron-runtime.zip'
+          $runtime=Join-Path $env:RUNNER_TEMP 'ec04-electron-runtime'
+          Invoke-WebRequest -Uri 'https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip' -OutFile $zip
+          $runtimeHash=(Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if($runtimeHash -ne '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'){throw 'Electron runtime hash mismatch'}
+          Expand-Archive $zip -DestinationPath $runtime
+          $env:QA_ELECTRON_EXECUTABLE=Join-Path $runtime 'electron.exe'
+          $env:QA_PLAYWRIGHT_MODULE=(Resolve-Path frontend/node_modules/playwright).Path
+          [ordered]@{archive=$runtimeHash;executable=(Get-FileHash $env:QA_ELECTRON_EXECUTABLE -Algorithm SHA256).Hash.ToLowerInvariant();version='45.8.2';installed=$false} | ConvertTo-Json | Set-Content -Encoding utf8 av-lab-evidence/electron-runtime.json
+          node diagnostic/electron-av-lab/run-electron.mjs diagnostic/deterministic-av-lab av-lab-evidence/short $env:QA_FORMAT
+          if($LASTEXITCODE){throw 'Raw Electron diagnostic failed; preserve first failure'}
+          'Independent decode NOT_RUN here; exact artifact bytes verified on approved decoder separately.' | Set-Content av-lab-evidence/decode-required.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: av-lab-${{ matrix.os }}-${{ matrix.format }}
-          path: av-lab-evidence/
+          path: |
+            av-lab-evidence/*.json
+            av-lab-evidence/*.txt
+            av-lab-evidence/short/run.json
+            av-lab-evidence/short/downloads.json
+            av-lab-evidence/short/manifest.json
+            av-lab-evidence/short/candidate.*
           if-no-files-found: warn
           retention-days: 3
