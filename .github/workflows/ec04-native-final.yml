@@ -1,7 +1,7 @@
-name: EC04 exact final candidate native matrix (homologation)
+name: EC04 UVD R1 candidate native diagnostic (not delivery)
 on:
   push:
-    branches: ['dot/estudio2-ec04-final-clean']
+    branches: ['dot/uvd-ec04-candidate-r1']
   workflow_dispatch:
   workflow_call:
 permissions:

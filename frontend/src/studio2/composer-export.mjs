@@ -77,41 +77,129 @@ export function finalizeWebm(bytes,expectedMs){
 export function reportBrowserProgress(next,frameCount,onProgress){
  if(next===frameCount||next%6===0)onProgress(next/frameCount*.85);
 }
+// Qualify only the capture path before recording: an actual presented frame,
+// on the very same stream, not a MediaRecorder start notification or an ACK.
+// The temporary muted consumer is detached before the single actual recorder.
+async function qualifyCapture(videoStream,width,height,present,signal){
+ const track=videoStream.getVideoTracks()[0],video=document.createElement('video');
+ if(!track||track.readyState!=='live'||typeof video.requestVideoFrameCallback!=='function')throw Error('Captura de quadros indisponível.');
+ video.muted=true;video.playsInline=true;
+ try{
+  await new Promise((resolve,reject)=>{
+   let timer,callback,done=false;
+   const clean=()=>{clearTimeout(timer);if(callback!==undefined)video.cancelVideoFrameCallback(callback);video.removeEventListener('error',bad);signal?.removeEventListener('abort',cancel);document.removeEventListener('visibilitychange',hidden);};
+   const finish=e=>{if(done)return;done=true;clean();e?reject(e):resolve();};
+   const bad=()=>finish(Error('Não foi possível preparar a captura de vídeo.'));
+   const cancel=()=>finish(Object.assign(Error('Composição cancelada.'),{name:'AbortError'}));
+   const hidden=()=>{if(document.hidden)bad();};
+   video.addEventListener('error',bad,{once:true});signal?.addEventListener('abort',cancel,{once:true});document.addEventListener('visibilitychange',hidden);
+   timer=setTimeout(bad,4000);
+   try{
+    check(signal);if(document.hidden)throw Error('Mantenha a tela aberta durante a composição.');
+    callback=video.requestVideoFrameCallback((_,meta)=>{
+     callback=undefined;
+     if(video.readyState<2||video.videoWidth!==width||video.videoHeight!==height||!(meta.presentedFrames>0))bad();
+     else finish();
+    });
+    video.srcObject=videoStream;void video.play().catch(bad);
+    track.requestFrame();present();
+   }catch(e){finish(e);}
+  });
+ }finally{video.pause();video.srcObject=null;video.removeAttribute('src');video.load();}
+}
+
 export async function encodeBrowserVideo({composition:c,format,context,signal,onProgress=()=>{}}){
  if(!formatSupported(format)||!context||context.state!=='running')throw Error('Codificador ou áudio indisponível neste navegador.');
- check(signal);const destination=context.createMediaStreamDestination(),buffer=context.createBuffer(c.channels,c.audioFrames,48000);
- for(let offset=0;offset<c.audioFrames;offset+=8192){check(signal);const result=c.audioBlock(offset,Math.min(8192,c.audioFrames-offset));for(let i=0;i<c.channels;i++)buffer.copyToChannel(result[i]??result[0],i,offset);if(offset%(8192*16)===0)await new Promise(r=>setTimeout(r,0));}
- const source=context.createBufferSource();source.buffer=buffer;source.connect(destination);
- let stream,recorder;
+ let destination,buffer,source,video,stream,recorder,capture;
  try{
-  await c.drawFrame(0);const video=c.canvas.captureStream(0),track=video.getVideoTracks()[0];if(!track||typeof track.requestFrame!=='function')throw Error('Captura de quadros indisponível.');
-  stream=new MediaStream([...video.getVideoTracks(),...destination.stream.getAudioTracks()]);if(stream.getAudioTracks().length!==1)throw Error('Faixa de áudio indisponível.');
+  check(signal);destination=context.createMediaStreamDestination();buffer=context.createBuffer(c.channels,c.audioFrames,48000);
+  for(let offset=0;offset<c.audioFrames;offset+=8192){check(signal);const result=c.audioBlock(offset,Math.min(8192,c.audioFrames-offset));for(let i=0;i<c.channels;i++)buffer.copyToChannel(result[i]??result[0],i,offset);if(offset%(8192*16)===0)await new Promise(r=>setTimeout(r,0));}
+  source=context.createBufferSource();source.buffer=buffer;source.connect(destination);
+  // Keep at most one additional capture surface. A prepared scene can be
+  // drawn ahead on the original render surface without painting the track.
+  const {width,height}=c.canvas;
+  if(!((width===1280&&height===720)||(width===1920&&height===1080)))throw Error('Resolução de captura fora do perfil.');
+  capture=document.createElement('canvas');capture.width=width;capture.height=height;
+  const captureContext=capture.getContext('2d');if(!captureContext)throw Error('Captura de quadros indisponível.');
+  captureContext.globalCompositeOperation='copy';
+  const present=()=>captureContext.drawImage(c.canvas,0,0,width,height);
+  await c.drawFrame(0);check(signal);present();
+  video=capture.captureStream(0);const track=video.getVideoTracks()[0];
+  if(!track||typeof track.requestFrame!=='function')throw Error('Captura de quadros indisponível.');
+  stream=new MediaStream([...video.getVideoTracks(),...destination.stream.getAudioTracks()]);
+  if(stream.getAudioTracks().length!==1||stream.getAudioTracks()[0].readyState!=='live')throw Error('Faixa de áudio indisponível.');
+  await qualifyCapture(video,width,height,present,signal);check(signal);
+  // The readiness frame was never recorded. Reset the original frame before
+  // the recorder starts. No padding, discarded prefix or clock rewrite.
+  await c.drawFrame(0);check(signal);present();
+  if(document.hidden||context.state!=='running'||track.readyState!=='live')throw Error('Captura indisponível.');
   recorder=new MediaRecorder(stream,{mimeType:mime[format],videoBitsPerSecond:2200000,audioBitsPerSecond:128000});
   const blob=await new Promise((resolve,reject)=>{
-   let timer,watchdog,done=false,total=0,end=false;const parts=[];
-   const clear=()=>{clearTimeout(timer);clearTimeout(watchdog);signal?.removeEventListener('abort',cancel);document.removeEventListener('visibilitychange',hidden);recorder.ondataavailable=null;recorder.onstop=null;recorder.onerror=null;};
-   const finish=(e)=>{if(done)return;done=true;clear();if(e){try{if(recorder.state!=='inactive')recorder.stop();}catch{}reject(e);}else resolve(new Blob(parts));};
+   const frame=1/24,maxLate=frame/2,maxGap=2*frame+.002,minGap=frame/2;
+   let timer,watchdog,done=false,total=0,end=false,started=false,begin,next=1,lastRequest,prepared=-1;const parts=[];
+   const clear=()=>{clearTimeout(timer);clearTimeout(watchdog);signal?.removeEventListener('abort',cancel);document.removeEventListener('visibilitychange',hidden);recorder.onstart=null;recorder.ondataavailable=null;recorder.onstop=null;recorder.onerror=null;};
+   const finish=e=>{if(done)return;done=true;clear();if(e){try{if(recorder.state!=='inactive')recorder.stop();}catch{}reject(e);}else resolve(new Blob(parts));};
    const cancel=()=>finish(Object.assign(Error('Composição cancelada.'),{name:'AbortError'}));
    const hidden=()=>{if(document.hidden)finish(Error('Mantenha a tela aberta durante a composição.'));};
+   const elapsed=()=>context.currentTime-begin;
+   const late=()=>Error('Composição interrompida por atraso de quadros.');
+   const checkClock=()=>{check(signal);if(context.state!=='running'||document.hidden||track.readyState!=='live')throw Error('Captura interrompida.');};
+   function schedule(){
+    if(done)return;
+    const target=next>=c.frameCount?c.durationMs/1000:next*frame;
+    timer=setTimeout(tick,Math.max(1,Math.min(20,(target-elapsed())*1000)));
+   }
+   async function prepare(i){
+    try{
+     checkClock();await c.drawFrame(i);if(done)return;checkClock();prepared=i;
+     // Never race a stale asynchronous scene into the capture surface.
+     // A discarded late frame is a failed composition, not a catch-up burst.
+     if(elapsed()-i*frame>maxLate)throw late();
+     schedule();
+    }catch(e){finish(e);}
+   }
+   function tick(){
+    if(done)return;
+    try{
+     checkClock();const passed=elapsed(),target=next>=c.frameCount?c.durationMs/1000:next*frame;
+     if(passed<target){schedule();return;}
+     if(next>=c.frameCount){if(passed-target>maxGap)throw late();end=true;recorder.stop();return;}
+     if(prepared!==next||passed-target>maxLate)throw late();
+     // No await between exact prepared pixels and requestFrame. Guard both
+     // sides of the paint/request, and bound wall-clock as well as audio time.
+     const before=performance.now(),gap=(before-lastRequest)/1000;
+     if(gap<minGap||gap>maxGap)throw late();
+     present();checkClock();if(elapsed()-target>maxLate||(performance.now()-lastRequest)/1000>maxGap)throw late();
+     track.requestFrame();lastRequest=performance.now();
+     if(elapsed()-target>maxLate||(lastRequest-before)/1000>maxGap|| (lastRequest-before)/1000+gap>maxGap)throw late();
+     next++;prepared=-1;reportBrowserProgress(next,c.frameCount,onProgress);
+     if(next>=c.frameCount)schedule();else void prepare(next);
+    }catch(e){finish(e);}
+   }
+   recorder.onstart=()=>{started=true;};
    recorder.onerror=()=>finish(Error('Codificação interrompida.'));
    recorder.ondataavailable=e=>{if(done||!e.data.size)return;total+=e.data.size;if(total>maxVideo){finish(Error('Vídeo excede 64 MiB.'));return;}parts.push(e.data);};
-   recorder.onstop=()=>{if(!end||!total)finish(Error('Vídeo incompleto.'));else finish();};
+   recorder.onstop=()=>{if(!started||!end||!total)finish(Error('Vídeo incompleto.'));else finish();};
    signal?.addEventListener('abort',cancel,{once:true});document.addEventListener('visibilitychange',hidden);
    try{
-    recorder.start(250);const begin=context.currentTime+.015;source.start(begin);track.requestFrame();
-    let next=1;
-    const tick=async()=>{if(done)return;try{
-     check(signal);const elapsed=context.currentTime-begin;
-     if(next>=c.frameCount){if(elapsed>=c.durationMs/1000){end=true;recorder.stop();return;}}
-     else if(elapsed>=next/24){if(elapsed-next/24>.10)throw Error('Composição interrompida por atraso de quadros.');await c.drawFrame(next);if(done)return;check(signal);track.requestFrame();next++;reportBrowserProgress(next,c.frameCount,onProgress);}
-     const target=next>=c.frameCount?c.durationMs/1000:next/24;
-     timer=setTimeout(tick,Math.max(1,Math.min(20,(target-(context.currentTime-begin))*1000)));
-    }catch(e){finish(e);}};
-    timer=setTimeout(tick,10);watchdog=setTimeout(()=>finish(Error('Tempo de composição excedido.')),c.durationMs+15000);
+    checkClock();recorder.start(250);begin=context.currentTime+.015;source.start(begin);
+    // Repaint frame zero after actual start (the readiness consumer may
+    // already have consumed the capture track's initial frame).
+    present();track.requestFrame();lastRequest=performance.now();
+    if(elapsed()>maxLate)throw late();
+    // Start the same audio timeline once. Start-event is not an encoder ACK;
+    // the single recording must independently pass the unchanged output guard.
+    watchdog=setTimeout(()=>finish(Error('Tempo de composição excedido.')),c.durationMs+15000);
+    if(next>=c.frameCount)schedule();else void prepare(next);
    }catch(e){finish(e);}
   });
   check(signal);const bytes=new Uint8Array(await blob.arrayBuffer());return format==='webm-vp8-opus'?finalizeWebm(bytes,c.durationMs):bytes;
- }finally{try{source.stop();}catch{}source.disconnect();destination.disconnect();for(const t of stream?.getTracks()??destination.stream.getTracks())t.stop();if(recorder?.state==='recording')recorder.stop();}
+ }finally{
+  try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch{}
+  try{source?.stop();}catch{}try{source?.disconnect();}catch{}try{destination?.disconnect();}catch{}
+  for(const t of new Set([...(stream?.getTracks()??[]),...(video?.getTracks()??[]),...(destination?.stream.getTracks()??[])]))try{t.stop();}catch{}
+  if(capture){capture.width=1;capture.height=1;}
+ }
 }
 export async function verifyVideo(bytes,{format,width,height,durationMs,signal,hasAudio}){
  check(signal);if(!bytes.length||bytes.length>maxVideo)throw Error('Vídeo inválido.');
@@ -129,8 +217,13 @@ export async function verifyVideo(bytes,{format,width,height,durationMs,signal,h
   await wait('seeked',()=>video.currentTime=Math.max(0,video.duration-.08));ctx.drawImage(video,0,0,32,18);ctx.getImageData(0,0,32,18);
   check(signal);
   // Decode the actual multiplexed audio stream; never substitute the input PCM.
-  const audio=await new OfflineAudioContext(1,1,48000).decodeAudioData(bytes.slice().buffer);if(!audio.length||Math.abs(audio.duration-durationMs/1000)>.20)throw Error('Áudio decodificado divergente.');
-  if(hasAudio){const channel=audio.getChannelData(0);if(!channel.some(v=>Math.abs(v)>.00001))throw Error('Faixa de áudio sem amostras audíveis.');}
+  const audio=await new OfflineAudioContext(1,1,48000).decodeAudioData(bytes.slice().buffer);if(!audio.length||Math.abs(audio.duration-durationMs/1000)>.20||!Number.isFinite(audio.duration)||![1,2].includes(audio.numberOfChannels)||typeof hasAudio!=='boolean')throw Error('Áudio decodificado divergente.');
+  // Presence and effective contribution are different. The caller derives
+  // the expected energy from precisely the authorized immutable snapshot.
+  let peak=0;
+  for(let i=0;i<audio.numberOfChannels;i++)for(const sample of audio.getChannelData(i)){if(!Number.isFinite(sample))throw Error('Áudio decodificado inválido.');peak=Math.max(peak,Math.abs(sample));}
+  if(hasAudio&&!(peak>.00001))throw Error('Faixa de áudio sem amostras audíveis.');
+  if(!hasAudio&&!(peak<.001))throw Error('Faixa de áudio silenciosa contém som não previsto.');
   check(signal);return true;
  }finally{video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
 }

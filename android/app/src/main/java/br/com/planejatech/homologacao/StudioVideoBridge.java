@@ -9,6 +9,8 @@ import android.util.Base64;
 import org.json.JSONObject;
 import java.io.*;
 import java.util.Arrays;
+import java.util.Locale;
+import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -128,15 +130,50 @@ final class StudioVideoBridge {
  void pickerResult(int result,Intent intent){
   Job j=active;if(j==null||!j.event.equals(COPY)||!j.picking)return;j.picking=false;
   Uri uri=intent==null?null:intent.getData();
-  if(j.cancelled||result!=Activity.RESULT_OK){cancel(j.id,COPY,"picker_cancelled");return;}
+  if(j.cancelled){cancel(j.id,COPY,"cancelled");return;}
+  if(result==Activity.RESULT_CANCELED){cancel(j.id,COPY,"picker_cancelled");return;}
+  if(result!=Activity.RESULT_OK){cancel(j.id,COPY,"picker_invalid");return;}
   if(uri==null||!"content".equals(uri.getScheme())||j.busy||!host.trusted()){cancel(j.id,COPY,"picker_invalid");return;}
   submit(j,()->{
-   try(InputStream in=new FileInputStream(j.file);OutputStream out=activity.getContentResolver().openOutputStream(uri,"wt")){
-    if(out==null)throw new IOException("destination");byte[] b=new byte[StudioVideoComposer.OUTPUT_CHUNK];int n,total=0;
-    while((n=in.read(b))!=-1){StudioVideoComposer.check(()->j.cancelled);out.write(b,0,n);total+=n;}
-    Arrays.fill(b,(byte)0);if(total!=j.copy.bytes)throw new IOException("copy");out.flush();
+   // ACTION_CREATE_DOCUMENT selects a new document. Refuse nonempty or
+   // unreadable destinations before opening any output stream. Do not
+   // truncate, remove or rename external documents, even on failure.
+   try(InputStream existing=activity.getContentResolver().openInputStream(uri)){
+    StudioVideoComposer.check(()->j.cancelled);
+    if(existing==null||existing.read()!=-1)return state("failed").put("reason","destination_not_empty_or_unreadable");
+   }catch(Exception e){return state("failed").put("reason","destination_not_empty_or_unreadable");}
+   StudioVideoComposer.check(()->j.cancelled);
+   final byte[] b=new byte[StudioVideoComposer.OUTPUT_CHUNK];
+   try{
+    // Request append, not truncation, and verify only after flush and close.
+    // SAF providers are external; a copy interrupted by cancellation may
+    // leave a partial document. Never report it saved or delete it.
+    try(InputStream in=new FileInputStream(j.file);OutputStream out=activity.getContentResolver().openOutputStream(uri,"wa")){
+     if(out==null)throw new IOException("destination");int total=0;
+     while(true){
+      StudioVideoComposer.check(()->j.cancelled);int n=in.read(b);if(n==-1)break;
+      if(n==0||(long)total+n>j.copy.bytes)throw new IOException("copy length");
+      out.write(b,0,n);total+=n;
+     }
+     if(total!=j.copy.bytes)throw new IOException("copy");out.flush();
+    }
+    StudioVideoComposer.check(()->j.cancelled);
+    final MessageDigest digest=MessageDigest.getInstance("SHA-256");
+    int actual=0;
+    try(InputStream destination=activity.getContentResolver().openInputStream(uri)){
+     if(destination==null)throw new IOException("destination verify");
+     while(true){
+      StudioVideoComposer.check(()->j.cancelled);int n=destination.read(b);if(n==-1)break;
+      if(n==0||(long)actual+n>j.copy.bytes)throw new IOException("destination length");
+      digest.update(b,0,n);actual+=n;
+     }
+    }
+    StringBuilder hex=new StringBuilder(64);for(byte value:digest.digest())hex.append(String.format(Locale.ROOT,"%02x",value&255));
+    String observedSha=hex.toString();
+    if(actual!=j.copy.bytes||!observedSha.equals(j.copy.sha256))throw new IOException("destination integrity");
+    return state("saved").put("bytes",actual).put("sha256",observedSha);
    }catch(Exception e){return state("failed").put("reason","destination_may_be_partial");}
-   return state("saved").put("bytes",j.copy.bytes).put("sha256",j.copy.sha256);
+   finally{Arrays.fill(b,(byte)0);}
   },"saved",true,false);
  }
  void cancel(String id,String event,String reason){

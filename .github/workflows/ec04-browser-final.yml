@@ -1,7 +1,7 @@
-name: EC04 exact final candidate browser and product matrix
+name: EC04 UVD R1 candidate browser and product diagnostic (not SDD gate)
 on:
   push:
-    branches: ['dot/estudio2-ec04-final-clean']
+    branches: ['dot/uvd-ec04-candidate-r1']
 permissions:
   contents: read
 jobs:
@@ -71,7 +71,7 @@ jobs:
             onTestEnd(test,result){
               if(result.status!=='passed'||!(/estudio2-video(?:\.a11y)?\.spec\.mjs$/.test(test.location.file)))return;
               for(const a of result.attachments){
-                if(a.contentType!=='image/png'||!['video-mobile'].includes(a.name))continue;
+                if(a.contentType!=='image/png'||!['video-mobile','video-cancel-mobile'].includes(a.name))continue;
                 const bytes=a.body??(a.path?readFileSync(a.path):null);
                 if(!bytes||bytes.length>5*1024*1024||!bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')))throw Error('invalid visual evidence');
                 mkdirSync('ec04-visual',{recursive:true});
@@ -147,6 +147,9 @@ jobs:
             frontend/test-results/**/ec04-exported-*.webm
             frontend/test-results/**/ec04-exported-*.mp4
             frontend/test-results/**/clip-mixed-*.webm
+            frontend/test-results/**/ec04-capability-*.webm
+            frontend/test-results/**/ec04-capability-*.mp4
+            frontend/ec04-visual/video-cancel-mobile.png
             frontend/ec04-visual/video-mobile.png
             frontend/ec04-visual/decoded-video.json
           if-no-files-found: ignore

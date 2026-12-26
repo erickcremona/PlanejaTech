@@ -12,7 +12,7 @@ export async function prepareComposition({snapshot,post,signal,width,height}){
  if(!scenes.length||scenes.length>24||durationMs!==scenes.reduce((n,s)=>n+s.duration*1000,0)||durationMs>180000)throw Error('Duração inválida.');
  const map=new Map(assets.map(a=>[a.id,a])),images=new Map(),sources=new Map(),clips=new Map();
  try{
- const asset=id=>{const a=map.get(id);if(!a||a.status!=='ready')throw Error('Ativo não validado.');return a;};
+ const asset=id=>{const a=map.get(id);if(!a||a.status!=='ready'||!['own','original','authorized'].includes(a.authorization))throw Error('Ativo não validado ou autorizado.');return a;};
  const character=id=>draft.characters.find(c=>c.id===id);
  const tracks=draft.tracks.filter(t=>!t.slideId).map(t=>({...t}));
  let startMs=0,clipBytes=0,clipSamples=0;
@@ -32,8 +32,11 @@ export async function prepareComposition({snapshot,post,signal,width,height}){
     const id='clip-'+s.id;sources.set(id,[{startFrame:0,channels:c.audio.map(x=>x.subarray(first,first+count))}]);tracks.push({assetId:id,kind:'effect',startMs,durationMs:s.duration*1000,volume:100,fadeInMs:0,fadeOutMs:0,ducking:false});
    }
   }
-  if(s.narrationAssetId&&!tracks.some(t=>t.assetId===s.narrationAssetId&&t.startMs===startMs&&t.kind==='narration')){
-   const a=asset(s.narrationAssetId);tracks.push({assetId:a.id,kind:'narration',startMs,durationMs:Math.min(a.durationMs,s.duration*1000),volume:100,fadeInMs:0,fadeOutMs:0,ducking:false});
+  if(s.narrationAssetId){
+   const a=asset(s.narrationAssetId),implicit={assetId:a.id,kind:'narration',startMs,durationMs:Math.min(a.durationMs,s.duration*1000),volume:100,fadeInMs:0,fadeOutMs:0,ducking:false};
+   // Only identical effective tracks are aliases. Authored trims, gains and
+   // fades are independent contributions, even when their source/start agree.
+   if(!tracks.some(t=>Object.entries(implicit).every(([key,value])=>t[key]===value)))tracks.push(implicit);
   }
   startMs+=s.duration*1000;
  }
@@ -48,6 +51,21 @@ export async function prepareComposition({snapshot,post,signal,width,height}){
   const channels=decodeCanonicalWav(await readCanonicalAudio(post,a),{sampleRate});audioSamples+=channels.reduce((n,c)=>n+c.length,0);if(audioSamples>24*1024*1024)throw Error('Áudio excede o limite de memória.');sources.set(a.id,[{startFrame:0,channels}]);
  }
  const channels=[...sources.values()].some(p=>p[0].channels.length===2)?2:1,headroom=planHeadroom({timeline:tracks});
+ // Compute expected audible contribution from the same effective mix and
+ // quantization used to encode the output. Structural audio is always emitted;
+ // the absence of audible samples is an expectation, not a reason to omit it.
+ function audioBlock(offset,count){return mixBlock({timeline:tracks,positionFrames:offset,frameCount:count,sourceBlocks:sources,sampleRate,headroom}).channels;}
+ let hasAudio=false;
+ if(tracks.some(t=>t.volume>0)){
+  for(let offset=0;offset<durationMs*48&&!hasAudio;offset+=sampleRate){
+   check(signal);
+   const mixed=audioBlock(offset,Math.min(sampleRate,durationMs*48-offset));
+   hasAudio=mixed.some(channel=>channel.some(x=>Math.round(Math.max(-1,Math.min(1,x))*(x<0?32768:32767))!==0));
+   // Long all-silent mixes must still respond to a user cancellation.
+   if(!hasAudio&&offset+sampleRate<durationMs*48)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ }
+ check(signal);
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const scratch=document.createElement('canvas');scratch.width=width;scratch.height=height;
  const prior=document.createElement('canvas');prior.width=width;prior.height=height;
@@ -72,9 +90,8 @@ export async function prepareComposition({snapshot,post,signal,width,height}){
   if(index>0&&transition!=='none'&&progress<1){ctx.drawImage(prior,0,0);ctx.save();if(transition==='fade')ctx.globalAlpha=progress;if(transition==='slide')ctx.translate(width*(1-progress),0);if(transition==='pop'){ctx.translate(width/2,height/2);ctx.scale(.8+.2*progress,.8+.2*progress);ctx.translate(-width/2,-height/2);ctx.globalAlpha=progress;}ctx.drawImage(scratch,0,0);ctx.restore();}
   else ctx.drawImage(scratch,0,0);
  }
- function audioBlock(offset,count){return mixBlock({timeline:tracks,positionFrames:offset,frameCount:count,sourceBlocks:sources,sampleRate,headroom}).channels;}
  function getAudio(offset,count){const result=audioBlock(offset,count),bytes=new Uint8Array(count*channels*2),v=new DataView(bytes.buffer);for(let i=0;i<count;i++)for(let c=0;c<channels;c++){const x=Math.max(-1,Math.min(1,result[c]?.[i]??result[0][i]));v.setInt16((i*channels+c)*2,Math.round(x<0?x*32768:x*32767),true);}return bytes;}
  const clear=()=>{for(const c of [canvas,scratch,prior]){c.width=1;c.height=1;}images.clear();sources.clear();for(const clip of clips.values())clip.close();clips.clear();};
- return {canvas,drawFrame,async getFrame(i){await drawFrame(i);return canvas.getContext('2d').getImageData(0,0,width,height).data;},getAudio,audioBlock,channels,audioFrames:durationMs*48,frameCount:durationMs*24/1000,durationMs,hasAudio:tracks.length>0,clear};
+ return {canvas,drawFrame,async getFrame(i){await drawFrame(i);return canvas.getContext('2d').getImageData(0,0,width,height).data;},getAudio,audioBlock,channels,audioFrames:durationMs*48,frameCount:durationMs*24/1000,durationMs,hasAudio,clear};
  }catch(e){for(const clip of clips.values())clip.close();throw e;}
 }

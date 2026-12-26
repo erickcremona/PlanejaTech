@@ -6,7 +6,13 @@ function encode(bytes){let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fr
 function decode(data,length){if(typeof data!=='string'||data.length!==4*Math.ceil(length/3))throw Error('Bloco inválido.');const s=atob(data);if(s.length!==length||btoa(s)!==data)throw Error('Bloco inválido.');return Uint8Array.from(s,c=>c.charCodeAt(0));}
 function channel(event,id,signal){
  let pending=null;
- const receive=({detail:d})=>{if(!d||d.id!==id||!pending)return;const p=pending;if(['failed','cancelled','timeout','busy'].includes(d.state)){p.done(Error('Falha na codificação ou cópia nativa.'));return;}try{if(!p.match(d))throw Error('Resposta nativa divergente.');p.done(null,d);}catch(e){p.done(e);}};
+ const receive=({detail:d})=>{if(!d||d.id!==id||!pending)return;const p=pending;if(['failed','cancelled','timeout','busy'].includes(d.state)){
+  // Only the final copy request may report a known user picker cancellation.
+  // A write cancellation or unknown reason remains an unconfirmed copy.
+  if(event==='planeja-android-studio-video-copy'&&p.match.pickerCancel===true&&d.state==='cancelled'&&d.reason==='picker_cancelled')p.done(Object.assign(Error('Seleção de destino cancelada.'),{code:'picker_cancelled'}));
+  else p.done(Error('Falha na codificação ou cópia nativa.'));
+  return;
+ }try{if(!p.match(d))throw Error('Resposta nativa divergente.');p.done(null,d);}catch(e){p.done(e);}};
  window.addEventListener(event,receive);
  function request(send,match){if(signal?.aborted)return Promise.reject(abort());if(pending)return Promise.reject(Error('Operação nativa pendente.'));
  return new Promise((resolve,reject)=>{
@@ -37,10 +43,16 @@ export async function encodeNativeVideo({metadata:m,getFrame,getAudio,signal,onE
  }finally{c.close();if(!complete)try{n.cancelStudioVideo(id);}catch{}}
 }
 export async function saveNativeVideo({metadata,bytes,signal}){
+ if(!metadata||!(bytes instanceof Uint8Array)||!Number.isInteger(metadata.bytes)||metadata.bytes!==bytes.length||bytes.length<32||bytes.length>limit||typeof metadata.sha256!=='string'||!hash.test(metadata.sha256))throw Error('Metadados da cópia inválidos.');
+ // Capture expected values before sending; a successful native event alone
+ // does not attest that the chosen destination contains the verified output.
+ const expectedBytes=metadata.bytes,expectedSha=metadata.sha256;
+ if(signal?.aborted)throw abort();
  const n=window.PlanejaAndroid,id=crypto.randomUUID(),c=channel('planeja-android-studio-video-copy',id,signal);let complete=false;
  try{
   await c.request(()=>n.beginStudioVideoCopy(id,JSON.stringify(metadata)),d=>d.state==='ready');
   for(let offset=0;offset<bytes.length;offset+=outputChunk){const b=bytes.subarray(offset,offset+outputChunk);await c.request(()=>n.writeStudioVideoCopy(id,offset,encode(b)),d=>d.state==='copy-ack'&&d.offset===offset+b.length);}
-  const match=d=>d.state==='saved';match.long=true;await c.request(()=>n.finishStudioVideoCopy(id),match);complete=true;
+  const match=d=>d.state==='saved'&&d.bytes===expectedBytes&&d.sha256===expectedSha;
+  match.long=true;match.pickerCancel=true;const receipt=await c.request(()=>n.finishStudioVideoCopy(id),match);complete=true;return receipt;
  }finally{c.close();if(!complete)try{n.cancelStudioVideoCopy(id);}catch{}}
 }

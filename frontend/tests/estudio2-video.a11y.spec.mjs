@@ -35,3 +35,36 @@ test('vídeo: controles acessíveis por teclado, foco não encoberto, 200%/paisa
   await test.info().attach('video-mobile',{body:await page.screenshot(),contentType:'image/png'});
  }finally{await h.close();}
 });
+
+// EC04 accessible progress and cancel state on actual local composition.
+// No encoder replacement, fake completion, or UVD navigation-label changes.
+test('vídeo: progresso sem roubar foco, cancelar por teclado e preservar revisão sem cópia parcial',async({page})=>{
+ test.setTimeout(90000);const h=await fixture(page);
+ try{
+  const p=await h.api(e,{action:'save',operationId:id(),projectId:id(),expectedRevision:0,draft:{title:'Composição acessível QA',age:'infantil-3',kind:'video',theme:'História fictícia',objectives:'Explorar',scenes:[{id:id(),text:'Cena fictícia',duration:8,background:'forest',characterVersionId:null,imageAssetId:null,motion:'still'}],slides:[],tracks:[],characters:[],materials:[]}});
+  await h.api(e,{action:'approve',operationId:id(),projectId:p.id,expectedRevision:p.revision});
+  const accepted=await h.api(e,{action:'get',projectId:p.id});
+  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
+  await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();
+  await page.getByRole('button',{name:'Estúdio Criativo 2.2',exact:true}).click();await page.getByRole('button',{name:'Biblioteca de projetos',exact:true}).click();
+  await page.getByRole('button',{name:'Abrir Composição acessível QA',exact:true}).click();await page.getByRole('button',{name:'Vídeo',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Vídeo do projeto',exact:true}),format=panel.getByLabel('Formato do vídeo',{exact:true});
+  const available=await format.locator('option').evaluateAll(os=>os.filter(o=>!o.disabled).map(o=>o.value));
+  const selected=available.includes('mp4-avc-aac')?'mp4-avc-aac':'webm-vp8-opus';expect(available).toContain(selected);await format.selectOption(selected);
+  const compose=panel.getByRole('button',{name:'Compor vídeo',exact:true});await visibility(compose);await page.keyboard.press('Enter');
+  const cancel=panel.getByRole('button',{name:'Cancelar composição',exact:true});await expect(cancel).toBeVisible();
+  await expect(panel.getByRole('progressbar',{name:'Progresso da composição'})).toBeVisible();
+  await expect(panel.getByRole('status')).toContainText('Compondo');
+  await visibility(cancel);await expect.poll(()=>panel.getByRole('progressbar',{name:'Progresso da composição'}).evaluate(el=>Number(el.value))).toBeGreaterThan(0);
+  await expect(cancel).toBeFocused();await page.keyboard.press('Enter');
+  await expect(panel.getByRole('status')).toContainText('Composição cancelada');
+  await expect(panel.getByRole('progressbar')).toHaveCount(0);
+  await expect(panel.getByRole('button',{name:'Salvar cópia',exact:true})).toHaveCount(0);
+  const resume=panel.getByRole('button',{name:'Retomar composição',exact:true});await expect(resume).toBeVisible();await visibility(resume);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(await h.api(e,{action:'get',projectId:p.id})).toEqual(accepted);
+  const jobs=await h.api(e,{action:'jobs',projectId:p.id,limit:10});expect(jobs).toHaveLength(1);expect(jobs[0].status).toBe('cancelled');expect(jobs[0].result).toBeNull();
+  const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect(audit.passes.length).toBeGreaterThan(0);expect(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
+  await test.info().attach('video-cancel-mobile',{body:await page.screenshot(),contentType:'image/png'});
+ }finally{await h.close();}
+});

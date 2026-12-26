@@ -289,3 +289,28 @@ test('EC04 native same-image checkpoint retains proven swangle default and verif
  assert.doesNotMatch(restart,/-wipe-data/);
  assert.match(restart,/cmp "\$out\/media-package-before.txt" "\$out\/media-package-after.txt"/);
 });
+
+// R3: external native copy acknowledgement must attest the exact verified
+// bytes and digest; "saved" alone is not evidence. This is a transport-only
+// simulation, never a native picker, codec, or real destination proof.
+for(const fault of ['none','bad-hash','bad-count','missing-hash','cancelled'])test('R3 native copy destination receipt: '+fault,async t=>{
+ const {saveNativeVideo}=await import('../frontend/src/studio2/video-native.mjs');
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'window');
+ const bytes=Uint8Array.from({length:128*1024+17},(_,i)=>i%251);
+ const meta={jobId:randomUUID(),format:'mp4-avc-aac',bytes:bytes.length,sha256:sha(bytes),width,height,frameCount:24,durationMs:1000};
+ try{
+  const w=new EventTarget(),calls=[],received=[];let written=0,activeId;
+  const send=d=>queueMicrotask(()=>w.dispatchEvent(new CustomEvent('planeja-android-studio-video-copy',{detail:d})));
+  w.PlanejaAndroid={
+   beginStudioVideoCopy(id,json){activeId=id;assert.deepEqual(JSON.parse(json),meta);calls.push('begin');send({id,state:'ready'});},
+   writeStudioVideoCopy(id,offset,data){assert.equal(id,activeId);assert.equal(offset,written);const block=Buffer.from(data,'base64');assert.ok(block.length>0&&block.length<=128*1024);received.push(block);written+=block.length;calls.push('write');send({id,state:'copy-ack',offset:written});},
+   finishStudioVideoCopy(id){assert.equal(id,activeId);calls.push('finish');assert.deepEqual(Buffer.concat(received),Buffer.from(bytes));const ack={id,state:'saved',bytes:meta.bytes,sha256:meta.sha256};
+    if(fault==='bad-count')ack.bytes--;if(fault==='bad-hash')ack.sha256='0'.repeat(64);if(fault==='missing-hash')delete ack.sha256;if(fault==='cancelled')ack.state='cancelled';send(ack);},
+   cancelStudioVideoCopy(id){assert.equal(id,activeId);calls.push('cancel');}
+  };
+  Object.defineProperty(globalThis,'window',{configurable:true,value:w});
+  const result=saveNativeVideo({metadata:meta,bytes});
+  if(fault==='none'){await result;assert.deepEqual(calls,['begin','write','write','finish']);}
+  else{await assert.rejects(result);assert.deepEqual(calls,['begin','write','write','finish','cancel']);}
+ }finally{if(previous)Object.defineProperty(globalThis,'window',previous);else delete globalThis.window;}
+});

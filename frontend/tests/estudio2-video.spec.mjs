@@ -306,3 +306,124 @@ test('clipe original reaberto pelo nome semântico do campo, sem nova importaç�
   expect((await h.api('/api/studio2/assets',{action:'inspect',assetId:original.id})).sha256).toBe(sha(raw));
  }finally{await h.close();}
 });
+
+// EC04 successor oracle: actual audio contribution, not merely source count.
+// The historical byte-prefix and approved 180s/1080p profile tests are intact.
+// Synthetic calibration only; no music, model, external media, or injected output.
+async function decodedPreviewAudio(page){
+ const video=panel(page).locator('video');await expect(video).toBeVisible();
+ await expect.poll(()=>video.evaluate(v=>v.readyState)).toBeGreaterThanOrEqual(2);
+ return video.evaluate(async v=>{
+  const bytes=await(await fetch(v.currentSrc||v.src)).arrayBuffer();
+  const audio=await new OfflineAudioContext(1,1,48000).decodeAudioData(bytes.slice(0));
+  const windows=[[.25,.8],[2.2,2.7],[3.4,3.8]];
+  const rms=windows.map(([start,end])=>{
+   let n=0,sum=0;
+   for(let c=0;c<audio.numberOfChannels;c++){
+    const data=audio.getChannelData(c);
+    for(let i=Math.round(start*audio.sampleRate);i<Math.min(data.length,Math.round(end*audio.sampleRate));i++){sum+=data[i]*data[i];n++;}
+   }
+   if(!n)throw Error('Janela de PCM ausente');return Math.sqrt(sum/n);
+  });
+  let peak=0;for(let c=0;c<audio.numberOfChannels;c++)for(const x of audio.getChannelData(c))peak=Math.max(peak,Math.abs(x));
+  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+  return {sha256,bytes:bytes.byteLength,channels:audio.numberOfChannels,audioDuration:audio.duration,videoDuration:v.duration,width:v.videoWidth,height:v.videoHeight,rms,peak};
+ });
+}
+function verifyContribution(o,expected){
+ expect([o.width,o.height]).toEqual([1280,720]);expect(Math.abs(o.videoDuration-4)).toBeLessThan(.20);expect(Math.abs(o.audioDuration-4)).toBeLessThan(.20);
+ expect([1,2]).toContain(o.channels);expect(o.rms).toHaveLength(3);
+ for(let i=0;i<expected.length;i++){
+  if(expected[i])expect(o.rms[i]).toBeGreaterThan(.005);
+  else expect(o.rms[i]).toBeLessThan(.001);
+ }
+ if(!expected.some(Boolean))expect(o.peak).toBeLessThan(.001);
+}
+for(const scenario of [
+ {name:'sem fontes',kind:'empty',windows:[false,false,false]},
+ {name:'fonte escolhida com ganho zero',kind:'muted',windows:[false,false,false]},
+ {name:'fonte escolhida de PCM silencioso',kind:'silentSource',windows:[false,false,false]},
+ {name:'trilha recortada ao intervalo efetivo',kind:'trimmed',windows:[false,true,false]},
+ {name:'narração implícita de cena',kind:'implicit',windows:[true,false,false]}
+])test('EC04 contribuição real e reabertura: '+scenario.name,async({page})=>{
+ test.setTimeout(120000);const h=await fixture(page),external=await noExternal(page);
+ try{
+  const s=await seed(h),track=s.p.draft.tracks[0];
+  let scenes=s.p.draft.scenes,tracks=[],silentOriginal,silentDerived,silentBytes;
+  if(scenario.kind==='muted')tracks=[{...track,volume:0}];
+  if(scenario.kind==='trimmed')tracks=[{...track,startMs:2000,durationMs:1000}];
+  if(scenario.kind==='implicit')scenes=scenes.map((v,i)=>i===0?{...v,narrationAssetId:s.audio.id}:v);
+  if(scenario.kind==='silentSource'){
+   silentBytes=wav();silentBytes.fill(0,44);
+   silentOriginal=await upload(h,s.p,silentBytes,'audio','audio/wav');
+   silentDerived=await h.api(a,{action:'deriveAudio',originalAssetId:silentOriginal.id,profile:'speech-mono-48k',operationId:id()});
+   tracks=[{...track,assetId:silentDerived.id}];
+  }
+  const p=await h.api(e,{action:'save',operationId:id(),projectId:s.p.id,expectedRevision:s.p.revision,draft:{...s.p.draft,tracks,scenes}});
+  await open(page);await enterVideo(page);const accepted=await review(page,h,p);const format=await chooseFormat(page);
+  await panel(page).getByRole('button',{name:'Compor vídeo',exact:true}).click();
+  await expect(panel(page).getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:30000});
+  const first=await decodedPreviewAudio(page);verifyContribution(first,scenario.windows);
+  const jobs=await h.api(e,{action:'jobs',projectId:p.id,limit:10});
+  expect(jobs).toHaveLength(1);const job=jobs[0];
+  expect(job.status).toBe('completed');expect(job.result.audioCodec).toBeTruthy();expect(job.result.audioPackets).toBeGreaterThan(0);
+  expect(Math.abs(job.result.frameCount-96)).toBeLessThanOrEqual(1);
+  expect(job.result.sha256).toBe(first.sha256);expect(job.result.bytes).toBe(first.bytes);
+  const full=await h.api(e,{action:'status',jobId:job.id});
+  expect(full.snapshot.draft).toEqual(accepted.draft);expect(full.snapshotHash).toBe(job.snapshotHash);
+  for(const asset of full.snapshot.assets)expect(asset.authorization).toBe('own');
+  const [download]=await Promise.all([page.waitForEvent('download'),panel(page).getByRole('button',{name:'Salvar cópia',exact:true}).click()]);
+  expect(await download.failure()).toBeNull();const file=await readFile(await download.path());expect(sha(file)).toBe(first.sha256);
+  const artifactName='ec04-contribution-'+scenario.kind+'-'+sha(file)+(format==='mp4-avc-aac'?'.mp4':'.webm');
+  await download.saveAs(test.info().outputPath(artifactName));expect(sha(await readFile(test.info().outputPath(artifactName)))).toBe(first.sha256);
+  await h.reopen();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();await open(page);await enterVideo(page);
+  await panel(page).getByRole('button',{name:'Conferir vídeo guardado',exact:true}).click();
+  await expect(panel(page).getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:15000});
+  const reopened=await decodedPreviewAudio(page);verifyContribution(reopened,scenario.windows);
+  expect(reopened.sha256).toBe(first.sha256);expect(reopened.bytes).toBe(first.bytes);
+  expect(await h.api(e,{action:'get',projectId:p.id})).toEqual(accepted);
+  expect((await h.api(e,{action:'status',jobId:job.id})).snapshotHash).toBe(full.snapshotHash);
+  expect(await read(h,s.sourceAudio)).toEqual(s.original);expect(sha(await read(h,s.audio))).toBe(s.audio.sha256);expect(await read(h,s.photo)).toEqual(s.image);
+  if(silentOriginal){expect(await read(h,silentOriginal)).toEqual(silentBytes);expect(sha(await read(h,silentDerived))).toBe(silentDerived.sha256);}
+  expect(external).toEqual([]);
+  await test.info().attach('contribution-manifest',{body:JSON.stringify({scenario:scenario.kind,artifactName,format,first,reopened}),contentType:'application/json'});
+ }finally{await h.close();}
+});
+
+// Negative-only fault injection: actual MediaRecorder still starts and emits its
+// own chunks. Premature stop or a bounded 220 ms blocked event loop are deliberate
+// host failures, never a simulated media result or a passing positive E2E.
+for(const fault of ['premature-stop','late-frames'])test('EC04 falha real induzida '+fault+' não promove parcial nem modifica revisão',async({page})=>{
+ test.setTimeout(120000);const h=await fixture(page),external=await noExternal(page);
+ try{
+  const s=await seed(h);await open(page);await enterVideo(page);const accepted=await review(page,h,s.p);await chooseFormat(page);
+  let downloads=0;page.on('download',()=>downloads++);
+  await page.evaluate(kind=>{
+   const start=MediaRecorder.prototype.start;globalThis.__ec04Fault={starts:0,fired:0};
+   MediaRecorder.prototype.start=function(...args){
+    const original=start.apply(this,args);globalThis.__ec04Fault.starts++;
+    this.addEventListener('start',()=>setTimeout(()=>{
+     globalThis.__ec04Fault.fired++;
+     if(kind==='premature-stop'){if(this.state==='recording')this.stop();}
+     else{const until=performance.now()+220;while(performance.now()<until){/* intentionally blocked QA host */}}
+    },120),{once:true});return original;
+   };
+  },fault);
+  await panel(page).getByRole('button',{name:'Compor vídeo',exact:true}).click();
+  await expect(panel(page).getByRole('alert')).toBeVisible({timeout:30000});
+  expect(await page.evaluate(()=>globalThis.__ec04Fault)).toEqual({starts:1,fired:1});
+  await expect.poll(async()=> (await h.api(e,{action:'jobs',projectId:s.p.id,limit:10})).map(j=>j.status)).toEqual(['failed']);
+  const [job]=await h.api(e,{action:'jobs',projectId:s.p.id,limit:10});
+  expect(job.result).toBeNull();expect(job.attempt).toBe(1);
+  await expect(h.api(e,{action:'readOutput',jobId:job.id,attempt:job.attempt,offset:0,length:1})).rejects.toThrow(/Fixture API/);
+  await expect(panel(page).locator('video')).toHaveCount(0);
+  await expect(panel(page).getByRole('button',{name:'Salvar cópia',exact:true})).toHaveCount(0);expect(downloads).toBe(0);
+  expect(await h.api(e,{action:'get',projectId:s.p.id})).toEqual(accepted);
+  expect(await read(h,s.sourceAudio)).toEqual(s.original);expect(sha(await read(h,s.audio))).toBe(s.audio.sha256);expect(await read(h,s.photo)).toEqual(s.image);
+  await h.reopen();await expect(page.getByRole('button',{name:'Começar planejamento'})).toBeVisible();await open(page);await enterVideo(page);
+  await expect(panel(page).getByRole('button',{name:'Retomar composição',exact:true})).toBeVisible();
+  await expect(panel(page).getByRole('button',{name:'Salvar cópia',exact:true})).toHaveCount(0);
+  expect(await h.api(e,{action:'get',projectId:s.p.id})).toEqual(accepted);
+  expect((await h.api(e,{action:'status',jobId:job.id})).snapshotHash).toBe(job.snapshotHash);expect(external).toEqual([]);
+ }finally{await h.close();}
+});
