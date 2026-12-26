@@ -4,13 +4,13 @@ sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 root=pathlib.Path('.')
 relay=root/'.github/relay'
 inv=relay/'ec05-owned-inventory.json'
-assert sha(inv)=='034d242431f758f9b3a7f4f2c9ef3ed36d1ad9dfb56c3723621cdb812981f0f9'
+assert sha(inv)=='5fc68af20e0f8e7ff9d84aa2744a72d8e7397912c1d0eba38394d5ceb0edc4f3'
 rows=json.loads(inv.read_text())
 assert len(rows)==17 and len({r['path'] for r in rows})==17
 for r in rows:
  p=root/r['path']; assert p.stat().st_size==r['bytes'] and sha(p)==r['candidate'],r['path']
 assert sha(root/'frontend/package-lock.json')=='2a553c1398c46dcfcc50356e793ca9c0304b099cccc29b6a226bfb826315352e'
 assert sha(root/'tests/estudio2-compose.test.mjs')=='1bbe1032c62d1eef67a74159c04bf0dcc447a2bdec475d5b1980c5ea28905d57'
-print('Exact 17 EC05 V3 observed files, frontend lock and frozen EC04 oracle verified.')
+print('Exact 17 EC05 V3 PDF fixed files, frontend lock and frozen EC04 oracle verified.')
 print('Historical V2 full local result 380/381 PASS; V3 predecessor 385/386 across named suites; frozen migration oracle expects before-v23; successor target before-v24. NOT adjudicated.')
 print('Gate writer/official review/release/physical-device evidence not invoked.')

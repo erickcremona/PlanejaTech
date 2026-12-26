@@ -1,10 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {newId,useRead} from '../acomp-common.jsx';
-import {presentationBlob,presentationAssetBlob,saveNativePresentation} from './presentation-media.mjs';
+import {presentationBlob,presentationAssetBlob,presentationImageSource,saveNativePresentation} from './presentation-media.mjs';
 const endpoint='/api/studio2',assetsEndpoint=endpoint+'/assets',mime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
 function Media({post,project,id,kind,label,paused,muted,onError}){
  const [src,setSrc]=useState(''),ref=useRef(null),url=useRef('');
- useEffect(()=>{const c=new AbortController();let active=true;setSrc('');presentationAssetBlob(post,id,project,kind,c.signal).then(b=>{if(active){url.current=URL.createObjectURL(b);setSrc(url.current);}}).catch(()=>{if(active)onError('Não foi possível abrir a mídia local.');});return()=>{active=false;c.abort();const el=ref.current;el?.pause?.();if(el?.removeAttribute){el.removeAttribute('src');el.load?.();}if(url.current){URL.revokeObjectURL(url.current);url.current='';}};},[id,project,kind,post]);
+ useEffect(()=>{const c=new AbortController();let active=true;setSrc('');presentationAssetBlob(post,id,project,kind,c.signal).then(async b=>{if(kind==='image'){const source=await presentationImageSource(b,c.signal);if(active)setSrc(source);}else if(active){url.current=URL.createObjectURL(b);setSrc(url.current);}}).catch(()=>{if(active)onError('Não foi possível abrir a mídia local.');});return()=>{active=false;c.abort();const el=ref.current;el?.pause?.();if(el?.removeAttribute){el.removeAttribute('src');el.load?.();}if(url.current){URL.revokeObjectURL(url.current);url.current='';}};},[id,project,kind,post]);
  useEffect(()=>{if(kind==='image'||!ref.current||!src)return;const el=ref.current;if(paused)el.pause();else el.play().catch(()=>onError('Não foi possível reproduzir. Pause e tente retomar.'));return()=>{el.pause();};},[paused,src,kind]);
  if(!src)return <span role="status">Abrindo mídia local…</span>;
  if(kind==='image')return <img src={src} alt={label}/>;
@@ -12,7 +12,7 @@ function Media({post,project,id,kind,label,paused,muted,onError}){
 }
 export function PresentationPanel({post,saved,draft,dirty,busy,onBusy,onDraft,headingRef}){
  const [index,setIndex]=useState(-1),[paused,setPaused]=useState(false),[muted,setMuted]=useState(false),[full,setFull]=useState(false),[audioMode,setAudioMode]=useState(null),[modal,setModal]=useState(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[print,setPrint]=useState(null),[elapsed,setElapsed]=useState(0);
- const enter=useRef(null),classRoom=useRef(null),operation=useRef(null),dialog=useRef(null),printUrls=useRef([]),printRef=useRef(null);
+ const enter=useRef(null),classRoom=useRef(null),operation=useRef(null),dialog=useRef(null),printRef=useRef(null);
  const rows=useRead(post,assetsEndpoint,saved?.id?{action:'list',projectId:saved.id}:null);
  const all=Array.isArray(rows.data)?rows.data.filter(x=>x.status==='ready'):[];
  const mixed=Boolean(draft.tracks.length&&draft.slides.some(s=>s.audioAssetId));
@@ -21,7 +21,7 @@ export function PresentationPanel({post,saved,draft,dirty,busy,onBusy,onDraft,he
  const playing=index>=0&&approved&&validMode,slide=playing?saved.draft.slides[index]:null,character=slide&&saved.draft.characters.find(c=>c.id===slide.characterVersionId);
  const global=playing?saved.draft.tracks[0]?.assetId:null;
  function end(){if(document.fullscreenElement===classRoom.current)document.exitFullscreen()?.catch(()=>{});setIndex(-1);setPaused(false);requestAnimationFrame(()=>enter.current?.focus());}
- useEffect(()=>{const change=()=>setFull(document.fullscreenElement===classRoom.current);document.addEventListener('fullscreenchange',change);return()=>{document.removeEventListener('fullscreenchange',change);operation.current?.abort();for(const u of printUrls.current)URL.revokeObjectURL(u);if(document.fullscreenElement===classRoom.current)document.exitFullscreen()?.catch(()=>{});};},[]);
+ useEffect(()=>{const change=()=>setFull(document.fullscreenElement===classRoom.current);document.addEventListener('fullscreenchange',change);return()=>{document.removeEventListener('fullscreenchange',change);operation.current?.abort();if(document.fullscreenElement===classRoom.current)document.exitFullscreen()?.catch(()=>{});};},[]);
  useEffect(()=>{if(index>=0&&(!approved||!validMode))end();},[approved,validMode,index]);
  useEffect(()=>{setElapsed(0);},[index]);
  useEffect(()=>{if(!playing||paused)return;const t=setInterval(()=>setElapsed(e=>Math.min(slide.duration,e+1)),1000);return()=>clearInterval(t);},[playing,paused,index]);
@@ -35,8 +35,8 @@ export function PresentationPanel({post,saved,draft,dirty,busy,onBusy,onDraft,he
  else{const b=await presentationBlob({manifest,readPart,signal:c.signal}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=manifest.fileName;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setMessage('Cópia PPTX preparada para download.');}
  }catch{setError('Não foi possível exportar ou salvar. Confira o formato e tente novamente.');}finally{if(operation.current===c){operation.current=null;onBusy(false);}}}
  function requestPptx(){if(draft.slides.some(s=>s.videoAssetId))setModal({kind:'video'});else void exportPptx();}
- async function pdf(){if(!allow||operation.current)return;const c=new AbortController();operation.current=c;onBusy(true);setError('');for(const u of printUrls.current)URL.revokeObjectURL(u);printUrls.current=[];setPrint(null);
- try{const data=[];for(const s of saved.draft.slides){const char=saved.draft.characters.find(x=>x.id===s.characterVersionId),id=s.imageAssetId??char?.approvedAssetId,url=id?URL.createObjectURL(await presentationAssetBlob(post,id,saved,'image',c.signal)):null;if(url)printUrls.current.push(url);data.push({...s,url,alt:char?.name??'Imagem autorizada'});}c.signal.throwIfAborted();setPrint(data);
+ async function pdf(){if(!allow||operation.current)return;const c=new AbortController();operation.current=c;onBusy(true);setError('');setPrint(null);
+ try{const data=[],sources=new Map();for(const s of saved.draft.slides){const char=saved.draft.characters.find(x=>x.id===s.characterVersionId),id=s.imageAssetId??char?.approvedAssetId;if(id&&!sources.has(id))sources.set(id,await presentationImageSource(await presentationAssetBlob(post,id,saved,'image',c.signal),c.signal));const url=id?sources.get(id):null;data.push({...s,url,alt:char?.name??'Imagem autorizada'});}c.signal.throwIfAborted();setPrint(data);
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await Promise.all([...printRef.current.querySelectorAll('img')].map(img=>img.decode()));c.signal.throwIfAborted();
  if(window.PlanejaAndroid)window.PlanejaAndroid.print();else window.print();
  }catch{setError('Não foi possível preparar a impressão estática.');setPrint(null);}finally{if(operation.current===c){operation.current=null;onBusy(false);}}}
@@ -47,7 +47,7 @@ export function PresentationPanel({post,saved,draft,dirty,busy,onBusy,onDraft,he
  <fieldset aria-label="Modo de áudio da apresentação" role="radiogroup"><legend>Modo de áudio da apresentação</legend><label><input name="slide-audio" type="radio" checked={mode==='global'} onChange={()=>select('global')}/>Áudio global</label><label><input name="slide-audio" type="radio" checked={mode==='perSlide'} onChange={()=>select('perSlide')}/>Áudio por slide</label></fieldset>
  {draft.slides.map((s,i)=><div className="studio2-card" key={s.id}>{mode==='perSlide'&&selectAsset('Áudio do slide '+(i+1),s,i,'audioAssetId','audio')}{selectAsset('Imagem do slide '+(i+1),s,i,'imageAssetId','image')}{selectAsset('Vídeo do slide '+(i+1),s,i,'videoAssetId','clip')}</div>)}
  {!validMode&&<p role="alert">Escolha um modo de áudio para evitar sobreposição.</p>}
- <div className="studio2-actions"><button ref={enter} disabled={!allow||playing} onClick={()=>{setError('');setPrint(null);for(const u of printUrls.current)URL.revokeObjectURL(u);printUrls.current=[];setIndex(0);setPaused(false);setMuted(false);}}>Iniciar apresentação</button><button disabled={!allow||playing} onClick={requestPptx}>Exportar PPTX editável</button><button disabled={!allow||playing} onClick={pdf}>Exportar PDF estático</button></div>
+ <div className="studio2-actions"><button ref={enter} disabled={!allow||playing} onClick={()=>{setError('');setPrint(null);setIndex(0);setPaused(false);setMuted(false);}}>Iniciar apresentação</button><button disabled={!allow||playing} onClick={requestPptx}>Exportar PPTX editável</button><button disabled={!allow||playing} onClick={pdf}>Exportar PDF estático</button></div>
  {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
  {playing&&slide&&<section ref={classRoom} className="studio2-classroom" role="region" aria-label="Modo aula"><h3>{slide.title}</h3><p>Slide {index+1} de {saved.draft.slides.length} · {elapsed} / {slide.duration} s</p><p>{slide.text}</p>{slide.question&&<p>{slide.question}</p>}
  {(slide.imageAssetId||character?.approvedAssetId)&&<Media key={'image-'+(slide.imageAssetId??character.approvedAssetId)} post={post} project={saved} id={slide.imageAssetId??character.approvedAssetId} kind="image" label={character?.name??'Imagem do slide'} onError={setError}/>}

@@ -1,7 +1,7 @@
-name: EC05 V3 observed dev-only diagnostic (no promotion)
+name: EC05 V3 PDF CSP correction (dev-only) (no promotion)
 on:
   push:
-    branches: ['dot/estudio2-b7-ec05-isolated-v3']
+    branches: ['dot/estudio2-b7-ec05-pdf-fixed']
 permissions:
   contents: read
 jobs:
@@ -74,37 +74,3 @@ jobs:
             frontend/test-results/
           if-no-files-found: warn
           retention-days: 3
-  reader:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - run: python3 .github/relay/ec05-check-candidate.py
-      - name: Prepare external reader, virtual screen, passive audio instrumentation
-        run: |
-          mkdir -p "$RUNNER_TEMP/ec05-reader-observed"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-impress xvfb x11-utils openbox xdotool wmctrl pulseaudio pulseaudio-utils ffmpeg fonts-dejavu gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-x python3-pil tesseract-ocr tesseract-ocr-eng
-      - name: Verify exact previously API-generated decks and independent V6a instrument
-        shell: bash
-        run: |
-          printf '%s  %s\n' b5113bbfa963638428813b1353114afe03334705d25a6a1c908810aa16cd1c96 .github/relay/ec05-observe-reader.sh | sha256sum -c
-          printf '%s  %s\n' be7b26631de1e75c8289c90bd5ee4a89a2b721b488de13ec0e370ba10e2ec8c0 .github/relay/ec05-fixtures/global.json | sha256sum -c
-          printf '%s  %s\n' 648c60d88491b4112a97e60269afca794be62272a668194f061b3e5455431614 .github/relay/ec05-fixtures/perSlide.json | sha256sum -c
-          python3 -m venv "$RUNNER_TEMP/ec05-reader-verifier"
-          "$RUNNER_TEMP/ec05-reader-verifier/bin/python" -m pip install --disable-pip-version-check 'python-pptx==1.0.2' 'pypdf==6.21.4'
-          for mode in global perSlide; do
-            "$RUNNER_TEMP/ec05-reader-verifier/bin/python" .github/relay/ec05-verify-presentation.py ".github/relay/ec05-fixtures/$mode.pptx" --manifest ".github/relay/ec05-fixtures/$mode.json" > "$RUNNER_TEMP/ec05-reader-observed/$mode-static.json"
-          done
-          cp .github/relay/ec05-reader-binding.json "$RUNNER_TEMP/ec05-reader-observed/"
-      - name: Observe actual slides, positive control and unmodified native monitor PCM
-        run: bash .github/relay/ec05-observe-reader.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: ec05-dev-independent-reader-v6a
-          path: ${{ runner.temp }}/ec05-reader-observed
-          retention-days: 3
-          if-no-files-found: warn

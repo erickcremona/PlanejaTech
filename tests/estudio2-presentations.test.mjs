@@ -333,3 +333,19 @@ test('PPTX cópia também carrega mídias efetivas para modo aula/impressão sem
  await assert.rejects(presentationAssetBlob(post,s.photo.id,{...accepted,reviewed:false},'image',signal));
  assert.deepEqual(await good(r,e,{action:'get',projectId:source.id}),source);assert.deepEqual(await good(r,e,{action:'get',projectId:cp.id}),accepted);
 });
+
+test('PPTX e impressão: imagem PNG autorizada decodificável sob CSP real sem abrir blob em img-src',async t=>{
+ const q=await fixture(t,'none'),{r}=q.f,approvedProject=await approved(r,q.p),post=(path,input)=>good(r,path,input),signal=new AbortController().signal;
+ const {presentationAssetBlob,presentationImageSource}=await import('../frontend/src/studio2/presentation-media.mjs');
+ const blob=await presentationAssetBlob(post,q.photo.id,approvedProject,'image',signal);
+ const response=await fetch(q.f.base+'/');const csp=response.headers.get('content-security-policy');assert.ok(csp);
+ const directive=csp.split(';').map(x=>x.trim()).find(x=>x.startsWith('img-src '));assert.equal(directive,"img-src 'self' data:");
+ const src=await presentationImageSource(blob,signal);
+ assert.ok(src.startsWith('data:image/png;base64,'));assert.equal(new URL(src).protocol,'data:');
+ assert.deepEqual(Buffer.from(src.split(',')[1],'base64'),q.png);
+ await assert.rejects(presentationImageSource(new Blob([q.png],{type:'image/svg+xml'}),signal));
+ await assert.rejects(presentationImageSource(new Blob([Buffer.alloc(8*1024*1024+1)],{type:'image/png'}),signal));
+ await assert.rejects(presentationImageSource(new Blob([Buffer.alloc(33)],{type:'image/png'}),signal));
+ const aborted=new AbortController();aborted.abort();await assert.rejects(presentationImageSource(blob,aborted.signal));
+ assert.deepEqual(await original(r,q.photo),q.png);
+});

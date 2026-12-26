@@ -39,3 +39,15 @@ export async function presentationAssetBlob(post,id,project,kind,signal){
  for(let offset=0;offset<a.bytes;offset+=chunk){signal?.throwIfAborted();const length=Math.min(chunk,a.bytes-offset),r=await post(endpoint,{action:'read',assetId:id,offset,length});bytes.set(decode(r,a,offset,length),offset);}
  const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');signal?.throwIfAborted();if(h!==a.sha256)throw Error('Mídia inválida.');return new Blob([bytes],{type:a.mime});
 }
+
+// The existing document CSP permits image data URLs, not blob URLs.
+// Only previously verified raster PNG bytes are allowed. Never relax CSP
+// or accept SVG/HTML/remote URLs. Bounds match the media library image cap.
+export async function presentationImageSource(blob,signal){
+ signal?.throwIfAborted();
+ if(!(blob instanceof Blob)||blob.type!=='image/png'||blob.size<33||blob.size>8*1024*1024)throw Error('Imagem inválida.');
+ const bytes=new Uint8Array(await blob.arrayBuffer());signal?.throwIfAborted();
+ const signature=[137,80,78,71,13,10,26,10];if(!signature.every((x,i)=>bytes[i]===x))throw Error('Imagem inválida.');
+ const parts=[];for(let off=0;off<bytes.length;off+=16384){signal?.throwIfAborted();parts.push(String.fromCharCode(...bytes.subarray(off,off+16384)));}
+ return 'data:image/png;base64,'+btoa(parts.join(''));
+}

@@ -34,7 +34,7 @@ test('modo aula global offline: navegação real, áudio contínuo, pausa/retoma
  const before=await elapsed(track);expect(before.paused).toBe(false);
  await classRoom.getByRole('button',{name:'Próximo slide',exact:true}).click();await expect(classRoom.getByRole('heading',{name:titles[1],exact:true})).toBeVisible();
  await expect(classRoom.locator('audio[aria-label="Áudio deste slide"]')).toHaveCount(0);const after=await audioProof(track,s.bytes[0]);expect(after.digest).toBe(proof.digest);expect(after.duration).toBe(proof.duration);expect(await track.evaluate(el=>el.currentTime)).toBeGreaterThanOrEqual(before.time-.02);
- await expect(classRoom.getByText('O que você observou?',{exact:true})).toBeVisible();await expect(classRoom.getByRole('img',{name:'Personagem QA',exact:true})).toBeVisible();
+ await expect(classRoom.getByText('O que você observou?',{exact:true})).toBeVisible();const image=classRoom.getByRole('img',{name:'Personagem QA',exact:true});await expect(image).toBeVisible();await expect.poll(()=>image.evaluate(el=>el.naturalWidth)).toBe(32);
  await classRoom.getByRole('button',{name:'Pausar apresentação',exact:true}).click();await expect.poll(()=>track.evaluate(el=>el.paused)).toBe(true);
  const paused=await track.evaluate(el=>el.currentTime);await classRoom.getByRole('button',{name:'Retomar apresentação',exact:true}).click();await expect.poll(()=>track.evaluate(el=>el.currentTime)).toBeGreaterThan(paused+.05);
  await classRoom.getByRole('button',{name:'Silenciar',exact:true}).click();await expect.poll(()=>track.evaluate(el=>el.muted)).toBe(true);
@@ -75,7 +75,7 @@ test('áudio por slide é trocado e anterior interrompido; PPTX real e PDF está
  const staticPdf=panel(page).getByRole('button',{name:'Exportar PDF estático',exact:true});await staticPdf.click();await expect.poll(()=>page.evaluate(()=>window.__ec05PrintRequested)).toBe(1);
  await expect(page.getByText('PDF estático, sem áudio ou animações',{exact:true})).toBeVisible();
  const print=page.locator('[aria-label="Slides para impressão"]');await expect(print).toContainText(titles[0]);await expect(print).toContainText('Segundo quadro QA editado');
- expect(await print.locator('audio,video').count()).toBe(0);
+ expect(await print.locator('audio,video').count()).toBe(0);await expect(print.locator('img')).toHaveCount(2);expect(await print.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(async img=>{await img.decode();return {width:img.naturalWidth,height:img.naturalHeight,scheme:new URL(img.src).protocol}})))).toEqual([{width:32,height:24,scheme:'data:'},{width:32,height:24,scheme:'data:'}]);
  const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});expect(pdf.subarray(0,4).toString()).toBe('%PDF');
  const pdfName='ec05-'+sha(pdf)+'.pdf';await writeFile(test.info().outputPath(pdfName),pdf);
  const saved=await readFile(test.info().outputPath(pdfName));expect(saved).toEqual(pdf);
@@ -153,7 +153,7 @@ test('sem áudio: modo aula silencioso, PPTX editável e PDF estático reais',as
   await exportProbe(page,'none',{photoSha:sha(q.png)});
   await page.evaluate(()=>{window.__ec05PrintRequested=0;window.print=()=>window.__ec05PrintRequested++});
   await panel(page).getByRole('button',{name:'Exportar PDF estático',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__ec05PrintRequested)).toBe(1);
-  const print=page.locator('[aria-label="Slides para impressão"]');await expect(print).toContainText(titles[0]);await expect(print).toContainText(titles[1]);expect(await print.locator('audio,video').count()).toBe(0);
+  const print=page.locator('[aria-label="Slides para impressão"]');await expect(print).toContainText(titles[0]);await expect(print).toContainText(titles[1]);expect(await print.locator('audio,video').count()).toBe(0);await expect(print.locator('img')).toHaveCount(2);expect(await print.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(async img=>{await img.decode();return {width:img.naturalWidth,height:img.naturalHeight,scheme:new URL(img.src).protocol}})))).toEqual([{width:32,height:24,scheme:'data:'},{width:32,height:24,scheme:'data:'}]);
   const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true}),name='none-'+sha(pdf)+'.pdf';
   expect(pdf.subarray(0,4).toString()).toBe('%PDF');await writeFile(test.info().outputPath(name),pdf);
   await writeFile(test.info().outputPath('none-pdf-manifest.json'),JSON.stringify({name,sha256:sha(pdf),bytes:pdf.length,titles,static:true}));
@@ -265,28 +265,6 @@ test('modo aula histórico misto exige decisão explícita, sem perder originais
  }finally{await app?.close();await rm(dir,{recursive:true,force:true});}
 });
 
-// Real-browser diagnostic for the V2 observed print failure, without
-// relaxing assertions, changing the product, or replacing print output.
-// Only PDF tests observe caught exceptions; playback timing cases do not.
-const caughtPrint=new WeakMap();
-test.beforeEach(async({page},info)=>{
- if(!/PDF estático/i.test(info.title))return;
- const session=await page.context().newCDPSession(page),events=[];
- caughtPrint.set(page,{session,events});
- await session.send('Debugger.enable');
- session.on('Debugger.paused',async event=>{
-  try{if(events.length<64&&event.reason==='exception')events.push({reason:event.reason,description:String(event.data?.description??event.data?.value??'').slice(0,500),frames:event.callFrames.slice(0,4).map(x=>({name:x.functionName,url:x.url,line:x.location.lineNumber,column:x.location.columnNumber}))});}
-  finally{await session.send('Debugger.resume').catch(()=>{});}
- });
- await session.send('Debugger.setPauseOnExceptions',{state:'all'});
-});
-test.afterEach(async({page},info)=>{
- const record=caughtPrint.get(page);if(!record)return;caughtPrint.delete(page);
- await record.session.send('Debugger.setPauseOnExceptions',{state:'none'}).catch(()=>{});
- await record.session.detach().catch(()=>{});
- await info.attach('caught-print-exceptions',{body:JSON.stringify(record.events),contentType:'application/json'});
-});
-
 test('cópia aprovada reutiliza mídias autorizadas no modo aula e exporta PPTX sem mudar originais',async({page})=>{
  const h=await fixture(page),external=await offline(page);
  try{
@@ -296,7 +274,7 @@ test('cópia aprovada reutiliza mídias autorizadas no modo aula e exporta PPTX 
   await page.getByRole('navigation',{name:'Menu principal'}).getByRole('button',{name:'Estúdio Criativo',exact:true}).click();await page.getByRole('button',{name:'Estúdio Criativo 2.2',exact:true}).click();await page.getByRole('button',{name:'Biblioteca de projetos',exact:true}).click();await page.getByRole('button',{name:'Abrir Apresentação aula QA — cópia',exact:true}).click();
   await page.getByRole('button',{name:'Apresentação',exact:true}).click();const p=panel(page),enter=p.getByRole('button',{name:'Iniciar apresentação',exact:true});await expect(enter).toBeDisabled();
   const accepted=await review(page,h,copy);await enter.click();const room=classroom(page);
-  await expect(room.getByRole('img',{name:'Personagem QA',exact:true})).toBeVisible();await audioProof(room.locator('audio[aria-label="Áudio deste slide"]'),s.bytes[0]);await elapsed(room.locator('audio[aria-label="Áudio deste slide"]'));
+  const image=room.getByRole('img',{name:'Personagem QA',exact:true});await expect(image).toBeVisible();await expect.poll(()=>image.evaluate(el=>el.naturalWidth)).toBe(32);await audioProof(room.locator('audio[aria-label="Áudio deste slide"]'),s.bytes[0]);await elapsed(room.locator('audio[aria-label="Áudio deste slide"]'));
   await room.getByRole('button',{name:'Próximo slide',exact:true}).click();await expect(room.getByRole('heading',{name:titles[1],exact:true})).toBeVisible();await audioProof(room.locator('audio[aria-label="Áudio deste slide"]'),s.bytes[1]);await room.getByRole('button',{name:'Encerrar apresentação',exact:true}).click();
   const [out]=await Promise.all([page.waitForEvent('download'),p.getByRole('button',{name:'Exportar PPTX editável',exact:true}).click()]);expect(await out.failure()).toBeNull();expect((await readFile(await out.path())).length).toBeGreaterThan(2000);
   await preserved(h,s,source);expect(await h.api(e,{action:'get',projectId:copy.id})).toEqual(accepted);expect(external).toEqual([]);
