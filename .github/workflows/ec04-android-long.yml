@@ -1,7 +1,7 @@
-name: EC04 Android long host and native stage diagnosis
+name: EC04 Android isolated capabilities with verified alternative emulation backend
 on:
   push:
-    branches: ['dot/estudio2-ec04-native-long']
+    branches: ['dot/estudio2-ec04-android-isolated-surfaces']
 permissions:
   contents: read
 concurrency:
@@ -9,10 +9,16 @@ concurrency:
   cancel-in-progress: true
 jobs:
   android-installed:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [clip, 1080p-short, 720p-180s]
     runs-on: ubuntu-24.04
     environment: android-qa-fixture
     env:
-      PLANEJA_EC04_NATIVE_LONG_ONLY: '1'
+      PLANEJA_EC04_NATIVE_LONG_ONLY: ${{ matrix.mode != 'clip' && '1' || '0' }}
+      PLANEJA_EC04_NATIVE_LONG_SHARD: ${{ matrix.mode }}
+      PLANEJA_EC04_CLIP_ONLY: ${{ matrix.mode == 'clip' && '1' || '0' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -89,7 +95,13 @@ jobs:
           test -f "$ANDROID_AVD_HOME/planejaQA.ini"
           test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
           mkdir -p "$RUNNER_TEMP/planeja-android-evidence"
-          (set +e; emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          # Previous emulator 37.3.10 process itself exited 139 using
+          # deprecated swiftshader_indirect. Probe the officially supported
+          # Mesa software backend before running the same actual fixtures.
+          emulator -version > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-version.txt" 2>&1
+          emulator -help-gpu > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt" 2>&1
+          grep -qi 'lavapipe' "$RUNNER_TEMP/planeja-android-evidence/media-emulator-gpu-modes.txt"
+          (set +e; emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu lavapipe -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
           child=$!; printf '%s\n' "$child" > "$RUNNER_TEMP/planeja-emulator-child.pid"; wait "$child"; rc=$?; printf '%s exit=%s\n' "$(date -u +%FT%TZ)" "$rc" > "$RUNNER_TEMP/planeja-android-evidence/media-emulator-exit.txt") &
           pid=$!
           printf "%s\n" "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
@@ -138,7 +150,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: planeja-android-diagnostic
+          name: planeja-android-diagnostic-${{ matrix.mode }}
           path: |
             ${{ runner.temp }}/planeja-android-evidence/result.json
             ${{ runner.temp }}/planeja-android-evidence/*png
@@ -169,8 +181,15 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ec04-native-android-long-evidence
+          name: ec04-native-android-${{ matrix.mode }}-evidence
           path: |
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.mp4
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.json
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.xml
+            ${{ runner.temp }}/planeja-android-evidence/media-ec04-clip-*.txt
+            ${{ runner.temp }}/planeja-android-evidence/android-ec04-clip-*.png
+            ${{ runner.temp }}/planeja-android-evidence/media-emulator-version.txt
+            ${{ runner.temp }}/planeja-android-evidence/media-emulator-gpu-modes.txt
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.mp4
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.json
             ${{ runner.temp }}/planeja-android-evidence/media-ec04-android-*.xml

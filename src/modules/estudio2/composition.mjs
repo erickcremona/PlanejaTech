@@ -265,7 +265,12 @@ function inspectContainer(reader,n,format,resolution,snapshot){
    const id=vint(el.b,el.e),track=tracks.get(id.val),p=el.b+id.len;if(!track||p+4>el.e)bad();
    const h=read(p,3),stamp=(time+h.readInt16BE(0))*scale/1e6,off=p+3,len=el.e-off;
    if(h[2]&6||len<1||stamp< -100||track.last!==null&&stamp<=track.last||track.count>=20000)bad();
-   if(track.kind===1){if(track.first!==null&&Math.abs(stamp-track.first-track.count*1000/24)>85||clip&&track.last!==null&&Math.abs(stamp-track.last-1000/24)>2)bad();const frame=read(off,Math.min(len,10));if(len<3)bad();if(!(frame[0]&1)){if(len<10||frame[3]!==0x9d||frame[4]!==1||frame[5]!==0x2a||(frame.readUInt16LE(6)&0x3fff)!==width||(frame.readUInt16LE(8)&0x3fff)!==height)bad();track.key=true}else if(!track.key)bad();duration=duration??1000/24}
+   if(track.kind===1){
+    // Output cadence must not lose two consecutive 24fps opportunities even
+    // when global frame count and final duration still match. Allow at most
+    // two timecode quantization ticks, capped at 2ms (recorded WebM uses 1ms).
+    if(!clip&&track.last!==null&&stamp-track.last>2*1000/24+Math.min(2,2*scale/1e6))bad();
+    if(track.first!==null&&Math.abs(stamp-track.first-track.count*1000/24)>85||clip&&track.last!==null&&Math.abs(stamp-track.last-1000/24)>2)bad();const frame=read(off,Math.min(len,10));if(len<3)bad();if(!(frame[0]&1)){if(len<10||frame[3]!==0x9d||frame[4]!==1||frame[5]!==0x2a||(frame.readUInt16LE(6)&0x3fff)!==width||(frame.readUInt16LE(8)&0x3fff)!==height)bad();track.key=true}else if(!track.key)bad();duration=duration??1000/24}
    else{const toc=read(off,Math.min(len,2)),cfg=toc[0]>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc[0]&3,k=code===0?1:code===3?(toc.length===2?toc[1]&63:0):2;if(!k||base*k>120)bad();const packetDuration=base*k;if(duration!==undefined&&Math.abs(duration-packetDuration)>scale/1e6)bad();duration=packetDuration}
    if(!Number.isFinite(duration)||duration<=0||duration>150)bad();
    track.count++;track.first??=stamp;track.last=stamp;track.end=Math.max(track.end,stamp+duration)

@@ -276,7 +276,7 @@ async function nativeClipScenario(){
  // Reopen the same original via library and intentionally mute a distinct revision.
  await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);
  const after=await api(ep,{action:'get',projectId:base.id});assert.deepEqual(after,accepted);
- await select('Conferir clipe guardado da cena 1',raw.id);await text('Clipe pronto para revisão');await select('Áudio original do clipe da cena 1','silent');await fill('Início do clipe da cena 1 (ms)','1000');await fill('Duração da cena 1 (s)','1');await click('Usar clipe nesta cena 1');
+ await page.getByRole('combobox',{name:'Conferir clipe guardado da cena 1',exact:true}).selectOption(raw.id);await text('Clipe pronto para revisão');await select('Áudio original do clipe da cena 1','silent');await fill('Início do clipe da cena 1 (ms)','1000');await fill('Duração da cena 1 (s)','1');await click('Usar clipe nesta cena 1');
  await click('Guardar rascunho');await text('Rascunho guardado.');await label('Conferi o projeto para uso pedagógico').check();await click('Confirmar revisão');await click('Vídeo');await compose(1,'silent');
  const reread=await api(ap,{action:'read',assetId:raw.id,offset:0,length:fixture.length});assert.deepEqual(Buffer.from(reread.data,'base64'),fixture);
 }
@@ -291,9 +291,10 @@ try{
  }else if(process.env.PLANEJA_EC04_NATIVE_LONG_ONLY==='1'){
   results.mode='ec04-native-long-only';
   await scenario('perfil fictício da execução longa independente',async()=>{await expect(page.getByRole('heading',{name:'Cadastre seu perfil'})).toBeVisible();await fill('Nome completo para os documentos','Professora QA Fictícia');await fill('Como prefere ser chamado(a)','Professora QA');await click('Salvar perfil');await expect(button('Começar planejamento')).toBeEnabled();});
-  await scenario('EC04: resolução Android 1080p curta comprovada',()=>nativeVideoScenario({title:'Vídeo EC04 Android 1080p QA',profile:'1080p',width:1920,height:1080,scenes:[2,2],seconds:4,key:'1080p-short'}));
-  await scenario('EC04: Android 720p real 24 cenas / 180s',()=>nativeVideoScenario({title:'Vídeo EC04 Android 180s QA',profile:'720p',width:1280,height:720,scenes:Array.from({length:24},(_,i)=>i%2?8:7),seconds:180,key:'720p-180s'}));
-  results.longNative={status:'passed',profile:'720p',scenes:24,seconds:180,independentDecode:'pending'};
+  const shard=process.env.PLANEJA_EC04_NATIVE_LONG_SHARD??'all';assert.ok(['all','1080p-short','720p-180s'].includes(shard));
+  if(shard!=='720p-180s')await scenario('EC04: resolução Android 1080p curta comprovada',()=>nativeVideoScenario({title:'Vídeo EC04 Android 1080p QA',profile:'1080p',width:1920,height:1080,scenes:[2,2],seconds:4,key:'1080p-short'}));
+  if(shard!=='1080p-short')await scenario('EC04: Android 720p real 24 cenas / 180s',()=>nativeVideoScenario({title:'Vídeo EC04 Android 180s QA',profile:'720p',width:1280,height:720,scenes:Array.from({length:24},(_,i)=>i%2?8:7),seconds:180,key:'720p-180s'}));
+  results.longNative=shard==='1080p-short'?{status:'not_run',reason:'180s proof requires its own actual shard',short1080p:'passed',independentDecode:'pending'}:{status:'passed',profile:'720p',scenes:24,seconds:180,short1080p:shard==='all'?'passed':'not_run',independentDecode:'pending'};
  }else{
  results.longNative={status:'not_run',reason:'Dedicated opt-in PLANEJA_EC04_NATIVE_LONG_ONLY=1 required; short CI is not long proof'};
  await scenario('Node 24, cofre nativo e nenhum provedor real',async()=>{const proof=JSON.parse(adb('shell','run-as',pkg,'cat','no_backup/qa-proof.json'));assert.equal(proof.runtime,'v24.24.0');assert.equal(proof.platform,'android');assert.equal(proof.vaultVerified,true);assert.equal(proof.live,false);results.nativeVault=proof;});
