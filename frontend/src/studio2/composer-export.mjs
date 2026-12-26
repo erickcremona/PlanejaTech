@@ -43,6 +43,7 @@ export function finalizeWebm(bytes,expectedMs){
   if(id.unknown||!track||payload>=b.end||bytes[p+2]&6)throw Error('Bloco WebM fora do perfil.');
   const stamp=(t+new DataView(bytes.buffer,bytes.byteOffset+p,2).getInt16(0,false))*ns/1000000;
   if(stamp< -100||track.last!==null&&stamp<track.last||track.count>=20000)throw Error('Tempos WebM inválidos.');
+  if(track.type===1&&track.last!==null&&stamp-track.last>2*1000/24+Math.min(2,2*ns/1000000))throw Error('Intervalo entre quadros acima do limite de composição.');
   if(packetDuration===undefined){
    if(track.type===1)packetDuration=1000/24;
    else{const toc=bytes[payload],cfg=toc>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc&3,n=code===0?1:code===3?(payload+1<b.end?bytes[payload+1]&63:0):2;if(!n||base*n>120)throw Error('Pacote Opus inválido.');packetDuration=base*n;}
@@ -70,6 +71,12 @@ export function finalizeWebm(bytes,expectedMs){
  if(cursor!==segment.end)throw Error('Contêiner incompleto.');
  pieces.push(bytes.subarray(segment.end));return concat(...pieces);
 }
+// Avoid rendering React progress at frame cadence on the same event loop
+// which must meet the observed capture deadlines. Keep the accepted media
+// clock unchanged and always deliver the final encoding progress value.
+export function reportBrowserProgress(next,frameCount,onProgress){
+ if(next===frameCount||next%6===0)onProgress(next/frameCount*.85);
+}
 export async function encodeBrowserVideo({composition:c,format,context,signal,onProgress=()=>{}}){
  if(!formatSupported(format)||!context||context.state!=='running')throw Error('Codificador ou áudio indisponível neste navegador.');
  check(signal);const destination=context.createMediaStreamDestination(),buffer=context.createBuffer(c.channels,c.audioFrames,48000);
@@ -96,7 +103,7 @@ export async function encodeBrowserVideo({composition:c,format,context,signal,on
     const tick=async()=>{if(done)return;try{
      check(signal);const elapsed=context.currentTime-begin;
      if(next>=c.frameCount){if(elapsed>=c.durationMs/1000){end=true;recorder.stop();return;}}
-     else if(elapsed>=next/24){if(elapsed-next/24>.10)throw Error('Composição interrompida por atraso de quadros.');await c.drawFrame(next);if(done)return;check(signal);track.requestFrame();next++;onProgress(next/c.frameCount*.85);}
+     else if(elapsed>=next/24){if(elapsed-next/24>.10)throw Error('Composição interrompida por atraso de quadros.');await c.drawFrame(next);if(done)return;check(signal);track.requestFrame();next++;reportBrowserProgress(next,c.frameCount,onProgress);}
      const target=next>=c.frameCount?c.durationMs/1000:next/24;
      timer=setTimeout(tick,Math.max(1,Math.min(20,(target-(context.currentTime-begin))*1000)));
     }catch(e){finish(e);}};
