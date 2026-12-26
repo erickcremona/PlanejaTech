@@ -231,9 +231,10 @@ async function nativeClick(match){let xml=await poll(async()=>{let x=await uiDum
    writeFileSync(join(out,'media-ec04-android-'+key+'-picker.xml'),picker);capture('android-ec04-'+key+'-picker.png');
    const saveNodes=(picker.match(/<node\b[^>]*>/g)??[]).filter(x=>/(?=[^>]*class="android.widget.Button")(?=[^>]*text="(?:Save|SAVE|Salvar|SALVAR)")(?=[^>]*resource-id="(?:android:id\/button1|[^"]*:id\/action_menu_save)")/.test(x)&&/enabled="true"/.test(x));assert.equal(saveNodes.length,1);
    const b=saveNodes[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);assert.ok(b);adb('shell','input','tap',String((+b[1]+ +b[3])>>1),String((+b[2]+ +b[4])>>1));
+   await expect(panel().getByText('Cópia local salva.',{exact:true})).toBeVisible({timeout:30000});
    const found=await poll(()=>{const paths=[];for(const dir of ['/sdcard/Download','/sdcard/Documents','/sdcard/Music','/sdcard/Movies'])try{const matches=adb('shell','find',dir,'-maxdepth','3','-type','f','-name',expectedFile).split('\n').filter(p=>p.startsWith(dir+'/')&&p.endsWith('/'+expectedFile));paths.push(...matches);}catch{}if(paths.length!==1)return false;return paths[0];},120000);
    adb('pull',found,join(out,artifact));const copied=readFileSync(join(out,artifact));assert.equal(copied.length,native.bytes);assert.equal(createHash('sha256').update(copied).digest('hex'),native.sha256);
-   await expect(panel().getByText('Cópia local salva.',{exact:true})).toBeVisible({timeout:30000});await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toBeEnabled({timeout:30000});capture('android-ec04-'+key+'-copied.png');
+   await expect(panel().getByRole('button',{name:'Salvar cópia',exact:true})).toBeEnabled({timeout:30000});capture('android-ec04-'+key+'-copied.png');
   }
   await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir '+title);await click('Vídeo');await panel().getByRole('button',{name:'Conferir vídeo guardado',exact:true}).click();await expect(panel().getByText('Vídeo pronto para conferir',{exact:true})).toBeVisible({timeout:120000});assert.deepEqual(await api(endpoint,{action:'get',projectId:project.id}),accepted);
   const restored=await api(endpoint,{action:'status',jobId:completed.id});assert.equal(restored.result.sha256,native.sha256);

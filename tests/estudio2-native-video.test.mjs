@@ -289,3 +289,16 @@ test('EC04 native same-image checkpoint retains proven swangle default and verif
  assert.doesNotMatch(restart,/-wipe-data/);
  assert.match(restart,/cmp "\$out\/media-package-before.txt" "\$out\/media-package-after.txt"/);
 });
+
+// Real runner 51891367371 pulled a 0-byte SAF placeholder before the
+// copy worker finished; require actual application completion before one
+// independent pull, then preserve exact length and digest assertions.
+test('native SAF video QA waits for completed copy before inspecting destination bytes',()=>{
+ const scenario=exactQaSource.split('async function nativeVideoScenario(')[1].split('async function nativeClipScenario(')[0];
+ const confirmation=scenario.indexOf("getByText('Cópia local salva.',{exact:true})");
+ const locate=scenario.indexOf("const found=await poll");
+ const pull=scenario.indexOf("adb('pull',found");
+ assert.ok(confirmation>=0&&confirmation<locate&&locate<pull,'SAF placeholder creation is not copy completion');
+ assert.match(scenario,/assert\.equal\(copied\.length,native\.bytes\)/);
+ assert.match(scenario,/assert\.equal\(createHash\('sha256'\)\.update\(copied\)\.digest\('hex'\),native\.sha256\)/);
+});
