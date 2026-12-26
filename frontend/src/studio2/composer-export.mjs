@@ -43,6 +43,7 @@ export function finalizeWebm(bytes,expectedMs){
   if(id.unknown||!track||payload>=b.end||bytes[p+2]&6)throw Error('Bloco WebM fora do perfil.');
   const stamp=(t+new DataView(bytes.buffer,bytes.byteOffset+p,2).getInt16(0,false))*ns/1000000;
   if(stamp< -100||track.last!==null&&stamp<track.last||track.count>=20000)throw Error('Tempos WebM inválidos.');
+  if(track.type===1&&track.last!==null&&stamp-track.last>2*1000/24+Math.min(2,2*ns/1000000))throw Error('Intervalo entre quadros acima do limite de composição.');
   if(packetDuration===undefined){
    if(track.type===1)packetDuration=1000/24;
    else{const toc=bytes[payload],cfg=toc>>3,base=cfg<12?[10,20,40,60][cfg%4]:cfg<16?[10,20][cfg%2]:[2.5,5,10,20][cfg%4],code=toc&3,n=code===0?1:code===3?(payload+1<b.end?bytes[payload+1]&63:0):2;if(!n||base*n>120)throw Error('Pacote Opus inválido.');packetDuration=base*n;}

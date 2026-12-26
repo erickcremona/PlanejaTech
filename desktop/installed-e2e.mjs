@@ -284,7 +284,7 @@ async function desktopClipJourney(page){
  }
  const mix=await accept(2,0,'mix'),mixJob=await compose(2,'mix',mix);mark('EC04 desktop own MP4 clip import, actual mix and native Save As');
  await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await open();assert.deepEqual(await api(ep,{action:'get',projectId:p.id}),mix);assert.equal((await api(ep,{action:'status',jobId:mixJob.id})).result.sha256,mixJob.result.sha256);
- await label('Conferir clipe guardado da cena 1').selectOption(original.id);await expect(page.getByText('Clipe pronto para revisão',{exact:true})).toBeVisible();
+ await page.getByRole('combobox',{name:'Conferir clipe guardado da cena 1',exact:true}).selectOption(original.id);await expect(page.getByText('Clipe pronto para revisão',{exact:true})).toBeVisible();
  const silent=await accept(1,1000,'silent');const silentJob=await compose(1,'silent',silent);mark('EC04 desktop reopened original, explicit trim, silent audio, native Save As');
  await desktop.close();desktop=null;page=await openDesktop();await ensureProfile(page);await open();assert.deepEqual(await api(ep,{action:'get',projectId:p.id}),silent);assert.equal((await api(ep,{action:'status',jobId:silentJob.id})).result.sha256,silentJob.result.sha256);assert.deepEqual(await originalBytes(),fixture);assert.deepEqual(await readFile(localPath),fixture);
  await page.screenshot({path:join(out,'desktop-ec04-clip-reopened.png')});mark('EC04 desktop both saved results and source SHA preserved after reopen');
