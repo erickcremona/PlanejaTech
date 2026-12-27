@@ -1,0 +1,84 @@
+name: Android terms public-source research R3
+on:
+  push:
+    branches: [dot/ec05-terms-research-r1]
+    paths:
+      - '.github/relay/ec05-terms-research-r3/**'
+      - '.github/workflows/ec05-terms-research-r3.yml'
+permissions:
+  contents: read
+jobs:
+  terms:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact Git archive and official research
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $out = Join-Path $env:RUNNER_TEMP 'terms-r3-evidence'
+          $work = Join-Path $env:RUNNER_TEMP 'terms-r3-exact'
+          $archive = Join-Path $env:RUNNER_TEMP 'terms-r3-source.zip'
+          New-Item -ItemType Directory -Path $out,$work | Out-Null
+          $head = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'head' }
+          $tree = (git rev-parse 'HEAD^{tree}').Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'tree' }
+          Set-Content -LiteralPath "$out/head.txt" -Value $head -NoNewline -Encoding utf8NoBOM
+          Set-Content -LiteralPath "$out/tree.txt" -Value $tree -NoNewline -Encoding utf8NoBOM
+          git archive --format=zip "--output=$archive" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git archive' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $work
+          Set-Location $work
+          $p = '.github/relay/ec05-terms-research-r3'
+          $context = "$p/terms-context.json"
+          $prep = "$p/terms-preparation.json"
+          $tool = 'tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs'
+          $rows = Get-Content -LiteralPath "$p/SHA256SUMS.txt"
+          foreach ($row in $rows) {
+            if ($row -notmatch '^([a-f0-9]{64})  (terms-context\.json|terms-preparation\.json)$') { throw 'invalid manifest' }
+            $expected = $Matches[1]
+            $name = $Matches[2]
+            $actual = (Get-FileHash -LiteralPath "$p/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) { throw "input hash $name" }
+          }
+          if ($rows.Count -ne 2) { throw 'manifest count' }
+          Copy-Item -LiteralPath "$p/SHA256SUMS.txt" -Destination "$out/input.sha256"
+          function Invoke-Stage([string]$Name, [string[]]$Arguments) {
+            & node $tool @Arguments 1> "$out/$Name.json" 2> "$out/$Name.stderr"
+            $n = $LASTEXITCODE
+            Set-Content -LiteralPath "$out/$Name.exit" -Value $n -NoNewline -Encoding utf8NoBOM
+            if ($n -ne 0) { throw "stage $Name exit $n" }
+          }
+          try {
+            Invoke-Stage 'offline' @('research-diagnose','--offline','--context-file',$context,'--preparation-file',$prep)
+            Invoke-Stage 'preflight' @('research-diagnose','--context-file',$context,'--preparation-file',$prep)
+            Invoke-Stage 'collect' @('research-collect','--context-file',$context,'--preparation-file',$prep,'--output',"$out/domain-preparation-with-receipts.json")
+            $a = Get-Content -LiteralPath "$out/domain-preparation-with-receipts.json" -Raw | ConvertFrom-Json
+            $s = @($a.sources | Where-Object id -eq 'anpd-menores')
+            if ($s.Count -ne 1) { throw 'ANPD identity' }
+            $r = $s[0].receipt
+            $same = ($r.final_url -eq 'https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf' -and $r.content_sha256 -eq '126646de09c168eca368631db7d2dfa08f83415dcf0f7c0dbff2814ef05d7d46' -and $r.bytes -eq 433555)
+            @{previous_source_sha256='126646de09c168eca368631db7d2dfa08f83415dcf0f7c0dbff2814ef05d7d46';current_receipt=$r;exact_previous_source=$same} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out/anpd-identity.json" -Encoding utf8NoBOM
+            if (-not $same) { throw 'ANPD PDF body differs from previously verified source; do not approve' }
+            Invoke-Stage 'specialist' @('specialist-check','--context-file',$context,'--preparation-file',"$out/domain-preparation-with-receipts.json")
+          } finally {
+            $files = Get-ChildItem -LiteralPath $out -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name
+            $lines = foreach ($f in $files) { "$((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($f.Name)" }
+            Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Value $lines -Encoding utf8NoBOM
+          }
+      - name: Preserve exact stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terms-research-r3
+          path: ${{ runner.temp }}/terms-r3-evidence
+          if-no-files-found: error
+          retention-days: 5
