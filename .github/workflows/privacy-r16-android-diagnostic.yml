@@ -29,6 +29,12 @@ jobs:
           p=pathlib.Path(e['path']);assert p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==e['sha256'],str(p)
          print(name, str(count)+'/'+str(count), 'bytes verified')
         PY
+    - name: Verify separate navigation-only QA successor
+      run: |
+        printf '%s  %s\n' d96101c4a3a09a268d7eb78df7e145dae8a3d0182e9dde8586039aad5aad8551 android/qa-upgrade-scroll-control.mjs | sha256sum -c
+        printf '%s  %s\n' 5ee7cee07d75acf36f8333b45c4728807a1b5aeed21dbd46f1052dd0f6671749 android/qa-upgrade-scroll.mjs | sha256sum -c
+        printf '%s  %s\n' fcf86ed3a90a85bf70cb8e7d3a7852654e7969ef6a3ced92552cfec589c99069 android/qa-upgrade-scroll.test.mjs | sha256sum -c
+        node --test android/qa-upgrade-scroll.test.mjs
     - name: Build shared application and check Android composition
       run: |
         npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
@@ -135,7 +141,7 @@ jobs:
     - name: Verify installed APK update with preserved profile and package identity
       id: upgrade
       if: steps.upgrade_base.outcome == 'success'
-      run: node android/qa-upgrade.mjs "$RUNNER_TEMP"
+      run: node android/qa-upgrade-scroll.mjs "$RUNNER_TEMP"
     - name: Require actual nondebuggable fixture upgrade and reacceptance
       shell: bash
       run: |
