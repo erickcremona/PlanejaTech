@@ -31,7 +31,45 @@ with zipfile.ZipFile(fixtures['global']) as src, zipfile.ZipFile(control,'w') as
 with zipfile.ZipFile(fixtures['global']) as a, zipfile.ZipFile(control) as b:
  assert a.namelist()==b.namelist(); diffs=[n for n in a.namelist() if a.read(n)!=b.read(n)]
  assert diffs==['ppt/slides/slide1.xml']; assert b.read(diffs[0]).replace(b'<p:fade/>',b'',1)==a.read(diffs[0])
-fixtures={'positive-control':control,**fixtures}
+# R2 confirmed automatic timing is absent when p:transition has no visual
+# child. R3 changes only the transition element: explicit instantaneous cut,
+# never through black. Source media/relationships and every other member stay
+# identical. No-audio control differs from cut-global only in sound action.
+base_fixtures=fixtures
+cut_marker=b'<p:transition advClick="1" advTm="2000">'
+def make_cut(src,dst,remove_sound=False):
+    with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst,'w') as b:
+        for info in a.infolist():
+            data=a.read(info.filename)
+            if info.filename in ('ppt/slides/slide1.xml','ppt/slides/slide2.xml'):
+                assert data.count(cut_marker)==1 and b'<p:cut' not in data and b'<p:fade' not in data
+                data=data.replace(cut_marker,cut_marker+b'<p:cut/>',1)
+                if remove_sound:
+                    sounds=re.findall(rb'<p:sndAc>.*?</p:sndAc>',data,flags=re.DOTALL)
+                    assert len(sounds)==(1 if info.filename.endswith('slide1.xml') else 0)
+                    for sound in sounds:data=data.replace(sound,b'',1)
+            b.writestr(info,data)
+    changes=[]
+    with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst) as b:
+        assert a.namelist()==b.namelist()
+        for n in a.namelist():
+            source=a.read(n); actual=b.read(n)
+            if source==actual:continue
+            assert n in ('ppt/slides/slide1.xml','ppt/slides/slide2.xml')
+            expected=source.replace(cut_marker,cut_marker+b'<p:cut/>',1)
+            if remove_sound:expected=re.sub(rb'<p:sndAc>.*?</p:sndAc>',b'',expected,flags=re.DOTALL)
+            assert actual==expected
+            changes.append({'path':n,'source_sha256':hashlib.sha256(source).hexdigest(),'result_sha256':hashlib.sha256(actual).hexdigest()})
+    assert len(changes)==2
+    return changes
+cut_paths={n:TMP/('cut-'+n+'.pptx') for n in base_fixtures}
+cut_changes={n:make_cut(base_fixtures[n],dest) for n,dest in cut_paths.items()}
+no_audio=TMP/'cut-no-audio.pptx'; cut_changes['no_audio']=make_cut(base_fixtures['global'],no_audio,True)
+with zipfile.ZipFile(cut_paths['global']) as a, zipfile.ZipFile(no_audio) as b:
+    assert a.namelist()==b.namelist(); changes=[n for n in a.namelist() if a.read(n)!=b.read(n)]
+    assert changes==['ppt/slides/slide1.xml']; assert b.read(changes[0])==re.sub(rb'<p:sndAc>.*?</p:sndAc>',b'',a.read(changes[0]),flags=re.DOTALL)
+(OUT/'cut-differential.json').write_text(json.dumps({'changes':cut_changes,'negative_controls_preserved_in_r2':EXPECTED,'no_audio_control_changed_only':changes},indent=2)+'\n')
+fixtures={'cut-no-audio':no_audio,'fade-reference':control,'cut-global':cut_paths['global'],'cut-perSlide':cut_paths['perSlide']}
 results=[]; manifest={n:sha(p) for n,p in fixtures.items()}; (OUT/'fixture-sha.json').write_text(json.dumps(manifest,indent=2)+'\n')
 # Diagnostic view of imported timing properties (not playback proof).
 import xml.etree.ElementTree as ET
@@ -122,6 +160,11 @@ for name,p in fixtures.items():
     time.sleep(.15)
    if first is not None and second is not None:
     result['elapsed_first_to_second_s']=(second-first)/1e9
+    # First visible slide began between F5 and first observation. Slide 2
+    # appeared between last confirmed first and first confirmed second.
+    result['advance_time_observation_interval_s']=[(last_first-first)/1e9,(second-start)/1e9]
+    result['configured_seconds']=2.0
+    result['interval_contains_configured_2s']=result['advance_time_observation_interval_s'][0]<=2.0<=result['advance_time_observation_interval_s'][1]
     result['status']='AUTO_ADVANCE_OBSERVED' if 0.3<=result['elapsed_first_to_second_s']<=4.5 else 'INCONCLUSIVE'
    elif first is not None and last_first is not None and (last_first-first)/1e9>=4.5:
     result['status']='STILL_FIRST_AFTER_4_5S';result['elapsed_first_visible_s']=(last_first-first)/1e9
@@ -132,5 +175,5 @@ for name,p in fixtures.items():
  results.append(result);(OUT/'observations.json').write_text(json.dumps(results,indent=2)+'\n')
 assert all(sha(p)==manifest[n] for n,p in fixtures.items())
 control_ok=results[0]['status']=='AUTO_ADVANCE_OBSERVED'; complete=control_ok and all(x['status']!='INCONCLUSIVE' for x in results[1:])
-(OUT/'result.json').write_text(json.dumps({'diagnostic_only':True,'reader':version,'control_pass':control_ok,'observation_complete':complete,'results':results,'not_executed':['audio continuity and gap','product UI','physical devices','delivery readiness']},indent=2)+'\n')
+(OUT/'result.json').write_text(json.dumps({'diagnostic_only':True,'reader':version,'control_pass':control_ok,'observation_complete':complete,'results':results,'not_executed':['audio continuity and gap and precise synchronization','product UI','physical devices','delivery readiness']},indent=2)+'\n')
 if not complete: raise SystemExit('Diagnostic inconclusive: see observations; no product verdict')
