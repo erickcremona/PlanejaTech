@@ -1,0 +1,66 @@
+name: EC05 approved reader-source revision R2
+on:
+  push:
+    branches: [dot/ec05-terms-research-r1]
+    paths:
+      - '.github/relay/ec05-reader-research-r2/**'
+      - '.github/workflows/ec05-reader-research-r2.yml'
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact archive and official research
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ec05-reader-r2-evidence"
+          work="$RUNNER_TEMP/ec05-reader-r2-exact"
+          mkdir -p "$out" "$work"
+          finish() {
+            (cd "$out"; find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          }
+          trap finish EXIT
+          git rev-parse HEAD > "$out/head.txt"
+          git rev-parse HEAD^{tree} > "$out/tree.txt"
+          git archive HEAD | tar -xf - -C "$work"
+          cd "$work"
+          p=.github/relay/ec05-reader-research-r2
+          test "$(wc -l < "$p/SHA256SUMS.txt")" -eq 3
+          (cd "$p"; sha256sum -c SHA256SUMS.txt)
+          cp "$p/SHA256SUMS.txt" "$out/input.sha256"
+          cp "$p/RESEARCH-SCOPE.md" "$out/RESEARCH-SCOPE.md"
+          node --version > "$out/node-version.txt"
+          tool=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          run_stage() {
+            local name="$1"
+            shift
+            set +e
+            node "$tool" "$@" >"$out/$name.json" 2>"$out/$name.stderr"
+            local status=$?
+            set -e
+            printf '%s\n' "$status" >"$out/$name.exit"
+            return "$status"
+          }
+          context="$p/ec05-context.json"
+          prep="$p/ec05-preparation.json"
+          run_stage offline research-diagnose --offline --context-file "$context" --preparation-file "$prep"
+          run_stage preflight research-diagnose --context-file "$context" --preparation-file "$prep"
+          run_stage collect research-collect --context-file "$context" --preparation-file "$prep" --output "$out/domain-preparation-with-receipts.json"
+          run_stage specialist specialist-check --context-file "$context" --preparation-file "$out/domain-preparation-with-receipts.json"
+      - name: Preserve exact stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ec05-reader-research-r2
+          path: ${{ runner.temp }}/ec05-reader-r2-evidence
+          if-no-files-found: error
+          retention-days: 5

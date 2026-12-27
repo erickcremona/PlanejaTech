@@ -1,0 +1,3 @@
+# Revisão de fontes EC05
+
+A matriz Microsoft de R1 permanece no commit 8c62260d7a4f16698669affe2753583ad1ea5704 e artefato R1 17997441016 (SHA-256 a73ff85921766cd7424a7a6611e87f769f7676423572a6c86d198f710c748520). A mudança de bytes foi registrada; não reutilizar esse recibo como validação atual. A observação histórica da matriz sobre Android/iOS permanece apenas contextual, sem declaração de compatibilidade nesses leitores. Revisão da fonte aprovada pelo responsável; sem alteração de contexto, escopo, visual ou oráculos. Duas referências primárias versionadas do Impress 24.2 sustentam a prova do leitor nomeado, não a homologação do produto. Outras três fontes obrigatórias preservadas. Nenhum envio de dados privados.

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "problem": "A exportação PPTX histórica com dissolução apresentou intervalo de áudio por slide acima de 0,2 s em LibreOffice 24.2.7.2.",
+  "current_situation": "V2 com fade: 0,2447916667 s e visual não comprovado. Variante diagnóstica sem fade: 0,0205833333 s, Global contínuo e dois slides distintos; reproduções históricas recuperadas e medidas novamente a partir dos WAVs, não novo teste de produto. EC05 V3 e EC04/UVD ainda isolados.",
+  "stakeholders": [
+    "Professor, equipe de QA, usuários das três interfaces"
+  ],
+  "desired_outcomes": [
+    "Exportação com duas opções compreensíveis, sem remover animações do aplicativo.",
+    "Áudio global e por slide preservado em uma cópia editável compatível."
+  ],
+  "success_criteria": [
+    "Perfil compatível mantém hashes de mídia, texto, ordem, avanço e só omite a dissolução visual da cópia.",
+    "Preservar critérios originais de gap <= 0,2 s por slide, estado, segurança e leitor real, sem prometer compatibilidade geral.",
+    "Os pacotes reais são aprovados em suas três superfícies e demais gates aplicáveis antes da integração."
+  ],
+  "scope": [
+    "Escolha explícita entre PPTX com transições e PPTX compatível com LibreOffice em cópia local; projeto original e modo aula preservados.",
+    "Perfil de exportação fechado validado pelo backend, vínculo de recibo, revisão, mídia autorizada e cancelamento sem mutação.",
+    "Compatibilidade e regressão audiovisual verificadas em leitores e superfícies reais com dados fictícios; nenhum gate de qualidade dispensado."
+  ],
+  "out_of_scope": [
+    "Alteração do motor de aula, projeto original e PDF estático; nova tecnologia, dependência paga, licença de MP4 ou publicação.",
+    "Desativação de segurança, dados identificáveis ou reinterpretação de recibos antigos."
+  ],
+  "known_rules": [
+    "Sem escolha implícita: exportar requer ação explícita; omitir vídeo exige confirmação separada.",
+    "Ausência de readerProfile no API preserva comportamento histórico com transições; enum fechado, falha segura.",
+    "Sem gravação de projeto ou nova revisão para escolher exportação; manter hashes e recibos."
+  ],
+  "data": [
+    "Somente artefatos e calibração fictícios autorizados; mídia local imutável; revisão e recibo existentes."
+  ],
+  "constraints": [
+    "Sem custo adicional; teste de leitor não substitui E2E instalado; base final Estúdio/LGPD e EC04 ainda não reconciliada.",
+    "Visual aprovado pelo usuário em 27/12/2026 16h42 BRT; hash PNG 41d5ead0ae4a53a971d0aa9f987c1a80f8c92cf689a4ba0f882f6664058656b2."
+  ],
+  "integrations": [
+    "React/Vite, API local Node/SQLite, gerador OOXML, Electron e Android bridge de cópia existentes; LibreOffice como leitor externo de QA, nunca dependência do professor."
+  ],
+  "open_questions": [
+    "Base final, consulta aplicável, decisão/impacto arquitetural e classificação formal a renovar/conferir antes da implementação."
+  ],
+  "assumptions": [
+    "Apenas a dissolução visual é omitida no modo compatível, sem generalizar resultado a outros leitores."
+  ]
+}
