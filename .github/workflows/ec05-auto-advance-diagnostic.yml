@@ -15,7 +15,7 @@ jobs:
       - name: Check diagnostic and original fictional fixtures
         run: |
           mkdir -p "$RUNNER_TEMP/ec05-auto-advance-observed"
-          printf '%s  %s\n' e213e4003e04bdf4329918c8d337a4274355876400db4a29a47fc4ea9fc5160e .github/relay/ec05-observe-auto-advance.py | sha256sum -c
+          printf '%s  %s\n' 4871f34de3cb960cc6defb41c9a8eb1ef789efeb19edeb81a16f8f3b0bf13c1f .github/relay/ec05-observe-auto-advance.py | sha256sum -c
           git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/ec05-auto-advance-observed/commit.txt"
           python3 .github/relay/ec05-check-candidate.py
       - name: Prepare same reader and local observation environment

@@ -8,6 +8,17 @@ ROOT=pathlib.Path.cwd(); R=ROOT/'.github/relay'
 sha=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 EXPECTED={'global':'603edade21abb930b90a595ed3fa3b8d436eb3daba5b207fe6539442a740f30d','perSlide':'83a210d6040e835298ebb66c0516ea8bd958b57ec57e5b3f9ce87be8fc58bb00'}
 def run(args, **kwargs): return subprocess.run(args, check=True, text=True, capture_output=True, timeout=kwargs.pop('timeout',20), **kwargs).stdout
+# R3 failed on a transient read-only window-listing call after closing the
+# observed modal. Retry only that read, never a key, click, or state action;
+# retain errors and do not interpret failed listing as proof of no dialog.
+def list_windows():
+    for attempt in range(5):
+        try:return run(['wmctrl','-lG'],timeout=5)
+        except subprocess.CalledProcessError as e:
+            with (OUT/'window-list-errors.jsonl').open('a') as f:
+                f.write(json.dumps({'attempt':attempt+1,'monotonic_ns':time.monotonic_ns(),'exit':e.returncode,'stderr':(e.stderr or '')[:500]})+'\n')
+            if attempt==4:raise
+            time.sleep(.2)
 version=run(['libreoffice','--version']).strip(); (OUT/'reader-version.txt').write_text(version+'\n')
 if not re.search(r'\b24\.2\.7\.2\b',version): raise RuntimeError('Expected exact historic reader 24.2.7.2; no substitute')
 original=TMP/'original'; original.mkdir(); variant=TMP/'variant'; variant.mkdir()
@@ -92,7 +103,7 @@ def inspect_import(name,p):
 def setup_editor(name):
     actions=[]; stable=0; editor=None
     for _ in range(120):
-        windows=run(['wmctrl','-lG'],timeout=5)
+        windows=list_windows()
         tips=[l for l in windows.splitlines() if 'Tip of the Day:' in l]
         if tips:
             stable=0; tip=tips[0].split()[0]
@@ -102,13 +113,13 @@ def setup_editor(name):
             actions.append({'action':'observed-tip-before-presentation','image':image.name,'sha256':sha(image)})
             run(['xdotool','key','Escape'])
             for _ in range(10):
-                if 'Tip of the Day:' not in run(['wmctrl','-lG']):break
+                if 'Tip of the Day:' not in list_windows():break
                 time.sleep(.2)
             else:
                 assert run(['xdotool','getactivewindow']).strip()==str(int(tip,16))
                 run(['xdotool','key','Return'])
                 for _ in range(20):
-                    if 'Tip of the Day:' not in run(['wmctrl','-lG']):break
+                    if 'Tip of the Day:' not in list_windows():break
                     time.sleep(.2)
                 else:raise RuntimeError('Observed tip could not be dismissed')
             actions.append({'action':'tip-closed'})
@@ -127,19 +138,20 @@ def setup_editor(name):
 # Capture the title each 0.25s; actual OCR observations + wall time retained.
 for name,p in fixtures.items():
  result={'mode':name,'input_sha256':sha(p),'imported_timing':inspect_import(name,p),'observations':[],'status':'INCONCLUSIVE'}
+ (OUT/(name+'-imported-timing.json')).write_text(json.dumps(result['imported_timing'],indent=2)+'\n')
  dest=TMP/('relocated-'+name);dest.mkdir(); deck=dest/(name+'.pptx');shutil.copyfile(p,deck)
  profile=(TMP/('prof-show-'+name)).as_uri()
  with (OUT/(name+'-reader.log')).open('wb') as log:
   proc=subprocess.Popen(['libreoffice','-env:UserInstallation='+profile,'--norestore','--nodefault','--nofirststartwizard',str(deck)],stdout=log,stderr=log)
   try:
    editor=setup_editor(name)
-   assert 'Tip of the Day:' not in run(['wmctrl','-lG'])
+   assert 'Tip of the Day:' not in list_windows()
    assert run(['xdotool','getactivewindow']).strip()==str(int(editor,16))
    start=time.monotonic_ns(); run(['xdotool','key','F5'])
    first=None; second=None; last_first=None; serial=0; window=None
    deadline=start+14_000_000_000
    while time.monotonic_ns()<deadline:
-    windows=run(['wmctrl','-lG'],timeout=5); matches=[line for line in windows.splitlines() if 'Presenting:' in line and name in line]
+    windows=list_windows(); matches=[line for line in windows.splitlines() if 'Presenting:' in line and name in line]
     if 'Tip of the Day:' in windows:
      result['setup_error']='late-tip-after-F5'; (OUT/(name+'-late-dialog-windows.txt')).write_text(windows); break
     if not matches:
