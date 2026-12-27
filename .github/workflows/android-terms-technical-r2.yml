@@ -1,7 +1,7 @@
 name: Android terms supplemental technical research R2
 on:
   push:
-    branches: [dot/ec05-terms-research-r2]
+    branches: [dot/ec05-terms-research-r1]
     paths:
       - '.github/relay/android-terms-technical-r2/**'
       - '.github/workflows/android-terms-technical-r2.yml'
