@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "context_sha256": "b7c6d28c53839b2dcbb69918c1574d8925bc5b86d533626d732d0952bd047a1d",
+  "research_mode": "supplemental-v1",
+  "drivers": [
+    "Confirmar explicitamente e de forma acessível os Termos no Android; manter o backend como única autoridade",
+    "Preservar o stack local e as três interfaces existentes, sem dependência nova, chamadas externas ou custos",
+    "Não usar marcação do renderer, restauração de estado ou autofill como aceite; preservar recusa e direitos",
+    "Revalidar versões e perfil contra a base final Estúdio/LGPD antes do aceite N4"
+  ],
+  "options": [
+    {
+      "id": "native-confirmation",
+      "stack": "React/Vite e Node/SQLite existentes, Electron e Android WebView existentes; diálogo Android nativo e canal privado JNI/Node-API",
+      "presentation": "Confirmação nativa somente Android, sem substituir as outras interfaces.",
+      "technologies": [
+        "React 19.3.1 e Vite 8.3.7 históricos, verificar na base final",
+        "Node.js Mobile 24.24.0 e SQLite históricos, validar no pacote final",
+        "Android Views CheckBox/dialog, Java 17 e Android SDK API35 históricos",
+        "JNI C++ com Node-API thread-safe, NDK 27.2.12479018 e CMake 3.22.1 históricos"
+      ],
+      "rationale": "A prova R5 observou estados semânticos nativos, ao contrário do controle WebView ensaiado. Escopo nativo mínimo é preferível a trocar todo o frontend.",
+      "consequences": [
+        "Separar checkbox de gesto de confirmação; desabilitar restauração/preenchimento automático da marcação, manter acionamento acessível; verificar abertura e ciclo de vida.",
+        "Fila privada limitada e não bloqueante, cancelamento seguro, sem autoridade por JavaScript e nenhuma nova tabela.",
+        "A documentação e R5 são evidências preliminares, não prova do aplicativo. A versão final Android instalada, SDK/NDK, assinatura, backend, web e Windows ainda devem ser verificados.",
+        "Não instalar ferramentas novas no computador do professor; qualificar ferramentas de desenvolvimento existentes na base final."
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/webkit/WebView.java",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/app/Activity.java",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/widget/CompoundButton.java",
+        "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/n-api.md"
+      ],
+      "required_tools": [
+        {
+          "id": "node",
+          "minimum_version": "24.14.0",
+          "reason": "Ferramentas existentes de desenvolvimento e execução de testes, conferência final pendente."
+        },
+        {
+          "id": "npm",
+          "minimum_version": "11.0.0",
+          "reason": "Pipeline existente de compilação de UI; verificar disponibilidade no executor, sem instalação nova."
+        }
+      ],
+      "interface": {
+        "platform": "native",
+        "framework": "android-native-views",
+        "version": "API 35 (baseline histórico)",
+        "rendering": "native dialog scoped to Android terms only",
+        "source_roots": [
+          "android/app/src/main/java"
+        ],
+        "component_library": "Android SDK Views",
+        "style_strategy": "Padrão acessível do diálogo aprovado",
+        "design_system": "PlanejaTech, visual aprovado, sem alterar as demais interfaces",
+        "targets": [
+          "Android API35 de laboratório; demais Android suportados a qualificar; não inferir prova física."
+        ],
+        "accessibility": [
+          "Estado semântico OFF/ON/OFF, nome, foco, fonte ampliada e ação acessível sem dupla gravação"
+        ],
+        "validation": [
+          "Teste instalado não depurável, lifecycle, estado restaurado/autofill, cancelamento e falsa autorização; regressões web e Windows."
+        ],
+        "source_urls": [
+          "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/webkit/WebView.java",
+          "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/app/Activity.java",
+          "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/widget/CompoundButton.java"
+        ]
+      }
+    },
+    {
+      "id": "webview-only",
+      "stack": "React/Vite em WebView existente; controle HTML acessível",
+      "technologies": [
+        "React/Vite existente",
+        "WebView Android"
+      ],
+      "rationale": "Alternativa sem nova fronteira. Depende de provar estado semântico confiável no alvo, o que o R5 não demonstrou.",
+      "consequences": [
+        "Não atribuir autoridade de aceite ao renderer nem assumir que mudar ARIA comprova acessibilidade. Aguardar prova independente adequada se for reconsiderada."
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/webkit/WebView.java",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/app/Activity.java",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/widget/CompoundButton.java"
+      ]
+    }
+  ],
+  "selected_option": "native-confirmation",
+  "research": [
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/webkit/WebView.java",
+      "accessed_at": "2026-12-27",
+      "status": "consulted",
+      "findings": "A documentação no código de addJavascriptInterface informa exposição a frames, ausência de identificação de origem do frame chamador e thread privada. Não usar a ponte genérica ou URL de topo como autoridade de aceite."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/app/Activity.java",
+      "accessed_at": "2026-12-27",
+      "status": "consulted",
+      "findings": "O contrato esclarece destruição/recriação por mudança de configuração ou callback onConfigurationChanged; processos podem ser encerrados. A capacidade privada deve expirar e a restauração visual não equivale a aceite."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/widget/CompoundButton.java",
+      "accessed_at": "2026-12-27",
+      "status": "consulted",
+      "findings": "O controle publica checkable e checked para acessibilidade. O código também restaura checked no estado salvo e admite autofill de toggle. A confirmação deve ser reiniciada e não restaurada/preenchida automaticamente; acessibilidade legítima continua permitida. O código-fonte não demonstra resultado em dispositivo."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/n-api.md",
+      "accessed_at": "2026-12-27",
+      "status": "consulted",
+      "findings": "Thread-safe function entrega ao event loop, modo não bloqueante sinaliza fila cheia e fechamento; cleanup libera dados pendentes sem executar JavaScript após término. Não usar chamadas N-API arbitrárias na thread de UI."
+    }
+  ],
+  "validation": [
+    "23 cenários definidos no plano candidato AN-01 a AN-04 preservados; ampliar oráculo existente de descarte do estado para restauração automática e autofill sem gesto.",
+    "Prova real Android instalada e assinada não depurável; backend valida desafio, contexto, versão e recibo. Testes negativos em fila, replay, concorrência, ciclo de vida, falha resposta e revisão de direitos.",
+    "Regressão web/Windows, revisões formais e integração após CI verde; não implica conformidade jurídica."
+  ],
+  "approval": {
+    "status": "proposed",
+    "source_reference": null
+  }
+}
