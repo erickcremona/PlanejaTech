@@ -1,0 +1,54 @@
+name: EC05 automatic slide advance (reader diagnostic only)
+on:
+  push:
+    branches: ['dot/ec05-auto-advance-diagnostic']
+permissions:
+  contents: read
+jobs:
+  reader-timing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check diagnostic and original fictional fixtures
+        run: |
+          mkdir -p "$RUNNER_TEMP/ec05-auto-advance-observed"
+          printf '%s  %s\n' 120e914d33b556b090101e8a63715add18493e6fa4ac1f9d60a358d6b3ce827e .github/relay/ec05-observe-auto-advance.py | sha256sum -c
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/ec05-auto-advance-observed/commit.txt"
+          python3 .github/relay/ec05-check-candidate.py
+      - name: Prepare same reader and local observation environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-impress xvfb x11-utils openbox xdotool wmctrl pulseaudio pulseaudio-utils ffmpeg fonts-dejavu gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-x python3-pil tesseract-ocr tesseract-ocr-eng
+      - name: Observe automatic timing without pressing next
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export DISPLAY=:94
+          out="$RUNNER_TEMP/ec05-auto-advance-observed"
+          Xvfb "$DISPLAY" -screen 0 1280x720x24 -nolisten tcp > "$out/xvfb.log" 2>&1 & xvpid=$!
+          wmpid=''
+          trap '[[ -z "$wmpid" ]] || kill "$wmpid" 2>/dev/null || true; kill "$xvpid" 2>/dev/null || true; pulseaudio --kill 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do xdpyinfo >/dev/null 2>&1 && break; sleep .2; done
+          xdpyinfo >/dev/null
+          openbox --sm-disable > "$out/window-manager.log" 2>&1 & wmpid=$!
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ec05_fixture_sink sink_properties=device.description=EC05Fixture channels=1 rate=48000 > "$out/monitor-module.txt"
+          pactl set-default-sink ec05_fixture_sink
+          export PULSE_SINK=ec05_fixture_sink
+          python3 .github/relay/ec05-observe-auto-advance.py
+      - name: Bind observed files to exact run
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ec05-auto-advance-observed"
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec05-auto-advance-diagnostic-only
+          path: ${{ runner.temp }}/ec05-auto-advance-observed
+          retention-days: 3
+          if-no-files-found: error
