@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline QA comparison</title>
+<style>
+body{margin:8px;font:14px sans-serif;color:#301047;background:#fbfaff}
+fieldset{margin:0 0 8px;padding:8px}button{min-height:44px}button:disabled{opacity:1;background:#e4e1ee;color:#6b647e}
+.legal-choice{background:white;border:1px solid #d9d3eb;border-radius:12px;padding:14px}
+.legal-choice label{display:flex;align-items:flex-start;gap:10px;font-size:.91rem;line-height:1.45}
+.legal-choice input{margin-top:3px;flex:0 0 auto;accent-color:#3427df;width:20px;height:20px}
+.custom-choice{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;cursor:pointer}.custom-choice::before{content:"";width:20px;height:20px;border:2px solid currentColor;border-radius:3px}.custom-choice[aria-checked="true"]::before{content:"✓";font-weight:700;text-align:center}.custom-choice:focus-visible{outline:3px solid #3427df;outline-offset:3px}.custom-choice[aria-disabled="true"]{opacity:.65;cursor:default}.events{display:block;font-size:11px;color:#301047}.legal-choice small{display:block;margin-top:4px;font-size:.82rem;color:#645777;line-height:1.4}
+</style>
+<fieldset><legend>Ordinary HTML</legend>
+<label><input id="simple" type="checkbox">QA_HTML_SIMPLE</label>
+<span id="simple-result">QA_HTML_SIMPLE_RESULT_OFF</span><span class="events" id="simple-events">QA_HTML_SIMPLE_EVENTS pd=0 pu=0 click=0 change=0 kd=0 ku=0</span>
+<button type="button" id="simple-go" disabled>QA_HTML_SIMPLE_GO</button>
+</fieldset>
+<div class="legal-choice">
+<label><input id="equiv" type="checkbox"><span><strong>QA_HTML_EQUIV</strong><small>Fictitious controlled-checkbox label, no terms.</small></span></label>
+<span id="equiv-result">QA_HTML_EQUIV_RESULT_OFF</span><span id="equiv-events" class="events">QA_HTML_EQUIV_EVENTS pd=0 pu=0 click=0 change=0 kd=0 ku=0</span>
+<button type="button" id="equiv-go" disabled>QA_HTML_EQUIV_GO</button>
+</div>
+<fieldset><legend>Custom ARIA comparison (fixture only)</legend>
+<div id="custom" role="checkbox" aria-checked="false" tabindex="0" class="custom-choice">QA_ARIA_CUSTOM</div>
+<span id="custom-result">QA_ARIA_CUSTOM_RESULT_OFF</span>
+<span id="custom-events" class="events">QA_ARIA_CUSTOM_EVENTS pd=0 pu=0 click=0 change=0 kd=0 ku=0</span>
+<button type="button" id="custom-go" disabled>QA_ARIA_CUSTOM_GO</button>
+</fieldset>
+<fieldset><legend>Negative controls</legend>
+<label><input id="disabled" type="checkbox" disabled>QA_HTML_DISABLED</label>
+<span class="events" id="disabled-events">QA_HTML_DISABLED_EVENTS pd=0 pu=0 click=0 change=0 kd=0 ku=0</span>
+<div id="custom-disabled" role="checkbox" aria-checked="false" aria-disabled="true" tabindex="-1" class="custom-choice">QA_ARIA_DISABLED</div>
+<span class="events" id="custom-disabled-events">QA_ARIA_DISABLED_EVENTS pd=0 pu=0 click=0 change=0 kd=0 ku=0</span>
+<button type="button" id="plain">QA_HTML_BUTTON</button>
+</fieldset>
+<script>
+'use strict';
+const simple=document.querySelector('#simple'),equiv=document.querySelector('#equiv');
+let controlled=false;
+function renderResult(input, prefix, result, go){
+ document.querySelector('#'+result).textContent=prefix+'_RESULT_'+(input.checked?'ON':'OFF');
+ document.querySelector('#'+go).disabled=!input.checked;
+}
+simple.addEventListener('change',()=>renderResult(simple,'QA_HTML_SIMPLE','simple-result','simple-go'));
+equiv.addEventListener('change',e=>{controlled=e.target.checked;equiv.checked=controlled;renderResult(equiv,'QA_HTML_EQUIV','equiv-result','equiv-go');});
+
+const counters=new Map();
+const events=[['pointerdown','pd'],['pointerup','pu'],['click','click'],['change','change'],['keydown','kd'],['keyup','ku']];
+function watch(input,prefix,id){
+ const counts={pd:0,pu:0,click:0,change:0,kd:0,ku:0};
+ const print=()=>document.querySelector('#'+id).textContent=prefix+'_EVENTS '+Object.entries(counts).map(([k,v])=>k+'='+v).join(' ');
+ counters.set(input,{counts,print});
+ for(const [type,key] of events) input.addEventListener(type,()=>{counts[key]++;print();});
+}
+watch(simple,'QA_HTML_SIMPLE','simple-events');
+watch(equiv,'QA_HTML_EQUIV','equiv-events');
+watch(document.querySelector('#disabled'),'QA_HTML_DISABLED','disabled-events');
+const custom=document.querySelector('#custom'),disabledCustom=document.querySelector('#custom-disabled');
+watch(custom,'QA_ARIA_CUSTOM','custom-events');
+watch(disabledCustom,'QA_ARIA_DISABLED','custom-disabled-events');
+let customChecked=false;
+function toggleCustom(node){
+ if(node.getAttribute('aria-disabled')==='true')return;
+ // One source of truth for state, visual indicator, exposed ARIA, and independent result.
+ customChecked=!customChecked;
+ node.setAttribute('aria-checked',String(customChecked));
+ document.querySelector('#custom-result').textContent='QA_ARIA_CUSTOM_RESULT_'+(customChecked?'ON':'OFF');
+ document.querySelector('#custom-go').disabled=!customChecked;
+ const {counts,print}=counters.get(node);counts.change++;print();
+}
+for(const node of [custom,disabledCustom]){
+ node.addEventListener('click',()=>toggleCustom(node));
+ node.addEventListener('keydown',event=>{if(event.key===' '||event.key==='Spacebar')event.preventDefault();});
+ node.addEventListener('keyup',event=>{if(event.key===' '||event.key==='Spacebar'){event.preventDefault();toggleCustom(node);}});
+}
+</script></html>

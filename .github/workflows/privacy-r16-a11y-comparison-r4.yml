@@ -1,0 +1,85 @@
+name: Diagnóstico descartável Android R4 — checkbox ARIA e semântica
+'on':
+  push:
+    branches:
+    - dot/qa-r16-android-a11y-r4
+    paths:
+    - .github/workflows/privacy-r16-a11y-comparison-r4.yml
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - name: Verify fixture-only source and parser contract
+      run: |-
+        cd qa-fixtures/r16-android-a11y-r4
+        sha256sum -c SHA256SUMS.txt
+        python3 -m unittest -v test_probe_contract.py
+        bash -n build-fixture.sh
+    - name: Prepare Android command line tools without assuming runner image
+      run: |
+        set -euo pipefail
+        sdk="$RUNNER_TEMP/android-sdk"; mkdir -p "$sdk/cmdline-tools"
+        curl -fL --retry 2 --max-time 240 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+        printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$RUNNER_TEMP/android-tools.zip" | sha256sum -c
+        unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+        mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+        echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+        echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+        printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+        set +o pipefail
+        yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
+        set -o pipefail
+    - name: Install only existing Android 35 fixture SDK
+      run: |
+        set -euo pipefail
+        sdkmanager --sdk_root="$ANDROID_HOME" --install 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
+        test -f "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties"
+        grep -E '^(Pkg.Revision|AndroidVersion.ApiLevel)=' "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties"
+
+        grep -Fx 'Pkg.Revision=9' "$ANDROID_HOME/system-images/android-35/google_apis_playstore/x86_64/source.properties"
+    - name: Build only independent nondebuggable no-permission fixture
+      run: |
+        set -euo pipefail
+        cd qa-fixtures/r16-android-a11y-r4
+        bash build-fixture.sh | tee "$RUNNER_TEMP/qa-fixture-build.txt"
+        apk=$(sed -n 's/^APK=//p' "$RUNNER_TEMP/qa-fixture-build.txt")
+        test -f "$apk"
+        "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+        if "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions "$apk" | grep -q uses-permission; then exit 1; fi
+        "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$apk" | grep -F "package: name='org.example.planeja.a11yfixture'"
+        echo "FIXTURE_APK=$apk" >> "$GITHUB_ENV"
+        sha256sum "$apk"
+    - name: Run actual fixture with stronger host loopback-only isolation
+      shell: bash
+      run: |
+        set -euo pipefail
+        fixture=qa-fixtures/r16-android-a11y-r4/run-isolated-comparison-r4.sh
+        printf '%s  %s\n' 492017e7b8c03d9c8b2eb1574addc30ca26531ad1c2b5df547cca6164bcc91ee "$fixture" | sha256sum -c
+        if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+        mkdir -p "$RUNNER_TEMP/a11y-home"
+        host_ns="$(readlink /proc/self/ns/net)"
+        sudo unshare --net -- bash -s -- "$USER" "$PATH" "$RUNNER_TEMP" "$ANDROID_HOME" "$FIXTURE_APK" "$GITHUB_WORKSPACE" "$GITHUB_SHA" "$host_ns" "$fixture" <<'SH'
+        set -euo pipefail
+        ip link set lo up
+        ns="$(readlink /proc/self/ns/net)"
+        test "$ns" != "$8"
+        ip -j link show | python3 -c 'import json,sys; sys.exit(0 if [x["ifname"] for x in json.load(sys.stdin)] == ["lo"] else 1)'
+        ip -j route show default | python3 -c 'import json,sys; sys.exit(0 if not json.load(sys.stdin) else 1)'
+        ip -6 -j route show default | python3 -c 'import json,sys; sys.exit(0 if not json.load(sys.stdin) else 1)'
+        echo isolation_distinct_namespace_loopback_only=yes
+        exec runuser -u "$1" -- setpriv --no-new-privs -- env -i HOME="$3/a11y-home" PATH="$2" USER="$1" LOGNAME="$1" LANG=C.UTF-8 RUNNER_TEMP="$3" ANDROID_HOME="$4" ANDROID_SDK_ROOT="$4" FIXTURE_APK="$5" GITHUB_WORKSPACE="$6" GITHUB_SHA="$7" EXPECTED_NETNS="$ns" HOST_NETNS="$8" CI=1 bash "$9"
+        SH
+    - name: Save sanitized fixture observation only
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: r16-android-a11y-comparison-r4
+        path: a11y-summary/result.json
+        if-no-files-found: warn
+        retention-days: 7

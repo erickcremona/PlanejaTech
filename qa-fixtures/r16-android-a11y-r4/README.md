@@ -1,0 +1,34 @@
+# R4 — fixture comparativa independente de acessibilidade Android
+
+**Somente preparo local. Produto NOT_RUN.** R3 (run 52144802719/job 161241794505) executou a fixture API35 Google Play, image rev9, WebView com.google.android.webview 124.0.6367.219: Android nativo PASS semântico/funcional, HTML simples/equivalente UIAutomator comportamento PASS porém checkable/checked false/false, UiAutomation semântica FAIL e duas transições não observadas. R4 não altera relatório, fontes ou manifestos R3.
+
+## Escopo e análise
+O mesmo pacote exclusivamente fictício é usado num emulador descartável novo. Não executar no aparelho de uso. Não se instala produto nem se aceitam termos. Nenhuma permissão, credencial, rede, API ou biblioteca externa. Fontes Android nativo, HTML simples e HTML equivalente ao layout preservam tipo, label e comportamento R3; somente contadores textuais observacionais foram acrescentados (a geometria pode mudar, não se alega igualdade pixel a pixel). Não se adiciona role ou aria-checked redundante aos inputs HTML nativos.
+
+Novo controle custom div role=checkbox, nome pelo texto visível, tabindex=0, estado booleano único que sincroniza aria-checked, indicador visual, texto de resultado e botão dependente; clique e Space alteram exatamente uma vez, foco visível. Negativo separado aria-disabled=true, tabindex=-1, bloqueio explícito de ativação. Não há backend real.
+
+Fontes: [W3C Checkbox Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/), [ARIA in HTML](https://www.w3.org/TR/html-aria/), [Android UiAutomation](https://developer.android.com/reference/android/app/UiAutomation). ARIA custom não é recomendação automática para produto; a fixture não representa React real.
+
+## Dois observadores, mesma rota de toque real
+1. UIAutomator XML com adb shell input tap.
+2. Sessão separada de Instrumentation SDK, UiAutomation observa AccessibilityNodeInfo nativo e usa executeShellCommand("input tap x y") — a mesma via shell Android. PFD lido até EOF, fechado em try-with-resources, sucesso do comando explicitamente conferido. Não invoca action via DOM, não injeta MotionEvent e não usa serviço de acessibilidade fictício. O R3 injection continua evidência histórica distinta.
+3. Um toque único por transição; observação aguarda no máximo 10 s entre tentativas de leitura (cada leitura tem timeout separado, limite global do runner), espera incremento exato do contador de mudança, resultado OFF→ON→OFF e botão correspondente. Quando não alcança transição, registra FAIL e não repete o toque. Estados checkable/checked/enabled continuam obrigatórios separadamente para semântica; nenhum fallback por clickable ou por resultado DOM.
+4. Contadores de eventos pointerdown/up, click, change, keydown/up são marcadores textuais fictícios observáveis; no nativo apenas change é contado para não alterar dispatch Android. No custom, change representa número de transições realizadas pelo handler estrito. Não substituem AccessibilityNodeInfo.
+5. Teclado: após cenário de toque retornar OFF, usar Tab real (keyevent 61), observar foco Android sair e alcançar custom em até 16 passos, não injetar foco. Space (keyevent 62) único por transição somente se foco atual for comprovado. Exigir foco persistente e contadores keydown/up incrementados uma vez, mudança única e OFF→ON→OFF; semântica separada.
+6. Negativo disabled: toque único, observar por janela delimitada ~3 s que contador change não avança e checked não muda. Registrar se click chegou ao JS (touchReached); se não chegou, não declarar validação do handler JS. Quando custom disabled estiver realmente focado após toque, enviar Space uma vez, observar contador kd/ku e ausência de mudança, nunca forçar foco. Se não focalizado, registrar NOT_RUN para teclado disabled. Botão comum continua negativo não checkable.
+
+## Execução futura somente autorizada
+- Usar exatamente perfil R3: SDK Android 35/Build Tools 35.0.0 existentes, imagem system-images;android-35;google_apis_playstore;x86_64, rev9, user, ro.debuggable=0, emulador único, viewport 900×2400/densidade 320, provider com.google.android.webview 124.0.6367.219. Confirmar versão/revisão antes de comparar resultados; se diferente, novo perfil. Não atualizar provider ou instalar runtime extra nesta etapa.
+- Preservar isolamento IP R3 verificado, usuário sem privilégios, fixture sem permissões. Não usar login, root, debug, rede do produto, conta ou material real.
+- bash build-fixture.sh gera APK fictício usando SDK/JDK existentes, sem downloads/Gradle/plugins; chave descartável distinta dos APKs PlanejaTech e remove chave. Verificar aapt2 dump permissions, pacote exclusivo e apksigner verify.
+- Após confirmar emulador único e pacote fictício não instalado, adb -s "$ANDROID_SERIAL" install <fixture.apk>; não reinstalar ou remover terceiros.
+- python3 run-shell-probe.py shell-r4.json (saída nova), após terminar: adb -s "$ANDROID_SERIAL" shell am force-stop org.example.planeja.a11yfixture; depois adb -s "$ANDROID_SERIAL" shell am instrument -w org.example.planeja.a11yfixture/.ProbeInstrumentation > native-r4.txt. Guardar apenas campo INSTRUMENTATION_RESULT: fixtureJson=, marcadores sanitizados, versões e resultados. Não publicar XML, APK, chave ou raw native report.
+- Código 0/status OBSERVED significa coleta concluída, não PASS de semântica/funcional nem gate produto. Qualquer falha fica no relatório. Não comparar com resultado de outra versão como se fosse o mesmo runtime.
+
+## Oráculos e decisão
+Controle nativo positivo deve passar antes de atribuir falha ao stack WebView; se HTML simples/equivalente falham mas custom passa em ambos observadores, teste teclado, disabled e tecnologia assistiva real continuam necessários antes de propor alteração no produto. Se custom também falhar, hipótese ARIA não confirmada; preferir provider/image oficialmente atualizada e considerar controle Android nativo apenas em proposta arquitetural separada. Se diferença persistir entre scripts de toque, eventos mostram ocorrência ou ausência de entrega; nenhuma reexecução cega. TalkBack não testado.
+
+## Verificação local
+RED import faltante → GREEN 7/7 testes unitários Python (quatro originais e três novos). Sintaxe Python, JS e shell e manifesto estrutural. SDK/adb/javac não disponíveis; Java não compilado, APK/emulador não executados. Sem mudança em R3, produto, Git, CI ou runtime.
+
+**Nota do executor API35:** UiAutomationConnection executa o comando diretamente via Runtime.exec ([fonte AOSP](https://android.googlesource.com/platform/prebuilts/fullsdk/sources/+/refs/heads/androidx-exifinterface-release/android-35/android/app/UiAutomationConnection.java)); o descritor é stdout, não código de saída. Por isso o comando é estritamente input tap/keyevent, sem expressão de shell. Um retorno silencioso nunca prova a transição; os contadores, estado e botão observados determinam o resultado.
