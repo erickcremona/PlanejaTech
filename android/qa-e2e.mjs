@@ -1,3 +1,4 @@
+import {ensureTerms} from '../frontend/tests/profile-fixture.mjs';
 // End-to-end on the actual Android Debug APK via Android WebView DevTools.
 // Only the dedicated .qa package (never a user's app or data) may be reset.
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdirSync,writeFileSync,readFileSync,existsSync,renameSync} from 'node:fs';import {join,resolve} from 'node:path';import {randomUUID,createHash} from 'node:crypto';import {expect} from '../frontend/node_modules/@playwright/test/index.mjs';import {_android} from '../frontend/node_modules/playwright/index.mjs';
@@ -7,8 +8,8 @@ import {releaseVersion} from '../packaging/releases/version.mjs';
 const pkg=identity.packageName+'.qa',apk=process.argv[2],out=resolve(process.argv[3]||'qa-artifacts/android');if(!apk)throw Error('usage: node android/qa-e2e.mjs DEBUG_APK EVIDENCE_DIR');mkdirSync(out,{recursive:true});
 const adb=(...args)=>execFileSync('adb',args,{encoding:'utf8',timeout:60000}).trim();const sleep=ms=>new Promise(r=>setTimeout(r,ms));async function poll(fn,ms=60000){const end=Date.now()+ms;for(;;){try{const r=await fn();if(r)return r}catch{}if(Date.now()>end)throw Error('Android wait timeout');await sleep(500)}};
 function capture(name){const png=execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000,maxBuffer:12*1024*1024});assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','native screenshot PNG signature');writeFileSync(join(out,name),png)}
-let device,page;const results={platform:'Android emulator',provider:'fixture-only',scenarios:[],modelReal:'not_run',production:'blocked'};
-async function start(){await ensureDevice();adb('shell','am','start','-n',pkg+'/br.com.planejatech.homologacao.MainActivity');const devices=await _android.devices();assert.equal(devices.length,1,'QA requires one emulator');device=devices[0];const view=await device.webView({pkg},{timeout:90000});page=await view.page();page.setDefaultTimeout(15000);await page.getByRole('heading',{name:'Cadastre seu perfil'}).or(page.getByRole('button',{name:'Começar planejamento'})).waitFor({timeout:60000});}
+let device,page,started=false;const results={platform:'Android emulator',provider:'fixture-only',scenarios:[],modelReal:'not_run',production:'blocked'};
+async function start({expectUpdate=false}={}){await ensureDevice();adb('shell','am','start','-n',pkg+'/br.com.planejatech.homologacao.MainActivity');const devices=await _android.devices();assert.equal(devices.length,1,'QA requires one emulator');device=devices[0];const view=await device.webView({pkg},{timeout:90000});page=await view.page();page.setDefaultTimeout(15000);const accepted=await ensureTerms(page,{required:expectUpdate,forbid:started&&!expectUpdate,versionName:expectUpdate?releaseVersion(process.env.GITHUB_RUN_NUMBER).name:null,exerciseRefusal:expectUpdate,timeout:60000});started=true;return accepted;}
 async function ensureDevice(){let state='';try{state=adb('get-state')}catch{}if(state!=='device'){adb('reconnect','offline');await poll(()=>{try{return adb('get-state')==='device'}catch{return false}},30000)}}
 async function stop(){try{await ensureDevice();adb('shell','am','force-stop',pkg)}finally{if(device){await device.close();device=null}}};
 const displayedButtons={'Salvar aluno':'✓ Salvar aluno','Fechar chamada':'✓ Fechar chamada','Marcar todos presentes':'✓ Marcar todos presentes','Guardar avaliação':'✓ Guardar avaliação','Nova tarefa':'+ Nova tarefa','Novo recurso':'+ Novo recurso','Atualizar prévia':'✓ Atualizar prévia','Voltar aos alunos':'← Voltar aos alunos'};
@@ -692,17 +693,33 @@ try{
  if(process.argv[4]){
   await scenario('atualização do APK QA preserva massa completa e preferências',async()=>{
    const version=()=>Number(adb('shell','dumpsys','package',pkg).match(/\bversionCode=(\d+)/)?.[1]);
-   const before=version();await stop();assert.match(adb('install','-r',process.argv[4]),/Success/);assert.ok(version()>before);await start();
+   const before=version();await stop();assert.match(adb('install','-r',process.argv[4]),/Success/);assert.ok(version()>before);const termsReaccepted=await start({expectUpdate:true});assert.equal(termsReaccepted,true);
    await expect(page.getByTestId('app-version')).toHaveText('Versão '+releaseVersion(process.env.GITHUB_RUN_NUMBER).name);
    await nav('Meus planos');for(const title of ['Aula frações QA','Vivência de sons QA','Aula Física QA','Projeto Médio QA'])await text(title);
    await nav('Configurações');await expect(label('Reduzir animações')).toBeChecked();await expect(label('Componentes confortáveis')).toBeChecked();
    await nav('Alunos');await select('Turma',key(classes.fundamental));await text('Estudante QA 06');await click('Ver ficha de Estudante QA 01');await click('Avaliações');await text('0/10');
    await nav('Estúdio Criativo');await click('Vídeos animados');await click('Abrir Filme Android QA');await expect(label('Texto da cena')).toHaveValue('Brincar juntos QA');capture('android-upgrade-mass.png');
-   results.massUpgrade={status:'passed',version:version(),previousVersion:before,plansPreserved:true,studentsPreserved:true,preferencesPreserved:true,creativePreserved:true};
+   await stop();await start();await expect(page.getByTestId('app-version')).toHaveText('Versão '+releaseVersion(process.env.GITHUB_RUN_NUMBER).name);
+   await nav('Meus planos');await text('Aula frações QA');
+   results.massUpgrade={status:'passed',version:version(),previousVersion:before,plansPreserved:true,studentsPreserved:true,preferencesPreserved:true,creativePreserved:true,termsReaccepted,sameVersionReopened:true};
    assert.ok(ec03AudioProof);const afterAudio=await api('/api/studio2',{action:'get',projectId:ec03AudioProof.projectId});assert.deepEqual(afterAudio,ec03AudioProof.saved);
    const afterOriginal=await api('/api/studio2/assets',{action:'read',assetId:ec03AudioProof.originalId,offset:0,length:ec03AudioProof.bytes});assert.equal(createHash('sha256').update(Buffer.from(afterOriginal.data,'base64')).digest('hex'),ec03AudioProof.originalHash);results.massUpgrade.ec03AudioPreserved=true;
   });
  }
+ await scenario('EC06: proposta consultiva simulada e revisão docente preservada',async()=>{
+  const cfg=await api('/api/assistant-external',{action:'inspect'});assert.equal(cfg.mode,'contract_test');
+  await api('/api/assistant-external',{action:'save',operationId:randomUUID(),revision:cfg.revision,provider:'openai',model:'gpt-6.1-terra',enabled:true,budgetMicros:1000000000});
+  await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Criação rápida');await fill('Título do projeto','IA EC06 Android QA');await fill('Tema','Papel e cores');await click('Guardar rascunho');await text('Rascunho guardado.');
+  const summary=(await api('/api/studio2',{action:'list'})).find(p=>p.title==='IA EC06 Android QA');assert.ok(summary);const before=await api('/api/studio2',{action:'get',projectId:summary.id});
+  const a=()=>page.getByRole('region',{name:'Assistente criativo'}),p=()=>a().getByRole('region',{name:'Proposta de IA'}),d=()=>page.getByRole('dialog',{name:'Autorizar consulta de IA'});
+  await expect(a().getByText(/simulada/)).toBeVisible();await a().getByLabel('Descreva sua ideia').fill('Capivara de papel Mira');await a().getByRole('button',{name:'Preparar consulta'}).click();await expect(d()).toBeVisible();await d().getByRole('button',{name:'Cancelar'}).click();assert.deepEqual(await api('/api/studio2',{action:'get',projectId:summary.id}),before);
+  await a().getByRole('button',{name:'Preparar consulta'}).click();await d().getByRole('button',{name:'Autorizar consulta'}).click();await expect(p()).toBeVisible();assert.deepEqual(await api('/api/studio2',{action:'get',projectId:summary.id}),before);
+  const original=await p().getByLabel('Descrição da proposta').inputValue();await p().getByRole('button',{name:'Outra proposta'}).click();await d().getByRole('button',{name:'Autorizar consulta'}).click();await expect(p().getByLabel('Descrição da proposta')).not.toHaveValue(original);
+  await p().getByLabel('Descrição da proposta').fill('Mira revisada pelo professor QA');await p().getByRole('button',{name:'Usar proposta'}).click();
+  await expect(a().getByRole('region',{name:'Proposta de IA'})).toHaveCount(0);const after=await api('/api/studio2',{action:'get',projectId:summary.id});assert.equal(after.revision,before.revision+1);assert.equal(after.reviewed,false);assert.ok(after.draft.characters.some(c=>c.description==='Mira revisada pelo professor QA'));capture('android-ec06-applied.png');
+  await stop();await start();await nav('Estúdio Criativo');await click('Estúdio Criativo 2.2');await click('Biblioteca de projetos');await click('Abrir IA EC06 Android QA');assert.deepEqual(await api('/api/studio2',{action:'get',projectId:summary.id}),after);capture('android-ec06-reopened.png');
+ });
+
  }
  results.status='passed';
 }catch(e){results.status='failed';console.error(String(e));throw e}finally{writeFileSync(join(out,'result.json'),JSON.stringify(results,null,2));try{adb('shell','run-as',pkg,'ls','-l','no_backup/data')}catch{}try{await stop()}catch{}}

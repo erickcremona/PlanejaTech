@@ -1,0 +1,176 @@
+{
+  "source": "archived R16",
+  "base": "a6c8b3c22eccc6fcd581e2a1fe680c3e1c6a2aa4",
+  "closure": [
+    {
+      "path": "LICENSE",
+      "sha256": "b65004cf7d28f0d21eff6abd935fd9fc4cf3c63132704c13e640985895f301ee"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.md",
+      "sha256": "6af93fd5acfb912deee7a573cd5737dd4c0777383526f4d90391b600a391d1c4"
+    },
+    {
+      "path": "android/app/build.gradle",
+      "sha256": "faabfe081a2b347c0877322b8ab868ff1f0a45d060d1f2d4695fead8c7e411d8"
+    },
+    {
+      "path": "android/app/src/main/AndroidManifest.xml",
+      "sha256": "7721a4e92ebeb50885d15bfbdb331c6f0f7fff7b45d3c352787c0c4cfbfa5a05"
+    },
+    {
+      "path": "android/app/src/main/cpp/CMakeLists.txt",
+      "sha256": "80f8ad130314972b572a2d49b5b144d088f5c42baae34843b56a6eda7b311de1"
+    },
+    {
+      "path": "android/app/src/main/cpp/bridge.cpp",
+      "sha256": "8bc3219ddb14919462649457f2d331c943697da1c8ab280b2bb936c4f91ff864"
+    },
+    {
+      "path": "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+      "sha256": "b13b3ac42f15130d79956a32fc63af5dbf9f7f0d19689c5152b6dbfeb04f64b1"
+    },
+    {
+      "path": "android/app/src/main/java/br/com/planejatech/homologacao/StudioClipPriming.java",
+      "sha256": "b100f45541a49ab018ce2f607024834ea274d5b9773806386763736d4481be97"
+    },
+    {
+      "path": "android/app/src/main/java/br/com/planejatech/homologacao/StudioVideoBridge.java",
+      "sha256": "ef22d48711ef0b7caaef8f34bd704b1074183c6ea2d5eddc6d37835ffb564e7d"
+    },
+    {
+      "path": "android/app/src/main/java/br/com/planejatech/homologacao/StudioVideoComposer.java",
+      "sha256": "21c78e0af6888fe469db0e30b7b6037eac54e82852fe7d9189c0744c5f73f388"
+    },
+    {
+      "path": "android/app/src/main/java/br/com/planejatech/homologacao/Vault.java",
+      "sha256": "5234aed8114d5bb3e15e9378a466a503f4f302ae967c8354c7f52ce07e5a0d7a"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/planejatech_background.xml",
+      "sha256": "c8b1db272df6f6c34ad0c525abe63456c64aa695bb123c34f80d1ffaa58aef3a"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/planejatech_foreground.xml",
+      "sha256": "8eeb977a1f9dedc8105bca98522d444a9c9fae36954e8c5b90d353979687f0a4"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_planejatech.xml",
+      "sha256": "d9ca8e1c49eb48e0fe515d36a4494fccfe4e6bc38e1012bb174bb71b6c9aef90"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-nodpi/ic_planejatech.png",
+      "sha256": "6d3a09795157cd344c00204bdfafa9da08408edc084792571e46eb6c71704231"
+    },
+    {
+      "path": "android/app/src/main/res/values/styles.xml",
+      "sha256": "a88ac4e1f01ec97f0ce96c846ed7971e24896e5ebc43381c74e166fd7b6721c2"
+    },
+    {
+      "path": "android/app/src/main/res/xml/network_security.xml",
+      "sha256": "53e79dfb2c2d82c455e6c160f8ab446c5a18788e320f62126c44fd0b79636232"
+    },
+    {
+      "path": "android/build.gradle",
+      "sha256": "7c2248fd2eddd20ccc0da72abb80cfb4beab12b2ec71cc022b36746df856290a"
+    },
+    {
+      "path": "android/gradle.properties",
+      "sha256": "257a1c5e9e5fba48143be660e140dc0f6a9d298b90a65f19e58689976dd2b6c4"
+    },
+    {
+      "path": "android/prepare-runtime.sh",
+      "sha256": "8b015887dd0d2e5aabfe9b15ddabff7a317d6209d2ee6cd12d80633d8be7399a"
+    },
+    {
+      "path": "android/qa-e2e.mjs",
+      "sha256": "9583aa79bdde6bc605d7dbba8cce4ec65b2ec99abab75b4ea68ebec859be2dc2"
+    },
+    {
+      "path": "android/qa-media-checkpoint.sh",
+      "sha256": "212d3642ea3a4ce8cac3ac1dee733d9604b0e0b659a47f8b3a98de3fd6d595da"
+    },
+    {
+      "path": "android/qa-picker.mjs",
+      "sha256": "169febf95abb7fc2b3d27735b603fbe72fac319162a4fb78928944043c06ea35"
+    },
+    {
+      "path": "android/qa-upgrade-launch.mjs",
+      "sha256": "b5fe8f5084f4b440bb512e7c8683ca185da367f1cbb59bcb909271f4859fbdaa"
+    },
+    {
+      "path": "android/qa-upgrade.mjs",
+      "sha256": "d17865ab92c69062975ecfd9bbdfb0ef4f8f8c68550d93d9225d63eca6b30149"
+    },
+    {
+      "path": "android/release-identity.json",
+      "sha256": "299220b46c8c7a7301b88d6872e18aba570da02afacc7f3d6bb9157b9159358c"
+    },
+    {
+      "path": "android/release-identity.mjs",
+      "sha256": "07615906256dc53972888c22682350dcde156d6e4dd73d17a2449d359d70644f"
+    },
+    {
+      "path": "android/runtime.mjs",
+      "sha256": "6c5e9262653a6ab09b6490beed71f2698b77ef4214ca8383ad36f05e4e8e2436"
+    },
+    {
+      "path": "android/select-upgrade-base.mjs",
+      "sha256": "0420e34047c0adda1b5add7d42b4af3fa9491ff6c6dc52ed9c84e2bf4cffd535"
+    },
+    {
+      "path": "android/settings.gradle",
+      "sha256": "cf887a986daf86dda4a80c59d0eb532d3dad9b613416266c125e747605e47a6a"
+    },
+    {
+      "path": "android/sign-homologation.sh",
+      "sha256": "1a2d9748f8bd94ff34b75a7c7a0f4c51624f7c6196602b5ff426e27e71145c39"
+    },
+    {
+      "path": "packaging/releases/previous.mjs",
+      "sha256": "9c9edeed4243efe08629d4fa66c7f4532030a27287c3e464a39ec9d368fdc234"
+    },
+    {
+      "path": "tests/android-session.test.mjs",
+      "sha256": "122bae678eacdd58268adb6884ea4070f8b3217352987a1d83f64649112c2321"
+    }
+  ],
+  "changes": [
+    {
+      "path": "android/app/build.gradle",
+      "sha256": "faabfe081a2b347c0877322b8ab868ff1f0a45d060d1f2d4695fead8c7e411d8",
+      "bytes": 1534,
+      "base_sha256": "31257980832932d36cd10f3afa4d892f75c037ec630870fb439c914bd26536d7"
+    },
+    {
+      "path": "android/app/src/main/cpp/bridge.cpp",
+      "sha256": "8bc3219ddb14919462649457f2d331c943697da1c8ab280b2bb936c4f91ff864",
+      "bytes": 4187,
+      "base_sha256": "2ded9d675a8803c8fff7cd0db7303b368891bfb0044b658f6df6dd67ce2b612c"
+    },
+    {
+      "path": "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+      "sha256": "b13b3ac42f15130d79956a32fc63af5dbf9f7f0d19689c5152b6dbfeb04f64b1",
+      "bytes": 50095,
+      "base_sha256": "198aa9f49ac82df40b313d03af5e0e19597b2cbdb48600356e58420783710efc"
+    },
+    {
+      "path": "android/qa-e2e.mjs",
+      "sha256": "9583aa79bdde6bc605d7dbba8cce4ec65b2ec99abab75b4ea68ebec859be2dc2",
+      "bytes": 138580,
+      "base_sha256": "e289579905c384f32754f3e6cab2710d6280b38b929f135573f417eebbdc5550"
+    },
+    {
+      "path": "android/qa-upgrade.mjs",
+      "sha256": "d17865ab92c69062975ecfd9bbdfb0ef4f8f8c68550d93d9225d63eca6b30149",
+      "bytes": 8802,
+      "base_sha256": "1dc22c248be79fa36efba48e6186364c1409e8d7e8fbf9665594fb557931ec86"
+    },
+    {
+      "path": "android/runtime.mjs",
+      "sha256": "6c5e9262653a6ab09b6490beed71f2698b77ef4214ca8383ad36f05e4e8e2436",
+      "bytes": 3951,
+      "base_sha256": "96944c1504ced5a1c6ae9d64afbf528c8582db9cf5e95d324c62dd1194bd114c"
+    }
+  ]
+}

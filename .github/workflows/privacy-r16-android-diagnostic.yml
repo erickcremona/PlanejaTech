@@ -1,0 +1,162 @@
+name: QA descartável R16 — atualização Android
+'on':
+  push:
+    branches:
+    - dot/qa-privacidade-r16-android
+    paths:
+    - .github/workflows/privacy-r16-android-diagnostic.yml
+permissions:
+  contents: read
+jobs:
+  android-privacy-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      with:
+        node-version: 24.24.0
+    - name: Verify archived R16 web and native source closure
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import hashlib,json,pathlib
+        for name,count in [('web-closure',181),('android-closure',33)]:
+         m=json.loads(pathlib.Path('.github/relay/privacy-r16',name+'.json').read_text());assert len(m['closure'])==count
+         for e in m['closure']:
+          p=pathlib.Path(e['path']);assert p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==e['sha256'],str(p)
+         print(name, str(count)+'/'+str(count), 'bytes verified')
+        PY
+    - name: Build shared application and check Android composition
+      run: |
+        npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+        npm --prefix frontend run build
+        node --test tests/android-session.test.mjs
+        bash android/prepare-runtime.sh
+    - name: Prepare Android command line tools without assuming runner image
+      run: |
+        set -euo pipefail
+        sdk="$RUNNER_TEMP/android-sdk"; mkdir -p "$sdk/cmdline-tools"
+        curl -fL --retry 2 --max-time 240 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+        printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$RUNNER_TEMP/android-tools.zip" | sha256sum -c
+        unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+        mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+        echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+        echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+        printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+        set +o pipefail
+        yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
+        set -o pipefail
+    - name: Cache pinned Gradle dependencies, not compiled APKs
+      uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+      with:
+        path: ~/.gradle/caches/modules-2
+        key: gradle-android-8.11.1-${{ runner.os }}-${{ hashFiles('android/*.gradle', 'android/app/*.gradle', 'android/gradle.properties')
+          }}
+    - name: Prepare pinned SDK and Gradle for two release fixture builds
+      run: |
+        set -euo pipefail
+        sdkmanager --sdk_root="$ANDROID_HOME" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' 'emulator' 'system-images;android-35;google_apis_playstore;x86_64' 'platform-tools'
+        curl -fL --retry 2 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+        printf '%s  %s\n' f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6 "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+        unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+    - name: Assemble unsigned candidate and lower-version baseline
+      id: unsigned_build
+      run: |
+        set -euo pipefail
+        v=$((100000 + GITHUB_RUN_NUMBER))
+        gradle="$RUNNER_TEMP/gradle-8.11.1/bin/gradle"
+        PLANEJA_VERSION_CODE="$((v-1))" "$gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleRelease
+        cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/planeja-baseline-unsigned.apk"
+        PLANEJA_VERSION_CODE="$v" "$gradle" --no-daemon --stacktrace --max-workers=2 -p android :app:assembleRelease
+        cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/planeja-current-unsigned.apk"
+    - name: Sign only disposable QA APKs with same ephemeral key
+      id: release_build
+      if: steps.unsigned_build.outcome == 'success'
+      env:
+        SIGNING_MODE: fixture
+        SIGNING_BUNDLE: ''
+      run: bash android/sign-homologation.sh
+    - name: Start actual Android emulator
+      id: emulator
+      run: |
+        set -euo pipefail
+        if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+        export ANDROID_AVD_HOME="$RUNNER_TEMP/planeja-avds"
+        export ANDROID_USER_HOME="$RUNNER_TEMP/planeja-android-user"
+        export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+        mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+        # Generate the ephemeral runner key before AVD startup so the official
+        # user image can authorize its own host without disabling authentication.
+        umask 077
+        adb keygen "$ANDROID_EMULATOR_HOME/adbkey"
+        test -s "$ANDROID_EMULATOR_HOME/adbkey.pub"
+        export ADB_VENDOR_KEYS="$ANDROID_EMULATOR_HOME/adbkey"
+        echo "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" >> "$GITHUB_ENV"
+        echo "ADB_VENDOR_KEYS=$ADB_VENDOR_KEYS" >> "$GITHUB_ENV"
+        adb kill-server
+        adb start-server
+        echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+        echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+        # Use the virtual image default hardware profile; the Pixel profile
+        # lookup failed on the installed image despite avdmanager exit 0.
+        printf 'no\n' | avdmanager create avd --force -n planejaQA -k 'system-images;android-35;google_apis_playstore;x86_64' -p "$ANDROID_AVD_HOME/planejaQA.avd" 2>&1 | tee "$RUNNER_TEMP/avd-create.log"
+        avdmanager list avd
+        emulator -list-avds | tee -a "$RUNNER_TEMP/avd-create.log" | grep -Fx planejaQA
+        test -f "$ANDROID_AVD_HOME/planejaQA.ini"
+        test -f "$ANDROID_AVD_HOME/planejaQA.avd/config.ini"
+        emulator -avd planejaQA -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+        pid=$!
+        printf "%s\n" "$pid" > "$RUNNER_TEMP/planeja-emulator.pid"
+        for i in $(seq 1 120); do
+          kill -0 "$pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+          sleep 3
+        done
+        adb devices -l
+        test "$(adb get-state)" = device
+        test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+        # Use a release-signed user image: userdebug Android automatically enables WebView DevTools.
+        build_type=$(adb shell getprop ro.build.type | tr -d '\r')
+        debuggable=$(adb shell getprop ro.debuggable | tr -d '\r')
+        out="$RUNNER_TEMP/planeja-android-evidence"; mkdir -p "$out"
+        printf 'build_type=%s\nro.debuggable=%s\n' "$build_type" "$debuggable" | tee "$out/android-image-security.txt"
+        [[ "$build_type" = user && "$debuggable" = 0 ]]
+        adb shell input keyevent 82
+        adb shell settings put system system_locales en-US
+        adb shell wm size 900x1600
+        adb shell wm density 360
+    - name: Select and verify the Android upgrade baseline
+      id: upgrade_base
+      if: steps.release_build.outcome == 'success' && steps.emulator.outcome == 'success'
+      run: node android/select-upgrade-base.mjs "$RUNNER_TEMP"
+    - name: Verify installed APK update with preserved profile and package identity
+      id: upgrade
+      if: steps.upgrade_base.outcome == 'success'
+      run: node android/qa-upgrade.mjs "$RUNNER_TEMP"
+    - name: Require actual nondebuggable fixture upgrade and reacceptance
+      shell: bash
+      run: |
+        node --input-type=module - <<'JS'
+        import assert from 'node:assert/strict';
+        import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+        import {join} from 'node:path';
+        const e=join(process.env.RUNNER_TEMP,'planeja-android-evidence');
+        const r=JSON.parse(readFileSync(join(e,'upgrade-result.json'),'utf8'));
+        const m=JSON.parse(readFileSync(join(e,'PlanejaTech-Android-v6.5-Homologacao.apk.manifest.json'),'utf8'));
+        assert.equal(r.status,'passed');assert.equal(r.mode,'pr-fixture');assert.equal(m.signingMode,'fixture');assert.equal(m.source,process.env.GITHUB_SHA);assert.equal(r.baselineSource,m.source);assert.deepEqual(r.after,m.androidIdentity);
+        for(const k of ['installedWithoutUninstall','firstInstallTimePreserved','profilePreserved','versionVisible','termsReaccepted','sameVersionReopened'])assert.equal(r[k],true,k);
+        assert.equal(r.before.certificateSha256,r.after.certificateSha256);assert.ok(r.after.versionCode>r.before.versionCode);
+        const result={scope:'historical R16 Android emulator fixture only; no physical-device or release claim',source:m.source,signing:'ephemeral fixture',versionBefore:r.before.versionCode,versionAfter:r.after.versionCode,certificateMatch:true,installedWithoutUninstall:r.installedWithoutUninstall,firstInstallTimePreserved:r.firstInstallTimePreserved,profilePreserved:r.profilePreserved,versionVisible:r.versionVisible,termsReaccepted:r.termsReaccepted,sameVersionReopened:r.sameVersionReopened,physicalDevice:'not_run'};
+        mkdirSync('r16-android-summary',{recursive:true});writeFileSync('r16-android-summary/result.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
+        JS
+    - name: Upload sanitized result only, no APK or key
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: r16-android-upgrade-summary
+        path: r16-android-summary/result.json
+        if-no-files-found: warn
+        retention-days: 7
