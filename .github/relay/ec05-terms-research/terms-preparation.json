@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "context_sha256": "b7c6d28c53839b2dcbb69918c1574d8925bc5b86d533626d732d0952bd047a1d",
+  "assessment": {
+    "domain": "Aceite informado de termos/aviso e acesso a direitos em aplicativo local para professor",
+    "main_flow": "Ler documentos, decidir explicitamente, registrar recibo atomizado; recusa e direitos preservados.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Reaceite por versão é requisito do produto; não tratar aceite contratual como consentimento geral de dados.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "data",
+        "conclusion": "Recibo da versão e revisão do perfil, nenhum envio de dados de menores; direitos via mecanismos já previstos.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Sem novo serviço, nenhuma base legal inferida do fato de usar interface Android.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Fontes orientam contexto, verificação jurídica e identidade do controlador seguem pendentes.",
+        "origin": "research",
+        "open_questions": [
+          "Canal de privacidade exclusivo, papel real dos agentes e análise jurídica antes da divulgação."
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Novos documentos legais ou remoção de direitos, novas hipóteses legais, coleta real ou mudança web/Windows.",
+        "origin": "user",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "lgpd-atual",
+      "url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
+      "title": "Lei 13.709/2018, texto atualizado",
+      "publisher": "Câmara dos Deputados",
+      "authority": "Texto legislativo oficial consolidado",
+      "relevance": "Transparência, consentimento quando aplicável e direitos.",
+      "findings": [
+        "As bases legais são distintas; quando consentimento é requerido, a lei trata manifestação e informação e prevê direitos do titular. Aceite contratual por versão não substitui cada base legal."
+      ],
+      "required": true
+    },
+    {
+      "id": "anpd-menores",
+      "url": "https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-divulga-enunciado-sobre-o-tratamento-de-dados-pessoais-de-criancas-e-adolescentes",
+      "title": "Enunciado sobre tratamento de crianças e adolescentes",
+      "publisher": "ANPD",
+      "authority": "Comunicado oficial da autoridade",
+      "relevance": "Melhor interesse e bases legais possíveis.",
+      "findings": [
+        "A autoridade reconhece hipóteses legais da LGPD condicionadas à prevalência do melhor interesse; não presumir consentimento do professor como autorização para dados de menores."
+      ],
+      "required": true
+    },
+    {
+      "id": "anpd-direitos",
+      "url": "https://www.gov.br/anpd/pt-br/acesso-a-informacao/perguntas-frequentes",
+      "title": "Perguntas frequentes",
+      "publisher": "ANPD",
+      "authority": "Orientação oficial da autoridade",
+      "relevance": "Direitos do titular e responsabilidades.",
+      "findings": [
+        "Orienta hipóteses legais e exercício de direitos frente ao controlador; não substitui análise da situação concreta ou parecer jurídico."
+      ],
+      "required": true
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "bases legais",
+      "finding": "A LGPD diferencia hipóteses legais de tratamento; aceite por versão não substitui a análise da base apropriada.",
+      "source_ids": [
+        "lgpd-atual",
+        "anpd-direitos"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "menores",
+      "finding": "Avaliar o melhor interesse no caso concreto, sem presumir que o aceite do professor autoriza dados de crianças.",
+      "source_ids": [
+        "lgpd-atual",
+        "anpd-menores"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "direitos",
+      "finding": "Conservar leitura, informação e vias aplicáveis de exercício de direitos mesmo se houver recusa de entrada; a arquitetura precisa ser revisada, sem alegar conformidade jurídica.",
+      "source_ids": [
+        "lgpd-atual",
+        "anpd-direitos"
+      ],
+      "kind": "recommendation"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "legislação e direitos",
+      "rationale": "Texto oficial e orientações para limites do aceite/recusa.",
+      "source_ids": [
+        "lgpd-atual",
+        "anpd-direitos"
+      ]
+    },
+    {
+      "topic": "crianças",
+      "rationale": "Melhor interesse, sem tratar aceite de perfil como autorização global.",
+      "source_ids": [
+        "anpd-menores",
+        "lgpd-atual"
+      ]
+    }
+  ],
+  "risks": [
+    "Confundir aceite com consentimento, criar recibo sem gesto, bloquear direitos ou alegar conformidade sem comprovação."
+  ],
+  "assumptions": [
+    "Requisito aprovado não substitui análise jurídica, canal de contato ou autorizações legais."
+  ],
+  "action_plan": [
+    {
+      "id": "confirm",
+      "objective": "Reconciliar requisitos e evidências",
+      "depends_on": [],
+      "deliverables": [
+        "Plano final e fontes vinculadas"
+      ],
+      "acceptance_criteria": [
+        "Regras, direitos e documentos preservados"
+      ],
+      "validation": [
+        "Revisão de domínio e segurança"
+      ],
+      "risks": []
+    },
+    {
+      "id": "qa",
+      "objective": "Qualificar a capacidade de confirmação",
+      "depends_on": [
+        "confirm"
+      ],
+      "deliverables": [
+        "Recibo e controles negativos observados"
+      ],
+      "acceptance_criteria": [
+        "Três fluxos do perfil, versões e direitos; sem autoridade do renderer"
+      ],
+      "validation": [
+        "Teste real Android e regressões web/Windows"
+      ],
+      "risks": []
+    },
+    {
+      "id": "coherence",
+      "objective": "Revisar coerência e riscos",
+      "depends_on": [
+        "qa"
+      ],
+      "deliverables": [
+        "Pareceres e evidências reais"
+      ],
+      "acceptance_criteria": [
+        "Nenhuma declaração de conformidade sem respaldo"
+      ],
+      "validation": [
+        "Revisar gates antes de disponibilização"
+      ],
+      "risks": []
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum novo plugin, modelo ou serviço é necessário neste levantamento.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Consultar competência do toolkit com evidência.",
+        "item_ids": [
+          "review-domain"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Validação QA independente e revisão conforme governança.",
+        "item_ids": [
+          "review-qa"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "evaluate",
+        "rationale": "Qualificar ferramentas locais existentes sem custos.",
+        "item_ids": [
+          "reader-or-device"
+        ]
+      }
+    ],
+    "items": [
+      {
+        "id": "review-qa",
+        "category": "agents",
+        "name": "qa-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Prova real, controles negativos e rastreabilidade.",
+        "context_refs": [
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Verificação manual isolada"
+        ],
+        "risks": [
+          "Simulação não é E2E"
+        ],
+        "source_ids": [
+          "lgpd-atual",
+          "anpd-direitos"
+        ]
+      },
+      {
+        "id": "review-domain",
+        "category": "skills",
+        "name": "planejatech-especialista-dominio",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar requisitos e fontes sem alterar aceite.",
+        "context_refs": [
+          "problem",
+          "scope"
+        ],
+        "alternatives": [
+          "Consulta não formal não substitui registro"
+        ],
+        "risks": [
+          "Não inventar recibo"
+        ],
+        "source_ids": [
+          "lgpd-atual",
+          "anpd-direitos"
+        ]
+      },
+      {
+        "id": "reader-or-device",
+        "category": "tools",
+        "name": "Instrumentação nativa Android no executor de QA",
+        "decision": "evaluate",
+        "scope": "developer_environment",
+        "rationale": "Avaliar no executor qualificado sem nova dependência do professor.",
+        "context_refs": [
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Adiar prova não disponível sem promover"
+        ],
+        "risks": [
+          "Prova de laboratório não é homologação física"
+        ],
+        "source_ids": [
+          "lgpd-atual",
+          "anpd-direitos"
+        ]
+      }
+    ]
+  }
+}

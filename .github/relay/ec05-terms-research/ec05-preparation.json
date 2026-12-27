@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "context_sha256": "fd8407704c464010f86c6433c78979477f88cfcfaf4937c2e462c02323e19576",
+  "assessment": {
+    "domain": "Preparação docente de apresentações editáveis locais e uso em sala",
+    "main_flow": "Professor seleciona modo exportação, revisa cópia, usa leitor e mantém original.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Direção/visual aprovados: escolha explícita, sem alteração do projeto, sem generalizar leitor.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "data",
+        "conclusion": "Texto, imagens, áudio autorizados e cópia com hash; massa fictícia.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Leitores variam conforme plataforma, usar somente resultado realmente observado.",
+        "origin": "research",
+        "open_questions": []
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Offline, sem custos; base final/pareceres e licenciamento MP4 separados.",
+        "origin": "user",
+        "open_questions": [
+          "Qualificação do candidato final e leitor/host nomeado."
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Cloud obrigatório, nova tecnologia, alteração de projeto, release, leitor não validado.",
+        "origin": "user",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "infantil-tablets",
+      "url": "https://jundiai.sp.gov.br/noticias/2025/04/17/educacao-infantil-de-jundiai-recebe-formacao-para-uso-pedagogico-de-tablets-em-sala-de-aula/",
+      "title": "Educação Infantil: formação para uso pedagógico de tablets",
+      "publisher": "Prefeitura de Jundiaí",
+      "authority": "Relato institucional da própria rede",
+      "relevance": "Exemplo regional de uso intencional em sala.",
+      "findings": [
+        "A formação aborda integração pedagógica de tablets no planejamento. Não demonstra aparelho ou leitor de Erick."
+      ],
+      "required": true
+    },
+    {
+      "id": "fundamental-nate",
+      "url": "https://jundiai.sp.gov.br/noticias/2025/05/03/formacao-oferecida-pelo-nate-estimula-protagonismo-digital-entre-estudantes-da-rede-municipal/",
+      "title": "Formação NATE e criatividade digital",
+      "publisher": "Prefeitura de Jundiaí",
+      "authority": "Relato institucional da própria rede",
+      "relevance": "Exemplo regional de equipamentos heterogêneos.",
+      "findings": [
+        "A oficina utiliza tablets, Chromebooks e lousas interativas; não presume compatibilidade de áudio ou rede disponível."
+      ],
+      "required": true
+    },
+    {
+      "id": "libreoffice-audio",
+      "url": "https://help.libreoffice.org/latest/en-US/text/shared/01/moviesound.html?DbPAR=IMPRESS&System=UNIX",
+      "title": "Ajuda do LibreOffice: mídia",
+      "publisher": "The Document Foundation",
+      "authority": "Documentação oficial do leitor",
+      "relevance": "Portabilidade de material em sala e escopo de compatibilidade.",
+      "findings": [
+        "Distingue mídia incorporada de vínculo externo e informa que os formatos dependem da plataforma. Ajuda 26.8 não qualifica versão 24.2.7.2 testada."
+      ],
+      "required": true
+    },
+    {
+      "id": "powerpoint-matrix",
+      "url": "https://support.microsoft.com/pt-br/powerpoint/compare-powerpoint-features-on-different-platforms",
+      "title": "Matriz de recursos do PowerPoint",
+      "publisher": "Microsoft",
+      "authority": "Documentação de suporte oficial",
+      "relevance": "Não generalizar compatibilidade entre leitores.",
+      "findings": [
+        "A tabela não oferece reprodução entre slides em Android/iOS; as capacidades diferem por plataforma."
+      ],
+      "required": true
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "contexto escolar",
+      "finding": "Há usos pedagógicos de dispositivos móveis e diversificados na rede municipal; material deve ser simples de levar à escola.",
+      "source_ids": [
+        "infantil-tablets",
+        "fundamental-nate"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "leitor",
+      "finding": "Mídia incorporada tem propriedades diferentes de vínculo; suporte de execução varia por plataforma e leitor.",
+      "source_ids": [
+        "libreoffice-audio",
+        "powerpoint-matrix"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "prova",
+      "finding": "Validar o PPTX isolado da fonte, nomear leitor e versão, manter opções e não extrapolar; critérios já aprovados são preservados.",
+      "source_ids": [
+        "libreoffice-audio",
+        "powerpoint-matrix"
+      ],
+      "kind": "recommendation"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "uso em sala",
+      "rationale": "Exemplo regional, não regra geral nem dado de piloto.",
+      "source_ids": [
+        "infantil-tablets",
+        "fundamental-nate"
+      ]
+    },
+    {
+      "topic": "compatibilidade",
+      "rationale": "Documentação dos leitores fundamenta limites e prova de portabilidade.",
+      "source_ids": [
+        "libreoffice-audio",
+        "powerpoint-matrix"
+      ]
+    }
+  ],
+  "risks": [
+    "Confundir áudio incorporado com reprodução universal; inferir liberação do diagnóstico; alterações do projeto; falhas de transporte de cópia."
+  ],
+  "assumptions": [
+    "Escopo aprovado, nenhuma fonte substitui o oráculo real nem parecer."
+  ],
+  "action_plan": [
+    {
+      "id": "confirm",
+      "objective": "Reconciliar contexto e plano com fonte final",
+      "depends_on": [],
+      "deliverables": [
+        "Inventário e fontes vinculadas"
+      ],
+      "acceptance_criteria": [
+        "Preservar visual e contratos"
+      ],
+      "validation": [
+        "Verificar revisão e bytes"
+      ],
+      "risks": []
+    },
+    {
+      "id": "qa",
+      "objective": "Qualificar os leitores e interfaces reais",
+      "depends_on": [
+        "confirm"
+      ],
+      "deliverables": [
+        "Evidência do arquivo isolado"
+      ],
+      "acceptance_criteria": [
+        "Semântica de slides/áudio e guardas originais"
+      ],
+      "validation": [
+        "E2E e revisão independente"
+      ],
+      "risks": []
+    },
+    {
+      "id": "coherence",
+      "objective": "Revisar coerência da entrega",
+      "depends_on": [
+        "qa"
+      ],
+      "deliverables": [
+        "Verificação sem alteração indevida"
+      ],
+      "acceptance_criteria": [
+        "Sem generalização ou aprovação antecipada"
+      ],
+      "validation": [
+        "Avaliar gates formais e evidências"
+      ],
+      "risks": []
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum novo plugin, modelo ou serviço é necessário neste levantamento.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Consultar competência do toolkit com evidência.",
+        "item_ids": [
+          "review-domain"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Validação QA independente e revisão conforme governança.",
+        "item_ids": [
+          "review-qa"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "evaluate",
+        "rationale": "Qualificar ferramentas locais existentes sem custos.",
+        "item_ids": [
+          "reader-or-device"
+        ]
+      }
+    ],
+    "items": [
+      {
+        "id": "review-qa",
+        "category": "agents",
+        "name": "qa-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Prova real, controles negativos e rastreabilidade.",
+        "context_refs": [
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Verificação manual isolada"
+        ],
+        "risks": [
+          "Simulação não é E2E"
+        ],
+        "source_ids": [
+          "libreoffice-audio",
+          "powerpoint-matrix"
+        ]
+      },
+      {
+        "id": "review-domain",
+        "category": "skills",
+        "name": "planejatech-especialista-dominio",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar requisitos e fontes sem alterar aceite.",
+        "context_refs": [
+          "problem",
+          "scope"
+        ],
+        "alternatives": [
+          "Consulta não formal não substitui registro"
+        ],
+        "risks": [
+          "Não inventar recibo"
+        ],
+        "source_ids": [
+          "libreoffice-audio",
+          "powerpoint-matrix"
+        ]
+      },
+      {
+        "id": "reader-or-device",
+        "category": "tools",
+        "name": "LibreOffice Impress no executor de QA",
+        "decision": "evaluate",
+        "scope": "developer_environment",
+        "rationale": "Avaliar no executor qualificado sem nova dependência do professor.",
+        "context_refs": [
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Adiar prova não disponível sem promover"
+        ],
+        "risks": [
+          "Prova de laboratório não é homologação física"
+        ],
+        "source_ids": [
+          "libreoffice-audio",
+          "powerpoint-matrix"
+        ]
+      }
+    ]
+  }
+}
