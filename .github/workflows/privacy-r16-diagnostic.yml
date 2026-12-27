@@ -28,29 +28,6 @@ jobs:
             assert p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==entry['sha256'],str(p)
           print('181/181 source/fixture bytes match archived R16; web scope only')
           PY
-      - name: Diagnose original network guard without running product tests
-        shell: bash
-        run: |
-          set +e
-          host_ns="$(readlink /proc/self/ns/net)"
-          sudo unshare --net -- bash -s -- "$USER" "$host_ns" 2> "$RUNNER_TEMP/r16-diagnostic-private-stderr.log" <<'SH'
-          set -u
-          echo namespace_entered=yes
-          if ! ip link set lo up; then echo loopback_up=no; exit 91; fi
-          echo loopback_up=yes
-          if test "$(readlink /proc/self/ns/net)" != "$2"; then echo namespace_distinct=yes; else echo namespace_distinct=no; exit 92; fi
-          original=0
-          if test "$(ls /sys/class/net)" = lo; then echo original_sysfs_loopback_only=yes; else echo original_sysfs_loopback_only=no; original=93; fi
-          if test -z "$(ip route show default)"; then echo original_default_route_absent=yes; else echo original_default_route_absent=no; original=94; fi
-          if ip -j link show | python3 -c 'import json,sys; sys.exit(0 if [x["ifname"] for x in json.load(sys.stdin)]==["lo"] else 1)'; then echo observed_network_loopback_only=yes; else echo observed_network_loopback_only=no; exit 95; fi
-          if ip -j route show default | python3 -c 'import json,sys; sys.exit(0 if not json.load(sys.stdin) else 1)'; then echo observed_default_route_absent=yes; else echo observed_default_route_absent=no; exit 96; fi
-          if runuser -u "$1" -- bash -c 'test "$(id -u)" != 0'; then echo ordinary_user_entry=yes; else echo ordinary_user_entry=no; exit 97; fi
-          exit "$original"
-          SH
-          rc=$?
-          set -e
-          echo "original_network_guard_diagnostic_exit=$rc"
-          exit "$rc"
       - name: Build and install verified browser distribution
         shell: bash
         env:
@@ -70,13 +47,34 @@ jobs:
           export default {...base,use:{...base.use,channel:'chromium'}};
           JS
           set +e
-          sudo unshare --net -- bash -euc 'ip link set lo up; test "$(ls /sys/class/net)" = lo; test -z "$(ip route show default)"; exec runuser -u "$1" -- env HOME="$2" PATH="$3" PLAYWRIGHT_BROWSERS_PATH="$4" CI=1 bash -c '\''cd frontend && node node_modules/@playwright/test/cli.js test --config=playwright.r16-diagnostic.config.mjs "privacy.*[.]spec[.]mjs" --reporter=json'\''' _ "$USER" "$HOME" "$PATH" "$PLAYWRIGHT_BROWSERS_PATH" > "$RUNNER_TEMP/r16-private-report.json" 2> "$RUNNER_TEMP/r16-private-stderr.log"
+          host_ns="$(readlink /proc/self/ns/net)"
+          sudo unshare --net -- bash -s -- "$USER" "$HOME" "$PATH" "$PLAYWRIGHT_BROWSERS_PATH" "$host_ns" > "$RUNNER_TEMP/r16-private-report.json" 2> "$RUNNER_TEMP/r16-private-stderr.log" <<'SH'
+          set -euo pipefail
+          ip link set lo up
+          current_ns="$(readlink /proc/self/ns/net)"
+          test "$current_ns" != "$5"
+          echo isolation_distinct_namespace=yes >&2
+          ip -j link show | python3 -c 'import json,sys; sys.exit(0 if [x["ifname"] for x in json.load(sys.stdin)] == ["lo"] else 1)'
+          ip -j route show default | python3 -c 'import json,sys; sys.exit(0 if not json.load(sys.stdin) else 1)'
+          ip -6 -j route show default | python3 -c 'import json,sys; sys.exit(0 if not json.load(sys.stdin) else 1)'
+          echo isolation_only_loopback_no_default_routes=yes >&2
+          exec runuser -u "$1" -- env -i HOME="$2" PATH="$3" USER="$1" LOGNAME="$1" LANG=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH="$4" CI=1 EXPECTED_NETNS="$current_ns" bash -euc '
+            test "$(id -u)" != 0
+            test "$(readlink /proc/self/ns/net)" = "$EXPECTED_NETNS"
+            echo isolation_nonroot_same_namespace=yes >&2
+            cd frontend
+            exec node node_modules/@playwright/test/cli.js test --config=playwright.r16-diagnostic.config.mjs "privacy.*[.]spec[.]mjs" --reporter=json
+          '
+          SH
           rc=$?
           set -e
           python3 - "$rc" <<'PY'
           import json,os,pathlib,sys
           raw=pathlib.Path(os.environ['RUNNER_TEMP'])/'r16-private-report.json'
-          rc=int(sys.argv[1]); out={'scope':'R16 historical web; Linux runner; no release or device proof','exit_code':rc,'tests':[]}
+          stderr=(pathlib.Path(os.environ['RUNNER_TEMP'])/'r16-private-stderr.log').read_text(errors='replace').splitlines()
+          expected_markers=['isolation_distinct_namespace=yes','isolation_only_loopback_no_default_routes=yes','isolation_nonroot_same_namespace=yes']
+          observed={x:x in stderr for x in expected_markers}
+          rc=int(sys.argv[1]); out={'scope':'R16 historical web; Linux runner; no release or device proof','exit_code':rc,'isolation':observed,'tests':[]}
           try: doc=json.loads(raw.read_text())
           except Exception: doc=None
           if doc:
@@ -91,7 +89,7 @@ jobs:
           dest=pathlib.Path('r16-qa-summary');dest.mkdir(exist_ok=True)
           (dest/'result.json').write_text(json.dumps(out,indent=2,ensure_ascii=False)+'\n')
           print(json.dumps(out,ensure_ascii=False))
-          if not out['tests'] or rc or out.get('stats',{}).get('unexpected',0) or out.get('stats',{}).get('skipped',0): sys.exit(1)
+          if len(out['tests'])!=13 or not all(observed.values()) or rc or out.get('stats',{}).get('unexpected',0) or out.get('stats',{}).get('skipped',0): sys.exit(1)
           PY
       - name: Save sanitized results only
         if: always()
