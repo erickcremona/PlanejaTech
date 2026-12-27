@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { isIP } from 'node:net';
 import { lookup } from 'node:dns';
 import { digest, inspectPreparation } from './domain-specialist.mjs';
+import { inspectTechnicalResearch } from './technical-research.mjs';
+export {collectTechnicalResearch,revalidateTechnicalResearch} from './technical-research.mjs';
 import { scanText } from './secret-patterns.mjs';
 
 const maxBytes = 2 * 1024 * 1024;
@@ -86,7 +88,7 @@ export async function httpsRequest(value, { resolveHost = resolvePublic, runCurl
   } catch (error) { throw error; }
   finally { rmSync(directory, { recursive: true, force: true }); }
 }
-async function consult(source, request) {
+export async function consult(source, request) {
   let url = publicHttps(source.url);
   const visited = new Set();
   for (let i = 0; i < 4; i++) {
@@ -162,7 +164,9 @@ export async function diagnoseResearch({ context, preparation, request = httpsRe
     next_step:offline ? 'Valide a rota de pesquisa e execute o diagnóstico online ou a coleta.' : blocked ? 'Restaure o acesso às fontes bloqueadas. Se mudaram, revise os achados contra a versão atual ou escolha uma publicação oficial equivalente. Depois gere novos comprovantes com research-collect.' : 'Execute research-collect e specialist-check para obter e revalidar os comprovantes; este diagnóstico não aprova a adoção.' };
 }
 
-export function verifyTechnologySources(decision, preparation) {
+export function verifyTechnologySources(decision, preparation, {context,technicalResearch}={}) {
+  if(decision.research_mode==='supplemental-v1')return inspectTechnicalResearch({context,preparation,decision,technicalResearch});
+  if(technicalResearch)throw new Error('Pesquisa técnica suplementar requer modo explícito.');
   const selection = decision.options.find(option => option.id === decision.selected_option);
   for (const reference of selection.source_urls) {
     const url = publicHttps(reference).href;

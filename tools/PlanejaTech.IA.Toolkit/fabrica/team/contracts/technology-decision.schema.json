@@ -21,6 +21,7 @@
       "type": "string",
       "minLength": 1
     },
+    "research_mode": { "const": "supplemental-v1" },
     "drivers": {
       "type": "array",
       "minItems": 1,
@@ -250,6 +251,8 @@
             "approved"
           ]
         },
+        "technical_research_sha256": { "type": "string", "minLength": 1 },
+        "source_reference_sha256": { "type": "string", "minLength": 1 },
         "source_reference": {
           "type": [
             "string",

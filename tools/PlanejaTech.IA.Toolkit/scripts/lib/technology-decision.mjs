@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
 import { normalizeInitialContext } from './business-context.mjs';
 import { validateContract } from './contracts.mjs';
 import { inspectInterfaceSelection } from './interface-selection.mjs';
+import { inspectSpecialist } from './domain-workflow.mjs';
+import { inspectTechnicalResearch, readActiveTechnicalResearch, rejectStaleTechnicalState, readTechnicalFileSnapshot, technologyBodyHash } from './technical-research.mjs';
 import { contained, assertSanitized } from './paths.mjs';
 
 export const technologyContextHash = context => createHash('sha256').update(JSON.stringify(normalizeInitialContext(context))).digest('hex');
@@ -16,7 +17,7 @@ function httpsUrl(value) {
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('fonte exige URL HTTPS sem credenciais');
   return url.href;
 }
-export function inspectTechnologyDecision({ decision, context, repo, requireApproval = false }) {
+export function inspectTechnologyDecision({ decision, context, repo, requireApproval = false, preparation, technicalResearch }) {
   if (Buffer.byteLength(JSON.stringify(decision) ?? '') > 128 * 1024) throw new Error('decisão acima do limite');
   validateContract('technology-decision', decision);
   meaningful(decision);
@@ -44,12 +45,35 @@ export function inspectTechnologyDecision({ decision, context, repo, requireAppr
   }
   if (requireApproval && decision.approval.status !== 'approved') throw new Error('decisão tecnológica exige aprovação');
   if (decision.approval.status === 'approved') {
-    if (!repo || !decision.approval.source_reference) throw new Error('aceite exige referência local');
-    const path = contained(repo, decision.approval.source_reference);
-    if (!statSync(path).isFile() || statSync(path).size > 128 * 1024) throw new Error('referência de aceite inválida');
-    const evidence = readFileSync(path, 'utf8');
-    if (!evidence.trim()) throw new Error('aceite vazio');
-    assertSanitized(evidence);
+    readTechnologyApprovalEvidence(decision,repo);
+    if(decision.research_mode==='supplemental-v1'){
+      if(!technicalResearch&&!preparation){
+        ({technicalResearch,preparation}=readActiveTechnicalResearch(repo));
+        inspectSpecialist(repo);
+      }
+      inspectTechnicalResearch({context,preparation,decision,technicalResearch});
+    }else {
+      if(technicalResearch||decision.approval.technical_research_sha256||decision.approval.source_reference_sha256)throw new Error('Pesquisa técnica suplementar exige modo explícito');
+      rejectStaleTechnicalState(repo);
+    }
   }
-  return { interface: inspectInterfaceSelection(selection.interface, sources), status: decision.approval.status === 'approved' ? 'approved' : 'proposed', selection, context_sha256: decision.context_sha256 };
+  return { interface: inspectInterfaceSelection(selection.interface, sources), status: decision.approval.status === 'approved' ? 'approved' : 'proposed', selection, context_sha256: decision.context_sha256,...(decision.research_mode==='supplemental-v1'?{technology_sha256:technologyBodyHash(decision)}:{}) };
+}
+
+// Read and validate the same bounded bytes that callers may preserve. No reread
+// of unchecked approval content is allowed after asynchronous research.
+export function readTechnologyApprovalEvidence(decision,repo){
+ if(decision?.approval?.status!=='approved'||!repo||!decision.approval.source_reference)throw new Error('decisão tecnológica exige aprovação e referência local de aceite');
+ const reference=decision.approval.source_reference;
+ if(decision.research_mode==='supplemental-v1'&&(reference.includes('\\')||reference.split('/').some(part=>!part||part==='.'||part==='..')||/[\u0000-\u001f\u007f]/.test(reference)))throw new Error('aceite técnico exige caminho relativo canônico');
+ const path=contained(repo,reference),snapshot=readTechnicalFileSnapshot(path),{bytes}=snapshot;
+ const evidence=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ if(!evidence.trim())throw new Error('aceite vazio');
+ assertSanitized(evidence);
+ if(decision.research_mode==='supplemental-v1'){
+  if(decision.approval.source_reference_sha256!==createHash('sha256').update(bytes).digest('hex'))throw new Error('aceite técnico alterado ou sem hash');
+  const lines=evidence.split(/\r?\n/);
+  if(!lines.includes('technology_sha256: '+technologyBodyHash(decision))||!lines.includes('technical_research_sha256: '+decision.approval.technical_research_sha256))throw new Error('aceite exige referências explícitas aos hashes exatos da decisão e pesquisa técnica');
+ }
+ return snapshot;
 }

@@ -9,6 +9,7 @@ import { contained, assertNoLinks, assertSanitized } from './paths.mjs';
 import { atomicFileWrite, restoreAdoption, currentHash, transactionPath } from './adoption-recovery.mjs';
 import { validateContract } from './contracts.mjs';
 import { digest, contextHash, inspectPreparation, specialistFiles, meaningful } from './domain-specialist.mjs';
+import { readTechnicalFile } from './technical-research.mjs';
 import { verifyResearch, inspectReceipts } from './domain-research.mjs';
 import { selectedProviders } from './provider-selection.mjs';
 
@@ -18,7 +19,7 @@ export function readDocument(repo, path) {
     const full = contained(repo, path);
     const info = lstatSync(full);
     if (!info.isFile() || info.size > 128 * 1024) throw failure('document_invalid','Documento inválido ou acima do limite.');
-    const bytes = readFileSync(full);
+    const bytes = readTechnicalFile(full);
     if (bytes.length > 128 * 1024) throw failure('document_invalid','Documento inválido ou acima do limite.');
     return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   } catch(error) {
@@ -43,7 +44,7 @@ export function inspectSpecialist(repo) {
   const expectedMeta = JSON.parse(expected.get('references/domain-specialist.json'));
   if (meta.context_sha256 !== checked.context_sha256 || meta.preparation_sha256 !== checked.preparation_sha256 || JSON.stringify(meta) !== JSON.stringify(expectedMeta)) throw failure('specialist_binding_mismatch','Especialista diverge do contexto, pesquisa ou configuração atual.');
   try {
-    for (const path of [meta.skill_path, ...meta.adapter_paths]) if (digest(readFileSync(contained(repo, path))) !== meta.skill_sha256) throw new Error();
+    for (const path of [meta.skill_path, ...meta.adapter_paths]) if (digest(readTechnicalFile(contained(repo, path),256*1024)) !== meta.skill_sha256) throw new Error();
   } catch { throw failure('specialist_skill_mismatch','Skill/adaptador ausente, alterado ou divergente.'); }
   return meta;
 }

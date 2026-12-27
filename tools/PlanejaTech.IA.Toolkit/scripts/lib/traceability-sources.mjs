@@ -49,9 +49,17 @@ export function deriveTraceability(read) {
       const selected=decision.options.findIndex(o=>o.id===decision.selected_option);
       if(selected<0)fail('selected_option_missing');
       const decisionNode=node('decision',technologyPath,`/options/${selected}`,`option:${decision.selected_option}`);link(contextNode,decisionNode);
+      if(decision.research_mode==='supplemental-v1'){
+        const path=state.technical_research_path,sha=state.technical_research_sha256;
+        if(!/^[a-f0-9]{64}$/.test(sha??'')||path!=='references/technical-research/'+sha+'.json')fail('technical_research_binding_missing');
+        const packet=json(path,true);check('technical-research',packet.value);
+        const {approval,...body}=decision;
+        if(traceDigest(JSON.stringify(packet.value))!==sha||approval.status!=='approved'||approval.technical_research_sha256!==sha||packet.value.context_sha256!==decision.context_sha256||packet.value.technology_sha256!==traceDigest(JSON.stringify(body))||packet.value.verification?.transport!=='guarded-https-v1')fail('technical_research_binding_mismatch');
+        link(decisionNode,node('evidence',path),'evidenced_by');
+      }else if(Object.hasOwn(state,'technical_research_path')||Object.hasOwn(state,'technical_research_sha256'))fail('technical_research_reconciliation_required');
       if(state.interface_profile_path){
         const profileDocument=json(state.interface_profile_path,true);const profile=profileDocument.value;check('interface-profile',profile);
-        if(profile.context_sha256!==decision.context_sha256||profile.technology_sha256!==traceDigest(JSON.stringify(decision)))fail('interface_decision_mismatch');
+        if(profile.context_sha256!==decision.context_sha256||profile.technology_sha256!==traceDigest(JSON.stringify(decision))||(decision.research_mode==='supplemental-v1'&&profile.technical_research_sha256!==state.technical_research_sha256))fail('interface_decision_mismatch');
         const interfaceNode=node('decision',state.interface_profile_path,'/selection');link(decisionNode,interfaceNode);
         const frontend=json('references/interface-frontend.json');
         if(frontend){
@@ -60,7 +68,11 @@ export function deriveTraceability(read) {
         }
       }
       if(decision.approval.status==='approved'){
-        const reference=decision.approval.source_reference;if(!reference)fail('approval_reference_missing');read(reference);
+        const reference=decision.approval.source_reference;if(!reference)fail('approval_reference_missing');const evidence=read(reference);
+        if(decision.research_mode==='supplemental-v1'){
+          const {approval,...body}=decision,lines=evidence.text.split(/\r?\n/);
+          if(evidence.digest!==approval.source_reference_sha256||!lines.includes('technology_sha256: '+traceDigest(JSON.stringify(body)))||!lines.includes('technical_research_sha256: '+approval.technical_research_sha256))fail('technical_approval_reference_mismatch');
+        }
         link(decisionNode,node('approval',reference),'approved_by');
       }
     }

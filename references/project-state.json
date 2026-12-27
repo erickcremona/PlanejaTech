@@ -12,7 +12,7 @@
   "plan_path": "references/propostas/planejamento-guiado/business-plan-v2.json",
   "approval_path": "references/approvals/plano-planejamento-guiado-v3-recuperacao-t1.json",
   "business_implementation": "blocked_until_scope_and_plan",
-  "capability_recommendations_sha256": "ced881ffef4ea8e65c76fe67ef2fbe3f31166c9897ef96374fdb8e3f2698f96b",
+  "capability_recommendations_sha256": "1b335cd7384a64e0531b922834eda1d91ed29edf9ecd80c12911cac8c09b0156",
   "external_actions_authorized": false,
   "interface_profile_path": "references/interface-profile.json",
   "specialist_path": "references/domain-specialist.json",

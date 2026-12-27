@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-homologacao",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: o que demonstra utilidade no fluxo do professor sem confundir QA, avaliação pedagógica e conformidade jurídica?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ldb, cne-ei-2024, cast-udl, ies-data, lgpd, anpd. guias pedagógicos e normas contextualizam fluxos, não são certificação de eficácia, currículo, UX ou LGPD. IES data evidência mínima, CAST acessibilidade orientativa sem atestado. Dados de menores exigem melhor interesse, finalidade, papéis, retenção/direitos e atendimento verificáveis; identificação/canal exclusivo ainda pendentes.",
+    "Recomendação contextual da skill (proteção-e-relatorios): Revisão global e otimização justificada após provas; não declarar operação, conformidade ou publicação por coleta, QA sintético ou CI. Qualidade precisa observação em cada interface e direitos/segurança reais."
+  ],
+  "domain_impacts": [
+    "nova base após Estúdio e LGPD com migração real próxima, backup/restore isolado/expurgo por obrigação/legalmente autorizado sem reaparecer dados, preservar schemas/hashes históricos e perfis. Test-only RED/freeze após aceite, executar os 27 cenários e regressões reais: web Linux e portátil Windows, desktop instalado Win10/11, Android APK nativo/dispositivo quando aplicável; update in-place, versão visível, acessibilidade/teclado/TalkBack/320-390/paisagem/200%/reduced motion e testes negativos sessão/origem/CSRF/escopo/PII. Distinguir resultado por superfície, byte/hash/receipt e destino confirmado. Node/CI não substituem UX, instalação em dispositivo, pareceres, análise jurídica, licenças ou publicação; nenhuma alegação produto pronto. BAP-13/CER-06 e todos gates prévios.",
+    "Revisão global e otimização justificada após provas; não declarar operação, conformidade ou publicação por coleta, QA sintético ou CI. Qualidade precisa observação em cada interface e direitos/segurança reais.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

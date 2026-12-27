@@ -1,0 +1,202 @@
+{
+  ".agents/skills/planejatech-especialista-dominio/SKILL.md": {
+    "before": "70bef267350f56bcdaf5d9c4ff882c0ecbf8b071c1d6d797a6c536601d37f848",
+    "after": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04"
+  },
+  "docs/inicio/decisao-tecnologica.md": {
+    "before": "5c5665c7e9cff0df0e30e99e298445539fe9592255743d3f958294d1b144d7b8",
+    "after": "e84b6d69452ef7f78d720cb9f37a8edd3a489e6b9df495acec6b8ef887b47eea"
+  },
+  "docs/inicio/especialista-dominio.md": {
+    "before": "ef55eb98fd2f5ecea308964de2dfd9f9c7484449755d62ab15904e5c39399d7c",
+    "after": "cf2acd73b731f179b7dc36ac881e44e3367c3053f45875702fd5c73cbc973597"
+  },
+  "docs/inicio/fluxo-toolkit.md": {
+    "before": "5d5e06545f6ea3f48af283ece64a812d83b9554f06b4fc42bfd1d9b775e44518",
+    "after": "407d7cfe8a3db2885be00a69c6a1adff5284a967de665c6f511f510eb730024b"
+  },
+  "docs/planos/bussola-aprendizagem-proposta/business-plan-v2.json": {
+    "before": null,
+    "after": "c56276d3e7c39e081c8d44b25eea317daeeb5f881d61a3c0ba70fb3180a3670d"
+  },
+  "docs/planos/bussola-aprendizagem-proposta/functional-spec.json": {
+    "before": null,
+    "after": "7511ed296357d7c6aa05f417e955f5f41a25b1687d5b9b760dfb3e141314b7cb"
+  },
+  "docs/planos/bussola-aprendizagem-proposta/technical-design.json": {
+    "before": null,
+    "after": "733719c8e44193505db9a829ced2ee8bc21ade09c2c0d3a1fc5b27bd50402a4b"
+  },
+  "references/approvals/bussola-technology-supplement-r2.md": {
+    "before": null,
+    "after": "2f05f3121bf73242f32925c418b9b98ab0342288d8bc00fa61989a3caec8b271"
+  },
+  "references/business-context.json": {
+    "before": "91cf9a97ed7a3217b783971f174c59de07c52f4fbce6fd5af9eeab58c42a62c7",
+    "after": "21af4b8cc49c73e048877bb91a1d700194bd201bdc5616ba443ef0065ea5be45"
+  },
+  "references/capability-recommendations.md": {
+    "before": "ced881ffef4ea8e65c76fe67ef2fbe3f31166c9897ef96374fdb8e3f2698f96b",
+    "after": "1b335cd7384a64e0531b922834eda1d91ed29edf9ecd80c12911cac8c09b0156"
+  },
+  "references/domain-consultations/bap-evidencias.json": {
+    "before": null,
+    "after": "0b8fb25738f35618c8b538be74162b97e09436c502061394a3f1d58f6150305d"
+  },
+  "references/domain-consultations/bap-homologacao.json": {
+    "before": null,
+    "after": "3251c5e5930b31a4db9568b771e954f012392c14f4c080238b1efa7338adef9c"
+  },
+  "references/domain-consultations/bap-ia-consultiva.json": {
+    "before": null,
+    "after": "54c046a44f7a875031d69c63350384ae92f08e02dcc23ebd71622fc94d902f5f"
+  },
+  "references/domain-consultations/bap-intervencoes.json": {
+    "before": null,
+    "after": "6df6e039b4f8d672cce30ccdfbee7f62e8e566087240cf2c2b0bbb7f33f8641e"
+  },
+  "references/domain-consultations/bap-mapa-infantil.json": {
+    "before": null,
+    "after": "e1ccbc9c7809e1378b4b07ea5a21858df864f1dd214a4dfec4ed7f7cdfd365e8"
+  },
+  "references/domain-consultations/bap-memoria-voz.json": {
+    "before": null,
+    "after": "969be5da3ad73fa94310ba959c9f8a256a922b552edc33f18c945c594560389b"
+  },
+  "references/domain-consultations/bap-missoes.json": {
+    "before": null,
+    "after": "b8c31ea9139ef51558429828eafdca56555412c1a54a042acdb15a6c57f754d1"
+  },
+  "references/domain-consultations/bap-oficina.json": {
+    "before": null,
+    "after": "63116b817a731cb6f46ac98b7f3f889e418b3eb498b6fc134969e56469b7fe2c"
+  },
+  "references/domain-consultations/bap-radar.json": {
+    "before": null,
+    "after": "b07b7a7e8414d3a0fb0dd2cea3c224018d9dea59a18eae3cadfca2d37d2d9dd1"
+  },
+  "references/domain-consultations/bap-relatorios.json": {
+    "before": null,
+    "after": "96d89a8d0c56d5d4041cf27cd6f1f68fc61a2ed7ade0e6c4af18e8967d3473fc"
+  },
+  "references/domain-preparation.json": {
+    "before": "27a8132abc36ae55635836aab01ce58bd269d9fe49c36668001a8a083f0a0a37",
+    "after": "7a9865f5d2a833bde2ee2700fe26f44e98b6b54266be4ffd6829ddcab8c47df4"
+  },
+  "references/domain-specialist.json": {
+    "before": "e0c97e0809bf96cff58aeb33cd6a0cc5144522a6a07ff23f7b984970853b8be8",
+    "after": "35633278463226a4d064c05b37bb0c9445de3f237849d8e3f21a2e507da351c1"
+  },
+  "references/history/bussola-technology-predecessor/interface-profile.json": {
+    "before": null,
+    "after": "d0c3c366d17adf2e56897d211716174b03a93908ac44a5afbdb6356c99de5b0c"
+  },
+  "references/history/bussola-technology-predecessor/technology-approval.md": {
+    "before": null,
+    "after": "44c54f2c3ff990d3cab0fda6262c496c367711160dbf3b39b6fa530556750b1a"
+  },
+  "references/history/bussola-technology-predecessor/technology-decision.json": {
+    "before": null,
+    "after": "c8a5c43adf243c90a02781068caa267465207f01a0d24f0fe32f0037c2f52d65"
+  },
+  "references/history/capability-recommendations/ced881ffef4ea8e65c76fe67ef2fbe3f31166c9897ef96374fdb8e3f2698f96b.md": {
+    "before": null,
+    "after": "ced881ffef4ea8e65c76fe67ef2fbe3f31166c9897ef96374fdb8e3f2698f96b"
+  },
+  "references/project-state.json": {
+    "before": "ed3ba267d0b468f12d5dc2de22feb89f287e42ece2a1e959ca8e592f3fdf959f",
+    "after": "a40273ef4334238d922a1d535b552f52880ee12ead42353e579624f62ab13e2a"
+  },
+  "references/technology-decision.json": {
+    "before": "c8a5c43adf243c90a02781068caa267465207f01a0d24f0fe32f0037c2f52d65",
+    "after": "7e747bbb1a718a7bcd703e03da070855a1745f6b03c52d09286aa4daa5a5d539"
+  },
+  "tools/PlanejaTech.IA.Toolkit/fabrica/project-template.json": {
+    "before": "7e5a4a9c2469eb65c98428c1dc1cbcfd8292e701caee95cb3e5fa8da3f10b47b",
+    "after": "85fa5fccd84237f02d90837392f0f059f558219054d9ef6a8857977b901a266e"
+  },
+  "tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md": {
+    "before": "70bef267350f56bcdaf5d9c4ff882c0ecbf8b071c1d6d797a6c536601d37f848",
+    "after": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04"
+  },
+  "tools/PlanejaTech.IA.Toolkit/fabrica/team/contracts/interface-profile.schema.json": {
+    "before": "580554c5f7a4269d74b272c6d03067057db92e8250b93639df12f74656dc1d92",
+    "after": "180f1c2cd7190dfc5a6d394bd92260e716006df3e7fb97afc279c0e6f8a62df7"
+  },
+  "tools/PlanejaTech.IA.Toolkit/fabrica/team/contracts/technical-research.schema.json": {
+    "before": null,
+    "after": "096ebeabc7ff046a5a6ea1b1f51db06976e68e20b70cdfc2a7df8ca572c2da89"
+  },
+  "tools/PlanejaTech.IA.Toolkit/fabrica/team/contracts/technology-decision.schema.json": {
+    "before": "9e2c633fb5c50094bfb3b531b89402e9c8fabc3d3a12d7253c26afb74c3d0ceb",
+    "after": "0be4721e5a530492b89db97bd8dc7ae204ccce5770f4dba28f841ca8ff1515c8"
+  },
+  "tools/PlanejaTech.IA.Toolkit/fabrica/toolkit-manual.md": {
+    "before": "8d62995ae93b6cdc01b9ccc9f66d5ab8aaefb46c7ff1b6352d7ec658e459298b",
+    "after": "e51202e743de071546b51f11b4abbb0fd2506b043ff77574015eb2970c9158a1"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/architecture-inspection.mjs": {
+    "before": "df1e565da3686bf601fdfca957f409355685e5803cccfd1066b0f7e88a3d2d47",
+    "after": "96edd88bdfd4baf7cc3248d246b0bb219157c510d49c8213eb757b55de3de93e"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/contracts.mjs": {
+    "before": "fb01a404d11fd018bff06006ef3fdb2d55a88d543d55f1a347ef91eb6e49a38d",
+    "after": "3db8385c34053b394fce353431e0c900903a23d7d04404556372657060e8c115"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-research.mjs": {
+    "before": "bb0ba715da55e1a09119fe90938f1ce5abe998c99ad8259a56f97bcc8317648f",
+    "after": "a6dfdecda8f9345c3b1b667f6cf6d0be1ffb82af39e50fc3b9a5b6b72e0fddfe"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/domain-workflow.mjs": {
+    "before": "80796810d4cb08c0bf4ae82e438873d7de1632c64ded6b188f878c2e13a41df9",
+    "after": "54a73e5cf177822f1d7f5fb153a958d9a33632d84c3d6ef16c78b0225a5bcf68"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/governance.mjs": {
+    "before": "02b9c819d9073afcb1f389b13d5ad688ae46ece679308e20bb66fc674afaa79d",
+    "after": "aed959e7d40c66a99a3b0611be07d9538b0ef1f4c43d68fea872175b094542c4"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/interface-profile.mjs": {
+    "before": "f431f9c3f2a0fc721b445af4f823a75732cd0027511c9ac5cb044a43c78eb4e1",
+    "after": "c3b114fca1ef0dfecc12f3408c35582756f1bdb93a678914a4effb54c7be1c88"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/native-inventory.mjs": {
+    "before": null,
+    "after": "9d88a8282c97bd3494952e24758094e0c492e8bdf9d57ee3dcbe9cd6d3e3274e"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/product-entry.mjs": {
+    "before": "ba10704fee2cd2bd99c29ca8373f2e410d3ae0e4aad9a0f5d07952e3faf8ba9e",
+    "after": "a48a067e6cac24f19810328300c73d2d5807a5ef246a75ec5bed0f52b6660f5a"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/project-adoption.mjs": {
+    "before": "a4d1c7658e29776d2531a08d1c23155b6403ab9846735d6f9f4e47c4000a2f68",
+    "after": "6a987e0f9b0306414795b4fd406aa495e06bbca7a92220ac4c82a7a1355e351a"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/project-generator.mjs": {
+    "before": "d2e2a28e7524e7db680f0b77b7ab46584e518132f0bd455a756f01d2fe16b01d",
+    "after": "71598e0a65944451e2402d18509a9b9e4266706fcb6674ebdd766029e6b24c34"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/technical-research.mjs": {
+    "before": null,
+    "after": "6209337d667c70a043177c77a657586c72d90308a64c90d9e504fc7861068bd5"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/technology-decision.mjs": {
+    "before": "e7dd91ecea6a234b8e9a3c22d519f4ac052f6cd19cd0b6f0032934b0b3d2b0a1",
+    "after": "88783e8b1c8ceeb316649b20a9fb882313798987631e2224ec07bd8aa4c87bff"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/lib/traceability-sources.mjs": {
+    "before": "ff51a06c670b56a57222960ec9daf78fd1caac750806f77b87741b7a2705749a",
+    "after": "587f48f88706fcae4896ff0bab8a8d51c1d421e423a34a686db4e3b60d511695"
+  },
+  "tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs": {
+    "before": "67c3d95c617675b8930889a235d4309d0a316652b13fb20d978e523dcc6771bd",
+    "after": "ad78213800aa3feb1e0745739123a042363fc3ee7e3993ddfb19539e6fd1dc4c"
+  },
+  "tools/PlanejaTech.IA.Toolkit/tests/native-inventory.test.mjs": {
+    "before": null,
+    "after": "3455e4e4a5a03198bbd12ec50a073327c584c6de4d9a56cfb40e63427abe6e5d"
+  },
+  "tools/PlanejaTech.IA.Toolkit/tests/technical-research.test.mjs": {
+    "before": null,
+    "after": "e4b33268bf40d9eb66d3054feceaa29ce148cbf983546497f7746caded1fbab2"
+  }
+}

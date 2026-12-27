@@ -71,7 +71,7 @@ export async function adoptProject({ onProgress, ...options }) {
     throw error;
   }
 }
-async function runAdoption({ progress, repo, name, context, dryRun = false, inspectOnly = false, details = false, prepareOnly = false, problem, contextFile, technologyDecision, architectureDecision, preparation, researchRequest, provider, hostDependencies, gitExecFileSync = execFileSync }) {
+async function runAdoption({ progress, repo, name, context, dryRun = false, inspectOnly = false, details = false, prepareOnly = false, problem, contextFile, technologyDecision, architectureDecision, preparation, technicalResearch, researchRequest, provider, hostDependencies, gitExecFileSync = execFileSync }) {
   const root = resolve(repo);
   assertNoLinks(root);
   const identity = JSON.parse(readFileSync(transactionPath(root, 'project.json'), 'utf8'));
@@ -209,7 +209,7 @@ async function runAdoption({ progress, repo, name, context, dryRun = false, insp
   waitNotice?.unref();
   let files;
   try {
-    files = await prepareProject({ source: root, name, provider: selectedProvider, context: initial, technologyDecision, architectureDecision, preparation, researchRequest, decisionRepo: root, readinessReport });
+    files = await prepareProject({ source: root, name, provider: selectedProvider, context: initial, technologyDecision, architectureDecision, preparation, technicalResearch, researchRequest, decisionRepo: root, readinessReport });
   } finally {
     if (waitNotice) clearTimeout(waitNotice);
   }

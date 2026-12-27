@@ -21,6 +21,7 @@
       "type": "string",
       "minLength": 64
     },
+    "technical_research_sha256": { "type": "string", "minLength": 1 },
     "technology_sha256": {
       "type": "string",
       "minLength": 64

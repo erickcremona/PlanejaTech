@@ -7,8 +7,9 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSy
 import { resolve, relative, isAbsolute, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contained, assertNoLinks } from './paths.mjs';
-import { inspectTechnologyDecision } from './technology-decision.mjs';
+import { inspectTechnologyDecision, readTechnologyApprovalEvidence } from './technology-decision.mjs';
 import { specialistFiles, digest } from './domain-specialist.mjs';
+import { technicalResearchPath, technicalResearchHash, technicalResearchText, verifyTechnicalResearchOnline, readTechnicalFileSnapshot } from './technical-research.mjs';
 import { verifyResearch, verifyTechnologySources } from './domain-research.mjs';
 import { normalizeInitialContext } from './business-context.mjs';
 import { selectedProviders } from './provider-selection.mjs';
@@ -23,12 +24,22 @@ export function assertProjectName(name) {
   if (typeof name !== 'string' || !/^[A-Z][A-Za-z0-9]{0,49}$/.test(name)
     || /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(name)) throw new Error('nome inválido: use PascalCase alfanumérico, sem nomes reservados');
 }
-export async function prepareProject({ name, provider = 'both', source = sourceRoot, context, technologyDecision, architectureDecision, preparation, researchRequest, decisionRepo = source, hostDependencies, readinessReport: existingReadiness }) {
+export async function prepareProject({ name, provider = 'both', source = sourceRoot, context, technologyDecision, architectureDecision, preparation, technicalResearch, researchRequest, decisionRepo = source, hostDependencies, readinessReport: existingReadiness }) {
   if (!technologyDecision) throw new Error('Decisão tecnológica pesquisada e aprovada obrigatória.');
-  const technology = inspectTechnologyDecision({ decision: technologyDecision, context, repo: decisionRepo, requireApproval: true });
+  context=structuredClone(context);technologyDecision=structuredClone(technologyDecision);architectureDecision=structuredClone(architectureDecision);preparation=structuredClone(preparation);technicalResearch=structuredClone(technicalResearch);
+  const approvedSnapshot=readTechnologyApprovalEvidence(technologyDecision,decisionRepo),approvedBytes=approvedSnapshot.bytes;
+  const sameEvidence=(a,b)=>a.bytes.equals(b.bytes)&&JSON.stringify(a.identity)===JSON.stringify(b.identity);
+  const ensureApprovalUnchanged=()=>{if(!sameEvidence(readTechnologyApprovalEvidence(technologyDecision,decisionRepo),approvedSnapshot))throw new Error('aceite tecnológico alterado durante a preparação; preserve o registro e reavalie');};
+  const technology = inspectTechnologyDecision({ decision: technologyDecision, context, repo: decisionRepo, requireApproval: true, preparation, technicalResearch });
   requireProductTools(technology.selection,decisionRepo);
-  verifyTechnologySources(technologyDecision, preparation);
+  verifyTechnologySources(technologyDecision, preparation,{context,technicalResearch});
   await verifyResearch({ context, preparation, request: researchRequest });
+  ensureApprovalUnchanged();
+  if(technicalResearch){
+    const sha=technicalResearchHash(technicalResearch),proof=await verifyTechnicalResearchOnline({context,preparation,decision:technologyDecision,technicalResearch});
+    if(proof.technical_research_sha256!==sha||technicalResearchHash(technicalResearch)!==sha)throw new Error('Pesquisa técnica: pacote alterado entre planejamento e verificação');
+  }
+  ensureApprovalUnchanged();
   inspectCapabilityRecommendations({ repo: source, preparation });
   if (!architectureDecision) throw new Error('Decisão arquitetural pesquisada e aprovada obrigatória.');
   const initialContext = normalizeInitialContext(context);
@@ -78,13 +89,16 @@ export async function prepareProject({ name, provider = 'both', source = sourceR
     files.set(render(path), render(productEntry));
   }
   const architectural=structuredClone(architectureDecision);
-  const architecturalEvidence=readFileSync(contained(decisionRepo,architectural.approval.source_reference),'utf8');
+  const architecturalSnapshot=readTechnicalFileSnapshot(contained(decisionRepo,architectural.approval.source_reference),256*1024),architecturalBytes=architecturalSnapshot.bytes;
+  if(digest(architecturalBytes)!==architectural.approval.source_reference_sha256)throw new Error('aceite arquitetural alterado durante preparação');
+  const architecturalEvidence=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(architecturalBytes);
   architectural.approval.source_reference='references/architecture-approval.md';
   files.set('references/architecture-approval.md',architecturalEvidence);
   files.set('references/architecture-decision.json',JSON.stringify(architectural,null,2)+'\n');
   files.set('project.json', JSON.stringify({ schema_version: 1, name, slug, provider, is_model: false }, null, 2) + '\n');
   const decision = structuredClone(technologyDecision);
-  const evidence = readFileSync(contained(decisionRepo, decision.approval.source_reference), 'utf8');
+  ensureApprovalUnchanged();
+  const evidence = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(approvedBytes);
   decision.approval.source_reference = 'references/technology-approval.md';
   files.set('references/technology-approval.md', evidence);
   files.set('references/technology-decision.json', JSON.stringify(decision, null, 2) + '\n');
@@ -99,7 +113,7 @@ Quem conduz a adoção registra por iniciativa própria, com \`feedback-add --fi
 No encerramento, rode \`npm run toolkit -- feedback-close\`. Se houver achados pendentes, apresente a contagem e o caminho em \`.scratch/\`; peça ao usuário que revise e envie somente o JSON sanitizado à pessoa responsável pelo repositório-modelo de origem. Se faltar sanitização, registre uma versão sanitizada com feedback-add e marque a entrada original como adiada com o motivo, preservando o histórico. Não compartilhe o JSONL bruto. Se não houver achados pendentes, nenhum pacote ou aviso de envio é necessário. Não envie nenhum arquivo automaticamente. A triagem e as correções do modelo são decisões separadas.
 `);
   for (const [path, text] of specialistFiles({ name, provider, context, preparation })) files.set(path, text);
-  for (const [path, text] of interfaceFiles({ name, provider, context, decision })) files.set(path, text);
+  for (const [path, text] of interfaceFiles({ name, provider, context, decision, technicalResearch })) files.set(path, text);
   const finalState = {
     schema_version: 1,
     scope_status: 'pending',
@@ -121,15 +135,22 @@ No encerramento, rode \`npm run toolkit -- feedback-close\`. Se houver achados p
     finalState.interface_profile_path = 'references/interface-profile.json';
     files.set(designPath,JSON.stringify(designDraft(JSON.parse(files.get(finalState.interface_profile_path)),context),null,2)+'\n');
   }
+  if(technicalResearch){
+    finalState.technical_research_path=technicalResearchPath(technicalResearch);
+    finalState.technical_research_sha256=technicalResearchHash(technicalResearch);
+    files.set(finalState.technical_research_path,technicalResearchText(technicalResearch));
+  }
   finalState.specialist_path = 'references/domain-specialist.json';
   finalState.workflow_status = 'materialized';
   files.set('references/project-state.json', JSON.stringify(finalState, null, 2) + '\n');
   files.set('references/traceability-graph.json', JSON.stringify({ schema_version: 1, nodes: [], edges: [] }, null, 2) + '\n');
   files.set('references/traceability-graph.json', JSON.stringify(initialTraceability(files), null, 2) + '\n');
   for(const [path,text] of productDocuments({name,context:initialContext,preparation,decision,architecture:architectural,authorship:files.get('AUTHORS.md'),toolkitManual:files.get(`tools/${name}.IA.Toolkit/fabrica/toolkit-manual.md`)})) files.set(path,text);
+  ensureApprovalUnchanged();
+  if(!sameEvidence(readTechnicalFileSnapshot(contained(decisionRepo,architectureDecision.approval.source_reference),256*1024),architecturalSnapshot))throw new Error('aceite arquitetural alterado durante preparação');
   return files;
 }
-export async function createProject({ name, target, provider = 'both', dryRun = false, context, technologyDecision, architectureDecision, preparation, researchRequest, decisionRepo = sourceRoot, hostDependencies: injectedHostDependencies, readinessReport: injectedReadinessReport }) {
+export async function createProject({ name, target, provider = 'both', dryRun = false, context, technologyDecision, architectureDecision, preparation, technicalResearch, researchRequest, decisionRepo = sourceRoot, hostDependencies: injectedHostDependencies, readinessReport: injectedReadinessReport }) {
   if (typeof target !== 'string' || !target.trim()) throw new Error('destino obrigatório');
   const root = resolve(target);
   const rel = relative(sourceRoot, root);
@@ -138,7 +159,7 @@ export async function createProject({ name, target, provider = 'both', dryRun = 
   if (existsSync(root) && (!statSync(root).isDirectory() || readdirSync(root).length)) throw new Error('destino deve ser uma pasta vazia');
   const hostDependencies = injectedHostDependencies ?? inspectHostDependencies({ repo: sourceRoot, provider });
   const sourceIsModel = JSON.parse(readFileSync(resolve(sourceRoot, 'project.json'), 'utf8')).is_model === true;
-  const files = await prepareProject({ name, provider, context, technologyDecision, architectureDecision, preparation, researchRequest, decisionRepo, hostDependencies, readinessReport: injectedReadinessReport });
+  const files = await prepareProject({ name, provider, context, technologyDecision, architectureDecision, preparation, technicalResearch, researchRequest, decisionRepo, hostDependencies, readinessReport: injectedReadinessReport });
   const capabilityReport = files.get('references/capability-recommendations.md');
   if (!dryRun && ['installation_required', 'verification_required'].includes(hostDependencies.status)) throw new Error(formatInstallationRequest(hostDependencies));
   const readiness = injectedReadinessReport ?? auditToolkit(sourceRoot, { provider, hostDependencies });

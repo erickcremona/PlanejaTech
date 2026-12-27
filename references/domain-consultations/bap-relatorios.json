@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-relatorios",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: como reduzir retrabalho sem relatório automático de desempenho nem exposição?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ldb, cne-ei-2024, ies-data, ies-reflection, lgpd, anpd. LDB e CNE EI contextualizam registros e acompanhamento, não certificam atendimento a formulário/regimento particular. Relatório formativo integra observado, ação e reavaliação sem atribuir causa; IES orienta uso de dados, não comprova redução de trabalho ou superioridade do relatório do aplicativo. LGPD requer necessidade/finalidade e segurança na exportação.",
+    "Recomendação contextual da skill (proteção-e-relatorios): Selecionar mínimo necessário de dados, revisar recorte antes exportar, preservar digest. Não afirmar adequação a formulário institucional sem consulta à rede nem apagar cópia externa por promessa."
+  ],
+  "domain_impacts": [
+    "recorte explícito turma/ano/componente/matrícula/criterio/revisão, digest das fontes e preview, professor revisa/edita/aceita, mudança de fonte/policy torna stale. Export local opt-in formato acordado, abrir/verificar mesmos bytes/recorte, native destination/readback após finalize ou browser “download solicitado” se impossível; não sobrescrita silenciosa, envio automático ou PII de terceiros. Infantil narrativa, zero real e missing separados. CER-05/BAP-13, QA export cancel/falha, adulteração de escopo e fonte; histórico de expurgos e arquivos externos exigem plano LGPD, nenhuma retirada retroativa prometida.",
+    "Selecionar mínimo necessário de dados, revisar recorte antes exportar, preservar digest. Não afirmar adequação a formulário institucional sem consulta à rede nem apagar cópia externa por promessa.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

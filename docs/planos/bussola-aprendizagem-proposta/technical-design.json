@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "context_sha256": "21af4b8cc49c73e048877bb91a1d700194bd201bdc5616ba443ef0065ea5be45",
+  "specification_sha256": "7511ed296357d7c6aa05f417e955f5f41a25b1687d5b9b760dfb3e141314b7cb",
+  "architecture": [
+    "Existing local modular monolith; React/Vite, Node SQLite, Electron and Android WebView unchanged.",
+    "New Bússola domain bounded, existing backend API local, no distributed services or dependency."
+  ],
+  "decisions": [
+    "Preserve old data and raw values, no inferred links. CER-02 numerical policy proposal only subject domain; teacher reviews and adjusts. Infant exclusively narrative all paths.",
+    "Migration sequence after Studio and LGPD shared ownership/merge: f49 global v18 observed, Studio v19–21 historical candidates only, no version reservation. Rebase approved actual tip and inspect source/baseline, choose next contiguous free migration, backup/restore private copy and rollback reversible, preserve historical receipt/data.",
+    "Evidence and decision digest separate, group temporary purpose/expiry, intervention baseline/session/reassessment, missions agenda date planned vs actual, memory observation no causal score, voluntary reflection no capture; revisions and idempotency CAS.",
+    "Teacher-approved local export, stale digest invalidates; scoped destination readback and native picker evidence; IA generic only by action and authorized cost, no identifiable payload or free-text student.",
+    "R6 coleta oficial 12/12 com receipts e specialist-check ready, context d2a24aae... prep d60a147c...; materialização e consultas ainda ausentes. Pesquisa fundamenta proposta, não eficácia, fonte institucional específica, decisão jurídica ou técnica. LDB consolidada e CNE EI 2024 complementam exigência descritiva sem classificação; BNCC 2018 é base histórica, verificar normas atuais por rede e EM.",
+    "IES data recommendations evidência mínima, IES math monitoramento evidência mínima; guias leitura/matemática anos específicos, reflexão matemática 4–8 e brincar Pre-K não universal. n3/14d/60d/5pp, 2/7/14 dias, limites de variabilidade, equivalência, data de corte e desempate são hipóteses a decidir; app não diagnostica, ranqueia, mede causalidade ou atribui eficácia. CAST UDL sustenta flexibilidade e acessibilidade, não três estratégias obrigatórias.",
+    "R6 LGPD/ANPD: melhor interesse de crianças avaliado no caso concreto, finalidade, minimização, retenção e direitos e papéis legais dependentes de instituição; aceite docente não prova base legal de menores. IA genérica typed somente por ação e sem PII; logs sanitizados, sem fallback pago. LGPD gate real antes de dados reais e compatibilidade Studio/LGPD.",
+    "QA-DATA adendo 27 cenários sintéticos SHA 493dc6dc43998ea4afcbcc93ff19db83f3eacbf7dce25c1f9f45b56522a32a5f preservado como proposta, não freeze/teste; exige decisão de política e baseline.",
+    "Especialista R6 efetivo skill 234fe663… e dez consultas distintas verificadas antes/depois do registro pelo toolkit oficial source 3a1db819…; research-binding.json contém hashes exatos. Decisões sobre p1/janelas/variabilidade/cadência/escopo institucional e privacidade/IA continuam condicionadas; nenhuma aprovação inferida."
+  ],
+  "validation_strategy": [
+    "Frozen old regressions plus new test-only RED before new loop, fixtures fictícias and phase-specific domain consultations. Unit/API + real isolated Linux browser QA, Windows installed web+desktop client, Android native APK/emulator and physical where applicable; no production from CI alone.",
+    "Verify source and decisions, tests negative scoping, numeric Infantil, free-text PII IA deny, update/backup/restore/expurgo, receipt and readback, report stale, cross surfaces and a11y.",
+    "R6 research ready não equivale a consulta: registrar 10 consultas no mesmo contexto/preparação/skill efetivo, revisar domínios/decisões e somente então novo plano e RED/freeze. Não executar testes sobre esta proposta.",
+    "Consultas reais já registradas; ainda necessário refresh/revisão de capacidades/perfil UX, tecnologia/arquitetura e plano com baseline efetivo, política/formalização e gates; QA 27 proposto sem freeze ou execução."
+  ],
+  "system_design": {
+    "applicability": "required",
+    "decision": "included",
+    "rationale": "Dados de menores, múltiplos módulos locais, revisões/eventos e integração autorizada entre superfícies; monólito modular, sem infraestrutura distribuída.",
+    "signals": [
+      {
+        "requirement_id": "CER-01",
+        "kind": "cross_system_consistency",
+        "evidence": "CER-01..06 preservados: scoping turma/enrollment/ano/componente/objetivo/data/rubrica/instrumento/versão, zero recorded válido, missing/ausente/dispensado/incomparável excluídos com motivos, mínimo temporal e meta explícita, policy/revision e fonte versionadas, no ranking/causalidade/diagnóstico. Regra n3/dias14/janela60/delta5pp é hipótese configurável a validar, não normativa."
+      },
+      {
+        "requirement_id": "CER-02",
+        "kind": "cross_system_consistency",
+        "evidence": "CER-01..06 preservados: scoping turma/enrollment/ano/componente/objetivo/data/rubrica/instrumento/versão, zero recorded válido, missing/ausente/dispensado/incomparável excluídos com motivos, mínimo temporal e meta explícita, policy/revision e fonte versionadas, no ranking/causalidade/diagnóstico. Regra n3/dias14/janela60/delta5pp é hipótese configurável a validar, não normativa."
+      },
+      {
+        "requirement_id": "CER-03",
+        "kind": "regulated_data_boundary",
+        "evidence": "Infantil CER-03/BAP-12 Mapa de Descobertas exclusivamente narrativo de campos/vivências/brincar/interações, portfólio e próxima exploração; API/UI/relatórios/IA rejeitam score/notas/ranking/estagnação/diagnóstico, frequência administrativa separada."
+      },
+      {
+        "requirement_id": "CER-04",
+        "kind": "cross_system_consistency",
+        "evidence": "Ciclo CER-04 e Missões BAP-09: baseline/meta/prazo planejado, execução real e data, checagem prática, reavaliação comparável posterior, fechamento e reabertura humana com motivo, revisão espaçada configurável sem eficácia presumida, agenda opt-in e sem duplicação após restart."
+      },
+      {
+        "requirement_id": "CER-05",
+        "kind": "cross_system_consistency",
+        "evidence": "Relatório CER-05/BAP-13 revisável, recorte e source digest, mudança invalida prévia; export local e abertura com bytes/destino verificados quando possível, download solicitado não é salvo confirmado, erros/cancelamento preservam rascunho; nenhum envio automático."
+      },
+      {
+        "requirement_id": "CER-06",
+        "kind": "regulated_data_boundary",
+        "evidence": "E2E com massa fictícia nas três interfaces e regressão existente; conflitos, replay, revisão stale, atomicidade, backup/restauração/expurgo/atualização, ACL e não vazamento de dados de menores; acessibilidade/foco/teclado/reduced motion/mobile compacto e prova efetiva."
+      },
+      {
+        "requirement_id": "BAP-07",
+        "kind": "multiple_components",
+        "evidence": "Radar (BAP-07) evidencia denominadores/analisáveis/insuficientes/exclusões, sugestão transparente e temporária de grupo por objetivo, professor edita/confirma, expira e revê matrícula; nenhum rótulo permanente."
+      },
+      {
+        "requirement_id": "BAP-08",
+        "kind": "multiple_components",
+        "evidence": "Oficina (BAP-08) mostra caminhos por objetivo/segmento/faixa/tempo/material/acessibilidade, três se adequados ou explica insuficiência; edição manual offline, IA explicitamente opcional, regenerável/rejeitável, nenhuma aplicação automática. Material Studio somente referência aprovada id/revisão/digest, sem dependência do motor; revogar/stale preserva rascunho e oferece manual."
+      },
+      {
+        "requirement_id": "BAP-09",
+        "kind": "multiple_components",
+        "evidence": "Ciclo CER-04 e Missões BAP-09: baseline/meta/prazo planejado, execução real e data, checagem prática, reavaliação comparável posterior, fechamento e reabertura humana com motivo, revisão espaçada configurável sem eficácia presumida, agenda opt-in e sem duplicação após restart."
+      },
+      {
+        "requirement_id": "BAP-10",
+        "kind": "multiple_components",
+        "evidence": "Memória BAP-10 relata estratégia/contexto/evidência/desvios/confundidores sem score causal; Voz BAP-11 reflexão voluntária e mediada local, origem declarada, editável/omi­tível, sem câmera/microfone por padrão, sem inferir emoção/saúde ou converter nota."
+      },
+      {
+        "requirement_id": "BAP-11",
+        "kind": "regulated_data_boundary",
+        "evidence": "Memória BAP-10 relata estratégia/contexto/evidência/desvios/confundidores sem score causal; Voz BAP-11 reflexão voluntária e mediada local, origem declarada, editável/omi­tível, sem câmera/microfone por padrão, sem inferir emoção/saúde ou converter nota."
+      },
+      {
+        "requirement_id": "BAP-12",
+        "kind": "regulated_data_boundary",
+        "evidence": "Infantil CER-03/BAP-12 Mapa de Descobertas exclusivamente narrativo de campos/vivências/brincar/interações, portfólio e próxima exploração; API/UI/relatórios/IA rejeitam score/notas/ranking/estagnação/diagnóstico, frequência administrativa separada."
+      },
+      {
+        "requirement_id": "BAP-13",
+        "kind": "regulated_data_boundary",
+        "evidence": "Relatório CER-05/BAP-13 revisável, recorte e source digest, mudança invalida prévia; export local e abertura com bytes/destino verificados quando possível, download solicitado não é salvo confirmado, erros/cancelamento preservam rascunho; nenhum envio automático."
+      }
+    ],
+    "components": [
+      "UI Bússola compartilhada e serviços domínio Bússola locais",
+      "API local autenticação sessão/profile, typed action dispatch",
+      "SQLite por perfil: revisions, evidenceLink, temporaryGroup, intervention/session, strategy, mission/schedule, observation/reflection/narrative e report receipt",
+      "Adapter opcional materiais e agenda, export docx/csv local, IA genérica opcional no contrato existente"
+    ],
+    "flows": [
+      "Perfil → recorte → radar evidência derivada → proposta editável → docente confirma grupo/ação → sessão real → reavaliação → revisão humana → relatório",
+      "UI POST /api/bussola proposto (exact actions allowlist, schema per action, origin/session/CSRF) → domain scoped/readTx/mutate expectedRevision → SQLite transaction → response/snapshot digest only authorized → UI",
+      "Infantil → mapa narrativo e portfólio; reject numeric fields at backend and view/export/prompt boundaries",
+      "Export autorizado escolhe formato e destino native, independente receipt/hash/readback quando possível; browser sem readback download solicitado; preview immutable; cancel preserva rascunho/arquivo externo",
+      "IA generic form fields only allowlisted sem free text de aluno, exclude IDs/nome/notas/voz/histórico/context combinations reidentifiable, provider authorized by teacher only; deny cost/unknown/resend; manual always"
+    ],
+    "data_boundaries": [
+      "Scope local professor/turma/enrollment/year/subject/objective/segment/time/instrument/criteria revision; no PII to IA/log. Registros sem vínculo ficam sem inferência.",
+      "Revisions immutable typed references/digest; source changed invalidates analysis; teacher decision independent. Data children protection, authorization/consent where applicable, retention and expurgo by policy, LGPD gate separate."
+    ],
+    "integrations": [
+      "Existing assessments/students/diary/student-record/followup/dashboard/agenda/materials/reports; read-only origins unless explicit opted mapping, no source modification implicit. Estúdio ref optional id/rev/digest approved if available; no motor dependency.",
+      "Existing external assistant only with authorized typed generic payload and budget; no new provider or plugin."
+    ],
+    "failure_modes": [
+      "Invalid/missing/incomparable or stale source: insufficient, no diagnosis or ranking; transfer/expiry denies scope.",
+      "Conflict/replay/crash/quotas: transaction rollback, no fabricated sessions, idempotent receipts and recover owned states.",
+      "Unavailable integration/IA/offline: manual flow, no fallback paid; unauthorized data denied.",
+      "Export error/cancel or no readback: report uncertainty, no existing destination deletion. Backup/migration failure blocks affected phase."
+    ],
+    "quality_attributes": [
+      "Privacy and integrity, semantic response and accessible offline UI, 44px touch, 320/390 landscape/200% font, keyboard/focus/reduced motion and real reader where applicable.",
+      "Operational performance measured by real E2E, no fabricated baseline or promise."
+    ],
+    "security": [
+      "Backend scoped/enrolled/expectedRevision per action plus Host/Origin/session/CSRF. Exact route and schema; no wildcard expansion; access rights at native sender/bridge boundaries. No caller path, logs opaque, no real PII data or external transmission.",
+      "Backup ACL, bounded restore private copy, expurgo no orphaned data and no destructive downgrade; coordinated LGPD review."
+    ],
+    "observability": [
+      "Opaque job/result/decision/error category and count; no student name/ID/text/score in logs/telemetry. Teacher visible source/exclusion/insufficiency/stale reasons."
+    ],
+    "ux_touchpoints": [
+      "Approved five mockups Radar, Oficina, Missões/Memória, Mapa Infantil, Radar mobile; supplemental Voz/relatório, error/vazio/stale/insufficient/abort/uncertain destination for independent UX review.",
+      "No semáforo pessoal, diagnosis, rank; choices and revision teacher, Infant narrative and playful."
+    ],
+    "validation_strategy": [
+      "Frozen old regressions plus new test-only RED before new loop, fixtures fictícias and phase-specific domain consultations. Unit/API + real isolated Linux browser QA, Windows installed web+desktop client, Android native APK/emulator and physical where applicable; no production from CI alone.",
+      "Verify source and decisions, tests negative scoping, numeric Infantil, free-text PII IA deny, update/backup/restore/expurgo, receipt and readback, report stale, cross surfaces and a11y."
+    ]
+  }
+}
