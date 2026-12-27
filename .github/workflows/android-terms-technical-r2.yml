@@ -1,0 +1,94 @@
+name: Android terms supplemental technical research R2
+on:
+  push:
+    branches: [dot/ec05-terms-research-r2]
+    paths:
+      - '.github/relay/android-terms-technical-r2/**'
+      - '.github/workflows/android-terms-technical-r2.yml'
+permissions:
+  contents: read
+jobs:
+  terms:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: erickcremona/IntegraTech
+          ref: 82a4122b2b18ca9f840d9cde906cfe7076b95818
+          path: canonical-toolkit
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact archives and supplemental research
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $out = Join-Path $env:RUNNER_TEMP 'terms-technical-r2-evidence'
+          $work = Join-Path $env:RUNNER_TEMP 'terms-technical-r2-exact'
+          $canonical = Join-Path $env:RUNNER_TEMP 'terms-technical-r2-canonical'
+          $archive = Join-Path $env:RUNNER_TEMP 'terms-technical-r2-source.zip'
+          $canonicalArchive = Join-Path $env:RUNNER_TEMP 'terms-technical-r2-toolkit.zip'
+          New-Item -ItemType Directory -Path $out,$work,$canonical | Out-Null
+          try {
+            $head = (git rev-parse HEAD).Trim()
+            if ($LASTEXITCODE -ne 0) { throw 'project head' }
+            $tree = (git rev-parse 'HEAD^{tree}').Trim()
+            if ($LASTEXITCODE -ne 0) { throw 'project tree' }
+            $toolkitHead = (git -C canonical-toolkit rev-parse HEAD).Trim()
+            if ($LASTEXITCODE -ne 0 -or $toolkitHead -ne '82a4122b2b18ca9f840d9cde906cfe7076b95818') { throw 'toolkit head mismatch' }
+            Set-Content -LiteralPath "$out/head.txt" -Value $head -NoNewline -Encoding utf8NoBOM
+            Set-Content -LiteralPath "$out/tree.txt" -Value $tree -NoNewline -Encoding utf8NoBOM
+            Set-Content -LiteralPath "$out/toolkit-head.txt" -Value $toolkitHead -NoNewline -Encoding utf8NoBOM
+            git archive --format=zip "--output=$archive" HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'product archive' }
+            git -C canonical-toolkit archive --format=zip "--output=$canonicalArchive" HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'toolkit archive' }
+            Expand-Archive -LiteralPath $archive -DestinationPath $work
+            Expand-Archive -LiteralPath $canonicalArchive -DestinationPath $canonical
+            $p = Join-Path $work '.github/relay/android-terms-technical-r2'
+            $tool = Join-Path $canonical 'tools/IntegraTech.IA.Toolkit/scripts/toolkit.mjs'
+            $rows = Get-Content -LiteralPath "$p/SHA256SUMS.txt"
+            if ($rows.Count -ne 4) { throw 'manifest count' }
+            foreach ($row in $rows) {
+              if ($row -notmatch '^([a-f0-9]{64})  (business-context\.json|domain-preparation\.json|technology-proposed\.json|technical-research-draft\.json)$') { throw 'invalid manifest' }
+              $expected = $Matches[1]; $name = $Matches[2]
+              if ((Get-FileHash -LiteralPath "$p/$name" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw "input hash $name" }
+            }
+            Copy-Item -LiteralPath "$p/SHA256SUMS.txt" -Destination "$out/input.sha256"
+            Set-Location $canonical
+            function Invoke-Stage([string]$Name, [string[]]$Arguments) {
+              & node $tool @Arguments 1> "$out/$Name.json" 2> "$out/$Name.stderr"
+              $n = $LASTEXITCODE
+              Set-Content -LiteralPath "$out/$Name.exit" -Value $n -NoNewline -Encoding utf8NoBOM
+              if ($n -ne 0) { throw "stage $Name exit $n" }
+              return (Get-Content -LiteralPath "$out/$Name.json" -Raw | ConvertFrom-Json)
+            }
+            $common = @('--context-file',"$p/business-context.json",'--decision-file',"$p/technology-proposed.json",'--preparation-file',"$p/domain-preparation.json")
+            $result = Invoke-Stage 'collect' (@('technical-research-collect')+$common+@('--technical-research-file',"$p/technical-research-draft.json",'--output',"$out/collected.json"))
+            if ($result.status -ne 'collected' -or $result.business_authorized -ne $false) { throw 'unexpected collection status' }
+            $result = Invoke-Stage 'revalidate' (@('technical-research-revalidate')+$common+@('--technical-research-file',"$out/collected.json",'--output',"$out/revalidated.json"))
+            if ($result.status -ne 'revalidated' -or $result.business_authorized -ne $false) { throw 'unexpected revalidation status' }
+            $result = Invoke-Stage 'check' (@('technical-research-check')+$common+@('--technical-research-file',"$out/revalidated.json"))
+            if ($result.status -ne 'verified_record' -or $result.business_authorized -ne $false) { throw 'unexpected check status' }
+            $result = Invoke-Stage 'technology' (@('technology-check')+$common+@('--technical-research-file',"$out/revalidated.json"))
+            if ($result.status -ne 'proposed') { throw 'decision must remain proposed' }
+            Set-Content -LiteralPath "$out/scope.txt" -Value 'Canonical toolkit read-only research, no product toolkit port, no approval, no product mutation or publication.' -Encoding utf8NoBOM
+          } finally {
+            $files = Get-ChildItem -LiteralPath $out -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name
+            $lines = foreach ($f in $files) { "$((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($f.Name)" }
+            Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Value $lines -Encoding utf8NoBOM
+          }
+      - name: Preserve exact stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terms-technical-r2
+          path: ${{ runner.temp }}/terms-technical-r2-evidence
+          if-no-files-found: error
+          retention-days: 5

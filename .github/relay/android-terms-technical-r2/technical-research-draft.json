@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "context_sha256": "b7c6d28c53839b2dcbb69918c1574d8925bc5b86d533626d732d0952bd047a1d",
+  "technology_sha256": "3b44f2a3f02ec486ff6e77142e6eef5135aa93498a122eb970d1313412ec8bb5",
+  "sources": [
+    {
+      "id": "aosp-webview-api35",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/webkit/WebView.java",
+      "title": "Android 15 r1 WebView.java",
+      "publisher": "AOSP",
+      "authority": "Código e contrato públicos do framework Android, tag Android 15 r1",
+      "relevance": "Limite de confiança entre renderer e host nativo",
+      "findings": [
+        "A documentação no código de addJavascriptInterface informa exposição a frames, ausência de identificação de origem do frame chamador e thread privada. Não usar a ponte genérica ou URL de topo como autoridade de aceite."
+      ],
+      "required": true
+    },
+    {
+      "id": "aosp-activity-api35",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/app/Activity.java",
+      "title": "Android 15 r1 Activity.java",
+      "publisher": "AOSP",
+      "authority": "Código e contrato públicos do framework Android, tag Android 15 r1",
+      "relevance": "Ciclo de vida da Activity e mudanças de configuração",
+      "findings": [
+        "O contrato esclarece destruição/recriação por mudança de configuração ou callback onConfigurationChanged; processos podem ser encerrados. A capacidade privada deve expirar e a restauração visual não equivale a aceite."
+      ],
+      "required": true
+    },
+    {
+      "id": "aosp-compoundbutton-api35",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/widget/CompoundButton.java",
+      "title": "Android 15 r1 CompoundButton.java",
+      "publisher": "AOSP",
+      "authority": "Código público do framework Android, tag Android 15 r1",
+      "relevance": "Semântica de acessibilidade e risco de mudança automática de estado",
+      "findings": [
+        "O controle publica checkable e checked para acessibilidade. O código também restaura checked no estado salvo e admite autofill de toggle. A confirmação deve ser reiniciada e não restaurada/preenchida automaticamente; acessibilidade legítima continua permitida. O código-fonte não demonstra resultado em dispositivo."
+      ],
+      "required": true
+    },
+    {
+      "id": "node-api-24-native",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/n-api.md",
+      "title": "Documentação Node-API v24.24.0",
+      "publisher": "Node.js",
+      "authority": "Documentação oficial de versão fixada do runtime observado",
+      "relevance": "Entrega assíncrona segura de resultado nativo ao event loop",
+      "findings": [
+        "Thread-safe function entrega ao event loop, modo não bloqueante sinaliza fila cheia e fechamento; cleanup libera dados pendentes sem executar JavaScript após término. Não usar chamadas N-API arbitrárias na thread de UI."
+      ],
+      "required": true
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "fronteira nativa",
+      "rationale": "Contrato da ponte e ciclo de vida/semântica; autoridade pertence ao backend",
+      "source_ids": [
+        "aosp-webview-api35",
+        "aosp-activity-api35",
+        "aosp-compoundbutton-api35"
+      ]
+    },
+    {
+      "topic": "transporte privado",
+      "rationale": "thread-safe function e encerramento",
+      "source_ids": [
+        "node-api-24-native"
+      ]
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "controle nativo",
+      "finding": "Dados de acessibilidade do controle nativo justificam a opção, com confirmação separada e proteção contra restauração e autofill. O teste real segue obrigatório.",
+      "kind": "recommendation",
+      "source_ids": [
+        "aosp-compoundbutton-api35",
+        "aosp-activity-api35"
+      ]
+    },
+    {
+      "topic": "confiança e fila",
+      "finding": "A ponte genérica não autentica origem e as chamadas entre threads exigem mecanismo seguro. Usar canal privado limitado, cancelamento explícito e backend como autoridade.",
+      "kind": "recommendation",
+      "source_ids": [
+        "aosp-webview-api35",
+        "node-api-24-native"
+      ]
+    }
+  ]
+}
