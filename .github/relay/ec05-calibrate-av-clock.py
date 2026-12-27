@@ -23,10 +23,15 @@ X.XStoreName(display,window,b'EC05 independent A/V calibration');X.XMapRaised(di
 for _ in range(30):
  w=subprocess.run(['wmctrl','-ir',hex(window),'-b','add,fullscreen'],capture_output=True,text=True)
  geo=subprocess.run(['xdotool','getwindowgeometry',str(window)],capture_output=True,text=True)
- if w.returncode==0 and 'Geometry: 1280x720' in geo.stdout:break
+ if w.returncode==0 and 'Geometry: 1280x720' in geo.stdout:
+  activate=subprocess.run(['wmctrl','-ia',hex(window)],capture_output=True,text=True)
+  view=subprocess.run(['xwininfo','-id',str(window)],capture_output=True,text=True)
+  active=subprocess.run(['xdotool','getactivewindow'],capture_output=True,text=True)
+  if activate.returncode==0 and view.returncode==0 and 'Map State: IsViewable' in view.stdout and active.stdout.strip()==str(window):break
  time.sleep(.1)
 else:raise RuntimeError('Calibration window geometry not established')
-(out/'window-geometry.txt').write_text(geo.stdout)
+(out/'window-geometry.txt').write_text(geo.stdout+'\n'+view.stdout+'\nActive window: '+active.stdout)
+time.sleep(.3)
 clock=Gst.SystemClock.obtain();assert clock
 m0=time.monotonic_ns();g=clock.get_time();m1=time.monotonic_ns();assert m0-5_000_000<=g<=m1+5_000_000,'GStreamer system clock not verified to be monotonic epoch'
 (out/'clock-reference.json').write_text(json.dumps({'gstreamer':Gst.version_string(),'clock_name':clock.get_name(),'gstreamer_ns':g,'monotonic_before_ns':m0,'monotonic_after_ns':m1},indent=2)+'\n')
@@ -64,6 +69,19 @@ def capture_one(case):
  sink=Gst.ElementFactory.make('ximagesink');audio_sink=Gst.ElementFactory.make('pulsesink');assert sink and audio_sink
  sink.set_property('sync',True);sink.set_property('force-aspect-ratio',False);audio_sink.set_property('sync',True);audio_sink.set_property('device','ec05_fixture_sink')
  GstVideo.VideoOverlay.set_window_handle(sink,window);player.set_property('video-sink',sink);player.set_property('audio-sink',audio_sink);player.set_property('uri',(fixtures/(name+'.mkv')).resolve().as_uri())
+ # Calibration R1-in-joint captured only black on actual X11 display despite
+ # valid PCM. Bind BOTH the playbin proxy and the actual sink's synchronous
+ # prepare-window-handle message to the already realized XID; no window API
+ # calls from the streaming thread and no display mutation after PLAYING.
+ GstVideo.VideoOverlay.set_window_handle(player,window)
+ overlay_events=[]
+ def overlay_handler(bus,message,_):
+  if GstVideo.is_video_overlay_prepare_window_handle_message(message):
+   GstVideo.VideoOverlay.set_window_handle(message.src,window)
+   overlay_events.append({'source':message.src.get_name(),'xid':int(window)})
+   return Gst.BusSyncReply.DROP
+  return Gst.BusSyncReply.PASS
+ player.get_bus().set_sync_handler(overlay_handler,None)
  error=None;capture_base=None;player_base=None;capture_clock_name=None;source_clock_name=None
  try:
   deadline=time.monotonic_ns()+5_000_000_000
@@ -80,6 +98,14 @@ def capture_one(case):
   assert player.set_state(Gst.State.PLAYING)!=Gst.StateChangeReturn.FAILURE
   ret,state,pending=player.get_state(8*N);assert state==Gst.State.PLAYING and ret!=Gst.StateChangeReturn.FAILURE
   player_base=player.get_base_time();assert player.get_clock().get_name()==clock.get_name()
+  # Independent full-display screenshots diagnose black capture without
+  # synthesizing expected colors or using these snapshots as timing evidence.
+  for label,delay in [('early',.75),('late',1.5)]:
+   time.sleep(delay)
+   wd=subprocess.run(['wmctrl','-lG'],capture_output=True,text=True)
+   (d/(label+'-windows.txt')).write_text(wd.stdout+wd.stderr)
+   capture_image=subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-y','-f','x11grab','-video_size','1280x720','-i',os.environ['DISPLAY'],'-frames:v','1',str(d/(label+'-display.png'))],capture_output=True,text=True,timeout=5)
+   (d/(label+'-display.log')).write_text(str(capture_image.returncode)+'\n'+capture_image.stderr)
   msg=player.get_bus().timed_pop_filtered(10*N,Gst.MessageType.EOS|Gst.MessageType.ERROR)
   assert msg is not None,'Playback timeout'
   if msg.type==Gst.MessageType.ERROR:raise RuntimeError(str(msg.parse_error()))
@@ -92,7 +118,7 @@ def capture_one(case):
   player.set_state(Gst.State.NULL);capture.set_state(Gst.State.NULL)
  # Preserve actual bytes, source PTS, and raw representative visuals even on failure.
  (d/'capture.pcm').write_bytes(audio_bytes);(d/'audio-buffers.json').write_text(json.dumps(ab,indent=2)+'\n');(d/'video-buffers.json').write_text(json.dumps(vb,indent=2)+'\n')
- (d/'capture-state.json').write_text(json.dumps({'errors':errors,'error':error,'capture_base_ns':capture_base,'playback_base_ns':player_base,'capture_clock_name':capture_clock_name,'source_clock_name':source_clock_name,'audio_buffer_count':len(ab),'video_buffer_count':len(vb)},indent=2)+'\n')
+ (d/'capture-state.json').write_text(json.dumps({'errors':errors,'error':error,'capture_base_ns':capture_base,'playback_base_ns':player_base,'capture_clock_name':capture_clock_name,'source_clock_name':source_clock_name,'overlay_events':overlay_events,'audio_buffer_count':len(ab),'video_buffer_count':len(vb)},indent=2)+'\n')
  for digest,raw in images.items():Image.frombytes('RGB',(820,130),raw).save(d/(digest+'.png'))
  if error:raise RuntimeError(error)
  # All timestamp positions use actual segment-derived running time, no fitted offset.
