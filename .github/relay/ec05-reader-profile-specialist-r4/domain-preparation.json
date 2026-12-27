@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "context_sha256": "f9f73fc2171551b2a12f2d74e73c75aa71c813e4eba62c51bd077cc5f0f3a2d6",
+  "assessment": {
+    "domain": "Preparação docente de apresentações editáveis locais e uso em sala",
+    "main_flow": "Professor seleciona modo exportação, revisa cópia, usa leitor e mantém original.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Direção e complemento visual aprovados: escolha explícita, aviso/consentimento de omissão de áudio individual na cópia, projeto e modo aula completos.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "data",
+        "conclusion": "Texto/imagens/áudio autorizados, cópia e recibo vinculados à revisão; aceite específico e massa fictícia, sem mutação.",
+        "origin": "user",
+        "open_questions": []
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "Leitor e formatos variam por plataforma: comprovar global no perfil, omissão individual explícita e modo aula completo, sem compatibilidade universal.",
+        "origin": "research",
+        "open_questions": []
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Offline, sem custos; base final/pareceres e licenciamento MP4 separados.",
+        "origin": "user",
+        "open_questions": [
+          "Qualificação do candidato final e leitor/host nomeado."
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Cloud obrigatório, nova tecnologia, alteração de projeto, release, leitor não validado.",
+        "origin": "user",
+        "open_questions": []
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "infantil-tablets",
+      "url": "https://jundiai.sp.gov.br/noticias/2025/04/17/educacao-infantil-de-jundiai-recebe-formacao-para-uso-pedagogico-de-tablets-em-sala-de-aula/",
+      "title": "Educação Infantil: formação para uso pedagógico de tablets",
+      "publisher": "Prefeitura de Jundiaí",
+      "authority": "Relato institucional da própria rede",
+      "relevance": "Exemplo regional de uso intencional em sala.",
+      "findings": [
+        "A formação aborda integração pedagógica de tablets no planejamento. Não demonstra aparelho ou leitor de Erick."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://jundiai.sp.gov.br/noticias/2025/04/17/educacao-infantil-de-jundiai-recebe-formacao-para-uso-pedagogico-de-tablets-em-sala-de-aula/",
+        "accessed_at": "2026-12-27",
+        "content_sha256": "5137bc70da90c21c9f0d79fb0475b9124a7b8e9aa7c861a1ba6885734b00ae4e",
+        "bytes": 84159
+      }
+    },
+    {
+      "id": "fundamental-nate",
+      "url": "https://jundiai.sp.gov.br/noticias/2025/05/03/formacao-oferecida-pelo-nate-estimula-protagonismo-digital-entre-estudantes-da-rede-municipal/",
+      "title": "Formação NATE e criatividade digital",
+      "publisher": "Prefeitura de Jundiaí",
+      "authority": "Relato institucional da própria rede",
+      "relevance": "Exemplo regional de equipamentos heterogêneos.",
+      "findings": [
+        "A oficina utiliza tablets, Chromebooks e lousas interativas; não presume compatibilidade de áudio ou rede disponível."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://jundiai.sp.gov.br/noticias/2025/05/03/formacao-oferecida-pelo-nate-estimula-protagonismo-digital-entre-estudantes-da-rede-municipal/",
+        "accessed_at": "2026-12-27",
+        "content_sha256": "2383cdf6f6879415aacd44135d55e12cb68cb7f39b3edd4e149dbf6f6811fb34",
+        "bytes": 83838
+      }
+    },
+    {
+      "id": "libreoffice-audio",
+      "url": "https://help.libreoffice.org/latest/en-US/text/shared/01/moviesound.html?DbPAR=IMPRESS&System=UNIX",
+      "title": "Ajuda do LibreOffice: mídia",
+      "publisher": "The Document Foundation",
+      "authority": "Documentação oficial do leitor",
+      "relevance": "Portabilidade de material em sala e escopo de compatibilidade.",
+      "findings": [
+        "Distingue mídia incorporada de vínculo externo e informa que os formatos dependem da plataforma. Ajuda 26.8 não qualifica versão 24.2.7.2 testada."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://help.libreoffice.org/latest/en-US/text/shared/01/moviesound.html?DbPAR=IMPRESS&System=UNIX",
+        "accessed_at": "2026-12-27",
+        "content_sha256": "53522276f1be2bc746b4bbd6bdf2a62b159773e2cab6692b609148f295367639",
+        "bytes": 21382
+      }
+    },
+    {
+      "id": "libreoffice-242-slide-audio",
+      "url": "https://books.libreoffice.org/en/IG242/IG2409-SlideShowsPhotoAlbums.html",
+      "title": "Impress Guide 24.2, Chapter 9: Slide Shows and Photo Albums",
+      "publisher": "The Document Foundation / LibreOffice Documentation",
+      "authority": "Guia oficial da edição 24.2, publicado em maio de 2024",
+      "relevance": "Comportamento de som de transição, continuidade e portabilidade no leitor nomeado.",
+      "findings": [
+        "O guia descreve som mesmo quando a transição visual está definida como nenhuma, repetição até o próximo som e risco de reinício quando aplicado a todos os slides. O fluxo documentado de música vinculada exige arquivo acessível no computador de destino. Isso não comprova áudio embutido no PPTX nem a continuidade medida de 0,2 s."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://books.libreoffice.org/en/IG242/IG2409-SlideShowsPhotoAlbums.html",
+        "accessed_at": "2026-12-27",
+        "content_sha256": "204974a98a7d6fd814a900b7a09031be9d59f844afb7c2b2f40bb4aa9464ab96",
+        "bytes": 111871
+      }
+    },
+    {
+      "id": "libreoffice-242-platform-media",
+      "url": "https://books.libreoffice.org/en/IG242/IG2414-Toolbars.html",
+      "title": "Impress Guide 24.2, Appendix B: Toolbars — Media Playback",
+      "publisher": "The Document Foundation / LibreOffice Documentation",
+      "authority": "Guia oficial da edição 24.2, seção Media Playback",
+      "relevance": "Limitar a compatibilidade ao leitor, versão e sistema efetivamente testados.",
+      "findings": [
+        "O guia explica que a compatibilidade com formatos de mídia depende do sistema utilizado. Não demonstra suporte no PowerPoint Android/iOS nem garante a execução no patch 24.2.7.2: é necessária prova real do arquivo exportado."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://books.libreoffice.org/en/IG242/IG2414-Toolbars.html",
+        "accessed_at": "2026-12-27",
+        "content_sha256": "27c2d0e21d840e7f7aeec12f627453448471c5421969fa9640f39ba53f4e6bbc",
+        "bytes": 125068
+      }
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "contexto escolar",
+      "finding": "Há usos pedagógicos de dispositivos móveis e diversificados na rede municipal; material deve ser simples de levar à escola.",
+      "source_ids": [
+        "infantil-tablets",
+        "fundamental-nate"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "leitor",
+      "finding": "A edição 24.2 do Impress distingue continuidade por transição, repetição e vínculos de mídia; formatos aceitos variam por sistema. Provar arquivo PPTX incorporado e comportamento no leitor/versão/host nomeados, sem extrapolar a outros leitores.",
+      "source_ids": [
+        "libreoffice-audio",
+        "libreoffice-242-slide-audio",
+        "libreoffice-242-platform-media"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "prova",
+      "finding": "Validar arquivo isolado, leitor/versão/host e controles calibrados; prova de áudio geral não substitui a prova interna por slide; a omissão individual externa é escolha explícita, não sucesso daquele cenário histórico.",
+      "source_ids": [
+        "libreoffice-audio",
+        "libreoffice-242-slide-audio",
+        "libreoffice-242-platform-media"
+      ],
+      "kind": "recommendation"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "uso em sala",
+      "rationale": "Exemplo regional, não regra geral nem dado de piloto.",
+      "source_ids": [
+        "infantil-tablets",
+        "fundamental-nate"
+      ]
+    },
+    {
+      "topic": "compatibilidade",
+      "rationale": "Ajuda oficial e guia versionado do leitor 24.2, com limites de mídia por plataforma, fundamentam a prova de portabilidade. Não alegar suporte de outro leitor.",
+      "source_ids": [
+        "libreoffice-audio",
+        "libreoffice-242-slide-audio",
+        "libreoffice-242-platform-media"
+      ]
+    }
+  ],
+  "risks": [
+    "Confundir áudio incorporado com reprodução universal; inferir liberação do diagnóstico; alterações do projeto; falhas de transporte de cópia.",
+    "Confundir cópia sem áudio individual com apresentação integral; autorizar omissão por silêncio ou standard; declarar leitor certificado por diagnóstico."
+  ],
+  "assumptions": [
+    "Direção e visual aprovados; nenhuma fonte substitui oráculo real, base final ou parecer."
+  ],
+  "action_plan": [
+    {
+      "id": "confirm",
+      "objective": "Reconciliar contexto e plano com fonte final",
+      "depends_on": [],
+      "deliverables": [
+        "Inventário e fontes vinculadas"
+      ],
+      "acceptance_criteria": [
+        "Preservar visual e contratos"
+      ],
+      "validation": [
+        "Verificar revisão e bytes"
+      ],
+      "risks": []
+    },
+    {
+      "id": "qa",
+      "objective": "Qualificar os leitores e interfaces reais",
+      "depends_on": [
+        "confirm"
+      ],
+      "deliverables": [
+        "Evidência do arquivo isolado"
+      ],
+      "acceptance_criteria": [
+        "Semântica de slides/áudio e guardas originais"
+      ],
+      "validation": [
+        "E2E e revisão independente"
+      ],
+      "risks": []
+    },
+    {
+      "id": "coherence",
+      "objective": "Revisar coerência da entrega",
+      "depends_on": [
+        "qa"
+      ],
+      "deliverables": [
+        "Verificação sem alteração indevida"
+      ],
+      "acceptance_criteria": [
+        "Sem generalização ou aprovação antecipada"
+      ],
+      "validation": [
+        "Avaliar gates formais e evidências"
+      ],
+      "risks": []
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum novo plugin, modelo ou serviço é necessário neste levantamento.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Consultar competência do toolkit com evidência.",
+        "item_ids": [
+          "review-domain"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Validação QA independente e revisão conforme governança.",
+        "item_ids": [
+          "review-qa"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "evaluate",
+        "rationale": "Qualificar ferramentas locais existentes sem custos.",
+        "item_ids": [
+          "reader-or-device"
+        ]
+      }
+    ],
+    "items": [
+      {
+        "id": "review-qa",
+        "category": "agents",
+        "name": "qa-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Prova real, controles negativos e rastreabilidade.",
+        "context_refs": [
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Verificação manual isolada"
+        ],
+        "risks": [
+          "Simulação não é E2E"
+        ],
+        "source_ids": [
+          "libreoffice-audio",
+          "libreoffice-242-slide-audio",
+          "libreoffice-242-platform-media"
+        ]
+      },
+      {
+        "id": "review-domain",
+        "category": "skills",
+        "name": "planejatech-especialista-dominio",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisar requisitos e fontes sem alterar aceite.",
+        "context_refs": [
+          "problem",
+          "scope"
+        ],
+        "alternatives": [
+          "Consulta não formal não substitui registro"
+        ],
+        "risks": [
+          "Não inventar recibo"
+        ],
+        "source_ids": [
+          "libreoffice-audio",
+          "libreoffice-242-slide-audio",
+          "libreoffice-242-platform-media"
+        ]
+      },
+      {
+        "id": "reader-or-device",
+        "category": "tools",
+        "name": "LibreOffice Impress no executor de QA",
+        "decision": "evaluate",
+        "scope": "developer_environment",
+        "rationale": "Avaliar no executor qualificado sem nova dependência do professor.",
+        "context_refs": [
+          "constraints",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Adiar prova não disponível sem promover"
+        ],
+        "risks": [
+          "Prova de laboratório não é homologação física"
+        ],
+        "source_ids": [
+          "libreoffice-audio",
+          "libreoffice-242-slide-audio",
+          "libreoffice-242-platform-media"
+        ]
+      }
+    ]
+  }
+}

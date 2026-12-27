@@ -1,0 +1,80 @@
+name: EC05 compatible reader specialist and consultation R4 (diagnostic only)
+on:
+  push:
+    branches: [dot/ec05-reader-profile-r3-research]
+    paths:
+      - '.github/relay/ec05-reader-profile-specialist-r4/**'
+      - '.github/workflows/ec05-reader-profile-specialist-r4.yml'
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Materialize exact specialist in disposable replica
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ec05-reader-profile-specialist-r4"
+          work="$RUNNER_TEMP/ec05-reader-profile-specialist-r4-exact"
+          mkdir -p "$out" "$work"
+          finish() {
+            (cd "$out"; find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          }
+          trap finish EXIT
+          git rev-parse HEAD > "$out/head.txt"
+          git rev-parse HEAD^{tree} > "$out/tree.txt"
+          git archive HEAD | tar -xf - -C "$work"
+          cd "$work"
+          p=.github/relay/ec05-reader-profile-specialist-r4
+          test "$(wc -l < "$p/SHA256SUMS.txt")" -eq 3
+          (cd "$p"; sha256sum -c SHA256SUMS.txt)
+          cp "$p/SHA256SUMS.txt" "$out/input.sha256"
+          tool=tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs
+          run_stage() {
+            local name="$1"
+            shift
+            set +e
+            node "$tool" "$@" >"$out/$name.json" 2>"$out/$name.stderr"
+            local status=$?
+            set -e
+            printf '%s\n' "$status" >"$out/$name.exit"
+            return "$status"
+          }
+          node --input-type=module -e 'import fs from "node:fs"; const s=JSON.parse(fs.readFileSync("references/project-state.json")); if(s.context_path!=="references/business-context.json") throw Error("unexpected original context path");'
+          cp "$p/business-context.json" references/business-context.json
+          run_stage prepare specialist-prepare --repo "$work" --preparation-file "$p/domain-preparation.json"
+          run_stage status specialist-status --repo "$work"
+          node --input-type=module - "$p/consultation.json" "$out/prepare.json" "$out/status.json" <<'JS'
+          import fs from 'node:fs';
+          const [input,prepareFile,statusFile]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const c=read(input),meta=read('references/domain-specialist.json'),r=read(prepareFile),s=read(statusFile);
+          if(r.status!=='prepared'||s.status!=='ready')throw Error('specialist not ready');
+          for(const k of ['context_sha256','preparation_sha256','skill_sha256'])if(meta[k]!==c[k]||s[k]!==c[k])throw Error('binding mismatch '+k);
+          JS
+          run_stage consultation-check consultation-check --repo "$work" --file "$p/consultation.json"
+          run_stage consultation-record consultation-record --repo "$work" --file "$p/consultation.json"
+          node --input-type=module - "$out" <<'JS'
+          import fs from 'node:fs';import path from 'node:path';
+          const out=process.argv[2],read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const check=read(path.join(out,'consultation-check.json')),record=read(path.join(out,'consultation-record.json')),meta=read('references/domain-specialist.json');
+          if(check.status!=='ready'||record.status!=='ready'||record.path!=='references/domain-consultations/ec05-pptx-perfil-leitor-r3.json'||meta.adapter_paths.length!==1)throw Error('consultation blocked');
+          for(const [src,dst] of [['references/business-context.json','business-context.json'],['references/domain-preparation.json','domain-preparation.json'],['references/domain-specialist.json','domain-specialist.json'],[meta.skill_path,'SKILL.md'],[meta.adapter_paths[0],'adapter-SKILL.md'],[record.path,'consultation-recorded.json']])fs.copyFileSync(src,path.join(out,dst));
+          fs.writeFileSync(path.join(out,'scope.txt'),'Disposable research-only replica; no active product state, plan or N4 approval, product implementation or release.\n');
+          JS
+      - name: Preserve exact stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ec05-reader-profile-specialist-r4
+          path: ${{ runner.temp }}/ec05-reader-profile-specialist-r4
+          if-no-files-found: error
+          retention-days: 5

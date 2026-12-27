@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "feature_id": "ec05-pptx-perfil-leitor-r3",
+  "context_sha256": "f9f73fc2171551b2a12f2d74e73c75aa71c813e4eba62c51bd077cc5f0f3a2d6",
+  "preparation_sha256": "94e0c39ae6dbd0e3167f8acebc064dc8b85d75eaed58fe99d3ae5b654aa987f9",
+  "skill_sha256": "cb98d2792c341d6c7d38ded8b43795d77395869be1dea7459fbd04a41b933293",
+  "findings": [
+    "EC05-C01: as duas fontes oficiais de Jundiaí descrevem uso pedagógico de tablets, Chromebooks e lousas interativas em contextos distintos. Recomendam-se materiais portáveis e explicações simples, sem inferir compatibilidade de leitor, dispositivo ou escola. A cópia editável deve indicar explicitamente áudio individual omitido, sem alterar a aula.",
+    "EC05-C02: a ajuda atual de mídia do LibreOffice distingue incorporação e vínculo; o guia Impress 24.2, capítulo 9, trata de som, continuidade, repetição e música vinculada; apêndice B ressalva formatos dependentes da plataforma. Os cinco bytes recolhidos agora são idênticos aos cinco hashes anteriores, mas pertencem a nova preparação/contexto. Nenhuma fonte prova compatibilidade específica do PPTX final.",
+    "EC05-C03: ensaio calibrado anterior 52184197126 aprovou faixa global, mas não áudio individual; 52185282158 reduziu intervalo individual para cerca de 20 ms, com áudio observado e tempo/observação de importação não aprovados. Esses ensaios diagnósticos não são entrega do produto. O perfil escolhido tem omissão externa individual deliberada, sem converter esse resultado negativo em aprovação, e mantém modo aula completo."
+  ],
+  "domain_impacts": [
+    "Professor escolhe perfil explicitamente; omissão de áudio por slide requer confirmação específica, separada da omissão de vídeo; opção não qualificada indisponível para aquela combinação. Disponibilizar retorno ao Estúdio, texto/ordem/imagens mantidos e sem transformar áudio individual em faixa global.",
+    "Validar de modo autoritativo tipo/perfil/aceites contra mídia da revisão autorizada; vincular payload/recibo/hash e tratar replay divergente, cancelamento ou resultado incerto sem criar sucesso falso. Não confiar apenas no estado visual e não permitir ausência de perfil como atalho.",
+    "Provar arquivo real em leitor e host nomeados, isolado da mídia fonte, com ordem/avanço/áudio global quando qualificado, controles calibrados positivo e negativo, e cópia individual deliberadamente sem áudio após confirmação. Preservar provas por slide negativas e guardas; validar modo aula integral e PDF estático em fluxo separado.",
+    "Conservar o projeto e as três interfaces; testes reais não substituem revisões formais, clientes físicos ou licenciamento MP4. Não instalar ferramenta no professor, não usar dados reais e não assumir custos. Base e referências finais permanecem pendentes."
+  ]
+}
