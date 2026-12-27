@@ -1,0 +1,38 @@
+{
+  "scope": "diagnostic only; validates two slides of each exact fixture, not product or reader behavior",
+  "official_edition": "ECMA-376 Part 4 5th edition December 2016 Transitional",
+  "source": "https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip",
+  "archive_sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd",
+  "transitional_xsd_archive_sha256": "d34187520749998af306faf1b730e568b0ca6d88ad24638a407c0a9bb4ca04fc",
+  "pml_xsd_sha256": "39c6396b7b1f096885c3ceba5dab30e3ee14291c45a1d6fa6038ec4db69d88d0",
+  "verified": [
+    {
+      "fixture": "cut-perSlide.pptx",
+      "package_sha256": "b6bfacfb518bef4fc660f46f43854d03d64f8aa4f2b43612821c35594cc8b7ff",
+      "member": "ppt/slides/slide1.xml",
+      "sha256": "95c3f692a94a1fb4b474d5bb8b17ee30c9126969ba203550ee39606f2e09e461",
+      "valid": true
+    },
+    {
+      "fixture": "cut-perSlide.pptx",
+      "package_sha256": "b6bfacfb518bef4fc660f46f43854d03d64f8aa4f2b43612821c35594cc8b7ff",
+      "member": "ppt/slides/slide2.xml",
+      "sha256": "7d29d154a404d1898ac3e1fa03a20d0fe958d1c5c9d519076660096679cf1958",
+      "valid": true
+    },
+    {
+      "fixture": "animation-perSlide.pptx",
+      "package_sha256": "b1937d56d1b16c13c89363ef1ce499cb814362521ac76744db64563cca03c920",
+      "member": "ppt/slides/slide1.xml",
+      "sha256": "5b6fe63752b02479bead51d278da10d1e373b7da1fc796f24c5e3d29f1501ba5",
+      "valid": true
+    },
+    {
+      "fixture": "animation-perSlide.pptx",
+      "package_sha256": "b1937d56d1b16c13c89363ef1ce499cb814362521ac76744db64563cca03c920",
+      "member": "ppt/slides/slide2.xml",
+      "sha256": "b0298cdf98720b25c51e0f7fe7c993f9cea990588d8705c0e60c526abee2ab3c",
+      "valid": true
+    }
+  ]
+}
