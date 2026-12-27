@@ -2,7 +2,7 @@ import {app,BrowserWindow,dialog,Menu,session,shell} from 'electron';
 import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {desktopRequired,desktopWindowOptions,localRequest,externalDestination,allowedDownload,allowedAudioCapture} from './policy.mjs';
-import {verifyPackageManifest} from '../packaging/homologacao/catalog-online-launcher.mjs';
+import {readVerifiedPackageRelease} from '../packaging/homologacao/catalog-online-launcher.mjs';
 import {prepareHomologationBase,describeLaunchFailure} from '../packaging/homologacao/private-storage.mjs';
 import {startHomologation,runAutomaticIntegratedGate} from '../packaging/homologacao/launcher.mjs';
 import {verifyLiveCatalogEnvironment,verifyNativeVault} from '../packaging/homologacao/catalog-native-proof.mjs';
@@ -26,7 +26,8 @@ else{
  app.whenReady().then(start).catch(()=>fail('startup'));
 }
 async function start(){
- if(process.platform!=='win32'||!verifyPackageManifest(root,desktopRequired)){fail('package');return}
+ if(process.platform!=='win32'){fail('package');return}
+ try{readVerifiedPackageRelease(root,desktopRequired,{expectedVersionName:app.getVersion()})}catch{fail('package');return}
  let base;
  try{
   base=await prepareHomologationBase(process.env.LOCALAPPDATA,async()=>{
@@ -41,9 +42,9 @@ async function start(){
  online=await runAutomaticIntegratedGate({available:()=>!app.commandLine.hasSwitch('offline')&&verifyLiveCatalogEnvironment(),prove:()=>verifyNativeVault(base.dir),start:value=>value});
  // Preparation is automatic; connecting an account and generating remain explicit user actions.
  if(online){
-  try{runtime=await startHomologation(base.dir,()=>online&&verifyLiveCatalogEnvironment())}catch{online=false;console.warn('PLANEJATECH_DESKTOP_AI_UNAVAILABLE')}
+  try{runtime=await startHomologation(base.dir,()=>online&&verifyLiveCatalogEnvironment(),{interfaceKind:'desktop',expectedVersionName:app.getVersion()})}catch{online=false;console.warn('PLANEJATECH_DESKTOP_AI_UNAVAILABLE')}
  }
- if(!runtime)runtime=await startHomologation(base.dir);
+ if(!runtime)runtime=await startHomologation(base.dir,null,{interfaceKind:'desktop',expectedVersionName:app.getVersion()});
  const origin=runtime.address,partition=desktopWindowOptions().webPreferences.partition;
  const ses=session.fromPartition(partition);
  // All synchronous checks deny; every capture therefore requires a fresh

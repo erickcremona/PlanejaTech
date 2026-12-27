@@ -1,0 +1,146 @@
+name: QA descartável R16 — atualização desktop Windows
+'on':
+  push:
+    branches:
+    - dot/qa-privacidade-r16-windows
+    paths:
+    - .github/workflows/privacy-r16-windows-diagnostic.yml
+permissions:
+  contents: read
+jobs:
+  desktop-privacy-upgrade:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+    - name: Keep archived source bytes without newline conversion
+      shell: pwsh
+      run: git config --global core.autocrlf false
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      with:
+        node-version: 24.24.0
+    - name: Verify archived R16 web and Windows closure
+      shell: pwsh
+      run: |-
+        $ErrorActionPreference='Stop'
+        foreach($name in @('web','windows')){
+         $m=Get-Content ".github/relay/privacy-r16/$name-closure.json" -Raw | ConvertFrom-Json
+         $expected=if($name -eq 'web'){181}else{27}
+         if($m.closure.Count -ne $expected){throw 'closure count mismatch'}
+         foreach($e in $m.closure){
+          if(-not (Test-Path -LiteralPath $e.path -PathType Leaf)){throw "missing source: $($e.path)"}
+          if((Get-FileHash -LiteralPath $e.path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $e.sha256){throw "source differs: $($e.path)"}
+         }
+         Write-Host "$($name): $expected bytes verified"
+        }
+    - name: Build archived shared frontend
+      shell: pwsh
+      run: |-
+        $ErrorActionPreference='Stop'
+        npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+        if($LASTEXITCODE){throw 'frontend dependency integrity failed'}
+        npm --prefix desktop ci --ignore-scripts --no-audit --no-fund
+        if($LASTEXITCODE){throw 'desktop dependency integrity failed'}
+        npm --prefix frontend run build
+        if($LASTEXITCODE){throw 'frontend build failed'}
+        node --test desktop/policy.test.mjs
+        if($LASTEXITCODE){throw 'desktop boundary tests failed'}
+    - name: Compile two disposable same-source sealed Windows installers
+      shell: pwsh
+      run: |
+        $originalRun=$env:GITHUB_RUN_NUMBER
+        try {
+        foreach($fixture in @('old','new')){
+        $env:GITHUB_RUN_NUMBER=if($fixture -eq 'old'){'60001'}else{'60002'}
+        $ErrorActionPreference='Stop'
+        $stage=Join-Path $env:RUNNER_TEMP ('planeja-r16-stage-'+$fixture)
+        $out=Join-Path $env:RUNNER_TEMP ('planeja-r16-setup-'+$fixture)
+        $zip=Join-Path $env:RUNNER_TEMP 'planeja-electron.zip'
+        New-Item -ItemType Directory $stage,$out | Out-Null
+        $sha='995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
+        if(-not (Test-Path $zip)){Invoke-WebRequest -Uri 'https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip' -OutFile $zip}
+        if((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $sha){throw 'Electron runtime hash mismatch'}
+        Expand-Archive $zip -DestinationPath $stage
+        Rename-Item (Join-Path $stage 'electron.exe') 'PlanejaTech.exe'
+        $default=Join-Path $stage 'resources/default_app.asar'
+        if(Test-Path $default){Remove-Item -LiteralPath $default}
+        & ./packaging/desktop/set-app-icon.ps1 -Executable (Join-Path $stage 'PlanejaTech.exe') -Icon (Resolve-Path 'desktop/planejatech.ico').Path
+        node desktop/harden-binary.mjs (Join-Path $stage 'PlanejaTech.exe')
+        if($LASTEXITCODE){throw 'Electron fuse verification failed'}
+        $app=Join-Path $stage 'resources/app'
+        New-Item -ItemType Directory $app,(Join-Path $app 'desktop'),(Join-Path $app 'frontend'),(Join-Path $app 'packaging/homologacao') | Out-Null
+        Copy-Item desktop/app-package.json (Join-Path $app 'package.json')
+        $version=node --input-type=module -e "import {releaseVersion} from './packaging/releases/version.mjs';console.log(releaseVersion(process.env.GITHUB_RUN_NUMBER).name)"
+        node -e "const fs=require('node:fs');const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p));j.version=process.argv[2];fs.writeFileSync(p,JSON.stringify(j,null,2))" (Join-Path $app 'package.json') $version
+        if($LASTEXITCODE){throw 'version metadata failed'}
+        Copy-Item desktop/main.mjs,desktop/policy.mjs,desktop/planejatech.ico (Join-Path $app 'desktop')
+        Copy-Item src (Join-Path $app 'src') -Recurse
+        Copy-Item frontend/dist (Join-Path $app 'frontend/dist') -Recurse
+        Copy-Item packaging/homologacao/launcher.mjs,packaging/homologacao/catalog-native-proof.mjs,packaging/homologacao/catalog-online-launcher.mjs,packaging/homologacao/private-storage.mjs,packaging/homologacao/session-lock.mjs (Join-Path $app 'packaging/homologacao')
+        Copy-Item THIRD-PARTY-NOTICES.md,LICENSE,packaging/desktop/LEIA-ME.txt $app
+        Copy-Item frontend/node_modules/react/LICENSE (Join-Path $app 'react-LICENSE.txt')
+        Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $app 'react-dom-LICENSE.txt')
+        node packaging/releases/installed-release.mjs $app
+        if($LASTEXITCODE){throw 'installed release identity failed'}
+        node packaging/desktop/write-manifest.mjs $app
+        if($LASTEXITCODE){throw 'desktop package manifest failed'}
+        $iscc=Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+        if(-not (Test-Path $iscc)){throw 'Inno Setup 6 unavailable'}
+        & $iscc "/DStageDir=$stage" "/DOutputDir=$out" "/DAppVersion=$version" packaging/desktop/installer.iss
+        if($LASTEXITCODE){throw 'installer compile failed'}
+        $setup=Join-Path $out 'PlanejaTech-Desktop-Homologacao-x64.exe'
+        if(-not (Test-Path $setup -PathType Leaf)){throw 'setup missing'}
+        [ordered]@{source=$env:GITHUB_SHA;version=$version;electron='45.8.2';electron_zip_sha256=$sha;setup_sha256=(Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant();setup_bytes=(Get-Item $setup).Length;runtime_own_certificate=$false;setup_signature=(Get-AuthenticodeSignature $setup).Status.ToString();windows=(Get-CimInstance Win32_OperatingSystem).Caption;release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'manifest.json')
+
+        }
+        } finally {$env:GITHUB_RUN_NUMBER=$originalRun}
+    - name: Install, seed, replace and verify reacceptance, no uninstall
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        $out=Join-Path $env:RUNNER_TEMP 'planeja-desktop-evidence'
+        $old=Join-Path $env:RUNNER_TEMP 'planeja-r16-setup-old'
+        $previous=Get-Content (Join-Path $old 'manifest.json') -Raw | ConvertFrom-Json
+        $previousPath=Join-Path $old 'PlanejaTech-Desktop-Homologacao-x64.exe'
+        $setup=Join-Path $env:RUNNER_TEMP 'planeja-r16-setup-new/PlanejaTech-Desktop-Homologacao-x64.exe'
+        $newMetadata=Get-Content (Join-Path (Split-Path $setup) 'manifest.json') -Raw | ConvertFrom-Json
+        if($previous.version -ne '6.5.160001' -or $newMetadata.version -ne '6.5.160002' -or $previous.source -ne $env:GITHUB_SHA -or $newMetadata.source -ne $env:GITHUB_SHA){throw 'fixture identity mismatch'}
+        if((Get-FileHash $previousPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $previous.setup_sha256 -or (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant() -ne $newMetadata.setup_sha256){throw 'fixture package hash mismatch'}
+        New-Item -ItemType Directory $out | Out-Null
+        $install=Join-Path $env:RUNNER_TEMP 'PlanejaTech Desktop Upgrade'
+        $local=Join-Path $env:RUNNER_TEMP 'PlanejaTech Upgrade Fake Local'
+        $arguments=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$install`"")
+        $node=(Get-Command node.exe).Source
+        if((Test-Path $install) -or (Test-Path $local)){throw 'fixture must start clean'}
+        $before=Start-Process -FilePath $previousPath -ArgumentList $arguments -Wait -PassThru
+        if($before.ExitCode -ne 0){throw 'previous installer failed'}
+        $exe=Join-Path $install 'payload/PlanejaTech.exe'
+        & $node packaging/releases/qa-windows-upgrade.mjs desktop seed $exe $local $out
+        if($LASTEXITCODE){throw 'previous desktop profile and lesson setup failed'}
+        $oldProgram=Join-Path $install 'payload/resources/app'
+        $oldManifest=Get-FileHash (Join-Path $oldProgram 'SHA256SUMS.json') -Algorithm SHA256
+        $after=Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
+        if($after.ExitCode -ne 0){throw 'in-place desktop update failed'}
+        $backups=@(Get-ChildItem (Split-Path $oldProgram) -Directory -Filter 'app.previous-*')
+        if($backups.Count -ne 1){throw 'previous sealed program backup missing'}
+        if((Get-FileHash (Join-Path $backups[0].FullName 'SHA256SUMS.json') -Algorithm SHA256).Hash -ne $oldManifest.Hash){throw 'previous program manifest changed'}
+        if((Get-FileHash (Join-Path $oldProgram 'SHA256SUMS.json') -Algorithm SHA256).Hash -eq $oldManifest.Hash){throw 'candidate did not replace program manifest'}
+        $env:GITHUB_RUN_NUMBER='60002'
+        & $node packaging/releases/qa-windows-upgrade.mjs desktop verify $exe $local $out
+        if($LASTEXITCODE){throw 'desktop upgrade did not preserve teacher data'}
+        $verifiedUpgrade=Get-Content (Join-Path $out 'windows-upgrade-verify.json') -Raw | ConvertFrom-Json
+        if($verifiedUpgrade.termsReaccepted -ne $true -or $verifiedUpgrade.sameVersionReopened -ne $true){throw 'versioned Terms reacceptance and same-version reopen were not observed'}
+        $summary=Join-Path (Get-Location) 'r16-windows-summary'
+        New-Item -ItemType Directory $summary -Force | Out-Null
+        [ordered]@{status='passed';kind='desktop';scope='R16 two same-source fixture installers on Windows Server runner';baselineSource=$previous.source;source=$env:GITHUB_SHA;versionBefore=$previous.version;versionAfter=$newMetadata.version;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true;terms_reaccepted=$verifiedUpgrade.termsReaccepted;same_version_reopened=$verifiedUpgrade.sameVersionReopened;windows_client_10_11='not_run';standard_user='not_verified';release='blocked'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $summary 'upgrade-result.json')
+        Get-Content (Join-Path $summary 'upgrade-result.json')
+    - name: Upload only sanitized validated result (no installers)
+      if: success()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: r16-windows-upgrade-summary
+        path: r16-windows-summary/upgrade-result.json
+        if-no-files-found: error
+        retention-days: 7

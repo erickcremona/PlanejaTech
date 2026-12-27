@@ -1,0 +1,114 @@
+{
+  "source": "archived R16",
+  "base": "ad758adc44234973f16336dee285f44c557118cd",
+  "closure": [
+    {
+      "path": "LICENSE",
+      "sha256": "b65004cf7d28f0d21eff6abd935fd9fc4cf3c63132704c13e640985895f301ee"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.md",
+      "sha256": "6af93fd5acfb912deee7a573cd5737dd4c0777383526f4d90391b600a391d1c4"
+    },
+    {
+      "path": "desktop/app-package.json",
+      "sha256": "60b67ba008c0979ec0209d07f3c6dac69d2653027fc882330705d24d2ae6ca20"
+    },
+    {
+      "path": "desktop/harden-binary.mjs",
+      "sha256": "f2010f93858c60523b00d89e4fe33fb0a4ab0fc39dabbb826b3bd0c77be89016"
+    },
+    {
+      "path": "desktop/main.mjs",
+      "sha256": "880f4946ced76158044c2f75fdc95ada3f56ee4f94f742ad0b6c346ba02df9fe"
+    },
+    {
+      "path": "desktop/package-lock.json",
+      "sha256": "24d67d2a0cb68ba58cbe8ed24de2793c8c6b652325f29c56740f609930886f3d"
+    },
+    {
+      "path": "desktop/package.json",
+      "sha256": "2f82324bc6fbde46bae0b9b7c6bc2180649b32129f66722bccf160b71b6ca94e"
+    },
+    {
+      "path": "desktop/planejatech.ico",
+      "sha256": "af958bfadc3e4cad93a027c0871b598e7b9de6d761767c84e50b7897144538f3"
+    },
+    {
+      "path": "desktop/policy.mjs",
+      "sha256": "7f5ac7ebfb1755e74cd7f63bbafed6b1813e59a786750659ee6fa5b478802651"
+    },
+    {
+      "path": "desktop/policy.test.mjs",
+      "sha256": "229aad8143a4701f011be6694167680e7094992ef61d5b50ca0dfd99340dc024"
+    },
+    {
+      "path": "packaging/desktop/LEIA-ME.txt",
+      "sha256": "f0af7f05e2767c6c94b3ef87adfda17f06427bd7205d5563c49c77cf2a37c60d"
+    },
+    {
+      "path": "packaging/desktop/installer.iss",
+      "sha256": "fdfef50bf15e5b376a33c6b888dd6ddeb2eba5bdfc6c09fb1fdf6b27f059ebc7"
+    },
+    {
+      "path": "packaging/desktop/set-app-icon.ps1",
+      "sha256": "434d15322dd89be658417ffb86eb65d0387ed10a7df60f361ac608a282eb4e4e"
+    },
+    {
+      "path": "packaging/desktop/write-manifest.mjs",
+      "sha256": "a6eb471b0d821f7fb7f38e85fb14a26903eb17fd28dd8ebeacc57b9ef20af0a2"
+    },
+    {
+      "path": "packaging/homologacao/catalog-native-proof.mjs",
+      "sha256": "2237ce66a397ad7facaf5b1edb305cf711f153ebb664fd3b390a0e42fa28941d"
+    },
+    {
+      "path": "packaging/homologacao/catalog-online-launcher.mjs",
+      "sha256": "741aab95f64f29edc4307349f245ef88cb284803ecd45cb996ca7a30d2c10cec"
+    },
+    {
+      "path": "packaging/homologacao/launcher.mjs",
+      "sha256": "a26b4b0cdd622027de9c41b8e46a8b4d27259a90f6c656e8d9dca128b4121090"
+    },
+    {
+      "path": "packaging/homologacao/launcher.test.mjs",
+      "sha256": "94d58d70ac46e58e4afc31fda033e6b7c503224d1c1601842e2dbb7f9e24696d"
+    },
+    {
+      "path": "packaging/homologacao/private-storage.mjs",
+      "sha256": "fe527f974d0091bc0fa3adae990d9f50540ee7ea93d81593b692448a99301b58"
+    },
+    {
+      "path": "packaging/homologacao/private-storage.test.mjs",
+      "sha256": "28fd85c8f7776f2cbfe70e8d22b3239e11eb9c97fda6dec0f670c499e2705fef"
+    },
+    {
+      "path": "packaging/homologacao/session-lock.mjs",
+      "sha256": "f750eaae9dddacfd6c7cf66d43a6ff0acafcae5cca283b60600ce06ba6e260e3"
+    },
+    {
+      "path": "packaging/homologacao/session-lock.test.mjs",
+      "sha256": "9a453c1d79dbade9f38dd17a900637f333cd213471c619051d925b97c002e435"
+    },
+    {
+      "path": "packaging/homologacao/windows-acl-proof.mjs",
+      "sha256": "35dfd4da05131a618ef33461e942b59297571c6104dc35be183e8403ca585fa2"
+    },
+    {
+      "path": "packaging/homologacao/windows-preparation-proof.mjs",
+      "sha256": "bcde05a8f99710aaa04c340ea513956db19aa1d98c147886d655782b6ff0bf36"
+    },
+    {
+      "path": "packaging/releases/installed-release.mjs",
+      "sha256": "b298baa5116aefe270ded8ab2d0f5f87b2269e3bedf9e7e907a93d8a31bf33b3"
+    },
+    {
+      "path": "packaging/releases/qa-windows-upgrade.mjs",
+      "sha256": "bb62b138813a297d84e33604313752f9e059da845b746776dca282eb95df2c96"
+    },
+    {
+      "path": "packaging/releases/version.mjs",
+      "sha256": "3bf00ddb8dc8a19bc1a4dd8a2f7a7929ea04839dc160d75673f5e9524e426c85"
+    }
+  ]
+}
