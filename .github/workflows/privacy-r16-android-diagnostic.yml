@@ -152,11 +152,34 @@ jobs:
         const result={scope:'historical R16 Android emulator fixture only; no physical-device or release claim',source:m.source,signing:'ephemeral fixture',versionBefore:r.before.versionCode,versionAfter:r.after.versionCode,certificateMatch:true,installedWithoutUninstall:r.installedWithoutUninstall,firstInstallTimePreserved:r.firstInstallTimePreserved,profilePreserved:r.profilePreserved,versionVisible:r.versionVisible,termsReaccepted:r.termsReaccepted,sameVersionReopened:r.sameVersionReopened,physicalDevice:'not_run'};
         mkdirSync('r16-android-summary',{recursive:true});writeFileSync('r16-android-summary/result.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
         JS
+    - name: Capture semantic failure evidence without exposing raw XML
+      if: failure() && steps.upgrade.outcome == 'failure'
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import os,json,pathlib,xml.etree.ElementTree as ET,re
+        evidence=pathlib.Path(os.environ['RUNNER_TEMP'])/'planeja-android-evidence'
+        out=pathlib.Path('r16-android-summary');out.mkdir(exist_ok=True)
+        cases=[]
+        for path in sorted(evidence.glob('upgrade-failure-*.xml')):
+          stage=path.stem.removeprefix('upgrade-failure-')
+          if stage not in ['baseline-profile','enter-profile','save-profile','replace-apk','updated-terms','same-version-reopen']:continue
+          data=path.read_bytes(); root=ET.fromstring(data); nodes=list(root.iter('node'))
+          rows=[]
+          tracked=['Antes de começar','Antes de continuar','Li e aceito os Termos','Aceitar e cadastrar meu perfil','Aceitar e voltar ao meu Estúdio','Não aceito — sair','Você escolheu não aceitar','Voltar aos Termos de uso','Cadastre seu perfil','Começar planejamento']
+          for n in nodes:
+            a=n.attrib; text=a.get('text',''); desc=a.get('content-desc',''); marks=[k for k in tracked if k in text or k in desc]
+            if not (marks or a.get('checkable')=='true' or a.get('scrollable')=='true' or 'WebView' in a.get('class','')):continue
+            cls=a.get('class',''); bounds=a.get('bounds',''); rows.append({'markers':marks,'markerInText':any(k in text for k in tracked),'markerInDescription':any(k in desc for k in tracked),'class':cls if re.fullmatch(r'[A-Za-z0-9_.]+',cls) else 'unknown','bounds':bounds if re.fullmatch(r'\[[0-9,]+\]\[[0-9,]+\]',bounds) else 'unknown',**{k:a.get(k) for k in ['checkable','checked','enabled','scrollable','clickable','focused']}})
+          cases.append({'stage':stage,'nodes':len(nodes),'xmlBytes':len(data),'matchingNodes':rows,'originalCheckboxMatch':any('Li e aceito os Termos' in row['markers'] and row['checkable']=='true' and row['checked']=='false' and row['enabled']=='true' for row in rows)})
+        result={'status':'diagnostic-only','scope':'fictitious emulator, no raw XML, APK or credentials','cases':cases}
+        (out/'failure-observation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n'); print(json.dumps(result,ensure_ascii=False))
+        PY
     - name: Upload sanitized result only, no APK or key
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: r16-android-upgrade-summary
-        path: r16-android-summary/result.json
+        path: r16-android-summary/*.json
         if-no-files-found: warn
         retention-days: 7
