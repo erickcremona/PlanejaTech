@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "feature_id": "ec05-pptx-perfil-leitor-r2",
+  "context_sha256": "fd8407704c464010f86c6433c78979477f88cfcfaf4937c2e462c02323e19576",
+  "preparation_sha256": "ed4751bdf0c0b176726b21072078c7cb7aaa4daf4c86c7f471668d5231e90a6b",
+  "skill_sha256": "ebec63671803807a90d7b6f5d25b97c0255fb19c473c9ec612a0c71694b52879",
+  "findings": [
+    "EC05-C01: contextos regionais de equipamentos variados sustentam uma cópia local editável e opções compreensíveis de exportação; não estabelecem compatibilidade de um dispositivo. A escolha pertence ao professor, e a omissão de vídeo requer confirmação separada.",
+    "EC05-C02: o guia Impress 24.2 capítulo 9 documenta som sem transição visual, continuidade e risco de reinício, além de uso de música vinculada que exige o arquivo no destino. O apêndice B indica variação de formatos por sistema. Isso sustenta testar arquivo autônomo e leitor real, sem presumir implantação ou suporte universal.",
+    "EC05-C03: a evidência histórica de gap acima de 0,2 s com dissolução e o controle diagnóstico sem dissolução justificam a escolha de compatibilidade; não comprovam produto final. Nenhum limiar deve ser afrouxado. A matriz Microsoft anterior permanece observação histórica, não recibo atual nem afirmação de suporte no Android/iOS."
+  ],
+  "domain_impacts": [
+    "Preservar projeto, revisão, mídia autorizada e modo aula; distinguir a cópia compatível da cópia com transições; nenhum perfil implícito no fluxo visual.",
+    "Manter enum validado e comportamento legado quando ausente, recibo vinculado ao payload, imutabilidade, replay exato e conflito no perfil divergente; cancelar sem resultado falso.",
+    "Provar arquivo PPTX isolado sem mídia fonte externa, hashes, ordem, texto, avanço e mídias originais, áudio global contínuo e por slide com gap máximo de 0,2 s e nenhuma sobreposição; controles positivos e instrumentação real no leitor/versão/sistema nomeados.",
+    "As três superfícies exigem evidência real da exportação e regressão; não alegar compatibilidade universal, homologação de cliente físico, aprovação do EC04/MP4, custos ou publicação. Não introduzir dependência do professor ou serviço pago."
+  ]
+}
