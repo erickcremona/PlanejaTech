@@ -1,0 +1,9 @@
+7ea3a95f92417ddd442bd117130b6ae30c8961b4474072882f7e7a87cf063c76  ./AndroidManifest.xml
+e9345be1fc9e43f6f2019210dbf2800740e6e94b9bf2a457c00de3d5739ab32e  ./README.md
+3070ff7cea3052a2e5a3823b9228996314915443fd16aac44c686f5ff2f5296a  ./assets/comparison.html
+ed5cd35680918e0424bdbf0cfe0c12f231f1cd3dd820e8a56ae3c1902160592a  ./build-fixture.sh
+2d520ff903bf8639203bc303d8a3240171d47b00be2e98d69f65d46a680fd29e  ./probe_contract.py
+3ebd57c01f8e579a3fba53383829b9fc324a2120de5ec3e7e23a9793beffd410  ./run-shell-probe.py
+86f99fd2271109679a4e50ba74dbb6045f9c115a52c694a435f63e4e12d3c766  ./src/org/example/planeja/a11yfixture/MainActivity.java
+04a304c51e07b87f1a5aa5d8c49103efb78e3920d62a40cf4ec17f20e8e67ef3  ./src/org/example/planeja/a11yfixture/ProbeInstrumentation.java
+b373319c13e9a202f892aae593903464b1b1fdf3c63f23a20bd4811598c0c468  ./test_probe_contract.py
