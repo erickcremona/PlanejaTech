@@ -47,19 +47,63 @@ def inspect_import(name,p):
    records.append({'page':page.get('{'+NS['draw']+'}name'),'properties':{k:v for k,v in (prop.attrib.items() if prop is not None else []) if k.startswith('{'+NS['presentation']+'}')}})
  assert len(records)==2
  return records
-# Direct presentation launch, no post-launch key, mouse or injected events.
+# R1 showed a first-start Tip of the Day obscuring ALL three slide views.
+# Reuse the proven editor-first setup: dismiss only the observed tip before
+# F5; require ten stable observations over five seconds. No input once F5
+# is issued. Preserve the failure if a late dialog interrupts presentation.
+def setup_editor(name):
+    actions=[]; stable=0; editor=None
+    for _ in range(120):
+        windows=run(['wmctrl','-lG'],timeout=5)
+        tips=[l for l in windows.splitlines() if 'Tip of the Day:' in l]
+        if tips:
+            stable=0; tip=tips[0].split()[0]
+            run(['wmctrl','-ia',tip]); assert run(['xdotool','getactivewindow']).strip()==str(int(tip,16))
+            image=OUT/f'{name}-tip-{len(actions)+1:02d}.png'
+            run(['ffmpeg','-nostdin','-loglevel','error','-y','-f','x11grab','-video_size','1280x720','-i',os.environ['DISPLAY'],'-frames:v','1',str(image)],timeout=10)
+            actions.append({'action':'observed-tip-before-presentation','image':image.name,'sha256':sha(image)})
+            run(['xdotool','key','Escape'])
+            for _ in range(10):
+                if 'Tip of the Day:' not in run(['wmctrl','-lG']):break
+                time.sleep(.2)
+            else:
+                assert run(['xdotool','getactivewindow']).strip()==str(int(tip,16))
+                run(['xdotool','key','Return'])
+                for _ in range(20):
+                    if 'Tip of the Day:' not in run(['wmctrl','-lG']):break
+                    time.sleep(.2)
+                else:raise RuntimeError('Observed tip could not be dismissed')
+            actions.append({'action':'tip-closed'})
+        else:
+            editors=[l for l in windows.splitlines() if name.lower()+'.pptx' in l.lower() and 'LibreOffice Impress' in l and 'Presenting:' not in l]
+            if editors:
+                editor=editors[0].split()[0];run(['wmctrl','-ia',editor])
+                stable=stable+1 if run(['xdotool','getactivewindow']).strip()==str(int(editor,16)) else 0
+                if stable>=10:
+                    actions.append({'action':'editor-stable','consecutive':stable,'window':editor})
+                    (OUT/(name+'-setup.json')).write_text(json.dumps(actions,indent=2)+'\n')
+                    return editor
+            else:stable=0
+        time.sleep(.5)
+    raise RuntimeError('Editor did not stabilize before F5')
 # Capture the title each 0.25s; actual OCR observations + wall time retained.
 for name,p in fixtures.items():
  result={'mode':name,'input_sha256':sha(p),'imported_timing':inspect_import(name,p),'observations':[],'status':'INCONCLUSIVE'}
  dest=TMP/('relocated-'+name);dest.mkdir(); deck=dest/(name+'.pptx');shutil.copyfile(p,deck)
  profile=(TMP/('prof-show-'+name)).as_uri()
  with (OUT/(name+'-reader.log')).open('wb') as log:
-  proc=subprocess.Popen(['libreoffice','-env:UserInstallation='+profile,'--norestore','--nodefault','--nofirststartwizard','--show',str(deck)],stdout=log,stderr=log)
+  proc=subprocess.Popen(['libreoffice','-env:UserInstallation='+profile,'--norestore','--nodefault','--nofirststartwizard',str(deck)],stdout=log,stderr=log)
   try:
-   start=time.monotonic_ns(); first=None; second=None; last_first=None; serial=0; window=None
+   editor=setup_editor(name)
+   assert 'Tip of the Day:' not in run(['wmctrl','-lG'])
+   assert run(['xdotool','getactivewindow']).strip()==str(int(editor,16))
+   start=time.monotonic_ns(); run(['xdotool','key','F5'])
+   first=None; second=None; last_first=None; serial=0; window=None
    deadline=start+14_000_000_000
    while time.monotonic_ns()<deadline:
     windows=run(['wmctrl','-lG'],timeout=5); matches=[line for line in windows.splitlines() if 'Presenting:' in line and name in line]
+    if 'Tip of the Day:' in windows:
+     result['setup_error']='late-tip-after-F5'; (OUT/(name+'-late-dialog-windows.txt')).write_text(windows); break
     if not matches:
      if first is not None: break
      time.sleep(.15);continue
