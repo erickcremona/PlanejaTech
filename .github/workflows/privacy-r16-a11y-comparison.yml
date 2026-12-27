@@ -105,8 +105,17 @@ jobs:
 
         adb shell svc wifi disable
         adb shell svc data disable
-        [[ "$(adb shell settings get global wifi_on | tr -d '\r')" = 0 ]]
-        [[ "$(adb shell settings get global mobile_data | tr -d '\r')" = 0 ]]
+        # Preserve both exact offline guards; allow bounded system propagation and log only the observed settings.
+        sanitize_setting(){ case "$1" in 0|1|null) printf '%s' "$1";; *) printf other;; esac; }
+        confirmed=false
+        for attempt in $(seq 1 12); do
+          wifi=$(adb shell settings get global wifi_on | tr -d '\r')
+          mobile=$(adb shell settings get global mobile_data | tr -d '\r')
+          printf 'offline attempt=%s wifi_on=%s mobile_data=%s\n' "$attempt" "$(sanitize_setting "$wifi")" "$(sanitize_setting "$mobile")"
+          if [[ "$wifi" = 0 && "$mobile" = 0 ]]; then confirmed=true; break; fi
+          sleep 2
+        done
+        [[ "$confirmed" = true ]]
     - name: Compare native checkbox and two local WebView controls independently
       run: |
         set -euo pipefail
