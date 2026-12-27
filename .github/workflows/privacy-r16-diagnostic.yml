@@ -28,6 +28,29 @@ jobs:
             assert p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==entry['sha256'],str(p)
           print('181/181 source/fixture bytes match archived R16; web scope only')
           PY
+      - name: Diagnose original network guard without running product tests
+        shell: bash
+        run: |
+          set +e
+          host_ns="$(readlink /proc/self/ns/net)"
+          sudo unshare --net -- bash -s -- "$USER" "$host_ns" 2> "$RUNNER_TEMP/r16-diagnostic-private-stderr.log" <<'SH'
+          set -u
+          echo namespace_entered=yes
+          if ! ip link set lo up; then echo loopback_up=no; exit 91; fi
+          echo loopback_up=yes
+          if test "$(readlink /proc/self/ns/net)" != "$2"; then echo namespace_distinct=yes; else echo namespace_distinct=no; exit 92; fi
+          original=0
+          if test "$(ls /sys/class/net)" = lo; then echo original_sysfs_loopback_only=yes; else echo original_sysfs_loopback_only=no; original=93; fi
+          if test -z "$(ip route show default)"; then echo original_default_route_absent=yes; else echo original_default_route_absent=no; original=94; fi
+          if ip -j link show | python3 -c 'import json,sys; sys.exit(0 if [x["ifname"] for x in json.load(sys.stdin)]==["lo"] else 1)'; then echo observed_network_loopback_only=yes; else echo observed_network_loopback_only=no; exit 95; fi
+          if ip -j route show default | python3 -c 'import json,sys; sys.exit(0 if not json.load(sys.stdin) else 1)'; then echo observed_default_route_absent=yes; else echo observed_default_route_absent=no; exit 96; fi
+          if runuser -u "$1" -- bash -c 'test "$(id -u)" != 0'; then echo ordinary_user_entry=yes; else echo ordinary_user_entry=no; exit 97; fi
+          exit "$original"
+          SH
+          rc=$?
+          set -e
+          echo "original_network_guard_diagnostic_exit=$rc"
+          exit "$rc"
       - name: Build and install verified browser distribution
         shell: bash
         env:
