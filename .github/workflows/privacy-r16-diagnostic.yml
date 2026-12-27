@@ -1,0 +1,80 @@
+name: QA descartável R16 — privacidade web
+on:
+  push:
+    branches: ['dot/qa-privacidade-r16-web']
+    paths: ['.github/workflows/privacy-r16-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  browser-privacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact archived web source and test bytes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          m=json.loads(pathlib.Path('.github/relay/privacy-r16/web-closure.json').read_text())
+          assert len(m['closure'])==181
+          for entry in m['closure']:
+            p=pathlib.Path(entry['path'])
+            assert p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest()==entry['sha256'],str(p)
+          print('181/181 source/fixture bytes match archived R16; web scope only')
+          PY
+      - name: Build and install verified browser distribution
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/r16-pw
+        run: |
+          npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+          npm --prefix frontend run build
+          npm --prefix frontend exec -- playwright install --with-deps chromium --no-shell
+      - name: Run original privacy browser tests with loopback only
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/r16-pw
+        run: |
+          set -euo pipefail
+          cat > frontend/playwright.r16-diagnostic.config.mjs <<'JS'
+          import base from './playwright.config.mjs';
+          export default {...base,use:{...base.use,channel:'chromium'}};
+          JS
+          set +e
+          sudo unshare --net -- bash -euc 'ip link set lo up; test "$(ls /sys/class/net)" = lo; test -z "$(ip route show default)"; exec runuser -u "$1" -- env HOME="$2" PATH="$3" PLAYWRIGHT_BROWSERS_PATH="$4" CI=1 bash -c '\''cd frontend && node node_modules/@playwright/test/cli.js test --config=playwright.r16-diagnostic.config.mjs "privacy.*[.]spec[.]mjs" --reporter=json'\''' _ "$USER" "$HOME" "$PATH" "$PLAYWRIGHT_BROWSERS_PATH" > "$RUNNER_TEMP/r16-private-report.json" 2> "$RUNNER_TEMP/r16-private-stderr.log"
+          rc=$?
+          set -e
+          python3 - "$rc" <<'PY'
+          import json,os,pathlib,sys
+          raw=pathlib.Path(os.environ['RUNNER_TEMP'])/'r16-private-report.json'
+          rc=int(sys.argv[1]); out={'scope':'R16 historical web; Linux runner; no release or device proof','exit_code':rc,'tests':[]}
+          try: doc=json.loads(raw.read_text())
+          except Exception: doc=None
+          if doc:
+            def walk(suites):
+              for suite in suites:
+                for spec in suite.get('specs',[]):
+                  for test in spec.get('tests',[]):
+                    out['tests'].append({'title':spec.get('title'),'file':pathlib.Path(spec.get('file','')).name,'line':spec.get('line'),'status':test.get('status'),'attempts':[{'status':r.get('status'),'duration_ms':r.get('duration')} for r in test.get('results',[])]})
+                walk(suite.get('suites',[]))
+            walk(doc.get('suites',[]));out['stats']=doc.get('stats',{})
+          else: out['blocker']='no valid Playwright report; setup or containment failed; no E2E claim'
+          dest=pathlib.Path('r16-qa-summary');dest.mkdir(exist_ok=True)
+          (dest/'result.json').write_text(json.dumps(out,indent=2,ensure_ascii=False)+'\n')
+          print(json.dumps(out,ensure_ascii=False))
+          if not out['tests'] or rc or out.get('stats',{}).get('unexpected',0) or out.get('stats',{}).get('skipped',0): sys.exit(1)
+          PY
+      - name: Save sanitized results only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r16-privacy-web-qa-summary
+          path: r16-qa-summary/result.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,3 +1,5 @@
+import {encodeReleaseMetadata} from './application-release-metadata.mjs';
+import {validateReleaseIdentity} from './application-release.mjs';
 import {createServer} from 'node:http';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFileSync,lstatSync,readdirSync,existsSync,realpathSync} from 'node:fs';
@@ -21,8 +23,10 @@ import {openDiaryStore} from '../modules/acompanhamento/diary.mjs';
 import {openStudentStore} from '../modules/acompanhamento/students.mjs';
 import {openEssentialStore} from '../modules/curriculo/essential-store.mjs';
 import {openProfileStore} from '../modules/perfil/store.mjs';
+import {openRightsStore} from '../modules/privacidade/rights.mjs';
 import {openCreativeStore} from '../modules/criativo/store.mjs';
 import {openAnimationStore} from '../modules/animacao/store.mjs';
+import {openCreativeAssistant} from '../modules/estudio2/ai-proposals.mjs';
 import {openStudioStore} from '../modules/estudio2/store.mjs';
 import {openMediaStore} from '../modules/estudio2/assets.mjs';
 import {openCompositionStore,compositionActions} from '../modules/estudio2/composition.mjs';
@@ -110,8 +114,32 @@ function snapshotAssets(root){
  return assets;
 }
 
-export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now(),requireAssets=false,catalogOnly=false,modelCatalogAuthorization=null,planSampleAuthorization=null,planIntegrationAuthorization=null,integrationDirectory=null,planInterface=false,nativeProtector=null}={}){
+export async function startLocalApplication({dataDirectory,port=0,now=()=>performance.now(),requireAssets=false,catalogOnly=false,modelCatalogAuthorization=null,planSampleAuthorization=null,planIntegrationAuthorization=null,integrationDirectory=null,planInterface=false,nativeProtector=null,versionedTermsFixture=null,applicationRelease=null}={}){
  if(!Number.isInteger(port)||port<0||port>65535||typeof now!=='function'||typeof requireAssets!=='boolean'||typeof catalogOnly!=='boolean'||typeof planInterface!=='boolean'||nativeProtector!==null&&(process.platform!=='android'||!planIntegrationAuthorization||typeof nativeProtector.protect!=='function'||typeof nativeProtector.unprotect!=='function')||(!catalogOnly&&(modelCatalogAuthorization!==null||planSampleAuthorization!==null))||(planSampleAuthorization!==null&&typeof planSampleAuthorization!=='function'))throw Error('invalid_runtime');
+ // Historical development-only integration: no packaged or live mode can
+ // select this fixture. Final launchers must supply verified packaged identity
+ // and remove the legacy path after final plan/schema rebind.
+ if(applicationRelease!==null&&versionedTermsFixture!==null)throw Error('invalid_runtime');
+ const packagedRelease=applicationRelease===null?null:validateReleaseIdentity(applicationRelease,{expectedKind:'packaged'});
+ let releaseFixture=null;
+ if(versionedTermsFixture!==null){
+  if(modelCatalogAuthorization!==null||planSampleAuthorization!==null||planIntegrationAuthorization!==null||nativeProtector!==null)throw Error('invalid_runtime');
+  releaseFixture=validateReleaseIdentity(versionedTermsFixture,{expectedKind:'fixture'});
+ }
+ // Defense in depth for an installed payload: the ordinary package
+ // launchers verified the manifest already. Even direct invocation of this
+ // runtime cannot silently fall back to the historical terms-only path
+ // when its installed identity marker exists. This is a consistency check,
+ // not authentication of an unsigned local package against arbitrary rewrite.
+ const marker=join(dirname(fileURLToPath(import.meta.url)),'installed-release.json');
+ let markerStat=null;
+ try{markerStat=lstatSync(marker)}catch(error){if(error?.code!=='ENOENT')throw Error('invalid_installed_release');}
+ if(markerStat){
+  if(!packagedRelease||releaseFixture||!markerStat.isFile()||markerStat.isSymbolicLink()||markerStat.nlink!==1||markerStat.size<1||markerStat.size>1024)throw Error('invalid_installed_release');
+  const expected=encodeReleaseMetadata(packagedRelease,{expectedKind:'packaged'}).bytes;
+  if(!readFileSync(marker).equals(expected))throw Error('invalid_installed_release');
+ }
+ if(process.platform==='android'&&!packagedRelease&&!releaseFixture)throw Error('invalid_installed_release');
  const integrated=planIntegrationAuthorization!==null;
  if(integrated&&(catalogOnly||typeof planIntegrationAuthorization!=='function'||typeof integrationDirectory!=='string'||!isAbsolute(integrationDirectory)||resolve(integrationDirectory)===resolve(dataDirectory)||!relative(resolve(dataDirectory),resolve(integrationDirectory)).startsWith('..'+(process.platform==='win32'?'\\':'/'))||!relative(resolve(integrationDirectory),resolve(dataDirectory)).startsWith('..'+(process.platform==='win32'?'\\':'/')))||!integrated&&integrationDirectory!==null)throw Error('invalid_runtime');
  if(integrated)assertDataOutsideAssets(integrationDirectory);
@@ -120,7 +148,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  if(requireAssets&&!assets.has('/'))throw Error('invalid_build');
  const iaDir=integrated?integrationDirectory:dataDirectory,iaAuth=integrated?planIntegrationAuthorization:modelCatalogAuthorization;
  const store=openCurriculumStore(dataDirectory,{migrations:appMigrations,enforceCatalog:true});
- let studio2,studioMedia,composition,planning,profile,options,students,diary,assessments,followup,studentRecord,reports,agenda,materials,creative,animation,dashboard,assistant,external,modelCatalog,chatGPTPlan;try{studio2=openStudioStore(dataDirectory);studioMedia=openMediaStore(dataDirectory);composition=openCompositionStore(dataDirectory);planning=openPlanningStore(dataDirectory,{enforceCatalog:true});profile=openProfileStore(dataDirectory);options=openEssentialStore(dataDirectory);students=openStudentStore(dataDirectory);diary=openDiaryStore(dataDirectory);assessments=openAssessmentStore(dataDirectory);followup=openFollowupStore(dataDirectory);studentRecord=openStudentRecordStore(dataDirectory);reports=openReportStore(dataDirectory);agenda=openAgendaStore(dataDirectory);materials=openMaterialsStore(dataDirectory);creative=openCreativeStore(dataDirectory);animation=openAnimationStore(dataDirectory);dashboard=openDashboardStore(dataDirectory);assistant=openAssistantStore(dataDirectory);external=openExternalStore(dataDirectory);modelCatalog=openModelCatalog(iaDir,iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth,...(nativeProtector?{nativeProtector}:{})});chatGPTPlan=openChatGPTPlan(iaDir,{...(iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth,...(nativeProtector?{nativeProtector}:{})}),authorizeGeneration:planSampleAuthorization??undefined,contextual:!catalogOnly})}catch(error){chatGPTPlan?.close();modelCatalog?.close();external?.close();assistant?.close();dashboard?.close();composition?.close();studioMedia?.close();studio2?.close();animation?.close();creative?.close();materials?.close();agenda?.close();reports?.close();studentRecord?.close();followup?.close();assessments?.close();diary?.close();students?.close();options?.close();profile?.close();planning?.close();store.close();throw error;}
+ let rights,creativeAssistant,studio2,studioMedia,composition,planning,profile,options,students,diary,assessments,followup,studentRecord,reports,agenda,materials,creative,animation,dashboard,assistant,external,modelCatalog,chatGPTPlan;try{studio2=openStudioStore(dataDirectory);creativeAssistant=openCreativeAssistant(dataDirectory);studioMedia=openMediaStore(dataDirectory);composition=openCompositionStore(dataDirectory);planning=openPlanningStore(dataDirectory,{enforceCatalog:true});profile=openProfileStore(dataDirectory,{versionedTermsFixture:releaseFixture,applicationRelease:packagedRelease});rights=openRightsStore(dataDirectory,profile);options=openEssentialStore(dataDirectory);students=openStudentStore(dataDirectory);diary=openDiaryStore(dataDirectory);assessments=openAssessmentStore(dataDirectory);followup=openFollowupStore(dataDirectory);studentRecord=openStudentRecordStore(dataDirectory);reports=openReportStore(dataDirectory);agenda=openAgendaStore(dataDirectory);materials=openMaterialsStore(dataDirectory);creative=openCreativeStore(dataDirectory);animation=openAnimationStore(dataDirectory);dashboard=openDashboardStore(dataDirectory);assistant=openAssistantStore(dataDirectory);external=openExternalStore(dataDirectory);modelCatalog=openModelCatalog(iaDir,iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth,...(nativeProtector?{nativeProtector}:{})});chatGPTPlan=openChatGPTPlan(iaDir,{...(iaAuth===null?{}:{mode:'live',authorizeLive:iaAuth,...(nativeProtector?{nativeProtector}:{})}),authorizeGeneration:planSampleAuthorization??undefined,contextual:!catalogOnly})}catch(error){chatGPTPlan?.close();modelCatalog?.close();external?.close();assistant?.close();dashboard?.close();composition?.close();studioMedia?.close();creativeAssistant?.close();studio2?.close();animation?.close();creative?.close();materials?.close();agenda?.close();reports?.close();studentRecord?.close();followup?.close();assessments?.close();diary?.close();students?.close();options?.close();rights?.close();profile?.close();planning?.close();store.close();throw error;}
  const bootstrap=token(),deadline=now()+5*60*1000;
  let used=false,session=null,csrf=null,origin,closed=false;
  const server=createServer({requestTimeout:10000,headersTimeout:8000,maxHeaderSize:8192},async(req,res)=>{
@@ -149,9 +177,27 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
    if(path.startsWith('/api/')){
     if(!isSession()){send(res,401,{error:'session_required'});return;}
     if(req.method==='POST'&&(!correctOrigin()||!same(oneHeader(req,'x-csrf-token'),csrf))){send(res,403,{error:'forbidden'});return;}
-    if(catalogOnly){if(path==='/api/chatgptplan'&&req.method==='POST'){send(res,200,await chatGPTPlan.handle(await input(req)));return;}if(path==='/api/modelcatalog'&&req.method==='POST'){send(res,200,await modelCatalog.handle(await input(req)));return;}send(res,403,{error:'catalog_only'});return;}
+    if(path==='/api/privacy'&&req.method==='GET'){send(res,200,profile.privacy());return;}
+    if(path==='/api/privacy/rights'&&req.method==='POST'){
+     if(catalogOnly){send(res,403,{error:'catalog_only'});return;}
+     send(res,200,rights.handle(await input(req)));return;
+    }
+    if(path==='/api/privacy/accept'&&req.method==='POST'){
+     if(catalogOnly){send(res,403,{error:'catalog_only'});return;}
+     send(res,200,profile.acceptExisting(await input(req)));return;
+    }
+    if(!catalogOnly&&path==='/api/profile'&&req.method==='POST'){send(res,200,profile.save(await input(req)));return;}
+    if(!profile.accepted()){
+     if(catalogOnly&&path==='/api/profile'){send(res,403,{error:'catalog_only'});return;}
+     send(res,428,{error:'terms_required'});return;
+    }
+    if(catalogOnly){
+     if(req.method!=='POST'||!['/api/chatgptplan','/api/modelcatalog'].includes(path)){send(res,403,{error:'catalog_only'});return;}
+     if(profile.inspect().status!=='ready'){send(res,428,{error:'profile_required'});return;}
+     const handler=path==='/api/chatgptplan'?chatGPTPlan:modelCatalog;
+     send(res,200,await handler.handle(await input(req)));return;
+    }
     if(path==='/api/profile'&&req.method==='GET'){send(res,200,profile.inspect());return;}
-    if(path==='/api/profile'&&req.method==='POST'){send(res,200,profile.save(await input(req)));return;}
     if(profile.inspect().status!=='ready'){send(res,428,{error:'profile_required'});return;}
     if(path==='/api/modelcatalog'&&req.method==='POST'){send(res,200,await modelCatalog.handle(await input(req)));return;}
     if(path==='/api/chatgptplan'&&req.method==='POST'){send(res,200,await chatGPTPlan.handle(await input(req)));return;}
@@ -162,6 +208,7 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
     if(path==='/api/creative'&&req.method==='POST'){send(res,200,creative.handle(await input(req,768*1024)));return;}
     if(path==='/api/animation'&&req.method==='POST'){send(res,200,animation.handle(await input(req)));return;}
     if(path==='/api/studio2'&&req.method==='POST'){const payload=await input(req,256*1024);send(res,200,compositionActions.has(payload.action)?composition.handle(payload):studio2.handle(payload));return;}
+    if(path==='/api/studio2/ai'&&req.method==='POST'){send(res,200,await creativeAssistant.handle(await input(req,16*1024)));return;}
     if(path==='/api/studio2/assets'&&req.method==='POST'){send(res,200,studioMedia.handle(await input(req,1400*1024)));return;}
     if(path==='/api/materials'&&req.method==='POST'){send(res,200,materials.handle(await input(req)));return;}
     if(path==='/api/reports'&&req.method==='POST'){send(res,200,reports.handle(await input(req)));return;}
@@ -205,10 +252,10 @@ export async function startLocalApplication({dataDirectory,port=0,now=()=>perfor
  try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{server.removeListener('error',reject);resolve();});});
   origin='http://127.0.0.1:'+server.address().port;
- }catch(error){chatGPTPlan.close();modelCatalog.close();external.close();assistant.close();dashboard.close();composition.close();studioMedia.close();studio2.close();animation.close();creative.close();materials.close();agenda.close();reports.close();studentRecord.close();followup.close();assessments.close();diary.close();students.close();options.close();profile.close();planning.close();store.close();throw error;}
+ }catch(error){chatGPTPlan.close();modelCatalog.close();external.close();assistant.close();dashboard.close();composition.close();studioMedia.close();creativeAssistant.close();studio2.close();animation.close();creative.close();materials.close();agenda.close();reports.close();studentRecord.close();followup.close();assessments.close();diary.close();students.close();options.close();rights.close();profile.close();planning.close();store.close();throw error;}
  return {address:origin,launchUrl:origin+'/#'+bootstrap,async close(){
   if(closed)return;closed=true;session=null;csrf=null;
   await new Promise((resolve,reject)=>{server.close(error=>error?reject(error):resolve());server.closeAllConnections();});
-  chatGPTPlan.close();modelCatalog.close();external.close();assistant.close();dashboard.close();composition.close();studioMedia.close();studio2.close();animation.close();creative.close();materials.close();agenda.close();reports.close();studentRecord.close();followup.close();assessments.close();diary.close();students.close();options.close();profile.close();planning.close();store.close();
+  chatGPTPlan.close();modelCatalog.close();external.close();assistant.close();dashboard.close();composition.close();studioMedia.close();creativeAssistant.close();studio2.close();animation.close();creative.close();materials.close();agenda.close();reports.close();studentRecord.close();followup.close();assessments.close();diary.close();students.close();options.close();rights.close();profile.close();planning.close();store.close();
  }};
 }

@@ -53,3 +53,14 @@
 .studio2-video progress{display:block;width:100%;max-width:100%;margin:10px 0}
 .studio2-clip{min-width:0;border-top:1px solid #d9cff0;padding-top:6px;margin-top:8px}
 .studio2-clip video{display:block;max-width:100%;width:100%;aspect-ratio:16/9;background:#301047}
+
+/* EC06 consultive proposal panel: layout scoped to this panel. */
+.studio2-ai{min-width:0;overflow-wrap:anywhere;display:grid;gap:.7rem}
+.studio2-ai .field,.studio2-ai select,.studio2-ai input,.studio2-ai textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.studio2-ai button,.studio2-ai-consent button{min-height:44px;min-width:44px;max-width:100%;white-space:normal}
+.studio2-ai-consent{max-width:min(34rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);width:100%;box-sizing:border-box;overflow:auto;padding:1rem;border:1px solid currentColor;border-radius:.8rem;background:var(--surface,#fff);color:var(--text,#202124);overflow-wrap:anywhere}
+.studio2-ai-consent::backdrop{background:#0008}
+.studio2-ai-consent .studio2-actions{flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.studio2-ai *,.studio2-ai-consent *{animation:none!important;transition:none!important}}
+
+.studio2-ai-prompt{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}

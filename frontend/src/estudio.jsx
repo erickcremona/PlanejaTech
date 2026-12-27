@@ -6,14 +6,14 @@ const blankProfile={fullName:'',displayName:'',role:'Docente',registration:'',in
 const operationFor=(ref,payload)=>{const key=JSON.stringify(payload);if(ref.current?.key!==key)ref.current={key,id:crypto.randomUUID()};return ref.current.id;};
 const messages={fullName:'nome completo',displayName:'nome de exibição',role:'tratamento',registration:'identificação funcional',includeRegistration:'identificação funcional',label:'nome da opção',area:'área do conhecimento'};
 const readable=e=>e?.error==='operation_conflict'?'Outra alteração foi confirmada. Reabra esta tela antes de salvar novamente.':e?.error==='validation_error'?'Confira '+(messages[e.field]||'os campos indicados')+'.':'Não foi possível confirmar a gravação. Seus dados não foram descartados.';
-export function ProfileEditor({state,post,onSaved,onDirty,onBusy,onCancel,heading,disabled=false}){
+export function ProfileEditor({state,post,onSaved,onDirty,onBusy,onCancel,heading,acceptance=null,onBackToTerms,disabled=false}){
  const [form,setForm]=useState(()=>state.profile?Object.fromEntries(Object.keys(blankProfile).map(key=>[key,state.profile[key]])):{...blankProfile});
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);const op=useRef(null),pending=useRef(false);
  const first=state.status!=='ready';
  function change(key,value){if(pending.current)return;setForm(f=>({...f,[key]:value}));onDirty(true);setError('');op.current=null;}
  async function save(e){e.preventDefault();if(pending.current||disabled)return;if(!form.fullName.trim()){setError('Informe o nome completo.');return;}
   pending.current=true;setBusy(true);onBusy(true);setError('');
-  const payload={...form,registration:form.registration.trim(),expectedRevision:state.profile?.revision??state.revision??0};
+  const payload={...form,registration:form.registration.trim(),expectedRevision:state.profile?.revision??state.revision??0,...(acceptance?{acceptance}:{})};
   try{const value=await post('/api/profile',{...payload,operationId:operationFor(op,payload)});onDirty(false);await onSaved(value);}
   catch(error){setError(readable(error));}finally{pending.current=false;setBusy(false);onBusy(false);}
  }
@@ -26,7 +26,7 @@ export function ProfileEditor({state,post,onSaved,onDirty,onBusy,onCancel,headin
   <div className="field"><label htmlFor="profile-role">Tratamento nos documentos</label><select id="profile-role" value={form.role} disabled={busy||disabled} onChange={e=>change('role',e.target.value)}>{['Professor','Professora','Docente'].map(v=><option key={v}>{v}</option>)}</select></div>
   <div className="field full"><label htmlFor="profile-registration">Identificação funcional (opcional)</label><input id="profile-registration" maxLength={60} value={form.registration} disabled={busy||disabled} onChange={e=>change('registration',e.target.value)}/></div>
   <label className="check-row full"><input type="checkbox" disabled={busy||disabled} checked={form.includeRegistration} onChange={e=>change('includeRegistration',e.target.checked)}/> Incluir identificação funcional nos documentos futuros</label></div>
-  {error&&<p role="alert" className="error">{error}</p>}<div className="actions">{!first&&<button type="button" className="secondary" disabled={busy||disabled} onClick={onCancel}>Voltar</button>}<button type="submit" className="primary" disabled={busy||disabled}>{busy?'Salvando…':'Salvar perfil'}</button></div></form>
+  {error&&<p role="alert" className="error">{error}</p>}<div className="actions">{!first&&<button type="button" className="secondary" disabled={busy||disabled} onClick={onCancel}>Voltar</button>}{first&&acceptance&&<button type="button" className="secondary" disabled={busy||disabled} onClick={onBackToTerms}>Voltar aos Termos</button>}<button type="submit" className="primary" disabled={busy||disabled}>{busy?'Salvando…':'Salvar perfil'}</button></div></form>
   <aside className="panel profile-preview"><span className="eyebrow">PRÉVIA</span><h2>Seu Estúdio</h2><p className="greeting">{form.displayName.trim()||form.fullName.trim().split(/\s+/)[0]?'Olá, '+(form.displayName.trim()||form.fullName.trim().split(/\s+/)[0])+'!':'Olá!'}</p><p>Assim você será recebido no painel.</p><hr/><h3>Identificação nos documentos</h3><p>{form.role}: {form.fullName.trim()||'Não informado'}</p>{form.includeRegistration&&form.registration.trim()&&<p>Identificação funcional: {form.registration.trim()}</p>}<small>Prévia; exportação de relatórios será entregue em etapa posterior.</small></aside></div>
  </section>;
 }
