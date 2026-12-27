@@ -33,9 +33,13 @@ m0=time.monotonic_ns();g=clock.get_time();m1=time.monotonic_ns();assert m0-5_000
 
 def capture_one(case):
  name=case['name'];d=out/name;d.mkdir();lock=threading.Lock();errors=[];audio_bytes=bytearray();ab=[];vb=[];images={};MAX=1200
- desc=('pulsesrc name=pa device=ec05_fixture_sink.monitor provide-clock=false slave-method=none buffer-time=100000 latency-time=10000 ! audio/x-raw,format=S16LE,rate=48000,channels=1 ! appsink name=audio emit-signals=true sync=false drop=false max-buffers=100 '
+ desc=('pulsesrc name=pa device=ec05_fixture_sink.monitor provide-clock=true slave-method=none buffer-time=100000 latency-time=10000 ! audio/x-raw,format=S16LE,rate=48000,channels=1 ! appsink name=audio emit-signals=true sync=false drop=false max-buffers=100 '
        'ximagesrc name=xcap startx=0 starty=35 endx=819 endy=164 use-damage=false show-pointer=false ! video/x-raw,framerate=100/1 ! videoconvert ! video/x-raw,format=RGB ! appsink name=video emit-signals=true sync=false drop=false max-buffers=100')
- capture=Gst.parse_launch(desc);capture.use_clock(clock)
+ # R1 measured an audio timestamp origin about 1.9 s behind video when
+ # forcing system clock while refusing clock slaving. Select actual audio
+ # source clock as capture master, per standard GStreamer capture model.
+ # No resampling, no retrospective PTS shifts, no fitted calibration offset.
+ capture=Gst.parse_launch(desc)
  def cb(sink,kind):
   before=time.monotonic_ns()
   try:
@@ -60,14 +64,18 @@ def capture_one(case):
  sink=Gst.ElementFactory.make('ximagesink');audio_sink=Gst.ElementFactory.make('pulsesink');assert sink and audio_sink
  sink.set_property('sync',True);sink.set_property('force-aspect-ratio',False);audio_sink.set_property('sync',True);audio_sink.set_property('device','ec05_fixture_sink')
  GstVideo.VideoOverlay.set_window_handle(sink,window);player.set_property('video-sink',sink);player.set_property('audio-sink',audio_sink);player.set_property('uri',(fixtures/(name+'.mkv')).resolve().as_uri())
- error=None;capture_base=None;player_base=None
+ error=None;capture_base=None;player_base=None;capture_clock_name=None;source_clock_name=None
  try:
   deadline=time.monotonic_ns()+5_000_000_000
   while time.monotonic_ns()<deadline:
    if errors:raise RuntimeError('capture error: '+str(errors))
    if len(ab)>=15 and len(vb)>=20:break
    time.sleep(.05)
-  assert len(ab)>=15 and len(vb)>=20,'capture sources not ready';capture_base=capture.get_base_time();assert capture.get_clock().get_name()==clock.get_name()
+  assert len(ab)>=15 and len(vb)>=20,'capture sources not ready';capture_base=capture.get_base_time()
+  actual_clock=capture.get_clock();source_clock=capture.get_by_name('pa').provide_clock()
+  assert actual_clock is not None and source_clock is not None,'audio source clock not available'
+  capture_clock_name=actual_clock.get_name();source_clock_name=source_clock.get_name()
+  assert actual_clock==source_clock,'capture did not adopt the actual audio source clock'
   time.sleep(.25)
   assert player.set_state(Gst.State.PLAYING)!=Gst.StateChangeReturn.FAILURE
   ret,state,pending=player.get_state(8*N);assert state==Gst.State.PLAYING and ret!=Gst.StateChangeReturn.FAILURE
@@ -84,7 +92,7 @@ def capture_one(case):
   player.set_state(Gst.State.NULL);capture.set_state(Gst.State.NULL)
  # Preserve actual bytes, source PTS, and raw representative visuals even on failure.
  (d/'capture.pcm').write_bytes(audio_bytes);(d/'audio-buffers.json').write_text(json.dumps(ab,indent=2)+'\n');(d/'video-buffers.json').write_text(json.dumps(vb,indent=2)+'\n')
- (d/'capture-state.json').write_text(json.dumps({'errors':errors,'error':error,'capture_base_ns':capture_base,'playback_base_ns':player_base,'audio_buffer_count':len(ab),'video_buffer_count':len(vb)},indent=2)+'\n')
+ (d/'capture-state.json').write_text(json.dumps({'errors':errors,'error':error,'capture_base_ns':capture_base,'playback_base_ns':player_base,'capture_clock_name':capture_clock_name,'source_clock_name':source_clock_name,'audio_buffer_count':len(ab),'video_buffer_count':len(vb)},indent=2)+'\n')
  for digest,raw in images.items():Image.frombytes('RGB',(820,130),raw).save(d/(digest+'.png'))
  if error:raise RuntimeError(error)
  # All timestamp positions use actual segment-derived running time, no fitted offset.

@@ -16,7 +16,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/ec05-clock-observed"
-          printf '%s  %s\n' 4ccad18ec98f6e54103c55ecb4525e0a9715b4d2ad534ca8e49fb9fd403358f9 .github/relay/ec05-calibration-fixtures.py 9fdb8538d5d995a53713b357a96cb6a7eb31757ea6d53405317468d2b129cf30 .github/relay/ec05-calibrate-av-clock.py 38e0803482fd47b4c5bfbaabee322cbb78c16e8381432ced58913217c239e19d .github/relay/ec05-fixtures/perSlide.pptx | sha256sum -c
+          printf '%s  %s\n' 4ccad18ec98f6e54103c55ecb4525e0a9715b4d2ad534ca8e49fb9fd403358f9 .github/relay/ec05-calibration-fixtures.py 6157f50a223435ce9096de746b363bd50bfe7334c994ce1e84682d9465dca176 .github/relay/ec05-calibrate-av-clock.py 38e0803482fd47b4c5bfbaabee322cbb78c16e8381432ced58913217c239e19d .github/relay/ec05-fixtures/perSlide.pptx | sha256sum -c
           git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/ec05-clock-observed/commit.txt"
           python3 .github/relay/ec05-check-candidate.py
       - name: Prepare calibration-only native capture environment
