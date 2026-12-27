@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-radar",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: como orientar atenção do professor sem classificar alunos?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ldb, ies-reading, ies-math, ies-data, lgpd, anpd, cne-ei-2024. IES data sugere ciclo docente e metas/reflexão do aluno, recomendações com evidência mínima. Guias de leitura e matemática orientam monitoramento específico, sem autorizar ranking/corte universal, causalidade, rotulação/diagnóstico. LDB permite critérios institucionais; não há validação científica de n3/14dias/janela60/delta5pp. Infantil não usa indicadores de desempenho quantitativo/ranking nem grupos por desempenho.",
+    "Recomendação contextual da skill (comparabilidade-e-radar): Docente confirma, descarta ou adia sinais; se faltarem meta/política/evidência comparável, apresentar insuficiência, não alerta calculado. Propor reconhecimento das quatro séries apenas como teste de hipótese após decisão."
+  ],
+  "domain_impacts": [
+    "p1 parâmetros apenas hipótese configurável, confirmar método de cálculo, corte inclusivo, comparabilidade, variabilidade/empates e origem da meta. Séries sintéticas 40/42/41,80/81/79,40/65/45,40/50/65 geram resultados candidatos conforme proposta se política aceita; A05/A06 insuficientes, seis elegíveis/quatro analisáveis/dois insuficientes com denominadores e exclusões visíveis. Sem ranking, sugestão editável e confirmação docente; grupo temporário com finalidade/expiry e revisão de escopo, nunca atributo do aluno. Revogar/expirar/transferir não ressuscita grupo. CER-02/03, BAP-07; I-A Mapa de Descobertas exclusivamente narrativo.",
+    "Docente confirma, descarta ou adia sinais; se faltarem meta/política/evidência comparável, apresentar insuficiência, não alerta calculado. Propor reconhecimento das quatro séries apenas como teste de hipótese após decisão.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

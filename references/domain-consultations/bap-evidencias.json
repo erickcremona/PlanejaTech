@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-evidencias",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: quais evidências podem fundamentar uma leitura formativa coerente e retomável?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ldb, bncc, ies-reading, ies-math, lgpd, anpd. LDB prevê avaliação contínua, prevalência qualitativa e recuperação preferencialmente paralela, conforme regimento; BNCC-EM 2018 é referência histórica de aprendizagens essenciais, não assegura vigência específica de componente, critérios e itinerários de cada rede em 2026. Guias leitura/matemática IES têm população e tarefas específicas; monitoramento no guia matemática possui nível mínimo de evidência. Não prescrevem escala comum nem equivalência entre avaliações, fórmulas, cutoff/duração. Nota 0 registrada é dado observado; não lançado/ausência/dispensa/instrumento incomparável são estados distintos. A prestação de dados indispensáveis depende de finalidade, melhor interesse e papéis legais concretos.",
+    "Recomendação contextual da skill (comparabilidade-e-radar): Bloquear decisão da regra temporal e equivalência até fechar data efetiva, inclusão do dia-limite, desempate, autoria e revisão; não importar notas do histórico sem vínculo verificável."
+  ],
+  "domain_impacts": [
+    "fonte read-only tipada por instalação/perfil/turma/ano/componente/matrícula/revisão/objetivo/instrumento/rubrica/escala/data efetiva. ID/revisão/hash e política versionados; equivalência somente justificada e confirmada pelo docente, sem alterar original. Não inferir vínculos históricos sem prova; recorte temporal de transferência e regra de data aprovados antes do freeze. CER-01/CER-06 verifica massa A05/A06, zero, três datas, mudança r1/p1, origem falsa/transferência/replay; negativos preservam hashes. Nenhum dado real.",
+    "Bloquear decisão da regra temporal e equivalência até fechar data efetiva, inclusão do dia-limite, desempate, autoria e revisão; não importar notas do histórico sem vínculo verificável.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

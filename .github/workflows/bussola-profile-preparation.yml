@@ -1,0 +1,115 @@
+name: Bussola - preparacao isolada de perfil aprovado
+on:
+  push:
+    branches: [dot/bussola-profile-preparation-r1]
+    paths: ['.github/workflows/bussola-profile-preparation.yml', '.github/relay/bussola-profile-preparation/**']
+permissions:
+  contents: read
+concurrency:
+  group: bussola-profile-preparation-r1
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/bussola-profile-preparation-r1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Check exact parent and approved candidate byte inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 3a1db8197365692de5845cb67af83a491df17f56
+          test "$(git rev-parse 'HEAD^^{tree}')" = 6a9a768997bbad50e2a683c860be53d4df2fea8f
+          test -z "$(git status --porcelain)"
+          cd .github/relay/bussola-profile-preparation
+          echo '57810c90b1d2d66e908b74101cfc1e2e0f66d42fb11a30963644a43b9437c70c  candidate-diff.json' | sha256sum -c -
+          echo 'af7c021b3e8eb9d70c9b04bb5df94a179d534d6c15a2e42003fd749ca526d559  candidate-inventory.json' | sha256sum -c -
+          echo '2c01d008cc5afaf82093a9798a986817eb34e706c51142c630ef079deccc6141  run.mjs' | sha256sum -c -
+          echo 'd61b05463d66e2f133dfad648f8d6e8d4ca81c20aa729947743f6db68d18874d  technical-revalidated.json' | sha256sum -c -
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import pathlib,json,hashlib,subprocess
+          d=pathlib.Path('.github/relay/bussola-profile-preparation')
+          diff=json.loads((d/'candidate-diff.json').read_text());assert len(diff)==50
+          extra={'.github/workflows/bussola-profile-preparation.yml',*(str(d/n) for n in ['candidate-diff.json','candidate-inventory.json','technical-revalidated.json','run.mjs'])}
+          x=subprocess.check_output(['git','diff','--name-status','-z','HEAD^','HEAD']).decode().split('\0')
+          assert len(x)==111 and x[-1]=='' and {n for s,n in zip(x[:-1:2],x[1:-1:2])}==set(diff)|extra
+          for s,n in zip(x[:-1:2],x[1:-1:2]):
+           if n in extra: assert s=='A';continue
+           p=diff[n];assert s==('A' if p['before'] is None else 'M')
+           assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==p['after']
+           if p['before'] is not None:assert hashlib.sha256(subprocess.check_output(['git','show','HEAD^:'+n])).hexdigest()==p['before']
+          PY
+      - name: Prepare guard-bound interface profile in disposable candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"
+          test "$(node --version)" = v24.24.0
+          umask 077
+          PRIVATE="$(mktemp -d "$RUNNER_TEMP/bussola-profile-private.XXXXXX")"
+          trap 'rm -rf -- "$PRIVATE"' EXIT
+          OUT="$RUNNER_TEMP/bussola-profile-preparation"
+          mkdir "$OUT" "$PRIVATE/model"
+          git archive --format=tar HEAD > "$PRIVATE/model.tar"
+          tar -xf "$PRIVATE/model.tar" -C "$PRIVATE/model"
+          rm -r -- "$PRIVATE/model/.github/relay/bussola-profile-preparation"
+          rm -- "$PRIVATE/model/.github/workflows/bussola-profile-preparation.yml"
+          RELAY="$GITHUB_WORKSPACE/.github/relay/bussola-profile-preparation"
+          RC=0
+          timeout 660s node "$RELAY/run.mjs" "$PRIVATE/model" "$RELAY" "$OUT" >/dev/null 2>&1 || RC=$?
+          if [ ! -f "$OUT/status.json" ]; then
+            test -z "$(find "$OUT" -mindepth 1 -maxdepth 1 -print -quit)"
+            python3 - "$OUT/status.json" "$RC" <<'PY'
+          import json,sys
+          d=dict(schema='bussola-isolated-profile-v1',classification='authorized_isolated_profile_only',technology_sha256='8c7f93d64370bb0a789c8292b8096997db7bb3a169faa5d0916b86f0027570b5',technical_research_sha256='791f5ce36cd304935ee44458886853764e51c249c960e3705def94fc544c7119',product_activation=False,business_authorized=False,provider_invoked=False,product_source_changed=False,steps=[],result='blocked',artifacts={},failure={'phase':'runner','reason':'timeout' if sys.argv[2]=='124' else 'no_safe_report'})
+          open(sys.argv[1],'x').write(json.dumps(d,indent=2)+'\n')
+          PY
+            exit 2
+          fi
+          test "$RC" = 0
+      - name: Validate exact allowlisted profile outputs
+        id: evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          OUT="$RUNNER_TEMP/bussola-profile-preparation"
+          python3 - "$OUT" <<'PY'
+          import hashlib,json,pathlib,re,sys
+          p=pathlib.Path(sys.argv[1]);a={'tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-interface-contextual/SKILL.md','.agents/skills/planejatech-interface-contextual/SKILL.md','references/interface-validation-plan.json','references/interface-profile.json','references/technical-research/791f5ce36cd304935ee44458886853764e51c249c960e3705def94fc544c7119.json','references/project-state.json'}
+          names={q.name for q in p.iterdir()};allow={'status.json',*('output__'+n.replace('/','__') for n in a)};assert 'status.json' in names and names<=allow
+          for q in p.iterdir():
+           assert q.is_file() and not q.is_symlink() and q.stat().st_size<=131072
+           assert not re.search(r'(?i)(github_pat_|gh[pousr]_[A-Za-z0-9]{20,}|/home/runner/|/workspace/|BEGIN .*PRIVATE KEY|Sentinel_)',q.read_text('utf-8'))
+          x=json.loads((p/'status.json').read_text());assert x['schema']=='bussola-isolated-profile-v1' and x['technology_sha256']=='8c7f93d64370bb0a789c8292b8096997db7bb3a169faa5d0916b86f0027570b5'
+          assert all(x[k] is False for k in ('product_activation','business_authorized','provider_invoked','product_source_changed'))
+          assert set(x['artifacts'])==names-{'status.json'}
+          for n,v in x['artifacts'].items():
+           assert v['path'] in a and n=='output__'+v['path'].replace('/','__')
+           b=(p/n).read_bytes();assert hashlib.sha256(b).hexdigest()==v['sha256'] and len(b)==v['bytes']
+          if x['result']=='profile_prepared_isolated_no_business':
+           assert names==allow and x['consultations_ready']==10 and x['graph_historical_still_blocked'] is True and x['before_graph_sha256']==x['after_graph_sha256'] and x['journal']['status']=='applied'
+          else:assert x['result']=='blocked'
+          PY
+          cd "$OUT"
+          find . -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo 'safe=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.evidence.outputs.safe == 'true'
+        with:
+          name: bussola-profile-preparation
+          path: ${{ runner.temp }}/bussola-profile-preparation/
+          retention-days: 7
+          if-no-files-found: error

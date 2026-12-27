@@ -1,3 +1,4 @@
+import {readTechnicalFile} from './technical-research.mjs';
 import {architectureCurrent} from './architecture-inspection.mjs';
 import {linkedProject} from './project-locations.mjs';
 import {inspectSDDPlan} from './sdd-plan.mjs';
@@ -42,7 +43,7 @@ function checkPhase(repo, phase, draft = null) {
     const read = (path, exact = false) => {
       const full = contained(repo, path);
       if (!statSync(full).isFile() || statSync(full).size > 128 * 1024) throw new Error('documento inválido');
-      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: exact }).decode(readFileSync(full));
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: exact }).decode(readTechnicalFile(full));
     };
     const linked=linkedProject(repo);
     state = JSON.parse(read('references/project-state.json'));
@@ -60,12 +61,13 @@ function checkPhase(repo, phase, draft = null) {
       if(identity.is_model===false&&recommendations.status!=='current'&&(recommendations.status!=='missing'||Boolean(state.capability_recommendations_sha256)))return result(false,`Relatório de recomendações de capacidades ${recommendations.status}; reavalie contra o contexto atual antes de apresentar recomendações como correntes.`);
     }
     inspectSpecialist(repo);
-    let selectedInterface;
+    let selectedInterface, supplementalResearch;
     if (state.technology_decision_path) {
       const decision = JSON.parse(read(state.technology_decision_path));
+      supplementalResearch=decision.research_mode==='supplemental-v1';
       selectedInterface = decision.options?.find(option=>option.id===decision.selected_option)?.interface;
     }
-    if (state.interface_profile_path || selectedInterface && selectedInterface.platform!=='none') inspectInterface(repo);
+    if (supplementalResearch || Object.hasOwn(state,'technical_research_path') || Object.hasOwn(state,'technical_research_sha256') || state.interface_profile_path || selectedInterface && selectedInterface.platform!=='none') inspectInterface(repo);
     if (phase === 'design') return result(true, 'Contexto estruturado válido; desenho ainda exige validação humana.');
     if (state.technology_decision_path) {
       const decision = JSON.parse(read(state.technology_decision_path));

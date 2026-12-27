@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "technology_sha256": "8c7f93d64370bb0a789c8292b8096997db7bb3a169faa5d0916b86f0027570b5",
+  "sources": [
+    {
+      "id": "react-manifest",
+      "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+      "title": "Manifesto oficial React v19.3.1",
+      "publisher": "React",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Tag versão 19.3.1 e licença MIT declaradas; biblioteca UI. Não é prova de lockfile final, build ou licenças transitivas."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "6233a5c4a755f56ee36355613bfaf7a78fa0f700c7035499cecfc149b4441085",
+        "bytes": 1269
+      }
+    },
+    {
+      "id": "vite-guide",
+      "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+      "title": "Guia oficial Vite v8.3.7",
+      "publisher": "Vite",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Build estático distinto do servidor de desenvolvimento, alvo de browsers moderno configurável. Verificar configuração, engine WebView e bundle concretos; não adicionar plugin por presunção."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "6a66574988783e1057b1d73ee4ed23a02e5f0e67b041ac4105fb930b5431194a",
+        "bytes": 11552
+      }
+    },
+    {
+      "id": "wcag22",
+      "url": "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+      "title": "WCAG 2.2 Recommendation 12 December 2024",
+      "publisher": "W3C",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Critérios verificáveis independentes da tecnologia: semântica, teclado/foco, contraste, ampliação/reflow, identificação de estado, tamanho alvo; produto preserva 44px e reduzir animações como escolhas próprias. Não certifica conformidade."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "6e3c5fe397257cae509a2fb4752b73062cf8cbeb92c2cec618989b17e4cf7057",
+        "bytes": 512457
+      }
+    },
+    {
+      "id": "node-sqlite",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+      "title": "Node.js v24.24.0 SQLite",
+      "publisher": "Node.js",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "node:sqlite fornece API incorporada, prepared statements, backup; estabilidade 1.2 release candidate. Reutilizar adaptador existente se compatibilidade, durabilidade e licenças verificadas; não prometer API estável."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "e42f138c42d50591a445f919ca3e3fa26523303e44bc3f3c43603ef2a14c9509",
+        "bytes": 70439
+      }
+    },
+    {
+      "id": "electron-security",
+      "url": "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+      "title": "Electron v45.8.2 Security",
+      "publisher": "Electron",
+      "authority": "Fonte oficial pública lida em 2026-12-26; notas observadas, sem recibo toolkit nesta proposta.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "Runtime desktop tem capacidades nativas além do browser; avaliar dependências, atualizações, sandbox/context isolation, sender/IPC e navegação. Não significa versão historicamente declarada segura hoje."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "3bb8cda192ac16d8a80eade719b79c08bc97993c8d966c9bdefca7e9ca6e2867",
+        "bytes": 32546
+      }
+    },
+    {
+      "id": "android-bridge",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/core/java/android/webkit/WebView.java",
+      "title": "AOSP WebView.java — API nativa em commit imutável",
+      "publisher": "Android Open Source Project",
+      "authority": "Fonte oficial AOSP versionada, observada em 2026-12-26; proposta alternativa condicionada à identificação do trecho instável da coleta R1.",
+      "relevance": "Tecnologia/interface e prova de compatibilidade da Bússola local em três superfícies.",
+      "findings": [
+        "API WebView.java do AOSP em commit imutável: objetos expostos por addJavascriptInterface ficam acessíveis aos frames e a origem da chamada não é identificada pelo app; postWebMessage admite origem alvo específica e recomenda evitar wildcard. Origem, frame, porta e epoch devem ser validados na ponte real; não é prova de configuração, compatibilidade ou novo SDK."
+      ],
+      "required": true,
+      "receipt": {
+        "final_url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/core/java/android/webkit/WebView.java",
+        "accessed_at": "2026-12-26",
+        "content_sha256": "eefbc2cb3182334ae6727316391a2a04cbad95c28f1b05ace376fd903238b7ec",
+        "bytes": 124291
+      }
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "Vínculo técnico e acessibilidade",
+      "source_ids": [
+        "react-manifest",
+        "vite-guide",
+        "wcag22",
+        "node-sqlite",
+        "electron-security",
+        "android-bridge"
+      ],
+      "rationale": "Fontes técnicas obrigatórias separadas da política de domínio; preservam 3 superfícies existentes sem inferir compatibilidade ou aprovação."
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "react-manifest",
+      "finding": "Tag versão 19.3.1 e licença MIT declaradas; biblioteca UI. Não é prova de lockfile final, build ou licenças transitivas.",
+      "source_ids": [
+        "react-manifest"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "vite-guide",
+      "finding": "Build estático distinto do servidor de desenvolvimento, alvo de browsers moderno configurável. Verificar configuração, engine WebView e bundle concretos; não adicionar plugin por presunção.",
+      "source_ids": [
+        "vite-guide"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "wcag22",
+      "finding": "Critérios verificáveis independentes da tecnologia: semântica, teclado/foco, contraste, ampliação/reflow, identificação de estado, tamanho alvo; produto preserva 44px e reduzir animações como escolhas próprias. Não certifica conformidade.",
+      "source_ids": [
+        "wcag22"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "node-sqlite",
+      "finding": "node:sqlite fornece API incorporada, prepared statements, backup; estabilidade 1.2 release candidate. Reutilizar adaptador existente se compatibilidade, durabilidade e licenças verificadas; não prometer API estável.",
+      "source_ids": [
+        "node-sqlite"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "electron-security",
+      "finding": "Runtime desktop tem capacidades nativas além do browser; avaliar dependências, atualizações, sandbox/context isolation, sender/IPC e navegação. Não significa versão historicamente declarada segura hoje.",
+      "source_ids": [
+        "electron-security"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-bridge",
+      "finding": "API WebView.java do AOSP em commit imutável: objetos expostos por addJavascriptInterface ficam acessíveis aos frames e a origem da chamada não é identificada pelo app; postWebMessage admite origem alvo específica e recomenda evitar wildcard. Origem, frame, porta e epoch devem ser validados na ponte real; não é prova de configuração, compatibilidade ou novo SDK.",
+      "source_ids": [
+        "android-bridge"
+      ],
+      "kind": "external_finding"
+    }
+  ],
+  "verification": {
+    "preparation_sha256": "78a801e557695a8823456e8a0a351b8b898bce8c94825b07c1720037483e69d1",
+    "transport": "guarded-https-v1",
+    "transport_sha256": "f91b4ee38f1e612bfea50eb770ac9986d84f1f4bb3d9d0ba43c7e5934d273ffb",
+    "revalidated_at": "2026-12-26",
+    "source_map": [
+      {
+        "id": "lgpd",
+        "url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
+        "origin": "domain",
+        "receipt_sha256": "c77b7a0280a86cf4092feb99780cf45e8cff91736e1a0cc7f31a38a4bba555bb"
+      },
+      {
+        "id": "anpd",
+        "url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf",
+        "origin": "domain",
+        "receipt_sha256": "597ae3c2d88440be8700644ed465c09ffb64673850afaa5813c9922a4910671c"
+      },
+      {
+        "id": "cast-udl",
+        "url": "https://udlguidelines.cast.org/static/udlg3-graphicorganizer-digital-numbers-a11y-portuguese-brazil.pdf",
+        "origin": "domain",
+        "receipt_sha256": "51de0449189f8099b17e00942ec5f1fc75f1216d4fc97b46da59ca01a83a742b"
+      },
+      {
+        "id": "react-manifest",
+        "url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+        "origin": "technical",
+        "receipt_sha256": "1559fd6ab9ff9bcc084a327362a22c74e746eba944e22eb112289c30ad229308"
+      },
+      {
+        "id": "vite-guide",
+        "url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+        "origin": "technical",
+        "receipt_sha256": "6ee2f20333cfd052685ecf61ce4a2b486070d6ab7aafee149f181bc36e3a26ff"
+      },
+      {
+        "id": "wcag22",
+        "url": "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+        "origin": "technical",
+        "receipt_sha256": "76bb2b800dc407daf5d1d2e755c18a3267ef1ef796c813008bda5483e87c0aee"
+      },
+      {
+        "id": "node-sqlite",
+        "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+        "origin": "technical",
+        "receipt_sha256": "1c7bb58a85bc5958eff75a93fc2ff74258d98772dd7a1cb28a3689f1ea008f40"
+      },
+      {
+        "id": "electron-security",
+        "url": "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+        "origin": "technical",
+        "receipt_sha256": "e1011bba87df7d4e90139ec3610be59b0c9360dae6871bc5265903bb8dfc4932"
+      },
+      {
+        "id": "android-bridge",
+        "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/core/java/android/webkit/WebView.java",
+        "origin": "technical",
+        "receipt_sha256": "5f39e62f9846f0dd2de834ce3ab38a78b3b96e7dc09f8b2e4f3f94a7a6469cb1"
+      }
+    ],
+    "observations": [
+      {
+        "id": "react-manifest",
+        "receipt": {
+          "final_url": "https://raw.githubusercontent.com/facebook/react/v19.3.1/packages/react/package.json",
+          "accessed_at": "2026-12-26",
+          "content_sha256": "6233a5c4a755f56ee36355613bfaf7a78fa0f700c7035499cecfc149b4441085",
+          "bytes": 1269
+        }
+      },
+      {
+        "id": "vite-guide",
+        "receipt": {
+          "final_url": "https://raw.githubusercontent.com/vitejs/vite/v8.3.7/docs/guide/index.md",
+          "accessed_at": "2026-12-26",
+          "content_sha256": "6a66574988783e1057b1d73ee4ed23a02e5f0e67b041ac4105fb930b5431194a",
+          "bytes": 11552
+        }
+      },
+      {
+        "id": "wcag22",
+        "receipt": {
+          "final_url": "https://www.w3.org/TR/2024/REC-WCAG22-20241212/",
+          "accessed_at": "2026-12-26",
+          "content_sha256": "6e3c5fe397257cae509a2fb4752b73062cf8cbeb92c2cec618989b17e4cf7057",
+          "bytes": 512457
+        }
+      },
+      {
+        "id": "node-sqlite",
+        "receipt": {
+          "final_url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/doc/api/sqlite.md",
+          "accessed_at": "2026-12-26",
+          "content_sha256": "e42f138c42d50591a445f919ca3e3fa26523303e44bc3f3c43603ef2a14c9509",
+          "bytes": 70439
+        }
+      },
+      {
+        "id": "electron-security",
+        "receipt": {
+          "final_url": "https://raw.githubusercontent.com/electron/electron/v45.8.2/docs/tutorial/security.md",
+          "accessed_at": "2026-12-26",
+          "content_sha256": "3bb8cda192ac16d8a80eade719b79c08bc97993c8d966c9bdefca7e9ca6e2867",
+          "bytes": 32546
+        }
+      },
+      {
+        "id": "android-bridge",
+        "receipt": {
+          "final_url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/core/java/android/webkit/WebView.java",
+          "accessed_at": "2026-12-26",
+          "content_sha256": "eefbc2cb3182334ae6727316391a2a04cbad95c28f1b05ace376fd903238b7ec",
+          "bytes": 124291
+        }
+      }
+    ]
+  }
+}

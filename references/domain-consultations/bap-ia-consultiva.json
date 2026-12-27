@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-ia-consultiva",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: como disponibilizar ajuda opcional de IA com professor no controle e proteção de menores?",
+    "Fontes pertinentes na preparação R6 com recibos reais: lgpd, anpd, cast-udl, ies-data, ies-reflection. LGPD/ANPD melhor interesse caso concreto e hipóteses legais aplicáveis (arts.7/11 não escolha automática), necessidade/minimização/finalidade/segurança, não presumir consentimento ou papel do professor. Guias e CAST sustentam apoio e autonomia, não eficácia de recomendação automatizada, nem classificação. Termo de uso ou configuração de provedor não autoriza novo envio de identificáveis.",
+    "Recomendação contextual da skill (proteção-e-relatorios): Termos do professor não resolvem a base legal discente; IA somente genérica e sob decisão humana, não inferir acesso a franquia, não ligar novos serviços; manter gate LGPD antes de dados reais."
+  ],
+  "domain_impacts": [
+    "modo manual/local sempre, catálogo/credencial autorizados, escolha de uso e proposta específica por docente, texto genérico typed allowlist sem nome/ID/matrícula/notas/voz/observação pessoal/contexto reidentificável, rejeitar anexos e free text de aluno; canários fictícios negativos e controle positivo no payload real de fixture. Confirme destino/modelo/capacidade/custo/limite e autorização no instante de envio; revogação/cancelamento/replay nega operação; sem fallback pago/retry não autorizado. Não habilitar novos provedores ou inferir franquia/assinatura, nenhum dado real. Proposta editável/rejeitável/alternativa, sem decisão automática nem score Infantil. Integrar somente contrato existente formalmente validado depois Studio EC06+LG03, sem copiar transporte histórico.",
+    "Termos do professor não resolvem a base legal discente; IA somente genérica e sob decisão humana, não inferir acesso a franquia, não ligar novos serviços; manter gate LGPD antes de dados reais.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

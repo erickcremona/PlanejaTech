@@ -290,6 +290,11 @@
     "tools/PlanejaTech.IA.Toolkit/tests/ux-quality.test.mjs",
     "tools/PlanejaTech.IA.Toolkit/tests/verify-model.test.mjs",
     "tools/PlanejaTech.IA.Toolkit/tests/verify-report.test.mjs",
-    "tools/PlanejaTech.IA.Toolkit/tests/zip-secret-scan.test.mjs"
+    "tools/PlanejaTech.IA.Toolkit/tests/zip-secret-scan.test.mjs",
+    "tools/PlanejaTech.IA.Toolkit/fabrica/team/contracts/technical-research.schema.json",
+    "tools/PlanejaTech.IA.Toolkit/scripts/lib/native-inventory.mjs",
+    "tools/PlanejaTech.IA.Toolkit/scripts/lib/technical-research.mjs",
+    "tools/PlanejaTech.IA.Toolkit/tests/native-inventory.test.mjs",
+    "tools/PlanejaTech.IA.Toolkit/tests/technical-research.test.mjs"
   ]
 }

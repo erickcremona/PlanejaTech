@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-missoes",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: como apoiar checagens semanais sem converter tarefa agendada em evidência de aluno?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ies-spacing, ies-data, ies-reflection, cast-udl, ldb, cne-ei-2024. revisão distribuída e recuperação ativa sugerem planejamento intencional, reflexão com contexto; nenhum guia prescreve cadência universal 2/7/14 dias ou eficácia garantida. IES data evidência mínima; reflexão matemática 4–8 não universal. Infantil checagem narrativa, não nota.",
+    "Recomendação contextual da skill (oficina-e-intervencao): Datas de revisão configuráveis são opção de produto, não norma; calendário ou presença não implicam execução, checagem ou aprendizado."
+  ],
+  "domain_impacts": [
+    "cadência 2/7/14 é hipótese opcional editável, professor agenda/adapta/adia/recusa; separar planned/done/observed/recorded. Missão cartão com propósito/duração/material/grupo temporário; agenda link consentido e idempotente, sem duplicar atividades. Vencimento/ausência não gera nota/execução. Grupo expirado/transferência bloqueia execução até revisar escopo; p1 nova versão não reescreve passado. BAP-09 QA reinício offline, alteração de prazo, execução real, checagem e próxima revisão.",
+    "Datas de revisão configuráveis são opção de produto, não norma; calendário ou presença não implicam execução, checagem ou aprendizado.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

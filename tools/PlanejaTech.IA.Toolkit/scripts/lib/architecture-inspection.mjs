@@ -2,8 +2,10 @@ import {existsSync,readFileSync,lstatSync,readdirSync} from 'node:fs';
 import {inventory,fingerprint} from './candidate.mjs';
 import {contained} from './paths.mjs';
 import {sourceBinding,linkedProject} from './project-locations.mjs';
+import {readTechnicalJson} from './technical-research.mjs';
+import {inspectTechnologyDecision} from './technology-decision.mjs';
 import {inspectArchitectureDecision,architectureDigest} from './architecture-decision.mjs';
-export function architectureRead(repo,path){const p=contained(repo,path);if(!lstatSync(p).isFile()||lstatSync(p).size>256*1024)throw new Error('Documento arquitetural inválido');return JSON.parse(readFileSync(p,'utf8'));}
+export function architectureRead(repo,path){return readTechnicalJson(contained(repo,path),256*1024).value;}
 export function architectureProductSource(repo){const linked=linkedProject(repo);return inventory(repo).filter(f=>linked||! /^(?:references\/|docs\/|tools\/|\.(?:agents|claude|codex|cursor)\/|(?:README|SOLUTION_CONTEXT|AGENTS|CLAUDE)\.md$)/.test(f.path));}
 export function architectureSourceSnapshot(repo){return fingerprint(architectureProductSource(repo));}
 export function architectureCurrent(repo,{requireApproval=true}={}){
@@ -11,6 +13,7 @@ export function architectureCurrent(repo,{requireApproval=true}={}){
  const state=architectureRead(repo,'references/project-state.json');
  if(!state.architecture_path){if(state.architecture_mode==='managed-v1')throw new Error('Decisão arquitetural gerenciada ausente');return null;}
  const context=architectureRead(repo,state.context_path);const technologyDecision=architectureRead(repo,state.technology_decision_path);
+ if(technologyDecision.research_mode==='supplemental-v1'||Object.hasOwn(state,'technical_research_path')||Object.hasOwn(state,'technical_research_sha256'))inspectTechnologyDecision({repo,context,decision:technologyDecision,requireApproval:true});
  const decision=architectureRead(repo,state.architecture_path);
  const inspected=inspectArchitectureDecision({repo,context,technologyDecision,decision,requireApproval});
  if((decision.source_binding_sha256??null)!==(sourceBinding(repo)??null))throw new Error('Arquitetura diverge do vínculo do fonte');

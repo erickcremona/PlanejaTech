@@ -1,0 +1,1837 @@
+{
+  "schema_version": 2,
+  "context_sha256": "21af4b8cc49c73e048877bb91a1d700194bd201bdc5616ba443ef0065ea5be45",
+  "objective": "Bússola completa CER-01..06+BAP-07..13 em dez fases, offline e humana, três interfaces, sem implementação ou publicação autorizada.",
+  "scope": [
+    "CER-01..06 do antecessor preservados, ampliados BAP-07..13: evidências comparáveis, Radar/grupos temporários, intervenção estruturada, Oficina, missões e agenda/revisão, Memória, Voz do aluno, Mapa Infantil, relatórios e coordenação/carga de trabalho.",
+    "Utilizar cadastros, avaliação, ficha, acompanhamento, agenda, relatórios e catálogos existentes, sem sobrescrever origem. Registros anteriores sem vínculo ficam sem inferência; equivalência justificável e autorizada pelo docente.",
+    "IA opcional apenas sugestões genéricas com fronteira minimizada e autorização explícita, critério/estimativa/custo se aplicável e nenhuma chamada automática, fallback pago ou dados identificáveis. Alternativa manual sempre.",
+    "Paridade web local, desktop Windows10/11 e Android. Provas de execução, acessibilidade, versionamento e atualização dos três frontends, sem misturar com entrega do Estúdio. Compatibilidade de contrato local e nova migração coordenada depois integração das missões paralelas."
+  ],
+  "out_of_scope": [
+    "Lançar notas oficiais, aprovação/reprovação, classificação/ranking, diagnóstico educacional ou clínico, previsão ou inferência causal sobre aluno ou estratégia; automatizar envio à família, escola ou professor.",
+    "Contas online de alunos, gravação nova de voz/foto, monitoramento/analytics de menores, captação ou envio de dados pessoais em IA; treinamento de modelo, troca/instalação de fornecedor, cobrança ou publicação sem autorização.",
+    "Alterar histórico, regras/oráculos do Estúdio ou LGPD, substituir motor de vídeo, assumir licença, conformidade LGPD ou currículo/regimento institucional, definir N4 ou schema final por inferência.",
+    "Plano oficial, arquitetura, writer, implementação, instalação ou publicação nesta preparação. Nenhum recibo de pesquisa/parecer antigo é transferido."
+  ],
+  "risks": [
+    "Coleta oficial R6 12/12 ready, especialista efetivamente materializado e dez consultas phase-specific registradas/checadas. CER numérico hipotético, não eficácia/norma. Política, regras locais, tecnologia concreta e arquitetura dependem de decisões e provas.",
+    "Aguardar ponta após Studio/LGPD, schema v18 auditado não reservar v19 ou outro número. Backup/restore/expurgo e direitos de menores com gates aplicáveis.",
+    "UX 5 visual aprovado, complemento estados negativos e Voz/relatório requer revisão; writer/source-binding e N4 não aprovados.",
+    "Ações PII/IA/custos e export/receipt sem autorização bloqueiam.",
+    "QA-DATA 27 cenários propostos; revisão decisões temporais/medição/privacidade, não inferir aprovação ou congelamento. consultation_paths referem dez registros oficiais verificados na cópia descartável, ainda não materializados no projeto ativo."
+  ],
+  "consultation_paths": [
+    "references/domain-consultations/bap-evidencias.json",
+    "references/domain-consultations/bap-radar.json",
+    "references/domain-consultations/bap-intervencoes.json",
+    "references/domain-consultations/bap-oficina.json",
+    "references/domain-consultations/bap-missoes.json",
+    "references/domain-consultations/bap-memoria-voz.json",
+    "references/domain-consultations/bap-mapa-infantil.json",
+    "references/domain-consultations/bap-relatorios.json",
+    "references/domain-consultations/bap-ia-consultiva.json",
+    "references/domain-consultations/bap-homologacao.json"
+  ],
+  "specification_path": "docs/planos/bussola-aprendizagem-proposta/functional-spec.json",
+  "specification_sha256": "7511ed296357d7c6aa05f417e955f5f41a25b1687d5b9b760dfb3e141314b7cb",
+  "design_path": "docs/planos/bussola-aprendizagem-proposta/technical-design.json",
+  "design_sha256": "733719c8e44193505db9a829ced2ee8bc21ade09c2c0d3a1fc5b27bd50402a4b",
+  "phases": [
+    {
+      "id": "bap-evidencias",
+      "depends_on": [],
+      "deliverables": [
+        "Entrega incremental delimitada bap-evidencias",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "CER-01: Vincular resultado fictício registrado zero e dados ausentes/dispensados/incomparáveis, com três datas e transferência; razões de exclusão explícitas e zero preservado.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-evidencias.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-evidencias.spec.mjs tests/bussola-evidencias.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-evidencias",
+          "requirement_ids": [
+            "CER-01",
+            "CER-06"
+          ],
+          "scenario_ids": [
+            "CER-01-S1",
+            "CER-01-S2",
+            "CER-06-S1",
+            "CER-06-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "src/runtime/local-app.mjs",
+            "tests/bussola-evidencias.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-evidencias",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-evidencias.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-evidencias.spec.mjs tests/bussola-evidencias.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-evidencias.test.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "CER-01",
+              "CER-06"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-radar",
+      "depends_on": [
+        "bap-evidencias"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-radar",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "CER-02: Executar séries 40/42/41 meta70, 80/81/79, 40/65/45, 40/50/65; exibir regra configurável n3/14dias/janela60/delta5pp a validar, não ranking nem conversão ordinal; resultados respectivamente conferir, sem sinal, inconclusivo, progresso observado.",
+        "CER-03: Educação Infantil exclusivamente narrativa, campo/vivência/brincar/observação; bloquear nota, percentual, score, ranking, estagnação, inclusive tentativa API/relatório/IA/adulteração segmento.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "BAP-07: turma fictícia tem quatro séries exemplares CER-02 e mais dois com ausência/insuficiência, outra turma e outro ano; Radar exibe seis elegíveis, distribuição fiel, exclusões detalhadas e nenhum ranking; filtro/transferência/revisão recalcula e invalida sugestão.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-radar.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-radar.spec.mjs tests/bussola-radar.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-radar",
+          "requirement_ids": [
+            "CER-02",
+            "CER-03",
+            "CER-06",
+            "BAP-07"
+          ],
+          "scenario_ids": [
+            "CER-02-S1",
+            "CER-02-S2",
+            "CER-03-S1",
+            "CER-06-S1",
+            "CER-06-S2",
+            "BAP-07-S1",
+            "BAP-07-S2",
+            "BAP-07-S3"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-radar.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-radar",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-radar.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-radar.spec.mjs tests/bussola-radar.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-radar.test.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "CER-02",
+              "CER-03",
+              "CER-06",
+              "BAP-07"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-intervencoes",
+      "depends_on": [
+        "bap-evidencias",
+        "bap-radar"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-intervencoes",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "CER-04: Baseline de evidências, objetivo/prazo/plano, sessão real distinta de agenda, reavaliação comparável, revisão docente, fechamento ou reabertura com novo motivo/revisão.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-intervencoes.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-intervencoes.spec.mjs tests/bussola-intervencoes.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-intervencoes",
+          "requirement_ids": [
+            "CER-04",
+            "CER-06"
+          ],
+          "scenario_ids": [
+            "CER-04-S1",
+            "CER-04-S2",
+            "CER-06-S1",
+            "CER-06-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-intervencoes.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-intervencoes",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-intervencoes.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-intervencoes.spec.mjs tests/bussola-intervencoes.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-intervencoes.test.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "CER-04",
+              "CER-06"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-oficina",
+      "depends_on": [
+        "bap-intervencoes"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-oficina",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "BAP-08: 15 min, sem impressora, material papel/lápis, objetivo leitura e adaptação visual; três propostas compatíveis ou explicitação da ausência. Mudar faixa/tempo/material e regenerar manual; não aplicadas até aceite.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-oficina.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-oficina.spec.mjs tests/bussola-oficina.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-oficina",
+          "requirement_ids": [
+            "BAP-08",
+            "CER-06"
+          ],
+          "scenario_ids": [
+            "BAP-08-S1",
+            "BAP-08-S2",
+            "BAP-08-S3",
+            "CER-06-S1",
+            "CER-06-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-intervencoes.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/oficina.jsx",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/oficina.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-oficina.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-oficina",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-oficina.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-oficina.spec.mjs tests/bussola-oficina.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-oficina.test.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "BAP-08",
+              "CER-06"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-missoes",
+      "depends_on": [
+        "bap-intervencoes",
+        "bap-oficina"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-missoes",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "BAP-09: criar missão, alterar vencimento, executar adaptada, checagem real, agendar revisão 2 dias, adiar, reiniciar offline, sem duplicação/retrodatação.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-missoes.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-missoes.spec.mjs tests/bussola-missoes.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-missoes",
+          "requirement_ids": [
+            "BAP-09",
+            "CER-06"
+          ],
+          "scenario_ids": [
+            "BAP-09-S1",
+            "BAP-09-S2",
+            "BAP-09-S3",
+            "CER-06-S1",
+            "CER-06-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/src/bussola/oficina.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/oficina.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-intervencoes.test.mjs",
+            "tests/bussola-oficina.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/missoes.jsx",
+            "frontend/tests/bussola-missoes.a11y.spec.mjs",
+            "frontend/tests/bussola-missoes.spec.mjs",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/missoes.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-missoes.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-missoes",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-missoes.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-missoes.spec.mjs tests/bussola-missoes.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-missoes.test.mjs",
+            "frontend/tests/bussola-missoes.spec.mjs",
+            "frontend/tests/bussola-missoes.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "BAP-09",
+              "CER-06"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-memoria-voz",
+      "depends_on": [
+        "bap-missoes"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-memoria-voz",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "BAP-10: duas sessões mesmas estratégias com condições diferentes e uma reavaliação incomparável; mostrar ambas e lacunas, sem score causal.",
+        "BAP-11: docente registra reflexão fictícia, edita, retira da prévia e apaga conforme política, nenhum envio externo, sem score ou IA.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-memoria-voz.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-memoria-voz.spec.mjs tests/bussola-memoria-voz.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-memoria-voz",
+          "requirement_ids": [
+            "BAP-10",
+            "BAP-11",
+            "CER-06"
+          ],
+          "scenario_ids": [
+            "BAP-10-S1",
+            "BAP-10-S2",
+            "BAP-11-S1",
+            "BAP-11-S2",
+            "CER-06-S1",
+            "CER-06-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/src/bussola/missoes.jsx",
+            "frontend/src/bussola/oficina.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-missoes.a11y.spec.mjs",
+            "frontend/tests/bussola-missoes.spec.mjs",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/missoes.mjs",
+            "src/modules/bussola/oficina.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-intervencoes.test.mjs",
+            "tests/bussola-missoes.test.mjs",
+            "tests/bussola-oficina.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/memoria-voz.jsx",
+            "frontend/tests/bussola-memoria-voz.a11y.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.spec.mjs",
+            "src/modules/bussola/memoria-voz.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-memoria-voz.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-memoria-voz",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-memoria-voz.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-memoria-voz.spec.mjs tests/bussola-memoria-voz.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-memoria-voz.test.mjs",
+            "frontend/tests/bussola-memoria-voz.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "BAP-10",
+              "BAP-11",
+              "CER-06"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-mapa-infantil",
+      "depends_on": [
+        "bap-evidencias",
+        "bap-oficina",
+        "bap-missoes",
+        "bap-memoria-voz"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-mapa-infantil",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "CER-03: Educação Infantil exclusivamente narrativa, campo/vivência/brincar/observação; bloquear nota, percentual, score, ranking, estagnação, inclusive tentativa API/relatório/IA/adulteração segmento.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "BAP-12: vivência fictícia “explorar sons e formas” com registro narrativo e próximo passo; pouca evidência convite a observar, checagem prática narrativa; export prévia portfólio sem classificação.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-mapa-infantil.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-mapa-infantil.spec.mjs tests/bussola-mapa-infantil.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-mapa-infantil",
+          "requirement_ids": [
+            "CER-03",
+            "CER-06",
+            "BAP-12"
+          ],
+          "scenario_ids": [
+            "CER-03-S1",
+            "CER-06-S1",
+            "CER-06-S2",
+            "BAP-12-S1",
+            "BAP-12-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/src/bussola/memoria-voz.jsx",
+            "frontend/src/bussola/missoes.jsx",
+            "frontend/src/bussola/oficina.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.a11y.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.spec.mjs",
+            "frontend/tests/bussola-missoes.a11y.spec.mjs",
+            "frontend/tests/bussola-missoes.spec.mjs",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/memoria-voz.mjs",
+            "src/modules/bussola/missoes.mjs",
+            "src/modules/bussola/oficina.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-intervencoes.test.mjs",
+            "tests/bussola-memoria-voz.test.mjs",
+            "tests/bussola-missoes.test.mjs",
+            "tests/bussola-oficina.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/mapa-infantil.jsx",
+            "frontend/tests/bussola-mapa-infantil.a11y.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.spec.mjs",
+            "src/modules/bussola/mapa-infantil.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-mapa-infantil.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-mapa-infantil",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-mapa-infantil.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-mapa-infantil.spec.mjs tests/bussola-mapa-infantil.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-mapa-infantil.test.mjs",
+            "frontend/tests/bussola-mapa-infantil.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "CER-03",
+              "CER-06",
+              "BAP-12"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-relatorios",
+      "depends_on": [
+        "bap-radar",
+        "bap-intervencoes",
+        "bap-oficina",
+        "bap-missoes",
+        "bap-memoria-voz",
+        "bap-mapa-infantil"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-relatorios",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "CER-05: Selecionar recorte e revisão, digest, export local verificável e abertura dos bytes; fonte alterada invalida preview, erro/cancel preserva anterior, sem envio automático; infantil narrativa.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "BAP-13: percurso completo em três superfícies com massa fictícia, voltar/retomar/histórico, teclado/touch/reduced motion; relatório editável e escopo exato, fonte alterada invalida prévia.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-relatorios.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-relatorios.spec.mjs tests/bussola-relatorios.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-relatorios",
+          "requirement_ids": [
+            "CER-05",
+            "CER-06",
+            "BAP-13"
+          ],
+          "scenario_ids": [
+            "CER-05-S1",
+            "CER-06-S1",
+            "CER-06-S2",
+            "BAP-13-S1",
+            "BAP-13-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/src/bussola/mapa-infantil.jsx",
+            "frontend/src/bussola/memoria-voz.jsx",
+            "frontend/src/bussola/missoes.jsx",
+            "frontend/src/bussola/oficina.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.a11y.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.a11y.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.spec.mjs",
+            "frontend/tests/bussola-missoes.a11y.spec.mjs",
+            "frontend/tests/bussola-missoes.spec.mjs",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/mapa-infantil.mjs",
+            "src/modules/bussola/memoria-voz.mjs",
+            "src/modules/bussola/missoes.mjs",
+            "src/modules/bussola/oficina.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-intervencoes.test.mjs",
+            "tests/bussola-mapa-infantil.test.mjs",
+            "tests/bussola-memoria-voz.test.mjs",
+            "tests/bussola-missoes.test.mjs",
+            "tests/bussola-oficina.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/relatorios.jsx",
+            "frontend/tests/bussola-relatorios.a11y.spec.mjs",
+            "frontend/tests/bussola-relatorios.spec.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/relatorios.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-relatorios.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-relatorios",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-relatorios.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-relatorios.spec.mjs tests/bussola-relatorios.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-relatorios.test.mjs",
+            "frontend/tests/bussola-relatorios.spec.mjs",
+            "frontend/tests/bussola-relatorios.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "CER-05",
+              "CER-06",
+              "BAP-13"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-ia-consultiva",
+      "depends_on": [
+        "bap-oficina",
+        "bap-mapa-infantil",
+        "bap-relatorios"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-ia-consultiva",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "BAP-08: 15 min, sem impressora, material papel/lápis, objetivo leitura e adaptação visual; três propostas compatíveis ou explicitação da ausência. Mudar faixa/tempo/material e regenerar manual; não aplicadas até aceite.",
+        "BAP-11: docente registra reflexão fictícia, edita, retira da prévia e apaga conforme política, nenhum envio externo, sem score ou IA.",
+        "BAP-12: vivência fictícia “explorar sons e formas” com registro narrativo e próximo passo; pouca evidência convite a observar, checagem prática narrativa; export prévia portfólio sem classificação.",
+        "BAP-13: percurso completo em três superfícies com massa fictícia, voltar/retomar/histórico, teclado/touch/reduced motion; relatório editável e escopo exato, fonte alterada invalida prévia.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-ia-consultiva.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-ia-consultiva.spec.mjs tests/bussola-ia-consultiva.a11y.spec.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-ia-consultiva",
+          "requirement_ids": [
+            "BAP-08",
+            "BAP-11",
+            "BAP-12",
+            "BAP-13",
+            "CER-06"
+          ],
+          "scenario_ids": [
+            "BAP-08-S1",
+            "BAP-08-S2",
+            "BAP-08-S3",
+            "BAP-11-S1",
+            "BAP-11-S2",
+            "BAP-12-S1",
+            "BAP-12-S2",
+            "BAP-13-S1",
+            "BAP-13-S2",
+            "CER-06-S1",
+            "CER-06-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/src/bussola/mapa-infantil.jsx",
+            "frontend/src/bussola/memoria-voz.jsx",
+            "frontend/src/bussola/missoes.jsx",
+            "frontend/src/bussola/oficina.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/bussola/relatorios.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.a11y.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.a11y.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.spec.mjs",
+            "frontend/tests/bussola-missoes.a11y.spec.mjs",
+            "frontend/tests/bussola-missoes.spec.mjs",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/bussola-relatorios.a11y.spec.mjs",
+            "frontend/tests/bussola-relatorios.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/mapa-infantil.mjs",
+            "src/modules/bussola/memoria-voz.mjs",
+            "src/modules/bussola/missoes.mjs",
+            "src/modules/bussola/oficina.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/bussola/relatorios.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-intervencoes.test.mjs",
+            "tests/bussola-mapa-infantil.test.mjs",
+            "tests/bussola-memoria-voz.test.mjs",
+            "tests/bussola-missoes.test.mjs",
+            "tests/bussola-oficina.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/bussola-relatorios.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/ia-consultiva.jsx",
+            "frontend/tests/bussola-ia-consultiva.a11y.spec.mjs",
+            "frontend/tests/bussola-ia-consultiva.spec.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/ia-consultiva.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/runtime/database.mjs",
+            "tests/bussola-ia-consultiva.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-ia-consultiva",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-ia-consultiva.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-ia-consultiva.spec.mjs tests/bussola-ia-consultiva.a11y.spec.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-ia-consultiva.test.mjs",
+            "frontend/tests/bussola-ia-consultiva.spec.mjs",
+            "frontend/tests/bussola-ia-consultiva.a11y.spec.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N4",
+            "rationale": "Persistência versionada e possível migração aditiva, fronteiras locais/contratos e dados de menores; rebase sequencial após Studio/LGPD. Homologação altera apenas provas e qualidade, não schema.",
+            "signals": [
+              "multiple_modules",
+              "domain_rules",
+              "data_persistence",
+              "public_contract",
+              "security_boundary",
+              "migration"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "BAP-08",
+              "BAP-11",
+              "BAP-12",
+              "BAP-13",
+              "CER-06"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bap-homologacao",
+      "depends_on": [
+        "bap-relatorios",
+        "bap-ia-consultiva"
+      ],
+      "deliverables": [
+        "Entrega incremental delimitada bap-homologacao",
+        "Revisão independente e E2E real por superfície; sem publicar."
+      ],
+      "acceptance_criteria": [
+        "CER-01: Vincular resultado fictício registrado zero e dados ausentes/dispensados/incomparáveis, com três datas e transferência; razões de exclusão explícitas e zero preservado.",
+        "CER-02: Executar séries 40/42/41 meta70, 80/81/79, 40/65/45, 40/50/65; exibir regra configurável n3/14dias/janela60/delta5pp a validar, não ranking nem conversão ordinal; resultados respectivamente conferir, sem sinal, inconclusivo, progresso observado.",
+        "CER-03: Educação Infantil exclusivamente narrativa, campo/vivência/brincar/observação; bloquear nota, percentual, score, ranking, estagnação, inclusive tentativa API/relatório/IA/adulteração segmento.",
+        "CER-04: Baseline de evidências, objetivo/prazo/plano, sessão real distinta de agenda, reavaliação comparável, revisão docente, fechamento ou reabertura com novo motivo/revisão.",
+        "CER-05: Selecionar recorte e revisão, digest, export local verificável e abertura dos bytes; fonte alterada invalida preview, erro/cancel preserva anterior, sem envio automático; infantil narrativa.",
+        "CER-06: Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático.",
+        "BAP-07: turma fictícia tem quatro séries exemplares CER-02 e mais dois com ausência/insuficiência, outra turma e outro ano; Radar exibe seis elegíveis, distribuição fiel, exclusões detalhadas e nenhum ranking; filtro/transferência/revisão recalcula e invalida sugestão.",
+        "BAP-08: 15 min, sem impressora, material papel/lápis, objetivo leitura e adaptação visual; três propostas compatíveis ou explicitação da ausência. Mudar faixa/tempo/material e regenerar manual; não aplicadas até aceite.",
+        "BAP-09: criar missão, alterar vencimento, executar adaptada, checagem real, agendar revisão 2 dias, adiar, reiniciar offline, sem duplicação/retrodatação.",
+        "BAP-10: duas sessões mesmas estratégias com condições diferentes e uma reavaliação incomparável; mostrar ambas e lacunas, sem score causal.",
+        "BAP-11: docente registra reflexão fictícia, edita, retira da prévia e apaga conforme política, nenhum envio externo, sem score ou IA.",
+        "BAP-12: vivência fictícia “explorar sons e formas” com registro narrativo e próximo passo; pouca evidência convite a observar, checagem prática narrativa; export prévia portfólio sem classificação.",
+        "BAP-13: percurso completo em três superfícies com massa fictícia, voltar/retomar/histórico, teclado/touch/reduced motion; relatório editável e escopo exato, fonte alterada invalida prévia.",
+        "Consultas atuais fase-específica, autorização exata, regressão e prova candidata, sem dados reais."
+      ],
+      "validation_commands": [
+        "node --test tests/bussola-homologacao.test.mjs",
+        "npm --prefix frontend run build",
+        "npm --prefix frontend run test:browser -- tests/bussola-homologacao.spec.mjs tests/bussola-homologacao.a11y.spec.mjs",
+        "node desktop/installed-e2e.mjs",
+        "node android/qa-e2e.mjs"
+      ],
+      "tasks": [
+        {
+          "id": "implementar-homologacao",
+          "requirement_ids": [
+            "CER-01",
+            "CER-02",
+            "CER-03",
+            "CER-04",
+            "CER-05",
+            "CER-06",
+            "BAP-07",
+            "BAP-08",
+            "BAP-09",
+            "BAP-10",
+            "BAP-11",
+            "BAP-12",
+            "BAP-13"
+          ],
+          "scenario_ids": [
+            "CER-01-S1",
+            "CER-01-S2",
+            "CER-02-S1",
+            "CER-02-S2",
+            "CER-03-S1",
+            "CER-04-S1",
+            "CER-04-S2",
+            "CER-05-S1",
+            "CER-06-S1",
+            "CER-06-S2",
+            "BAP-07-S1",
+            "BAP-07-S2",
+            "BAP-07-S3",
+            "BAP-08-S1",
+            "BAP-08-S2",
+            "BAP-08-S3",
+            "BAP-09-S1",
+            "BAP-09-S2",
+            "BAP-09-S3",
+            "BAP-10-S1",
+            "BAP-10-S2",
+            "BAP-11-S1",
+            "BAP-11-S2",
+            "BAP-12-S1",
+            "BAP-12-S2",
+            "BAP-13-S1",
+            "BAP-13-S2"
+          ],
+          "owner": "application-engineer",
+          "read_files": [
+            "android/app/src/main/java/br/com/planejatech/homologacao/MainActivity.java",
+            "desktop/main.mjs",
+            "desktop/policy.mjs",
+            "desktop/policy.test.mjs",
+            "frontend/package-lock.json",
+            "frontend/package.json",
+            "frontend/src/acomp-agenda.jsx",
+            "frontend/src/acomp-common.jsx",
+            "frontend/src/acomp-diary.jsx",
+            "frontend/src/acomp-reports.jsx",
+            "frontend/src/acomp-students.jsx",
+            "frontend/src/bussola/BussolaPage.jsx",
+            "frontend/src/bussola/bussola.css",
+            "frontend/src/bussola/evidencias.jsx",
+            "frontend/src/bussola/ia-consultiva.jsx",
+            "frontend/src/bussola/intervencoes.jsx",
+            "frontend/src/bussola/mapa-infantil.jsx",
+            "frontend/src/bussola/memoria-voz.jsx",
+            "frontend/src/bussola/missoes.jsx",
+            "frontend/src/bussola/oficina.jsx",
+            "frontend/src/bussola/radar.jsx",
+            "frontend/src/bussola/relatorios.jsx",
+            "frontend/src/estudio.jsx",
+            "frontend/src/main.jsx",
+            "frontend/src/style.css",
+            "frontend/tests/acomp-fixture.mjs",
+            "frontend/tests/alunos.spec.mjs",
+            "frontend/tests/bussola-evidencias.a11y.spec.mjs",
+            "frontend/tests/bussola-evidencias.spec.mjs",
+            "frontend/tests/bussola-ia-consultiva.a11y.spec.mjs",
+            "frontend/tests/bussola-ia-consultiva.spec.mjs",
+            "frontend/tests/bussola-intervencoes.a11y.spec.mjs",
+            "frontend/tests/bussola-intervencoes.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.a11y.spec.mjs",
+            "frontend/tests/bussola-mapa-infantil.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.a11y.spec.mjs",
+            "frontend/tests/bussola-memoria-voz.spec.mjs",
+            "frontend/tests/bussola-missoes.a11y.spec.mjs",
+            "frontend/tests/bussola-missoes.spec.mjs",
+            "frontend/tests/bussola-oficina.a11y.spec.mjs",
+            "frontend/tests/bussola-oficina.spec.mjs",
+            "frontend/tests/bussola-radar.a11y.spec.mjs",
+            "frontend/tests/bussola-radar.spec.mjs",
+            "frontend/tests/bussola-relatorios.a11y.spec.mjs",
+            "frontend/tests/bussola-relatorios.spec.mjs",
+            "frontend/tests/dashboard-estudio.spec.mjs",
+            "frontend/tests/ficha-aluno.spec.mjs",
+            "frontend/tests/relatorios-apoio.spec.mjs",
+            "packaging/homologacao/launcher.mjs",
+            "packaging/homologacao/private-storage.mjs",
+            "packaging/homologacao/session-lock.mjs",
+            "packaging/releases/prepare.mjs",
+            "project.json",
+            "src/modules/acompanhamento/agenda.mjs",
+            "src/modules/acompanhamento/assessment.mjs",
+            "src/modules/acompanhamento/common.mjs",
+            "src/modules/acompanhamento/dashboard.mjs",
+            "src/modules/acompanhamento/diary.mjs",
+            "src/modules/acompanhamento/followup.mjs",
+            "src/modules/acompanhamento/materials.mjs",
+            "src/modules/acompanhamento/migrations.mjs",
+            "src/modules/acompanhamento/portfolio-catalog.mjs",
+            "src/modules/acompanhamento/student-record.mjs",
+            "src/modules/acompanhamento/students.mjs",
+            "src/modules/assistente-externo/authorized-transport.mjs",
+            "src/modules/assistente-externo/catalog.mjs",
+            "src/modules/assistente-externo/store.mjs",
+            "src/modules/bussola/evidencias.mjs",
+            "src/modules/bussola/ia-consultiva.mjs",
+            "src/modules/bussola/intervencoes.mjs",
+            "src/modules/bussola/mapa-infantil.mjs",
+            "src/modules/bussola/memoria-voz.mjs",
+            "src/modules/bussola/migrations.mjs",
+            "src/modules/bussola/missoes.mjs",
+            "src/modules/bussola/oficina.mjs",
+            "src/modules/bussola/radar.mjs",
+            "src/modules/bussola/relatorios.mjs",
+            "src/modules/bussola/store.mjs",
+            "src/modules/documentos/docx.mjs",
+            "src/modules/documentos/reports.mjs",
+            "src/modules/perfil/store.mjs",
+            "src/runtime/database.mjs",
+            "src/runtime/local-app.mjs",
+            "src/runtime/windows-storage-permissions.mjs",
+            "tests/acomp-fixture.mjs",
+            "tests/alunos.test.mjs",
+            "tests/avaliacoes.test.mjs",
+            "tests/bussola-evidencias.test.mjs",
+            "tests/bussola-ia-consultiva.test.mjs",
+            "tests/bussola-intervencoes.test.mjs",
+            "tests/bussola-mapa-infantil.test.mjs",
+            "tests/bussola-memoria-voz.test.mjs",
+            "tests/bussola-missoes.test.mjs",
+            "tests/bussola-oficina.test.mjs",
+            "tests/bussola-radar.test.mjs",
+            "tests/bussola-relatorios.test.mjs",
+            "tests/relatorios-apoio.test.mjs",
+            "tools/PlanejaTech.IA.Toolkit/fabrica/validation-profiles.json"
+          ],
+          "write_files": [
+            "android/qa-e2e.mjs",
+            "desktop/installed-e2e.mjs",
+            "frontend/tests/bussola-homologacao.a11y.spec.mjs",
+            "frontend/tests/bussola-homologacao.spec.mjs",
+            "tests/bussola-homologacao.test.mjs"
+          ],
+          "deliverables": [
+            "Entrega incremental delimitada bap-homologacao",
+            "Revisão independente e E2E real por superfície; sem publicar."
+          ],
+          "validation_commands": [
+            "node --test tests/bussola-homologacao.test.mjs",
+            "npm --prefix frontend run build",
+            "npm --prefix frontend run test:browser -- tests/bussola-homologacao.spec.mjs tests/bussola-homologacao.a11y.spec.mjs",
+            "node desktop/installed-e2e.mjs",
+            "node android/qa-e2e.mjs"
+          ],
+          "test_paths": [
+            "tests/bussola-homologacao.test.mjs",
+            "frontend/tests/bussola-homologacao.spec.mjs",
+            "frontend/tests/bussola-homologacao.a11y.spec.mjs",
+            "desktop/installed-e2e.mjs",
+            "android/qa-e2e.mjs"
+          ],
+          "experience_impact": {
+            "classification": "direct",
+            "rationale": "Jornada pedagógica compartilhada e responsiva, estados positivos e negativos.",
+            "affected_journeys": [
+              "Bússola da Aprendizagem"
+            ]
+          },
+          "architecture_impact": {
+            "classification": "N3",
+            "rationale": "Validação três interfaces, integração e segurança; sem alteração de domínio/schema nessa fase.",
+            "signals": [
+              "multiple_modules",
+              "quality_attribute",
+              "security_boundary"
+            ],
+            "affected_modules": [
+              "evidencias",
+              "intervencao",
+              "apresentacao"
+            ],
+            "evidence_requirement_ids": [
+              "CER-01",
+              "CER-02",
+              "CER-03",
+              "CER-04",
+              "CER-05",
+              "CER-06",
+              "BAP-07",
+              "BAP-08",
+              "BAP-09",
+              "BAP-10",
+              "BAP-11",
+              "BAP-12",
+              "BAP-13"
+            ],
+            "decision_refs": [
+              "docs/planos/bussola-aprendizagem-proposta/architecture-decision.json",
+              "docs/planos/bussola-aprendizagem-proposta/technical-design.json"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "architecture_sha256": "ad814af882ec2f795c1d6c0c056160e17eab383ab5fc305a556b9add0fa1d6d2"
+}

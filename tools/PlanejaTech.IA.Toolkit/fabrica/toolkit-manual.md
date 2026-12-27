@@ -8,6 +8,8 @@ Papéis, rotas e comandos em relatórios são inventário de capacidade, não re
 
 No Windows, primeiro diferencie bloqueio de `npm.ps1` por Execution Policy de `EPERM`/`Access is denied` ao iniciar processos no host. Sem administrador, tente `node .\\node_modules\\npm\\bin\\npm-cli.js ...` ou `npm.cmd ...` quando disponíveis. Se Node direto também falhar, registre a restrição de host; não desative políticas nem eleve privilégios como primeira recuperação.
 
+Para requisitos nativos contextuais, os comandos `native-inventory-pe` e `native-inventory-check` validam evidência selada por stdin, sem descobrir ou executar ferramentas nem afirmar a prontidão do host. Consulte o [contrato P0](../../docs/inicio/decisao-tecnologica.md#inventário-nativo-p0-validação-estática-de-evidência-selada); não constitui gate ou requisito universal.
+
 ## Uso a partir da raiz
 
 Adoção na cópia atual: `onboarding` identifica somente os dados ausentes; `adopt-project --name Nome --context-file PATH --technology-file DECISAO --dry-run` simula e o mesmo comando sem --dry-run aplica a identidade e o contexto, preservando a pasta raiz e o Git. Consulte [adoção guiada](../../docs/inicio/adotar-projeto.md). A operação exige baseline sem conflitos e bloqueia remotos canônicos. `restore-adoption --journal PATH` ou o recover.mjs do backup permite recuperação protegida por hashes.

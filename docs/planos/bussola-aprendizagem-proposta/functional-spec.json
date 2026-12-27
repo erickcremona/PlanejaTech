@@ -1,0 +1,402 @@
+{
+  "schema_version": 1,
+  "context_sha256": "21af4b8cc49c73e048877bb91a1d700194bd201bdc5616ba443ef0065ea5be45",
+  "requirements": [
+    {
+      "id": "CER-01",
+      "description": "Evidência comparável: objetivo/instrumento/rubrica/escala e versões, turma/ano/componente/enrollment vigente/data/revisão. Mesma chave e critério ou equivalência justificada pelo professor, versionada; não por título. Migração não inventa skill/meta/score/vínculo. Transferência separa recortes, histórico anterior somente escolha explícita comparável. Zero registrado conta; pendente/ausente/dispensado/nulo/incomparável não vira zero. Alteração fonte/política torna análise stale e exige revisão. Expor fonte, exclusão e razão.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/0",
+          "quote": "CER-01..06 preservados: scoping turma/enrollment/ano/componente/objetivo/data/rubrica/instrumento/versão, zero recorded válido, missing/ausente/dispensado/incomparável excluídos com motivos, mínimo temporal e meta explícita, policy/revision e fonte versionadas, no ranking/causalidade/diagnóstico. Regra n3/dias14/janela60/delta5pp é hipótese configurável a validar, não normativa."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "CER-01-S1",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Vincular resultado fictício registrado zero e dados ausentes/dispensados/incomparáveis, com três datas e transferência; razões de exclusão explícitas e zero preservado."
+        },
+        {
+          "id": "CER-01-S2",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Editar rubrica ou política torna cálculo stale; equivalência só se justificada e aprovada, fonte imutável, conflito/replay rejeitado."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "cross_system_consistency",
+          "evidence": "CER-01..06 preservados: scoping turma/enrollment/ano/componente/objetivo/data/rubrica/instrumento/versão, zero recorded válido, missing/ausente/dispensado/incomparável excluídos com motivos, mínimo temporal e meta explícita, policy/revision e fonte versionadas, no ranking/causalidade/diagnóstico. Regra n3/dias14/janela60/delta5pp é hipótese configurável a validar, não normativa."
+        }
+      ]
+    },
+    {
+      "id": "CER-02",
+      "description": "Indicadores formativos Fundamental/Médio: política determinística, configurável e versionada. Exemplo inicial a validar com domínio (não norma): ≥3 resultados comparáveis em 3 datas, ≥14 dias dentro de janela 60 dias, meta explícita, δ5 pp. Valores originais preservados; percentual pontuação/máximo apenas escala comparável; representar várias evidências no dia por regra explícita. Série 40/42/41 com meta70 sugere conferir; 80/81/79 sem alerta por estabilidade acima meta; 40/65/45 inconclusiva; 40/50/65 progresso observado. Sem meta/mínimo, “Dados insuficientes”. Conceito ordinal permanece categoria, sem conversão numérica; frequência/entrega contexto não aprendizagem. Nenhum diagnóstico, causalidade, recomendação institucional de aprovação, média oficial ou previsão. Mostrar regra/versionamento/data e incerteza, decisão humana confirmar, descartar, adiar. Sem sinal não prova domínio; evidência inválida não produz ação.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/0",
+          "quote": "CER-01..06 preservados: scoping turma/enrollment/ano/componente/objetivo/data/rubrica/instrumento/versão, zero recorded válido, missing/ausente/dispensado/incomparável excluídos com motivos, mínimo temporal e meta explícita, policy/revision e fonte versionadas, no ranking/causalidade/diagnóstico. Regra n3/dias14/janela60/delta5pp é hipótese configurável a validar, não normativa."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "CER-02-S1",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Executar séries 40/42/41 meta70, 80/81/79, 40/65/45, 40/50/65; exibir regra configurável n3/14dias/janela60/delta5pp a validar, não ranking nem conversão ordinal; resultados respectivamente conferir, sem sinal, inconclusivo, progresso observado."
+        },
+        {
+          "id": "CER-02-S2",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Sem meta/data/mínimo ou critério comparável mostrar dados insuficientes, sem diagnóstico. Professor decide confirmar/descartar/adiar."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "cross_system_consistency",
+          "evidence": "CER-01..06 preservados: scoping turma/enrollment/ano/componente/objetivo/data/rubrica/instrumento/versão, zero recorded válido, missing/ausente/dispensado/incomparável excluídos com motivos, mínimo temporal e meta explícita, policy/revision e fonte versionadas, no ranking/causalidade/diagnóstico. Regra n3/dias14/janela60/delta5pp é hipótese configurável a validar, não normativa."
+        }
+      ]
+    },
+    {
+      "id": "CER-03",
+      "description": "Infantil: exclusivamente narrativa de experiências, campos/objetivos contextualizados, brincar e interação, observações, produções e portfólio; sem notas, score, percentuais de aprendizagem, ranking, estagnação ou classificação, inclusive API/export/IA. Frequência administrativa separada. Poucos registros convidam a observar outra vivência, não inferem atraso.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/5",
+          "quote": "Infantil CER-03/BAP-12 Mapa de Descobertas exclusivamente narrativo de campos/vivências/brincar/interações, portfólio e próxima exploração; API/UI/relatórios/IA rejeitam score/notas/ranking/estagnação/diagnóstico, frequência administrativa separada."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "CER-03-S1",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Educação Infantil exclusivamente narrativa, campo/vivência/brincar/observação; bloquear nota, percentual, score, ranking, estagnação, inclusive tentativa API/relatório/IA/adulteração segmento."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "regulated_data_boundary",
+          "evidence": "Infantil CER-03/BAP-12 Mapa de Descobertas exclusivamente narrativo de campos/vivências/brincar/interações, portfólio e próxima exploração; API/UI/relatórios/IA rejeitam score/notas/ranking/estagnação/diagnóstico, frequência administrativa separada."
+        }
+      ]
+    },
+    {
+      "id": "CER-04",
+      "description": "Ciclo intervenção: baseline por IDs/revisão, objetivo/meta e plano; sessão executada e data real separadas de agendamento; reavaliação posterior em mesmo objetivo/critério, se não comparável registrar sem delta; resultado humano, justificativa e próximo passo. Estados rascunho→planejada→em realização→aguardando reavaliação→revisão docente→encerrada ou replanejada/cancelada; reabrir com novo ciclo/revisão e motivo. Atraso administrativo não aprendizado. Sem conclusão automática. Legado de ação manual preservado; vincular explicitamente sem inventar baseline.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/3",
+          "quote": "Ciclo CER-04 e Missões BAP-09: baseline/meta/prazo planejado, execução real e data, checagem prática, reavaliação comparável posterior, fechamento e reabertura humana com motivo, revisão espaçada configurável sem eficácia presumida, agenda opt-in e sem duplicação após restart."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "CER-04-S1",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Baseline de evidências, objetivo/prazo/plano, sessão real distinta de agenda, reavaliação comparável, revisão docente, fechamento ou reabertura com novo motivo/revisão."
+        },
+        {
+          "id": "CER-04-S2",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Reavaliação incomparável não delta; atraso/presença não aprendizado; cancel/restart/conflict não inventam sessão nem removem original."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "cross_system_consistency",
+          "evidence": "Ciclo CER-04 e Missões BAP-09: baseline/meta/prazo planejado, execução real e data, checagem prática, reavaliação comparável posterior, fechamento e reabertura humana com motivo, revisão espaçada configurável sem eficácia presumida, agenda opt-in e sem duplicação após restart."
+        }
+      ]
+    },
+    {
+      "id": "CER-05",
+      "description": "Relatórios opt-in, recortes e fontes, dados observados, análise qualificada, sessão real, reavaliação e próxima ação; revisão docente/digest antes de export local, formato conforme evidência real; sem entrega automática à escola/família. Mudança de fonte/revisão invalida prévia. Infantil somente portfólio narrativo. Painel agregado filtrado, sem ranking.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/6",
+          "quote": "Relatório CER-05/BAP-13 revisável, recorte e source digest, mudança invalida prévia; export local e abertura com bytes/destino verificados quando possível, download solicitado não é salvo confirmado, erros/cancelamento preservam rascunho; nenhum envio automático."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "CER-05-S1",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Selecionar recorte e revisão, digest, export local verificável e abertura dos bytes; fonte alterada invalida preview, erro/cancel preserva anterior, sem envio automático; infantil narrativa."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "cross_system_consistency",
+          "evidence": "Relatório CER-05/BAP-13 revisável, recorte e source digest, mudança invalida prévia; export local e abertura com bytes/destino verificados quando possível, download solicitado não é salvo confirmado, erros/cancelamento preservam rascunho; nenhum envio automático."
+        }
+      ]
+    },
+    {
+      "id": "CER-06",
+      "description": "Segurança e robustez: acesso por sessão e scope em backend, dados mínimos, offline, sem transmissão de identificável ou texto pessoal a IA, sem logs sensíveis. Retenção/direitos/ACL/backup/restauração/expurgo/rollback coordenados com LGPD, não declarar adequação legal sem revisão. Idempotência, revisões/conflict, atomicidade, data integridade e preservação histórico.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/7",
+          "quote": "E2E com massa fictícia nas três interfaces e regressão existente; conflitos, replay, revisão stale, atomicidade, backup/restauração/expurgo/atualização, ACL e não vazamento de dados de menores; acessibilidade/foco/teclado/reduced motion/mobile compacto e prova efetiva."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "CER-06-S1",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Negar outro perfil/turma/ano/enrollment, replay/conflito e dados reais em QA; sem dados identificáveis e texto pessoal em prompt/log, nenhum custo/geração/envio automático."
+        },
+        {
+          "id": "CER-06-S2",
+          "given": "Perfil e massa sintética aprovados; política e dados de origem versionados",
+          "when": "Executar jornada e negativos definidos na proposta R2",
+          "then": "Backup privado antes de migration, restore em cópia, rollback/expurgo e registro de direitos/retention; falha/concurrency/restart preserva dados; sem declarar LGPD por teste."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "regulated_data_boundary",
+          "evidence": "E2E com massa fictícia nas três interfaces e regressão existente; conflitos, replay, revisão stale, atomicidade, backup/restauração/expurgo/atualização, ACL e não vazamento de dados de menores; acessibilidade/foco/teclado/reduced motion/mobile compacto e prova efetiva."
+        }
+      ]
+    },
+    {
+      "id": "BAP-07",
+      "description": "Radar da Turma: Agregado por professor/turma/ano/componente/objetivo/período e política. Mostrar universo elegível, analisável e insuficiente, contagem de evidências, motivos das exclusões; categorias “vale conferir”, “sem sinal nos dados disponíveis”, “inconclusivo”, “dados insuficientes”; nenhuma comparação entre alunos, ordenação por classificação ou exclusão silenciosa. Lista em ordem neutra escolhida (alfabética/recorte), filtros transparentes. O docente pode escolher alunos para grupo TEMPORÁRIO de atividade por objetivo/estratégia; sugestão de grupo somente explícita a partir de critérios pedagógicos comparáveis, sem atribuição automática. Não reusar grupo como etiqueta ou característica; expiração/finalidade, revisão da matrícula, alteração e dissolução. Sem divulgar lista externa.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/1",
+          "quote": "Radar (BAP-07) evidencia denominadores/analisáveis/insuficientes/exclusões, sugestão transparente e temporária de grupo por objetivo, professor edita/confirma, expira e revê matrícula; nenhum rótulo permanente."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "BAP-07-S1",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Radar da Turma em fluxo real",
+          "then": "turma fictícia tem quatro séries exemplares CER-02 e mais dois com ausência/insuficiência, outra turma e outro ano; Radar exibe seis elegíveis, distribuição fiel, exclusões detalhadas e nenhum ranking; filtro/transferência/revisão recalcula e invalida sugestão."
+        },
+        {
+          "id": "BAP-07-S2",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Radar da Turma em fluxo real",
+          "then": "grupo proposta editado e confirmado manualmente, exclui outro recorte, expira e não vira atributo; reabertura não ressuscita sem consentimento."
+        },
+        {
+          "id": "BAP-07-S3",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Radar da Turma em fluxo real",
+          "then": "Infantil entra Mapa de Descobertas, jamais sinais quantitativos ou agrupamento por desempenho."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "multiple_components",
+          "evidence": "Radar (BAP-07) evidencia denominadores/analisáveis/insuficientes/exclusões, sugestão transparente e temporária de grupo por objetivo, professor edita/confirma, expira e revê matrícula; nenhum rótulo permanente."
+        }
+      ]
+    },
+    {
+      "id": "BAP-08",
+      "description": "Oficina de estratégias: Professor seleciona objetivo, segmento/faixa etária, tempo disponível, materiais acessíveis e preferências de acessibilidade; mostrar três caminhos editáveis com finalidade, passos, preparação, adaptações/opções e checagem formativa breve. Exemplo concreto/visual, atividade guiada em pares ou individual e exploração/jogo contextual, selecionar só adequados às restrições; quando catálogo não oferece três adequadas, informar quantas e oferecer “Criar manualmente”, jamais inventar compatibilidade. Opcional IA pode sugerir nova proposta mediante ação explícita e texto mínimo genérico, sem nome/ID/data identificadora/histórico individual/nota/frequência/voz/foto/texto sensível de menor, nem combinação reidentificável; permitir editar/rejeitar/gerar outra sem aplicar nem custo involuntário. IA desligada/offline/indisponível: catálogo e editor funcionam. Professor autoriza aplicação; registrar autoria e versão local.\nMaterial reutilizado por referência estável artefato/revisão/hash do Estúdio realmente aprovado e disponível, com nome/uso/preview e finalidade; uma ação liga o material, não copia dados de menor ou duplica mídia. Sem acoplar o motor de vídeo nem depender de entrega do Estúdio; se indisponível/recusado, manual e material já aprovado, referência quebrada informa e permite substituir; não publicar, baixar externamente ou gerar direitos por inferência. Alteração ou expurgo do artefato invalida referência sem sobrescrever autoria ou fingir bytes. Verificar direitos e segurança antes do uso/export; integração futura apenas contrato versionado, depois gate real.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/2",
+          "quote": "Oficina (BAP-08) mostra caminhos por objetivo/segmento/faixa/tempo/material/acessibilidade, três se adequados ou explica insuficiência; edição manual offline, IA explicitamente opcional, regenerável/rejeitável, nenhuma aplicação automática. Material Studio somente referência aprovada id/revisão/digest, sem dependência do motor; revogar/stale preserva rascunho e oferece manual."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "BAP-08-S1",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Oficina de estratégias em fluxo real",
+          "then": "15 min, sem impressora, material papel/lápis, objetivo leitura e adaptação visual; três propostas compatíveis ou explicitação da ausência. Mudar faixa/tempo/material e regenerar manual; não aplicadas até aceite."
+        },
+        {
+          "id": "BAP-08-S2",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Oficina de estratégias em fluxo real",
+          "then": "IA desligada e falha rede sem bloqueio, tentativa adversarial de prompt com identificável bloqueada na fronteira, nenhuma chamada automática/paid fallback; novo resultado não sobrescreve proposta aceita."
+        },
+        {
+          "id": "BAP-08-S3",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Oficina de estratégias em fluxo real",
+          "then": "link/reuso do artefato fake exato, revisão/hash, nenhum duplicado; artefato removido/stale alerta, ciclo permanece, troca explícita."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "multiple_components",
+          "evidence": "Oficina (BAP-08) mostra caminhos por objetivo/segmento/faixa/tempo/material/acessibilidade, três se adequados ou explica insuficiência; edição manual offline, IA explicitamente opcional, regenerável/rejeitável, nenhuma aplicação automática. Material Studio somente referência aprovada id/revisão/digest, sem dependência do motor; revogar/stale preserva rascunho e oferece manual."
+        }
+      ]
+    },
+    {
+      "id": "BAP-09",
+      "description": "Missões semanais e checagens práticas: A partir de sessão/intervenção ou planejamento, criar cartão de missão com objetivo, turma/grupo temporário, duração, passos, material e data; check-in breve “feito / adaptado / não aconteceu”, observação da sessão e checagem formativa prática opcional. Não confundir data prevista e execução, nem presença ou entrega com aprendizagem. Reavaliação por objetivo/rubrica comparável; revisar a partir de evidência e anotar próxima ação. Revisão espaçada agenda local configurável (ex. 2/7/14 dias a validar, não promessa de eficácia), horários e lembretes opt-in, editar/pausar/cancelar/adiar, sem notificar escola/alunos automaticamente; recomendações não tornam pendência em falha pedagógica. Integrar agenda existente sem duplicar registros. Infantil missões são vivências e observações narrativas, não testes classificatórios.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/3",
+          "quote": "Ciclo CER-04 e Missões BAP-09: baseline/meta/prazo planejado, execução real e data, checagem prática, reavaliação comparável posterior, fechamento e reabertura humana com motivo, revisão espaçada configurável sem eficácia presumida, agenda opt-in e sem duplicação após restart."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "BAP-09-S1",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Missões semanais e checagens práticas em fluxo real",
+          "then": "criar missão, alterar vencimento, executar adaptada, checagem real, agendar revisão 2 dias, adiar, reiniciar offline, sem duplicação/retrodatação."
+        },
+        {
+          "id": "BAP-09-S2",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Missões semanais e checagens práticas em fluxo real",
+          "then": "calendário vencido sem execução, presença ausente e nota não lançada não geram resultado; grupo expirado/transferência pede revisão antes sessão."
+        },
+        {
+          "id": "BAP-09-S3",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Missões semanais e checagens práticas em fluxo real",
+          "then": "alterar política de revisão não muda histórico, cancelar não apaga evidência, tarefas Infantis sem nota."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "multiple_components",
+          "evidence": "Ciclo CER-04 e Missões BAP-09: baseline/meta/prazo planejado, execução real e data, checagem prática, reavaliação comparável posterior, fechamento e reabertura humana com motivo, revisão espaçada configurável sem eficácia presumida, agenda opt-in e sem duplicação após restart."
+        }
+      ]
+    },
+    {
+      "id": "BAP-10",
+      "description": "Memória de estratégias: Registro de estratégia e versão, objetivo, condições observadas (idade/tempo/material, contexto), sessão efetiva, evidência e reavaliação comparável se houver, descrição docente de resultados/desvios/limitações. Confundidores: presença, mudança instrumento, intervalo, alteração de contexto, apoio concomitante e ausência de dados; apresentar como observação, não efeito causal. Reuso/cópia consciente para nova turma com parâmetros próprios, não transportar IDs de alunos, nem classificar estratégia por porcentagem de sucesso, ranking ou eficácia garantida. Filtros neutros e relato revisável. Explícita separação entre relato manual e métricas observadas CER-02.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/4",
+          "quote": "Memória BAP-10 relata estratégia/contexto/evidência/desvios/confundidores sem score causal; Voz BAP-11 reflexão voluntária e mediada local, origem declarada, editável/omi­tível, sem câmera/microfone por padrão, sem inferir emoção/saúde ou converter nota."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "BAP-10-S1",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Memória de estratégias em fluxo real",
+          "then": "duas sessões mesmas estratégias com condições diferentes e uma reavaliação incomparável; mostrar ambas e lacunas, sem score causal."
+        },
+        {
+          "id": "BAP-10-S2",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Memória de estratégias em fluxo real",
+          "then": "reutilizar para outra turma gera novo rascunho genérico, sem referências individuais do original. Revisar conflito/expurgo e preservar evidência original legalmente aplicável."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "multiple_components",
+          "evidence": "Memória BAP-10 relata estratégia/contexto/evidência/desvios/confundidores sem score causal; Voz BAP-11 reflexão voluntária e mediada local, origem declarada, editável/omi­tível, sem câmera/microfone por padrão, sem inferir emoção/saúde ou converter nota."
+        }
+      ]
+    },
+    {
+      "id": "BAP-11",
+      "description": "Voz do aluno: Reflexão local voluntária e mediada pelo professor (ex. “o que consegui explicar?”, “o que quero tentar de novo?”), opção registro de fala transcrita manualmente ou texto breve, sem acesso discente por conta online. Indicar se relato foi ditado, escrito ou anotado pelo docente e data/contexto/consentimento aplicável; autor pode corrigir/omitir e revisar antes de relatório. Não diagnosticar emoção, saúde, personalidade ou motivação a partir de fala, não converter em nota/score e não publicar. Não gravar áudio/foto por padrão; proposta não adiciona captura efetiva de imagem/voz, exige futura avaliação própria se solicitada. Acesso e minimização, não incluir dados de terceiros; expurgo/direitos.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/4",
+          "quote": "Memória BAP-10 relata estratégia/contexto/evidência/desvios/confundidores sem score causal; Voz BAP-11 reflexão voluntária e mediada local, origem declarada, editável/omi­tível, sem câmera/microfone por padrão, sem inferir emoção/saúde ou converter nota."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "BAP-11-S1",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Voz do aluno em fluxo real",
+          "then": "docente registra reflexão fictícia, edita, retira da prévia e apaga conforme política, nenhum envio externo, sem score ou IA."
+        },
+        {
+          "id": "BAP-11-S2",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Voz do aluno em fluxo real",
+          "then": "campo livre com informação sensível nunca entra automaticamente em prompt, exportação só após revisão e seleção, autorização/recorte e logs sanitizados."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "regulated_data_boundary",
+          "evidence": "Memória BAP-10 relata estratégia/contexto/evidência/desvios/confundidores sem score causal; Voz BAP-11 reflexão voluntária e mediada local, origem declarada, editável/omi­tível, sem câmera/microfone por padrão, sem inferir emoção/saúde ou converter nota."
+        }
+      ]
+    },
+    {
+      "id": "BAP-12",
+      "description": "Mapa de Descobertas Infantil: Jornada de uma vivência lúdica: campo de experiência, intenção, contexto, interação/brincadeira, registro narrativo datado, produção/reflexão opcional textual, próxima oportunidade de explorar; coleção cronológica e síntese autorada, sem inferência de atraso/diagnóstico, score/nota/semáforo/ranking/meta comparativa numérica, sem voz/foto por padrão. Oferecer próximas vivências editáveis pelo professor, materiais adequados à faixa e acessibilidade, nenhuma associação automática entre evidência e habilidade oficial; currículo/rede configurável validado. Portfólio e material Estúdio por referência aprovada quando aplicável. Frequência e contagem de registros administrativas não avaliam desenvolvimento.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/5",
+          "quote": "Infantil CER-03/BAP-12 Mapa de Descobertas exclusivamente narrativo de campos/vivências/brincar/interações, portfólio e próxima exploração; API/UI/relatórios/IA rejeitam score/notas/ranking/estagnação/diagnóstico, frequência administrativa separada."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "BAP-12-S1",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Mapa de Descobertas Infantil em fluxo real",
+          "then": "vivência fictícia “explorar sons e formas” com registro narrativo e próximo passo; pouca evidência convite a observar, checagem prática narrativa; export prévia portfólio sem classificação."
+        },
+        {
+          "id": "BAP-12-S2",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Mapa de Descobertas Infantil em fluxo real",
+          "then": "adulterar parâmetro, deep link ou mudar segmento não habilita números; API rejeita classificação, nenhum dado pessoal em sugestões; não solicitar câmera/microfone."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "regulated_data_boundary",
+          "evidence": "Infantil CER-03/BAP-12 Mapa de Descobertas exclusivamente narrativo de campos/vivências/brincar/interações, portfólio e próxima exploração; API/UI/relatórios/IA rejeitam score/notas/ranking/estagnação/diagnóstico, frequência administrativa separada."
+        }
+      ]
+    },
+    {
+      "id": "BAP-13",
+      "description": "Coordenação e carga de trabalho: Uma seleção de filtro persistida local por professor, formulário breve, defaults editáveis, atalhos claros, ações idempotentes e resumo em linguagem de professor. “Planejar” pré-preenche campos genéricos a partir de objetivo/estratégia/artefato aprovado; “Registrar em aula” separa sessão factual e reflexão; “Revisar e imprimir” consolida relatório local. Não forçar retenção de histórico IA. Relatórios: trajetória comparável, plano e realização, missões/revisões, reflexão selecionada, portfólio Infantil; digest da versão, bytes/destino real e falha/cancelamento sem falso sucesso, download solicitado distinto de arquivo verificado. Reutilização não duplica conteúdo nem altera origem.",
+      "context_refs": [
+        {
+          "pointer": "/success_criteria/6",
+          "quote": "Relatório CER-05/BAP-13 revisável, recorte e source digest, mudança invalida prévia; export local e abertura com bytes/destino verificados quando possível, download solicitado não é salvo confirmado, erros/cancelamento preservam rascunho; nenhum envio automático."
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "BAP-13-S1",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Coordenação e carga de trabalho em fluxo real",
+          "then": "percurso completo em três superfícies com massa fictícia, voltar/retomar/histórico, teclado/touch/reduced motion; relatório editável e escopo exato, fonte alterada invalida prévia."
+        },
+        {
+          "id": "BAP-13-S2",
+          "given": "Massa fictícia autorizada, professor e recorte escolhidos",
+          "when": "Executar Coordenação e carga de trabalho em fluxo real",
+          "then": "sessão concorrente, restart, quedas/falhas I/O, atualização e restore, expurgo sem órfãos, isolamento e sem regressão nos módulos existentes."
+        }
+      ],
+      "system_design_signals": [
+        {
+          "kind": "regulated_data_boundary",
+          "evidence": "Relatório CER-05/BAP-13 revisável, recorte e source digest, mudança invalida prévia; export local e abertura com bytes/destino verificados quando possível, download solicitado não é salvo confirmado, erros/cancelamento preservam rascunho; nenhum envio automático."
+        }
+      ]
+    }
+  ]
+}

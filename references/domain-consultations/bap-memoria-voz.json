@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-memoria-voz",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: como reaproveitar estratégias e ouvir estudantes sem notas, inferência pessoal ou vazamento?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ies-reflection, ies-data, cast-udl, lgpd, anpd, cne-ei-2024. IES reflexão evidência forte para problemas matemáticos anos 4–8 e certas tarefas; não generalizar emoção, personalidade, eficácia ou julgamento. IES data evidência mínima para colaboração na análise de dados e objetivos. CAST variedade de meios; reflexão voluntária não exige registro digital ou áudio. LGPD/ANPD minimização e melhor interesse caso concreto; professor não é automaticamente titular/representante.",
+    "Recomendação contextual da skill (memoria-e-voz): Voz não é inferência de emoção nem tema sensível; reflexão mediada voluntária, opção de omissão no relatório, não pedir gravação; reaproveitar somente estratégia genérica sem transportar registros."
+  ],
+  "domain_impacts": [
+    "memória registra estratégia/versão, condições, sessão e reavaliação comparável ou lacuna, sem pontuação de eficácia. Reaproveitar em outra turma apenas rascunho genérico sem IDs/textos individuais. Voz do aluno voluntária mediada, texto/transcrição manual, retirar/editar, export opt-in e review; não captura automática de mic/câmera, nem prompt/log contendo texto pessoal. Eliminação/retenção conforme política/autoridade e LGPD separada, não prometer expurgo de cópia externa. BAP-10/11 QA duas sessões condições distintas, reflexão canário sensível não sai, recorte e exclusões.",
+    "Voz não é inferência de emoção nem tema sensível; reflexão mediada voluntária, opção de omissão no relatório, não pedir gravação; reaproveitar somente estratégia genérica sem transportar registros.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

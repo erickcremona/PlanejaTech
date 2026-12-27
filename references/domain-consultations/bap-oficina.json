@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-oficina",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: quais recursos a Oficina pode sugerir sem prescrever caminho único?",
+    "Fontes pertinentes na preparação R6 com recibos reais: cast-udl, ies-reading, ies-math, ies-young-play, ldb, lgpd. CAST propõe flexibilidade de engajamento, representação e expressão, não obriga três alternativas ou formato universal. Guias IES oferecem práticas de leitura/matemática/pre-K condicionadas a idade, tarefa e nível de evidência; não extrapolar para todas habilidades ou infância. LDB deixa currículo e instrumentos à rede/instituição; app não substitui planejamento docente.",
+    "Recomendação contextual da skill (oficina-e-intervencao): Três caminhos são escolha de produto, quando compatíveis; guias não demonstram quantidade ideal, timing de feedback ou redução de carga docente. Manter opção offline e explicar ausência de alternativa."
+  ],
+  "domain_impacts": [
+    "professor informa objetivo/faixa/tempo/material/preferência de acessibilidade, alternativas editáveis adequadas a condições (exemplo 15min papel/lápis sem impressora, adaptação visual), explicitar ausência de opção compatível; condição muda → nova proposta manual, sem apagar aceite. Manual/offline funciona, IA facultativa generic-only sem dados de aluno. Reusar artefato Estúdio ou catálogo por ID/revisão/digest e vínculo autorizado, apenas se contrato estável após EC04/UVD e ownership aprovado; remoção/stale alerta e substituição explícita. BAP-08 não presume motor, plugin, custo ou provedor adicional.",
+    "Três caminhos são escolha de produto, quando compatíveis; guias não demonstram quantidade ideal, timing de feedback ou redução de carga docente. Manter opção offline e explicar ausência de alternativa.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

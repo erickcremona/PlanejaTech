@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "status": "ready",
-  "context_sha256": "90048efe2c32a8b3f6e1e3e069171000d7869fdc6c57f92c4f547e9da5909705",
-  "preparation_sha256": "59a0d2389340ba69ae36feee78c4ecf2c99fbfb96488e0b529cc5fedc0f257d5",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
   "skill_path": "tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md",
-  "skill_sha256": "70bef267350f56bcdaf5d9c4ff882c0ecbf8b071c1d6d797a6c536601d37f848",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
   "preparation_path": "references/domain-preparation.json",
   "adapter_paths": [
     ".agents/skills/planejatech-especialista-dominio/SKILL.md"

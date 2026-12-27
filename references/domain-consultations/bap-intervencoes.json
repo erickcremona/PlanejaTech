@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-intervencoes",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: como documentar retomada sem inventar execução ou atribuir melhora à estratégia?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ldb, cast-udl, ies-reading, ies-math, ies-data. Recuperação está vinculada ao regimento, ao acompanhamento formativo e decisão docente. IES oferece exemplos específicos de retomada e adaptação, não demonstra efeito causal de intervenção do app; CAST orienta variados meios de participação/representação/expressão conforme contexto.",
+    "Recomendação contextual da skill (oficina-e-intervencao): Oportunidade de usar feedback e reavaliar não prova timing ótimo nem benefício causal. Não equiparar observação posterior a efeito do plano; registrar desvio de execução e revisão humana."
+  ],
+  "domain_impacts": [
+    "baseline evidência e digest fixos, meta/objetivo/critério explícito, plano separado de execução efetiva; agenda planejada não é sessão. Reavaliar posterior e comparável, registrar não comparabilidade sem delta, decisão humana de fechar/reabrir com motivo e revisão, preservar fato original. Alterar plano ou política nunca reescreve avaliação. QA CER-04 A01 baseline 01/08/15/03, agenda 16/03, execução 17/03, observação posterior 19/03; variação apenas se critério aprovado, não causa; prazo vencido/ausência não resultado.",
+    "Oportunidade de usar feedback e reavaliar não prova timing ótimo nem benefício causal. Não equiparar observação posterior a efeito do plano; registrar desvio de execução e revisão humana.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {nativeInventoryCommand,nativeInventoryFailure} from './lib/native-inventory.mjs';
 import {inspectProductTools} from './lib/product-tools.mjs';
 import {assessSystemDesign} from './lib/system-design.mjs';
 import {assessArchitecture,inspectArchitectureDecision,architectureDigest} from './lib/architecture-decision.mjs';
@@ -13,11 +14,11 @@ import { initializeDesign,inspectDesign,designHash } from './lib/interface-desig
 import {prepareActionPlan,sddDelegation,sddStatus} from './lib/sdd-workflow.mjs';
 import {completeSDDTask} from './lib/sdd-completion.mjs';
 import { interfaceRegistry } from './lib/interface-selection.mjs';
-import { prepareInterface, interfaceStatus, recoverInterface } from './lib/interface-profile.mjs';
+import { prepareInterface,prepareSupplementalInterface, interfaceStatus, recoverInterface } from './lib/interface-profile.mjs';
 import { generateInterface, validateInterface } from './lib/interface-generator.mjs';
 import {recordUiSources,authorizeUiSource} from './lib/ui-isolated-linux.mjs';
 import { readFileSync, writeFileSync, existsSync, lstatSync } from 'node:fs';
-import { contained } from './lib/paths.mjs';
+import { contained, assertNoLinks } from './lib/paths.mjs';
 import { dotnetSourceDigest } from './lib/isolated-validation.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -32,6 +33,7 @@ import { createProject } from './lib/project-generator.mjs';
 import { adoptProject, onboarding } from './lib/project-adoption.mjs';
 import { inspectTechnologyDecision, technologyContextHash } from './lib/technology-decision.mjs';
 import { assessContext, inspectPreparation } from './lib/domain-specialist.mjs';
+import { collectTechnicalResearch,revalidateTechnicalResearch,inspectTechnicalResearch,readTechnicalJson,readTechnicalFile,technicalResearchHash } from './lib/technical-research.mjs';
 import { collectResearch, verifyResearch, diagnoseResearch } from './lib/domain-research.mjs';
 import { inspectCapabilityRecommendations } from './lib/capability-recommendations.mjs';
 import { capabilityRecommendationsStatus } from './lib/capability-recommendations.mjs';
@@ -54,7 +56,7 @@ const help = `PlanejaTech Toolkit — Node.js >=24.14.0
   help
   system-design-assess --context-file PATH --specification-file PATH
   architecture-assess --context-file PATH [--requirements-file PATH] [--repo PATH]
-  architecture-check --context-file PATH --technology-file PATH --decision-file PATH [--repo PATH]
+  architecture-check --context-file PATH --technology-file PATH --decision-file PATH [--preparation-file PATH --technical-research-file PATH] [--repo PATH]
   architecture-hash --decision-file PATH
   architecture-status [--repo PATH] [--project ID]
   architecture-baseline [--repo PATH] [--project ID]
@@ -80,7 +82,7 @@ const help = `PlanejaTech Toolkit — Node.js >=24.14.0
   ui-design-hash [--repo PATH]
   ui-design-init [--repo PATH]
   ui-design-check [--repo PATH]
-  ui-prepare [--repo PATH] [--dry-run]
+  ui-prepare [--repo PATH] [--technical-research-file PATH] [--dry-run]
   ui-recover [--repo PATH]
   ui-status [--repo PATH]
   ui-generate [--repo PATH] [--dry-run]
@@ -111,6 +113,9 @@ const help = `PlanejaTech Toolkit — Node.js >=24.14.0
   secret-scan [--repo PATH]
   research-diagnose --context-file PATH --preparation-file PATH [--offline]
   research-collect --context-file PATH --preparation-file PATH --output PATH
+  technical-research-collect --context-file PATH --decision-file PATH --preparation-file PATH --technical-research-file PATH --output PATH
+  technical-research-revalidate --context-file PATH --decision-file PATH --preparation-file PATH --technical-research-file PATH --output PATH
+  technical-research-check --context-file PATH --decision-file PATH --preparation-file PATH --technical-research-file PATH [--repo PATH]
   specialist-check --context-file PATH --preparation-file PATH
   specialist-prepare --repo PATH --preparation-file PATH
   specialist-status [--repo PATH]
@@ -120,13 +125,15 @@ const help = `PlanejaTech Toolkit — Node.js >=24.14.0
   coherence-run [--repo PATH]
   coherence-check --repo PATH --report-file PATH
   coherence-status [--repo PATH]
-  technology-check --context-file PATH [--decision-file PATH] [--repo PATH]
+  native-inventory-pe --sha256 HASH (bytes PE via stdin)
+  native-inventory-check --manifest-sha256 HASH --context-sha256 HASH --decision-sha256 HASH --requirements-sha256 HASH (JSON compacto via stdin)
+  technology-check --context-file PATH [--decision-file PATH] [--preparation-file PATH --technical-research-file PATH] [--repo PATH]
   onboarding [--repo PATH] [--name NomeProjeto] [--context-file PATH]
-  adopt-project --name NomeProjeto --context-file PATH [--provider codex|claude|cursor|both|all] --preparation-file PATH --technology-file PATH --architecture-file PATH [--repo PATH] [--dry-run] [--details] [--progress]
+  adopt-project --name NomeProjeto --context-file PATH [--provider codex|claude|cursor|both|all] --preparation-file PATH --technology-file PATH --architecture-file PATH [--technical-research-file PATH] [--repo PATH] [--dry-run] [--details] [--progress]
   adoption-start --name NomeProjeto --problem RESUMO [--repo PATH] [--provider codex|claude|cursor|both|all] [--dry-run] [--progress]
   adoption-preflight [--repo PATH] [--provider codex|claude|cursor|both|all] [--context-file PATH] [--progress]
   restore-adoption --journal PATH [--dry-run]
-  create-project --name NomeProjeto --target PATH [--repo RAIZ_DO_ACEITE] [--provider codex|claude|cursor|both|all] --context-file PATH --preparation-file PATH --technology-file PATH --architecture-file PATH [--dry-run]
+  create-project --name NomeProjeto --target PATH [--repo RAIZ_DO_ACEITE] [--provider codex|claude|cursor|both|all] --context-file PATH --preparation-file PATH --technology-file PATH --architecture-file PATH [--technical-research-file PATH] [--dry-run]
   precheck --phase toolkit|discovery|design|business [--repo PATH]
   route --request "PEDIDO DO USUÁRIO" [--last-asset image|animation|diagram]
   route --category ${Object.keys(catalog.routes).join('|')}
@@ -164,7 +171,7 @@ export async function main(argv, services = {}) {
   }
   const options = {};
   for (let i = 0; i < args.length; i++) {
-    if (!/^--[a-z-]+$/.test(args[i])) throw new Error('argumento inválido');
+    if (!/^--[a-z][a-z0-9-]*$/.test(args[i])) throw new Error('argumento inválido');
     const name = args[i].slice(2);
     if (Object.hasOwn(options, name)) throw new Error('argumento duplicado');
     if (['dry-run', 'live', 'accept-changes', 'local', 'quick', 'full', 'details', 'progress', 'offline'].includes(name)) options[name] = true;
@@ -191,17 +198,21 @@ export async function main(argv, services = {}) {
     'loop-handoff': ['id', 'revision', 'provider', 'repo', 'full'], 'loop-candidate': ['id', 'revision', 'profile', 'repo', 'full'], 'loop-validate': ['id', 'revision', 'repo', 'full'], 'loop-review': ['id', 'revision', 'files', 'repo', 'full'],
     'loop-start': ['task', 'phase', 'provider', 'repo', 'full'],'loop-freeze-oracles':['id','revision','repo','full'], 'loop-status': ['id', 'repo', 'full'],
     'feedback-add':['repo','file'],'feedback-list':['repo'],'feedback-close':['repo'],'feedback-export':['repo'],'feedback-import':['repo','file'], 'feedback-triage':['repo','id','status','file'],
-    'windows-diagnose':['message'],
+    'windows-diagnose':['message'], 'native-inventory-pe':['sha256'], 'native-inventory-check':['manifest-sha256','context-sha256','decision-sha256','requirements-sha256'],
     'validation-host': ['repo', 'provider'], 'dotnet-source-check':['repo','digest'],
     'adoption-preflight': ['repo', 'provider', 'context-file', 'progress'],
     'adoption-start': ['repo', 'name', 'problem', 'provider', 'dry-run', 'progress'],
     'loop-advance': ['id', 'revision', 'event', 'repo', 'full'], 'loop-recover': ['id', 'repo', 'full']
   };
   Object.assign(allowed,{'system-design-assess':['context-file','specification-file'],'architecture-assess':['repo','context-file','requirements-file'],'architecture-check':['repo','context-file','technology-file','decision-file'],'architecture-hash':['decision-file'],'architecture-status':['repo'],'architecture-baseline':['repo'],'architecture-complete':['repo']});
-  allowed['create-project'].push('architecture-file');allowed['adopt-project'].push('architecture-file');
+  allowed['create-project'].push('architecture-file','technical-research-file');allowed['adopt-project'].push('architecture-file','technical-research-file');
+  allowed['ui-prepare'].push('technical-research-file');allowed['technology-check'].push('preparation-file','technical-research-file');
+  allowed['architecture-check'].push('preparation-file','technical-research-file');
+  for(const name of ['technical-research-collect','technical-research-revalidate','technical-research-check'])allowed[name]=['context-file','decision-file','preparation-file','technical-research-file',...(name==='technical-research-check'?['repo']:['output'])];
   const projectCommands=['dotnet-source-check','system-design-assess','architecture-status','architecture-baseline','architecture-complete','product-status','release-preflight','release-init','release-check','release-deploy','release-validate','release-reconcile','dispatch','precheck','policy-check','loop-start','loop-advance','loop-freeze-oracles','loop-candidate','loop-validate','loop-review','loop-status','loop-handoff','loop-recover','run-state','close-interrupted-run','specialist-prepare','specialist-status','consultation-record','consultation-check','coherence-snapshot','coherence-run','coherence-check','coherence-status','sdd-plan-check','sdd-plan','sdd-task','sdd-complete','sdd-status','capability-status','capability-report','graph-sync','graph-validate','graph-impact','ui-design-hash','ui-design-init','ui-design-check','ui-prepare','ui-recover','ui-status','ui-generate','ui-validate','ui-source-record','ui-source-authorize','technology-check'];
   for(const name of projectCommands)allowed[name].push('project');
   if (!Object.hasOwn(allowed, command) || Object.keys(options).some(key => !allowed[command].includes(key))) throw new Error('comando/opção desconhecido');
+  if(command==='native-inventory-pe'||command==='native-inventory-check')return nativeInventoryCommand(command,options);
   const read = path => JSON.parse(readFileSync(resolve(path), 'utf8'));
   const readBoundedJson = path => {
     try {
@@ -228,18 +239,18 @@ export async function main(argv, services = {}) {
   const readContext = path => {
     if (!path) return undefined;
     try {
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(resolve(path)));
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(readTechnicalFile(resolve(path)));
       return /^[\s]*[\[{"]/.test(text) ? JSON.parse(text) : text;
     } catch { throw new Error('Não foi possível ler o contexto inicial como texto UTF-8/JSON válido.'); }
   };
   const readDecision = path => {
     if (!path) return undefined;
     try {
-      const data = readFileSync(resolve(path));
-      if (data.length > 128 * 1024) throw new Error();
+      const data = readTechnicalFile(resolve(path));
       return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data));
     } catch { throw new Error('Não foi possível ler a decisão tecnológica como JSON válido.'); }
   };
+  const readSupplementalInput=path=>options['technical-research-file']&&path?readTechnicalJson(resolve(path)).value:readDecision(path);
   if(command==='attach-project')return attachProject({repo:resolve(options.repo??repoRoot),id:options.id,source:options.source,name:options.name,provider:options.provider,context:readContext(options['context-file']),dryRun:options['dry-run']??false});
   if(command==='attached-projects')return listAttachedProjects({repo:resolve(options.repo??repoRoot)});
   if(command==='project-status'){const item=attachedProject({repo:resolve(options.repo??repoRoot),id:options.project});return {status:'attached',...item};}
@@ -261,7 +272,11 @@ export async function main(argv, services = {}) {
       return assessSystemDesign({context:readContext(options['context-file']),specification:readDecision(options['specification-file']),contextHash:sha256(readFileSync(resolve(options['context-file'])))});
     }
     case 'architecture-assess': return assessArchitecture({context:readContext(options['context-file']),requirements:readDecision(options['requirements-file']),repo:resolve(options.repo??repoRoot)});
-    case 'architecture-check': return inspectArchitectureDecision({repo:resolve(options.repo??repoRoot),context:readContext(options['context-file']),technologyDecision:readDecision(options['technology-file']),decision:readDecision(options['decision-file']),requireApproval:true});
+    case 'architecture-check': {
+      const repo=resolve(options.repo??repoRoot),context=options['technical-research-file']?readSupplementalInput(options['context-file']):readContext(options['context-file']),technologyDecision=readSupplementalInput(options['technology-file']);
+      if(technologyDecision?.research_mode==='supplemental-v1')inspectTechnologyDecision({repo,context,decision:technologyDecision,requireApproval:true,preparation:readSupplementalInput(options['preparation-file']),technicalResearch:options['technical-research-file']?readTechnicalJson(resolve(options['technical-research-file'])).value:undefined});
+      return inspectArchitectureDecision({repo,context,technologyDecision,decision:readDecision(options['decision-file']),requireApproval:true});
+    }
     case 'architecture-hash': return {decision_sha256:architectureDigest(readDecision(options['decision-file']))};
     case 'architecture-baseline': return {source_sha256:architectureSourceSnapshot(resolve(options.repo??repoRoot))};
     case 'architecture-status': return reviewArchitecture({repo:resolve(options.repo??repoRoot)});
@@ -274,7 +289,10 @@ export async function main(argv, services = {}) {
     case 'ui-design-check': return inspectDesign(resolve(options.repo??repoRoot))??{status:'not_required'};
     case 'ui-capabilities': return interfaceRegistry();
     case 'ui-recover': return recoverInterface({repo:resolve(options.repo??repoRoot)});
-    case 'ui-prepare': return prepareInterface({repo:resolve(options.repo??repoRoot),dryRun:options['dry-run']??false});
+    case 'ui-prepare': {
+      const input={repo:resolve(options.repo??repoRoot),dryRun:options['dry-run']??false};
+      return options['technical-research-file']?await prepareSupplementalInterface({...input,technicalResearch:readTechnicalJson(resolve(options['technical-research-file'])).value}):prepareInterface(input);
+    }
     case 'ui-status': return interfaceStatus(resolve(options.repo??repoRoot));
     case 'ui-generate': return generateInterface({repo:resolve(options.repo??repoRoot),dryRun:options['dry-run']??false});
     case 'ui-source-authorize': return authorizeUiSource({repo:resolve(options.repo??repoRoot),manifestSha256:options['manifest-sha256'],sourceReference:options['source-reference'],approvedBy:options['approved-by']});
@@ -346,6 +364,22 @@ export async function main(argv, services = {}) {
       return withTraceability(advanceTask({ repo: resolve(options.repo ?? repoRoot), id: options.id, expectedRevision: Number(options.revision), event: { type: options.event } }), true);
     case 'close-interrupted-run': return closeInterruptedRun(resolve(options.repo ?? repoRoot), options.id);
     case 'secret-scan': return scanRepository(resolve(options.repo ?? repoRoot));
+    case 'technical-research-collect':
+    case 'technical-research-revalidate':
+    case 'technical-research-check': {
+      const repo=resolve(options.repo??repoRoot);
+      const [context,decision,preparation,technicalResearch]=['context-file','decision-file','preparation-file','technical-research-file'].map(key=>readTechnicalJson(resolve(options[key])).value);
+      const input={context,decision,preparation,technicalResearch};
+      inspectTechnologyDecision({...input,repo});
+      if(command==='technical-research-check')return inspectTechnicalResearch(input);
+      if(!options.output||existsSync(resolve(options.output)))throw new Error('Informe saída nova; não sobrescreva evidência existente.');
+      assertNoLinks(resolve(options.output));
+      if(services.researchRequest!==undefined)throw new Error('Pesquisa técnica: injeção de transporte não permitida');
+      const output=command==='technical-research-collect'?await collectTechnicalResearch(input):await revalidateTechnicalResearch(input);
+      assertNoLinks(resolve(options.output));
+      writeFileSync(resolve(options.output), JSON.stringify(output,null,2)+'\n',{flag:'wx'});
+      return {status:command==='technical-research-collect'?'collected':'revalidated',technical_research_sha256:technicalResearchHash(output),output:resolve(options.output),business_authorized:false,next_step:command==='technical-research-collect'?'Revise os achados e revalide a pesquisa técnica.':'Solicite aceite humano do pacote exato; não autoriza implementação.'};
+    }
     case 'research-diagnose': {
       const context = readContext(options['context-file']);
       const preparation = readDecision(options['preparation-file']);
@@ -393,12 +427,14 @@ export async function main(argv, services = {}) {
       const repo = resolve(options.repo ?? repoRoot); return inspectCoherence({ repo, report: readDocument(repo, 'references/domain-coherence.json') });
     }
     case 'technology-check': {
-      const context = readContext(options['context-file']);
+      const context=options['technical-research-file']?readSupplementalInput(options['context-file']):readContext(options['context-file']);
       const context_sha256 = technologyContextHash(context);
       if (!options['decision-file']) return { status: 'needs_research', context_sha256, next_step: 'Entender restrições e experiência da equipe, consultar fontes externas e registrar alternativas/decisão antes de gerar.' };
       const repo=resolve(options.repo??repoRoot);
-      const decision=inspectTechnologyDecision({ context, decision: readDecision(options['decision-file']), repo });
-      return {...decision, environment:inspectProductTools(decision.selection,{repo})};
+      const raw=readSupplementalInput(options['decision-file']),preparation=readSupplementalInput(options['preparation-file']),technicalResearch=options['technical-research-file']?readTechnicalJson(resolve(options['technical-research-file'])).value:undefined;
+      const decision=inspectTechnologyDecision({context,decision:raw,repo,preparation,technicalResearch});
+      const research=technicalResearch?inspectTechnicalResearch({context,decision:raw,preparation,technicalResearch}):undefined;
+      return {...decision,...(research?{technical_research:research}:{}),environment:inspectProductTools(decision.selection,{repo})};
     }
     case 'onboarding': return onboarding({ repo: resolve(options.repo ?? repoRoot), name: options.name, context: readContext(options['context-file']) });
     case 'adoption-start': return await adoptProject({
@@ -407,12 +443,12 @@ export async function main(argv, services = {}) {
       onProgress: (options.progress || services.interactiveAdoptionProgress) ? services.onAdoptionProgress : undefined
     });
     case 'adoption-preflight':
-    case 'adopt-project': return await adoptProject({ provider: options.provider, repo: resolve(options.repo ?? repoRoot), name: options.name, context: readContext(options['context-file']), technologyDecision: readDecision(options['technology-file']), architectureDecision:readDecision(options['architecture-file']), preparation: readDecision(options['preparation-file']), researchRequest: services.researchRequest, hostDependencies: services.hostDependencies, contextFile: options['context-file'] ? resolve(options['context-file']) : undefined, dryRun: options['dry-run'] ?? false, inspectOnly: command === 'adoption-preflight', details: options.details ?? false, onProgress: (options.progress || services.interactiveAdoptionProgress) ? services.onAdoptionProgress : undefined });
+    case 'adopt-project': return await adoptProject({ provider: options.provider, repo: resolve(options.repo ?? repoRoot), name: options.name, context: options['technical-research-file']?readSupplementalInput(options['context-file']):readContext(options['context-file']), technologyDecision: readSupplementalInput(options['technology-file']), architectureDecision:readSupplementalInput(options['architecture-file']), preparation: readSupplementalInput(options['preparation-file']), technicalResearch:options['technical-research-file']?readTechnicalJson(resolve(options['technical-research-file'])).value:undefined, researchRequest: services.researchRequest, hostDependencies: services.hostDependencies, contextFile: options['context-file'] ? resolve(options['context-file']) : undefined, dryRun: options['dry-run'] ?? false, inspectOnly: command === 'adoption-preflight', details: options.details ?? false, onProgress: (options.progress || services.interactiveAdoptionProgress) ? services.onAdoptionProgress : undefined });
     case 'restore-adoption': if (!options.journal) throw new Error('journal obrigatório'); return restoreAdoption(resolve(options.journal), { dryRun: options['dry-run'] ?? false });
     case 'hash': return { sha256: sha256(readFileSync(resolve(options.file))) };
     case 'create-project': {
       const source = repoRoot;
-      return await createProject({ name: options.name, target: options.target, provider: options.provider, context: readContext(options['context-file']), technologyDecision: readDecision(options['technology-file']), architectureDecision:readDecision(options['architecture-file']), preparation: readDecision(options['preparation-file']), researchRequest: services.researchRequest, hostDependencies: services.hostDependencies, readinessReport: services.readinessReport, decisionRepo: resolve(options.repo ?? repoRoot), dryRun: options['dry-run'] ?? false });
+      return await createProject({ name: options.name, target: options.target, provider: options.provider, context: options['technical-research-file']?readSupplementalInput(options['context-file']):readContext(options['context-file']), technologyDecision: readSupplementalInput(options['technology-file']), architectureDecision:readSupplementalInput(options['architecture-file']), preparation: readSupplementalInput(options['preparation-file']), technicalResearch:options['technical-research-file']?readTechnicalJson(resolve(options['technical-research-file'])).value:undefined, researchRequest: services.researchRequest, hostDependencies: services.hostDependencies, readinessReport: services.readinessReport, decisionRepo: resolve(options.repo ?? repoRoot), dryRun: options['dry-run'] ?? false });
     }
     case 'precheck': return withTraceability(precheck(resolve(options.repo ?? repoRoot), options.phase));
     case 'route': if(options.request!==undefined){if(options.category!==undefined)throw new Error('Use categoria ou pedido, não ambos');return routeRequest({request:options.request,lastAsset:options['last-asset']});}if(options['last-asset']!==undefined)throw new Error('Contexto visual exige pedido');return route(options.category);
@@ -461,8 +497,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     if (['blocked', 'failed', 'needs_input', 'empty', 'needs_review', 'needs_clarification', 'preparing', 'installation_required', 'verification_required'].includes(result?.status) || result?.failed > 0) process.exitCode = 2;
   } catch (error) {
     // Adoption errors identify controlled conflicts/recovery paths, never print file contents.
-    if(formatOperationalError(process.argv[2],error))console.error(formatOperationalError(process.argv[2],error));
-    else if (['install', 'adopt-project', 'adoption-start', 'adoption-preflight', 'restore-adoption', 'create-project', 'dependencies', 'research-diagnose', 'research-collect', 'specialist-check', 'specialist-prepare', 'specialist-status', 'consultation-record', 'consultation-check', 'coherence-check', 'coherence-status', 'coherence-run','capability-report'].includes(process.argv[2])) console.error(error instanceof SyntaxError ? 'Documento da operação inválido.' : error.message);
+    if(['native-inventory-pe','native-inventory-check'].includes(process.argv[2]))console.log(JSON.stringify(nativeInventoryFailure(error),null,2));
+    else if(formatOperationalError(process.argv[2],error))console.error(formatOperationalError(process.argv[2],error));
+    else if (['install', 'adopt-project', 'adoption-start', 'adoption-preflight', 'restore-adoption', 'create-project', 'dependencies', 'research-diagnose', 'research-collect', 'technical-research-collect','technical-research-revalidate','technical-research-check','specialist-check', 'specialist-prepare', 'specialist-status', 'consultation-record', 'consultation-check', 'coherence-check', 'coherence-status', 'coherence-run','capability-report'].includes(process.argv[2])) console.error(error instanceof SyntaxError ? 'Documento da operação inválido.' : error.message);
     else console.error('Operação rejeitada: verifique comando, arquivos, contratos e conflitos. Use help.');
     process.exitCode = 2;
   }

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "feature_id": "bap-mapa-infantil",
+  "context_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+  "preparation_sha256": "d60a147cabe79713dfdd8098efd2854f32ce3b587b00619e1cf3acbfaa8e722c",
+  "skill_sha256": "234fe6638cc8f41c4e88278fac6e5c75ee9b0878f82cbab81a5dca1fdececb04",
+  "findings": [
+    "Consulta específica à skill materializada sobre: como representar aprendizagens na infância sem classificação ou antecipação de desempenho escolar?",
+    "Fontes pertinentes na preparação R6 com recibos reais: ldb, bncc, cne-ei-2024, ies-young-play, cast-udl, lgpd. LDB art.31 e norma CNE EI 2024 apoiam acompanhar/descrever aprendizagens e desenvolvimento, experiências de brincar/interagir, documentação sem promoção/classificação, registros individualizados. Norma 2024 exige DCNEI vigentes (art.32), não substitui/consolida integralmente 2009. BNCC 2018 referência histórica e redes contextualizam. IES pre-K jogos específicos funções executivas com evidência moderada e atividades variadas, não prova efeito universal do brincar livre nem score/diagnóstico. Nada obriga foto, voz ou filmar criança.",
+    "Recomendação contextual da skill (mapa-infantil): Frequência administrativa fica separada de aprendizagem. Não converter reflexão, vivência ou produção em instrumento classificatório; ausência de evidência convida docente a observar."
+  ],
+  "domain_impacts": [
+    "Mapa vivência lúdica/campo/intenção/contexto/interação/observação narrativa datada/produção textual opcional/próxima oportunidade, insufficiência convida observar. Nunca nota, score, percentuais de aprendizagem, ranking, estagnação ou grupo por desempenho, também API/IA/export/deep-link/segment adulterado. Quantidade em narrativa pode descrever fato, não avaliação. Portfólio local com seleção/revisão e sem captação automática. CER-03/BAP-12 I-A fictício “explorar sons e formas”; sem dados pessoais em IA.",
+    "Frequência administrativa fica separada de aprendizagem. Não converter reflexão, vivência ou produção em instrumento classificatório; ausência de evidência convida docente a observar.",
+    "Regra ou decisão dependente ainda requer validação do responsável e gates do plano; não constitui aprovação tecnológica, arquitetura, jurídica, execução ou publicação."
+  ]
+}

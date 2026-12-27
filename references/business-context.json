@@ -1,77 +1,74 @@
 {
   "schema_version": 1,
-  "problem": "Ajudar professores a efetuar o planejamento de aulas e outros planejamentos pedagógicos, reduzindo o trabalho manual sem substituir a decisão pedagógica.",
-  "current_situation": "A pesquisa exploratória em orientações oficiais brasileiras identifica planejamento de período, aulas e avaliação com diferentes periodicidades e formatos segundo a rede/escola. O responsável informou a necessidade de reduzir o trabalho manual; ferramentas concretas e tempo gasto por professores reais ainda não foram medidos.",
+  "problem": "Ajudar o professor individual brasileiro de Educação Infantil, Ensino Fundamental e Médio a acompanhar evidências, identificar situações que merecem investigação pedagógica, planejar e realizar retomadas, refletir sobre a aprendizagem e preparar relatórios sem aumentar o trabalho manual, sem classificação automática ou diagnóstico de menores.",
+  "current_situation": "Auditoria exata da main f49de17018570a6c99e8df5f32c069424724cde0 observou avaliações com valor/conceito/tarefa, zero distinto de ausência ou pendência, ficha com histórico, ação manual de acompanhamento, portfólio Infantil e relatórios. Não há comparação por objetivo e instrumento versionado nem ciclo completo baseline-meta-sessão-reavaliação, radar ou oficina. Direção escolhida: Bússola da Aprendizagem completa; visual R2 aprovado. Proposta e artefatos visuais exatos vinculados no manifesto separado. Plano/arquitetura formal e implementação ainda não aprovados. Estúdio e LGPD em missões paralelas com históricos preservados; schema global observado v18, não presumir ponta de integração.",
   "stakeholders": [
-    "Professor do Ensino Fundamental (anos iniciais e finais), usuário individual",
-    "Coordenação pedagógica, destinatária dos documentos de planejamento, sem conta obrigatória",
-    "Estudantes beneficiados indiretamente, sem cadastro individual inicial"
+    "Professor individual que atua em escola, com uso local e offline",
+    "Crianças e adolescentes cujos dados precisam ser protegidos",
+    "Professor de Educação Infantil, Fundamental ou Médio que adapta a atividade e prepara relatório institucional",
+    "Responsável pelo produto e especialistas de domínio, UX, segurança, arquitetura, dados, QA e entrega"
   ],
   "desired_outcomes": [
-    "Reduzir elaboração repetitiva e reaproveitar informações do planejamento do período nas aulas",
-    "Organizar habilidades, conteúdos, metodologia, recursos e avaliação em linguagem familiar ao professor",
-    "Gerar documentos editáveis e para conferência conforme o padrão de sua escola",
-    "Permitir trabalho offline, preservando dados e retomada",
-    "Assistência de IA facultativa e configurável pelo professor, com decisão pedagógica humana"
+    "Bússola reúne Radar da Turma, recuperação/intervenção, Oficina, missões/revisões, Memória, Voz do aluno, Mapa de Descobertas Infantil e relatórios revisáveis.",
+    "Comparações somente entre evidências válidas de mesmo objetivo e critérios comparáveis, explicadas, com incerteza e escolhas humanas; evitar rótulo, diagnóstico, nota oficial ou ranking.",
+    "Material e estratégias podem ser reutilizados/adaptados sem duplicar dados, com três caminhos editáveis quando adequados, offline e manual sempre disponíveis; IA opcional consultiva e sem identificáveis de menores.",
+    "Professor registra sessão real, reavaliação e resultado em poucos passos, retoma após fechar, escolhe dados e revisa o relatório local; experiência acessível e fiel ao visual em web, Windows e Android."
   ],
   "success_criteria": [
-    "Em um cenário fictício, o professor cria turma, disciplina, período e plano de aula vinculado sem repetir dados já informados, adapta uma cópia, registra realização e replaneja",
-    "O professor encontra habilidades com códigos e fonte curricular verificável; sugestões de IA não substituem a referência oficial",
-    "O plano fictício pode ser exportado em DOCX e PDF, com conteúdo e modelo conferidos e sem alterar o original",
-    "O produto instalado em Windows 10 e 11 x64 funciona sem internet e sem instalar separadamente banco, Codex ou ferramentas de desenvolvimento; dados reaparecem corretamente após fechar e reabrir e em restauração de backup",
-    "IA desativada não realiza chamadas; seu uso opcional exige configuração e autorização, revisão do resultado e controles verificáveis de gasto",
-    "Comparação acompanhada com professor e planejamento equivalente mede tempo, retrabalho e clareza sem impor redução fictícia de tempo; metas quantitativas serão acordadas após observar a linha de base"
+    "CER-01..06 preservados: scoping turma/enrollment/ano/componente/objetivo/data/rubrica/instrumento/versão, zero recorded válido, missing/ausente/dispensado/incomparável excluídos com motivos, mínimo temporal e meta explícita, policy/revision e fonte versionadas, no ranking/causalidade/diagnóstico. Regra n3/dias14/janela60/delta5pp é hipótese configurável a validar, não normativa.",
+    "Radar (BAP-07) evidencia denominadores/analisáveis/insuficientes/exclusões, sugestão transparente e temporária de grupo por objetivo, professor edita/confirma, expira e revê matrícula; nenhum rótulo permanente.",
+    "Oficina (BAP-08) mostra caminhos por objetivo/segmento/faixa/tempo/material/acessibilidade, três se adequados ou explica insuficiência; edição manual offline, IA explicitamente opcional, regenerável/rejeitável, nenhuma aplicação automática. Material Studio somente referência aprovada id/revisão/digest, sem dependência do motor; revogar/stale preserva rascunho e oferece manual.",
+    "Ciclo CER-04 e Missões BAP-09: baseline/meta/prazo planejado, execução real e data, checagem prática, reavaliação comparável posterior, fechamento e reabertura humana com motivo, revisão espaçada configurável sem eficácia presumida, agenda opt-in e sem duplicação após restart.",
+    "Memória BAP-10 relata estratégia/contexto/evidência/desvios/confundidores sem score causal; Voz BAP-11 reflexão voluntária e mediada local, origem declarada, editável/omi­tível, sem câmera/microfone por padrão, sem inferir emoção/saúde ou converter nota.",
+    "Infantil CER-03/BAP-12 Mapa de Descobertas exclusivamente narrativo de campos/vivências/brincar/interações, portfólio e próxima exploração; API/UI/relatórios/IA rejeitam score/notas/ranking/estagnação/diagnóstico, frequência administrativa separada.",
+    "Relatório CER-05/BAP-13 revisável, recorte e source digest, mudança invalida prévia; export local e abertura com bytes/destino verificados quando possível, download solicitado não é salvo confirmado, erros/cancelamento preservam rascunho; nenhum envio automático.",
+    "E2E com massa fictícia nas três interfaces e regressão existente; conflitos, replay, revisão stale, atomicidade, backup/restauração/expurgo/atualização, ACL e não vazamento de dados de menores; acessibilidade/foco/teclado/reduced motion/mobile compacto e prova efetiva."
   ],
   "scope": [
-    "Primeira entrega: planejamento integrado, individual e local para professores do Ensino Fundamental brasileiro, extensível a outros segmentos",
-    "Cadastro de turmas e disciplinas; calendário e período configurável (mensal, bimestral ou outro)",
-    "Seleção de habilidades BNCC e adaptação a orientações curriculares e modelos documentais da escola",
-    "Plano do período e plano de aula vinculado, com objetivos, conteúdos, metodologia, atividades, recursos, avaliação e tempo",
-    "Registro do realizado, replanejamento, duplicação e adaptação sem perder plano anterior",
-    "Exportação local em Word (DOCX) e PDF, conforme modelo configurável da escola",
-    "IA opcional: sugestões e rascunhos revisáveis, provedor/modelo escolhidos pelo professor; recursos essenciais independentes de IA",
-    "Backup e restauração local; distribuição inicial instalável em Windows 10/11"
+    "CER-01..06 do antecessor preservados, ampliados BAP-07..13: evidências comparáveis, Radar/grupos temporários, intervenção estruturada, Oficina, missões e agenda/revisão, Memória, Voz do aluno, Mapa Infantil, relatórios e coordenação/carga de trabalho.",
+    "Utilizar cadastros, avaliação, ficha, acompanhamento, agenda, relatórios e catálogos existentes, sem sobrescrever origem. Registros anteriores sem vínculo ficam sem inferência; equivalência justificável e autorizada pelo docente.",
+    "IA opcional apenas sugestões genéricas com fronteira minimizada e autorização explícita, critério/estimativa/custo se aplicável e nenhuma chamada automática, fallback pago ou dados identificáveis. Alternativa manual sempre.",
+    "Paridade web local, desktop Windows10/11 e Android. Provas de execução, acessibilidade, versionamento e atualização dos três frontends, sem misturar com entrega do Estúdio. Compatibilidade de contrato local e nova migração coordenada depois integração das missões paralelas."
   ],
   "out_of_scope": [
-    "Cadastro individual de alunos, notas, diário de classe e tratamento de dados identificáveis de crianças",
-    "Gestão institucional multiusuário, aprovação da coordenação dentro do produto e integração obrigatória com sistema escolar",
-    "Servidor central obrigatório, sincronização online automática, IA paga fornecida pelo PlanejaTech",
-    "Outros segmentos e sistemas operacionais inicialmente; permitir evolução sem reescrever o núcleo"
+    "Lançar notas oficiais, aprovação/reprovação, classificação/ranking, diagnóstico educacional ou clínico, previsão ou inferência causal sobre aluno ou estratégia; automatizar envio à família, escola ou professor.",
+    "Contas online de alunos, gravação nova de voz/foto, monitoramento/analytics de menores, captação ou envio de dados pessoais em IA; treinamento de modelo, troca/instalação de fornecedor, cobrança ou publicação sem autorização.",
+    "Alterar histórico, regras/oráculos do Estúdio ou LGPD, substituir motor de vídeo, assumir licença, conformidade LGPD ou currículo/regimento institucional, definir N4 ou schema final por inferência.",
+    "Plano oficial, arquitetura, writer, implementação, instalação ou publicação nesta preparação. Nenhum recibo de pesquisa/parecer antigo é transferido."
   ],
   "known_rules": [
-    "O planejamento respeita a proposta pedagógica da escola e utiliza BNCC como referência, não como modelo documental universal",
-    "Professor decide e revisa o conteúdo final; não inventar códigos de habilidades e sinalizar informação não confirmada",
-    "Periodicidade e formato variam por rede/escola; não impor modelo universal",
-    "Mudanças e exportações preservam o planejamento existente",
-    "Chamadas externas são opcionais, não enviam dados identificáveis de alunos, não ativam cobrança automaticamente e são bloqueadas se o consumo não puder ser controlado"
+    "Professor indica contexto e objetivo, decide sinais, grupos, atividades, intervenções e relatórios; IA sugere, permite nova proposta, nunca determina aplicação. UI fiel ao visual aprovado, jovem/compacta acessível e linguagem leiga.",
+    "Infantil sem classificação ou nota; observações são qualitativas e contextualizadas, brincar/interação e portfólio. Fundamental/Médio sem cálculo de média oficial nem confundir frequência/entrega com aprendizado. Currículo/rede configurável e vínculo real confirmado.",
+    "Ausência, pendência, dispensa e dado não comparável não significam nota zero; mínimo de datas, meta, versão e regra explícitos, revisão altera estado, sem opinião causal. Grupo temporário de atividade não etiqueta de desempenho.",
+    "Dados locais, proteção de crianças e adolescentes, minimização, não enviar identificáveis ou texto sensível a IA, reflexão mediada, sem câmera ou voz padrão; termos e base legal, retenção/direitos/expurgo sujeitos à análise competente, nunca confundir aceite do professor com base legal dos menores.",
+    "Próprio projeto exige pesquisa real com comprovantes, especialista novo, consulta por fase, plano e N4 quando aplicável, visual aprovado, teste RED e freeze após aprovação, revisões independentes, CI e E2E real de cada interface; não relaxar gates."
   ],
   "data": [
-    "Perfil local do professor e preferências, identificadores de turmas sem lista nominal de estudantes, disciplina e calendário",
-    "Catálogo curricular público versionado, habilidades e referência original",
-    "Planos de período/aula, registros de realização, ajustes, modelos de exportação e arquivos exportados",
-    "Configuração opcional de IA com credenciais protegidas separadamente; nunca em logs ou repositório",
-    "Backups do conteúdo local e versões, sem credenciais por padrão"
+    "Registros acadêmicos locais: matrícula/vigência e escopo, currículo/objetivo/instrumento/rubrica revisados, fontes comparáveis, política/digest, decisão humana, grupo temporário purpose/expiry, intervenção/sessão/reassessment/closure, missão/revisão, estratégia/observação/confundidores, reflexão e Mapa narrativo. Dados anteriores e IDs/revisões preservados.",
+    "Somente massa sintética em provas. Não expor nomes reais, IDs, datas ou combinação reidentificável, notas, frequência, reflexões ou voz/imagem em prompts/logs públicos. Relatórios reduzidos por escopo/revisão local. Referência de material id/rev/hash sem copiar mídia.",
+    "Migração aditiva após baseline real; backups privados, restore/expurgo com referência e versões, revisões autorizadas, dados faltantes não preenchidos ficticiamente."
   ],
   "constraints": [
-    "Operação individual e offline no próprio computador, sem servidor obrigatório",
-    "Windows 10 e 11 inicialmente; prova obrigatória em ambientes reais e distinção entre suporte do fabricante e compatibilidade observada",
-    "Instalação simples e sem exigir ferramentas de desenvolvimento; interface acessível com linguagem familiar",
-    "Sem cobrança automática por IA; não pressupor assinatura de chat como franquia de API",
-    "Não escolher stack por preferência do modelo; decisão contextual após pesquisa"
+    "Sem novas dependências/serviços/custos ou tecnologia imposta sem contexto e autorização. Operação local offline com IA desativável e manual funcional; mídia opcional pelo Estúdio somente se disponível e aprovada, sem bloquear Bússola.",
+    "Não misturar aceites/gates/leases do Estúdio e LGPD; coordenar shared migrations/runtime/API/backup e próximo número livre na ponta efetiva após integração; teste físico/instalado e rollback com prova.",
+    "Visual aprovado vinculado ao exato R2 (revisão independente e mockup de estados complementares se necessário). Todas as interfaces devem preservar responsividade, foco, toque, animação reduzida e atualização sem perder registros.",
+    "Nenhum rótulo/ranking/diagnóstico, nenhuma comparação entre alunos ou score causal, nenhum número para desenvolvimento Infantil; regras quantitativas CER apenas para critérios comparáveis Fundamental/Médio e validadas pelo domínio.",
+    "Restrições de LGPD, menores, dados pessoais e export/IA pedem revisão competente e gates correspondentes antes de dados reais, sem declarar conformidade."
   ],
   "integrations": [
-    "Fonte oficial BNCC como referência curricular pública; sem dependência de conexão durante o uso básico",
-    "Exportação DOCX e PDF local; compartilhamento pelo professor",
-    "Provedores de IA opcionais, conforme interfaces oficiais e modelo escolhido pelo professor; nenhuma chamada automática nem acesso amplo ao computador"
+    "Reuso de catálogo, ficha, avaliação, acompanhamento, agenda, relatório, navegação/IA configurada e backup local via interfaces autorizadas e revisadas.",
+    "Estúdio Criativo: referência estável opcional de material aprovado com id/revisão/digest; validade/expurgo/compatibilidade verificados, sem dependência no renderizador ou edição de outras tarefas.",
+    "IA existente: interação explicitamente consultiva e genérica após gate de segurança/privacidade, sem novo provider nem segredo externo; modo manual e catálogo offline.",
+    "Rotas e bridges/web/desktop/Android existentes: operação tipada, escopo e revisão na camada de domínio/servidor, exportação por destino autorizado e estados distintos para download versus cópia confirmada."
   ],
   "open_questions": [
-    "Validação de campo com professores de anos iniciais e finais: ferramentas atuais, tempo de referência, modelos da escola e periodicidade; a versão inicial precisa suportar variação. Confirmar exemplos antes do desenho final.",
-    "Definir provedores/modelos oficialmente suportados e modelo de limites de custo antes de integração real; comportamento sem IA não depende dessa decisão.",
-    "Definir distribuição, licenciamento, assinatura do instalador e manutenção antes da entrega pública; não presumir compra ou serviço pago."
+    "Especialista: validar ou ajustar hipótese n3/dias14/janela60/delta5pp e critérios por objetivo/rubrica, regra para conceitos ordinais, série oscilante e casos sem meta; não generalizar leitura/matemática para todos segmentos. Valores finais e decisões dependem do professor/revisão formal.",
+    "Especialista: quais exemplos de Oficina, missões e revisão espaçada são adequados por faixa, currículo local, tempo/material e acessibilidade; como evitar carga burocrática e preservar agência? Não inferir eficácia.",
+    "LGPD: papéis, base legal por operação, melhor interesse, retenção/eliminação e direitos com revisão competente; provar bloqueio de dados identificáveis no prompt e segurança de relatório. Consentimento do professor não substitui requisitos da criança.",
+    "Arquitetura: baseline/owner/ordem de shared schema e writer na ponta real, quais contratos e tests novos, disponibilidade e evidência de plataformas/execução, interface de referência Estúdio e agenda. Não selecionar stack, N4, provider, licença, release/custo por inferência."
   ],
   "assumptions": [
-    "Público brasileiro inferido da escolha e aprovação do uso da BNCC.",
-    "Escopo de projeto aprovado, mas critérios detalhados de sucesso e desenho de dados acima são propostas verificáveis, ainda não representam entrega ou aceite de arquitetura.",
-    "Sem dados reais de alunos ou professores nos testes; usar referências públicas e exemplos fictícios."
+    "Preparação candidata de pesquisa, direção completa e visual aprovados, não planos técnicos. Regra pedagógica e política legal devem ser verificadas antes implementação; fontes estrangeiras orientam, não substituem normas brasileiras ou regimento.",
+    "Dados e testes exclusivamente fictícios; independente do motor Studio; preservação dos históricos, compatibilidade e migração real posterior. Nenhuma ação externa automática."
   ]
 }
