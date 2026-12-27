@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "context_sha256": "91d3f913a17f8d9073c62e3aad2ee85c092a75d12a3451f664370b4b9c97b581",
+  "drivers": [
+    "Preservar requisito MP4, operação offline e monólito modular; sem chamada paga ou instalação silenciosa.",
+    "Compositor determinístico MF para web local Windows/Electron e motor nativo Android existente, cada qual condicional à licença/real capacidade.",
+    "Linux somente QA interna nesta entrega; MP4 H.264/AAC obrigatório para web local Windows, desktop Windows e Android; sem relaxar guard ou homologação.",
+    "Candidatura AndroidX WebKit 1.18.0 para bridge com origem/frame e gesto nativo; qualificar pacote efetivo, transitive lock, runtime e caminho completo antes de decidir, sem fallback, instalação ou custo novo explícito."
+  ],
+  "options": [
+    {
+      "id": "preservar-mp4-mf-condicional",
+      "stack": "React/Vite, Node.js/SQLite, Electron, Android WebView/MediaCodec existentes; adaptador Media Foundation H.264/AAC local Windows proposto; AndroidX WebKit 1.18.0 candidata à qualificação, não adotada",
+      "presentation": "Três interfaces existentes web local, desktop Windows e Android, operação offline",
+      "technologies": [
+        "React/Vite, Node/SQLite e Electron existentes, versões fixadas no produto",
+        "Android MediaCodec/MediaMuxer existentes, prova integrada obrigatória",
+        "Media Foundation Sink Writer + H.264/AAC-LC MFT e MPEG-4 sink do Windows, helper local proposto sem redistribuir DLLs do SO",
+        "AndroidX WebKit 1.18.0 candidata: WebMessageListener com sourceOrigin/isMainFrame, replyProxy, sessão e broker de gesto nativo; não autoriza dependência nem substitui prova de segurança."
+      ],
+      "rationale": "Escolha de direção estudo preservar MP4; MF demonstrou 96/4320 ordinais somente em laboratório Server2025. Nenhuma escolha definitiva de codec/helper, instalação, licença ou produção. Q4 sustenta continuar a qualificação da candidata, sem selecionar definitivamente a biblioteca.",
+      "consequences": [
+        "W10/11 N/não N e instalação padrão precisam prova independente; bloquear se indisponível, sem baixar Media Feature Pack ou fallback.",
+        "Sem prova de direitos profissionais e distribuição AVC/AAC, não habilitar produto; nenhuma garantia de custo zero.",
+        "Linux somente QA interna nesta entrega por aceite expresso; nenhuma oferta MP4 Linux ou troca de formato.",
+        "Q4 AAR estático coincide com SHA e declara minSdk24, compileSdk33, AGP7.2, APIs; app SDK35/min26/AGP8.9.1/JDK17 declarados. JAR aninhado, licenças, assinatura, transitivos, build, feature instalada e dispositivo ainda não qualificados. Nenhuma adoção automática."
+      ],
+      "source_urls": [
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaCodec.java",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaMuxer.java",
+        "https://learn.microsoft.com/en-us/windows/win32/medfound/using-the-sink-writer",
+        "https://learn.microsoft.com/en-us/windows/win32/medfound/h-264-video-encoder",
+        "https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder",
+        "https://learn.microsoft.com/en-us/windows/win32/medfound/mpeg-4-file-sink",
+        "https://raw.githubusercontent.com/microsoft/playwright/aafd6e7debeccd146efdefa531f2a3523166fc16/packages/playwright-core/src/server/registry/dependencies.ts",
+        "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/10/oem-pre-installed/UseTerms_OEM_Windows_10_PortugueseBrazil.pdf",
+        "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/11/oem-%28pre-installed%29/UseTerms_OEM_Windows_11_English.pdf",
+        "https://www.via-la.com/licensing-programs/avc-h-264/",
+        "https://www.via-la.com/licensing-programs/aac/",
+        "https://www.electronjs.org/docs/latest/tutorial/security",
+        "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/webkit/WebView.java",
+        "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewCompat.java",
+        "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/JavaScriptReplyProxy.java",
+        "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewFeature.java",
+        "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.pom",
+        "https://raw.githubusercontent.com/gradle/gradle/415adb9e06a516c44b391edff552fd42139443f7/platforms/documentation/docs/src/docs/userguide/dep-man/01-core-dependency-management/dependency_verification.adoc",
+        "https://learn.microsoft.com/en-us/cpp/build/building-on-the-command-line",
+        "https://raw.githubusercontent.com/Kitware/CMake/a0c7f1d29c77fd5c862b087f9d2442c84798a4b6/Help/manual/cmake.1.rst",
+        "https://www.ffmpeg.org/ffprobe.html",
+        "https://www.ffmpeg.org/legal.html",
+        "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.module"
+      ],
+      "required_tools": [
+        {
+          "id": "node",
+          "minimum_version": "24.14.0",
+          "reason": "Desenvolvimento e testes compatíveis com a versão LTS do runtime."
+        },
+        {
+          "id": "npm",
+          "minimum_version": "11.0.0",
+          "reason": "Instalar dependências aprovadas e reproduzir a compilação do frontend."
+        },
+        {
+          "id": "cmake",
+          "minimum_version": "3.25.0",
+          "reason": "Piso de candidatura proposto para projeto CMake Windows; confirmar versão/pin/licença no preflight dedicado, não instalado nem comprovado. Apenas build CI/host autorizado, não docente."
+        },
+        {
+          "id": "msvc",
+          "minimum_version": "19.52.37032",
+          "reason": "Versão cl.exe observada no laboratório Server2025, candidata a pin x64, VS Developer Prompt 18.13.0 toolset14.52.37025/link14.52.37032. ID não cadastrado no probe canonical d00: bloqueio explícito até preflight, não inventar reconhecimento."
+        },
+        {
+          "id": "windows-sdk",
+          "minimum_version": "10.0.26100",
+          "reason": "SDK 10.0.26100.0 observado no laboratório; confirmar headers/libs/runtime dependency provenance/version/hashes e flags target compatível Win10/11. ID não cadastrado; requisito build only, não instalar no cliente."
+        },
+        {
+          "id": "ffprobe",
+          "minimum_version": "7.1.6",
+          "reason": "Versão de referência do host de diagnóstico, candidato a pin independente e hash/configuração aprovados. ID não cadastrado; somente QA/verificador se qualificado, nunca bundle implícito."
+        },
+        {
+          "id": "ffmpeg",
+          "minimum_version": "7.1.6",
+          "reason": "Decoder QA independente, não encoder do produto; versão observada local 7.1.6 Debian, exact build/provenance/hash/rights/preflight por host pendentes. ID não cadastrado; nenhum download/redistribuição inferidos."
+        }
+      ],
+      "interface": {
+        "platform": "web",
+        "framework": "react-vite",
+        "version": "19.3.1",
+        "rendering": "client",
+        "source_roots": [
+          "frontend"
+        ],
+        "component_library": "none",
+        "style_strategy": "css",
+        "design_system": "Estúdio Criativo e design system PlanejaTech, controles compactos e responsivos; referência visual histórica a revalidar no perfil sucessor sem nomes de versão visíveis.",
+        "targets": [
+          "Web local Windows (produto); Linux apenas QA interna",
+          "Desktop Electron Windows 10/11 x64",
+          "Android WebView em emulador e dispositivo homologado"
+        ],
+        "accessibility": [
+          "Teclado, leitor de tela, contraste, foco e ampliação de fonte"
+        ],
+        "validation": [
+          "Prova real 1080p4s/720p180s, W10/11 navegador e Electron instalado, Android, Linux web isolado; gates e homologação posteriores."
+        ],
+        "source_urls": [
+          "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaCodec.java",
+          "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaMuxer.java",
+          "https://learn.microsoft.com/en-us/windows/win32/medfound/using-the-sink-writer",
+          "https://learn.microsoft.com/en-us/windows/win32/medfound/h-264-video-encoder",
+          "https://raw.githubusercontent.com/microsoft/playwright/aafd6e7debeccd146efdefa531f2a3523166fc16/packages/playwright-core/src/server/registry/dependencies.ts",
+          "https://www.electronjs.org/docs/latest/tutorial/security",
+          "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/webkit/WebView.java",
+          "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewCompat.java",
+          "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/JavaScriptReplyProxy.java",
+          "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewFeature.java",
+          "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.pom",
+          "https://raw.githubusercontent.com/gradle/gradle/415adb9e06a516c44b391edff552fd42139443f7/platforms/documentation/docs/src/docs/userguide/dep-man/01-core-dependency-management/dependency_verification.adoc",
+          "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.module"
+        ]
+      }
+    },
+    {
+      "id": "webm-ou-outra-rota-multiplataforma-nao-escolhida",
+      "stack": "WebCodecs VP8/Opus WebM ou encoder local/WASM a pesquisar, não escolhido",
+      "presentation": "Dependência de ferramenta adicional ou rede",
+      "technologies": [
+        "Encoder local ou API remota a avaliar"
+      ],
+      "rationale": "Fontes integradas constatam limitações MF/Windows e direitos; WebM e outra rota MP4 multiplataforma não qualificadas neste contexto, portanto não selecionar alternativa por inferência. Futura oferta produto Linux depende nova decisão/pesquisa/prova.",
+      "consequences": [
+        "Não instalar ou selecionar bibliotecas; sem fallback, sem troca de formato."
+      ],
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/medfound/using-the-sink-writer",
+        "https://learn.microsoft.com/en-us/windows/win32/medfound/h-264-video-encoder",
+        "https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder",
+        "https://raw.githubusercontent.com/microsoft/playwright/aafd6e7debeccd146efdefa531f2a3523166fc16/packages/playwright-core/src/server/registry/dependencies.ts",
+        "https://www.via-la.com/licensing-programs/avc-h-264/",
+        "https://www.via-la.com/licensing-programs/aac/"
+      ]
+    }
+  ],
+  "selected_option": "preservar-mp4-mf-condicional",
+  "research": [
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaCodec.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Javadocs do queueInputBuffer descrevem PTS em microssegundos e EOS; BufferInfo contém presentationTimeUs, offset e size. O contrato exige validação de saída e decoder no candidato real. Recibo atual contexto91d3… SHA de5e5027753ff9fbff9365837a33480bb114b98d04ecba3beab9c75f0ceb6c72 (251551 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/media/MediaMuxer.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Javadocs apresentam faixas áudio/vídeo separadas e amostras em ordem cronológica por faixa, com PTS e EOS; inspecionar várias faixas e final de arquivo produzido. Recibo atual contexto91d3… SHA 6989fef14b2fdaff09c936dbb70cf48ba9e99590d449b47a89bac60b3f9d0a85 (29356 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/using-the-sink-writer",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Sink Writer combina tipos de entrada e saída quando encoder adequado existe, não garante resampling/conversão. Selecione tipos e preserve tamanhos/timing; Finalize é etapa distinta de confirmação e validar saída independente. Recibo atual contexto91d3… SHA 7e7cfc7fafac886a01a5470b18316a00de75cb9b140d2983edbfb341ec5569f8 (50626 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/h-264-video-encoder",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Documenta MFT e DLL Mfh264enc.dll e requisitos de tipos. A documentação registra disponibilidade cliente desde Windows7 e nenhum servidor suportado nessa tabela; execução real do runner deve ser identificada, não garante Windows10/11 ou distribuição. Recibo atual contexto91d3… SHA aefbc70907c671fff75bb3601e6f1e1993ac5a32cbb228e307652b51b39db74c (68843 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "MFT suporta AAC-LC, entrada16-bit PCM a 44,1/48kHz e perfis de canais definidos. Saída corresponde a 1024 amostras PCM por frame; 48kHz ~21,33ms. Medir priming/padding e áudio efetivo, não tratar como autorização legal. Recibo atual contexto91d3… SHA 4534a48fcbc2962d9a9ad492260e8f07685943e3875dc70cb526ea537fd3e4d6 (61439 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/medfound/mpeg-4-file-sink",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "O sink MP4 não é encoder. Para AVC admite SPS/PPS e exige PTS/DTS em B frames para evitar descarte; AAC metadata e falta declarada de edit lists exigem prova real de priming/padding e início/fim, não pressupor compatibilidade ou corrigir bytes. Recibo atual contexto91d3… SHA 69354c26b6217c40aff4d2bb022fabb326ce9333f15a7c726de930a7202d91bd (60640 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/playwright/aafd6e7debeccd146efdefa531f2a3523166fc16/packages/playwright-core/src/server/registry/dependencies.ts",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Código do fornecedor classifica dependências ausentes mf.dll/mfplat.dll/msmpeg2vdec.dll/evr.dll/avrt.dll e orienta consulta ao catálogo oficial de Media Feature Pack para Windows N, com caminho distinto Server. Não prova presença da MFT H.264/AAC, disponibilidade em builds específicos nem autoriza instalar. Artigo Microsoft Support Windows10/11 N anterior no histórico R3 descrevia Media Foundation/codecs ausentes e recurso opcional, mas bytes mudaram em nova coleta. Conservar evidência histórica sem transferir recibo; substituição cobre diagnóstico de dependência, não tabela de suporte/guia de instalação. Exigir sondagem de encoder real em N/não N e versão. Recibo atual contexto91d3… SHA 6a1ab39554bc39eae51bbcf878b7a321d5ed146e8c15f3fb9b9bc2a271b5090f (16885 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/10/oem-pre-installed/UseTerms_OEM_Windows_10_PortugueseBrazil.pdf",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Termos OEM divulgados incluem limitação da concessão de portfólio AVC/VC-1/MPEG-4 Part2 a uso pessoal não comercial do consumidor. Não assumem direitos do produto ou uso docente; versão/edição/contrato efetivos, patentes e jurisdição precisam revisão competente. Recibo atual contexto91d3… SHA f65b2a21203d64e732626739effcc7f91c21b9cbceed076eab0a5577fcc83383 (186864 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.microsoft.com/content/dam/microsoft/usetm/documents/windows/11/oem-%28pre-installed%29/UseTerms_OEM_Windows_11_English.pdf",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Termos OEM publicados incluem limite de uso pessoal não comercial do consumidor da licença de portfólio AVC/VC-1/MPEG-4 Part2; nenhuma autorização geral a uso profissional ou distribuição do helper. Revisar termos efetivos por edição/jurisdição. Recibo atual contexto91d3… SHA 8f101a507f559a64f5eb6f2636f11c74063f9d50f868614386f47eaf6ccfd747 (194497 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.via-la.com/licensing-programs/avc-h-264/",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "O administrador do programa descreve licenças de encoder/decoder e limites de uso; lista de licenciados não confirma produto específico coberto. Não garante licença universal nem custo zero; consultar especialista competente. Recibo atual contexto91d3… SHA ac0ca419454e8ff59e246dc85a893a51902c147060f15403fa49789f269ba48f (191741 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.via-la.com/licensing-programs/aac/",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "O administrador descreve requisitos de licenças para fabricantes/desenvolvedores de produtos encoder/decoder AAC e limites de patentes licenciadas. Uso via componente do SO requer avaliação específica; não inferir dispensa, custo ou cobertura. Recibo atual contexto91d3… SHA 041fb36bac1ddee36b6e534c501d53fffd5df3f5d5248423cb5bd7ae555366d7 (595576 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://www.electronjs.org/docs/latest/tutorial/security",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Guia recomenda validação do sender IPC e isolamento; não expor APIs genéricas. Aplicar ao helper de path fixo, operação autorizada, limites e isolamento, validar efetivamente no app instalado posteriormente. Recibo atual contexto91d3… SHA 8f22773dd34cf6ca76abc1c9da29ba3bf6126168ce27ef6eded175367add855f (186271 bytes); consulta técnica não confirma adequação/autorizações/licença."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/webkit/WebView.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. addJavascriptInterface não permite app identificar origem de frame chamadora, URL principal não prova caller; minimizar superfície, avaliar riscos de XSS."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewCompat.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente. Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal. Javadoc recomenda HTTPS e alerta exposição de ponte a atacante de rede em HTTP, documenta regras de origem e risco wildcard; origem/frame não substitui autorização de operação ou proteção contra XSS de mesma origem. Exceção loopback HTTP exige prova contextual separada de identidade do servidor/porta/sessão."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/JavaScriptReplyProxy.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. postMessage envia à instância JS emissora do proxy; vincular a request/epoch e revalidar antes de responder, sem executeJavaScript arbitrário."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewFeature.java",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. WEB_MESSAGE_LISTENER e navegação exigem isFeatureSupported por WebView instalado; ausência bloqueia sem fallback, SDK/versão biblioteca não garantem feature."
+    },
+    {
+      "url": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.pom",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. POM oficial confirma coordenada androidx.webkit:webkit:1.18.0, packaging aar, licença declarada Apache 2.0, dependências diretas e preferência por Gradle module metadata. Não atesta data de lançamento ou estabilidade de navegação 1.16, minSDK, compatibilidade compileSDK35/WebView ou licença completa transitiva. Não escolher versão sem verificação AAR/POM/module/source/license/transitivos e runtime."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/gradle/gradle/415adb9e06a516c44b391edff552fd42139443f7/platforms/documentation/docs/src/docs/userguide/dep-man/01-core-dependency-management/dependency_verification.adoc",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. Gradle suporta verificação de checksums e assinaturas e verification-metadata.xml, mas sem verificação por padrão e há limites. Exigir pin/lock, revisão de metadados, SBOM e licença como controles propostos; não confiar download automático nem inferir segurança/conformidade."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/cpp/build/building-on-the-command-line",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. Developer prompt e toolset/SDK por host e target, obter logs/path/version e compile prova. LAB cl não prova CMake ou cliente."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Kitware/CMake/a0c7f1d29c77fd5c862b087f9d2442c84798a4b6/Help/manual/cmake.1.rst",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. Configure/build distintos, source/build tree, generator/toolset/SDK, compiler env. Versão referência não instalada/selecionada."
+    },
+    {
+      "url": "https://www.ffmpeg.org/ffprobe.html",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. Inspeção de packets e frames e hashes; omissão de metadata não autoriza imputação, tabela original physically bound e decoder independente."
+    },
+    {
+      "url": "https://www.ffmpeg.org/legal.html",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. LGPL/GPL/nonfree dependem build e patentes distintas, QA tool não produto. Pin/licença/configuração/proveniência e revisão competente."
+    },
+    {
+      "url": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.module",
+      "accessed_at": "2026-12-26",
+      "status": "consulted",
+      "findings": "Avaliação documental/metadata histórica separada, não recibo corrente do suplemento. Quatro variantes declaram annotation1.8.1, annotation-experimental1.3.0, core1.1.0 e jspecify1.0.0. SHA256 AAR declarado f15a0bd7d51f4bb8dffdd3a2cf5829f9a7de9ad4ba2682fa85d619032050581f e tamanho295710B coincidem com inspeção Q4 separada. Não prova transitivos resolvidos, licença, integridade de assinatura ou compatibilidade de runtime."
+    }
+  ],
+  "validation": [
+    "Pesquisa contextual atual 12 recibos run52011458338 + materialização skill bc63da8f… run52011880887, três consultas reais check/record/check ready em cópia descartável. Não constitui aprovação técnica, licenciamento, N4 ou plano.",
+    "Bloqueadores: direitos profissionais/redistribuição AVC/AAC, consulta Via enviada por responsável sem resposta/aprovação, custo não autorizado; W10/11 N/não N, QA interna Linux e Android host preflight/provas reais pendentes.",
+    "Licença de distribuição deve analisar o pacote inteiro, não somente MF. Baseline público f49de17 workflow stock Electron45.8.2 e Inno cópia recursiva; release.gn/all.gn indicam default shared FFmpeg proprietary codecs enabled, companion ffmpeg sem proprietary codecs é opção não testada. Não inferir presença/ausência ou capability pelo build flag: inventariar ffmpeg.dll efetivamente entregue, SHA/proveniência, codec encode/decode, notices, bundle e termos por distribuição; web portable e Android distintos. Via inquiry sobre export nativo não garante todo bundle. Inventário e direito ou substituição condicional pendentes; não mudar runtime sem aprovação/prova. MF ausente/incompatível deve informar em português antes de render longo, manter projeto editável, não instalar/baixar ou fallback.",
+    "Toolchain nativo precisa preflight separado CMake pin, MSVC/cl/link e SDK/CRT x64 e arquitetura/compatibilidade de target; laboratório Server2025 cl 19.52.37032 e SDK10.0.26100.0 apenas evidência de referência, não produto. Inventário canônico só reconhece cmake (node/npm também); MSVC/SDK/FFmpeg IDs sem probe cadastrados bloqueiam, exigir mecanismo específico aprovado e evidência, sem adicionar comandos arbitrários. FFmpeg/ffprobe decoder QA ou verificador candidato distinto, não cliente/runtime aprovado. Preflight de executor inclui Docker/browser oficiais e Android JDK/Gradle/SDK/ADB exact pin, não impor ao docente.",
+    "R4 contextual research bridge/toolchain exact separate context fc8237b3… and record SHA a3dc1029… historical prior combined archive SHA19d50faa… R3-evidence; no receipt copied into this successor, not new product consultation or authority to adopt AndroidX. Candidate AndroidX WebKit WebMessageListener exact sourceOrigin/isMainFrame/WebView/navigation epoch/replyProxy plus trusted native broker human gesture, actual supported feature and SDK/dependency provenance/pin/transitives/rights/isolated native security proof pending, no legacy unsafe fallback. R3 technical design records d00 Android SDK35/min26/NDK27.2.12479018/CMake3.22.1/Java17/ABI arm64+x86_64/AGP8.9.1. Distinguish exact observed Server2025 CL/SDK build from target client/runtime; no CMake Windows proof, independent decoder pin/rights/provenance/host profile and isolation required.",
+    "Pesquisa contextual atual 12 recibos run52011458338 + materialização skill bc63da8f… run52011880887, três consultas reais check/record/check ready em cópia descartável. Não constitui aprovação técnica, licenciamento, N4 ou plano. URLs das opções permanecem vinculadas às fontes atuais.",
+    "Q4 inspeção estática autorizada run52019381213, SHA resultado 8106b802254965aa38f538e7e3b20e4818a8bcc3c35d533607fbf5e6d5cc16d7; AAR295710B SHA f15a0bd7d51f4bb8dffdd3a2cf5829f9a7de9ad4ba2682fa85d619032050581f; API e requisitos declarados compatíveis superficialmente, sem execução, assinatura, JAR aninhado, licenças/transitivos, build, feature ou compatibilidade física. Proposta de 11 fontes técnicas adicionais, sem copiar recibos de outro contexto; exigir coleta e revalidação próprias em rota oficial após autorizado.",
+    "P0 PR59 valida somente evidência PE/manifesto previamente fornecida, não detecta nem qualifica ferramentas. PR58 corrige versão numérica, PR60 separa 12 fontes de negócio de até 12 técnicas. IDs msvc/windows-sdk/ffmpeg/ffprobe continuam sem sondagem de disponibilidade; manter todos requisitos e gates. Não baixar/instalar/invocar ferramentas ou inferir rights. Próximo plano de melhoria gratuita separado, após EC04/UVD, sem novas dependências por inferência."
+  ],
+  "approval": {
+    "status": "proposed",
+    "source_reference": null
+  },
+  "research_mode": "supplemental-v1"
+}

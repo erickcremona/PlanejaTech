@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "context_sha256": "91d3f913a17f8d9073c62e3aad2ee85c092a75d12a3451f664370b4b9c97b581",
+  "technology_sha256": "fd1761d6e7f1fb4ee2376aba9cfc85432d059a8b4c085b4af292fd31717e7673",
+  "sources": [
+    {
+      "id": "android-bridge-risk",
+      "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/webkit/WebView.java",
+      "title": "Android WebView.addJavascriptInterface — fonte AOSP",
+      "publisher": "The Android Open Source Project",
+      "authority": "Fonte oficial primária AOSP em commit imutável 1cdfff555f4a21f71ccc978290e2e212e2f8b168, igualdade de head no Gitiles AOSP e no espelho oficial GitHub; inspeção preliminar, coleta/revalidação oficiais pendentes, versão distribuída não inferida. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Risco origem/frame não verificável",
+      "findings": [
+        "addJavascriptInterface não permite app identificar origem de frame chamadora, URL principal não prova caller; minimizar superfície, avaliar riscos de XSS."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-webviewcompat",
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewCompat.java",
+      "title": "AndroidX WebViewCompat e interface WebMessageListener — fonte Java",
+      "publisher": "Android Open Source Project / AndroidX",
+      "authority": "Código-fonte oficial primário AndroidX no espelho oficial androidx/androidx, commit imutável 81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32 (head consultado de androidx-main, não release/AAR selecionado). Inspeção preliminar local, coleta oficial, versão/artefato e capacidade runtime permanecem pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Registro do listener, regras de origem e callback do frame/reply; HTTPS e origem restrita",
+      "findings": [
+        "addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente.",
+        "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal.",
+        "Javadoc recomenda HTTPS e alerta exposição de ponte a atacante de rede em HTTP, documenta regras de origem e risco wildcard; origem/frame não substitui autorização de operação ou proteção contra XSS de mesma origem. Exceção loopback HTTP exige prova contextual separada de identidade do servidor/porta/sessão."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-reply-proxy",
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/JavaScriptReplyProxy.java",
+      "title": "AndroidX JavaScriptReplyProxy — fonte Java",
+      "publisher": "Android Open Source Project / AndroidX",
+      "authority": "Código-fonte oficial primário AndroidX no espelho oficial androidx/androidx, commit imutável 81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32 (head consultado de androidx-main, não release/AAR selecionado). Inspeção preliminar local, coleta oficial, versão/artefato e capacidade runtime permanecem pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Resposta caller-bound",
+      "findings": [
+        "postMessage envia à instância JS emissora do proxy; vincular a request/epoch e revalidar antes de responder, sem executeJavaScript arbitrário."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-feature",
+      "url": "https://raw.githubusercontent.com/androidx/androidx/81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32/webkit/webkit/src/main/java/androidx/webkit/WebViewFeature.java",
+      "title": "AndroidX WebViewFeature — fonte Java",
+      "publisher": "Android Open Source Project / AndroidX",
+      "authority": "Código-fonte oficial primário AndroidX no espelho oficial androidx/androidx, commit imutável 81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32 (head consultado de androidx-main, não release/AAR selecionado). Inspeção preliminar local, coleta oficial, versão/artefato e capacidade runtime permanecem pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Disponibilidade runtime",
+      "findings": [
+        "WEB_MESSAGE_LISTENER e navegação exigem isFeatureSupported por WebView instalado; ausência bloqueia sem fallback, SDK/versão biblioteca não garantem feature."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-webkit-release",
+      "url": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.pom",
+      "title": "AndroidX WebKit 1.18.0 — POM oficial versionado no Google Maven",
+      "publisher": "The Android Open Source Project / Google Maven",
+      "authority": "Metadado primário oficial versionado de coordenada publicada inspecionado preliminarmente. POM confirma coordenada e declaração de dependências/licença, não data de lançamento, estabilidade de APIs, resolução transitiva final ou compatibilidade; coleta e revalidação oficiais ainda pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Versão e source provenance",
+      "findings": [
+        "POM oficial confirma coordenada androidx.webkit:webkit:1.18.0, packaging aar, licença declarada Apache 2.0, dependências diretas e preferência por Gradle module metadata. Não atesta data de lançamento ou estabilidade de navegação 1.16, minSDK, compatibilidade compileSDK35/WebView ou licença completa transitiva. Não escolher versão sem verificação AAR/POM/module/source/license/transitivos e runtime."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-dep-verify",
+      "url": "https://raw.githubusercontent.com/gradle/gradle/415adb9e06a516c44b391edff552fd42139443f7/platforms/documentation/docs/src/docs/userguide/dep-man/01-core-dependency-management/dependency_verification.adoc",
+      "title": "Gradle v8.10.2 — Dependency Verification, fonte oficial",
+      "publisher": "Gradle",
+      "authority": "Documentação primária oficial Gradle, tag v8.10.2 resolvida para commit imutável 415adb9e06a516c44b391edff552fd42139443f7; inspeção preliminar, coleta/revalidação oficiais pendentes, versão não escolhida. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Verificação Gradle",
+      "findings": [
+        "Gradle suporta verificação de checksums e assinaturas e verification-metadata.xml, mas sem verificação por padrão e há limites. Exigir pin/lock, revisão de metadados, SBOM e licença como controles propostos; não confiar download automático nem inferir segurança/conformidade."
+      ],
+      "required": true
+    },
+    {
+      "id": "msvc-host",
+      "url": "https://learn.microsoft.com/en-us/cpp/build/building-on-the-command-line",
+      "title": "Microsoft C++ build tools command line",
+      "publisher": "Microsoft",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Host MSVC/SDK",
+      "findings": [
+        "Developer prompt e toolset/SDK por host e target, obter logs/path/version e compile prova. LAB cl não prova CMake ou cliente."
+      ],
+      "required": true
+    },
+    {
+      "id": "cmake-host",
+      "url": "https://raw.githubusercontent.com/Kitware/CMake/a0c7f1d29c77fd5c862b087f9d2442c84798a4b6/Help/manual/cmake.1.rst",
+      "title": "CMake command reference v4.2.0 — fonte reStructuredText oficial",
+      "publisher": "Kitware",
+      "authority": "Fonte oficial primária Kitware/CMake, tag v4.2.0 resolvida para commit imutável a0c7f1d29c77fd5c862b087f9d2442c84798a4b6, manual inspecionado preliminarmente. Fonte de referência, não versão instalada ou escolhida; coleta oficial e toolchain/SDK efetivos seguem pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Configuração/build host",
+      "findings": [
+        "Configure/build distintos, source/build tree, generator/toolset/SDK, compiler env. Versão referência não instalada/selecionada."
+      ],
+      "required": true
+    },
+    {
+      "id": "ffprobe-qa",
+      "url": "https://www.ffmpeg.org/ffprobe.html",
+      "title": "ffprobe documentation",
+      "publisher": "FFmpeg",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Packet/frame/hash verificador QA",
+      "findings": [
+        "Inspeção de packets e frames e hashes; omissão de metadata não autoriza imputação, tabela original physically bound e decoder independente."
+      ],
+      "required": true
+    },
+    {
+      "id": "ffmpeg-legal",
+      "url": "https://www.ffmpeg.org/legal.html",
+      "title": "FFmpeg license and legal considerations",
+      "publisher": "FFmpeg",
+      "authority": "Fonte oficial primária consultada preliminarmente. Coleta oficial e versão/artefato específicos ainda pendentes. Avaliação separada histórica; nova coleta suplementar neste contexto ainda não executada.",
+      "relevance": "Direitos QA e distribuição",
+      "findings": [
+        "LGPL/GPL/nonfree dependem build e patentes distintas, QA tool não produto. Pin/licença/configuração/proveniência e revisão competente."
+      ],
+      "required": true
+    },
+    {
+      "id": "android-webkit-module",
+      "url": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.module",
+      "title": "Google Maven Gradle module metadata AndroidX WebKit 1.18.0",
+      "publisher": "Google AndroidX Maven repository",
+      "authority": "Metadata pública versionada do fornecedor. Observação histórica metadata-only, SHA c7bde0832bf18b6213bf0b015cf36c9962d532ff777ae6962b55f3db43c3b5cc, 4802 bytes. Recibo deste suplemento ainda não coletado.",
+      "relevance": "Artefato publicado e dependências declaradas; não resolução ou assinatura.",
+      "findings": [
+        "Quatro variantes declaram annotation1.8.1, annotation-experimental1.3.0, core1.1.0 e jspecify1.0.0. SHA256 AAR declarado f15a0bd7d51f4bb8dffdd3a2cf5829f9a7de9ad4ba2682fa85d619032050581f e tamanho295710B coincidem com inspeção Q4 separada. Não prova transitivos resolvidos, licença, integridade de assinatura ou compatibilidade de runtime."
+      ],
+      "required": true
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "android-bridge-risk",
+      "rationale": "Risco origem/frame não verificável",
+      "source_ids": [
+        "android-bridge-risk"
+      ]
+    },
+    {
+      "topic": "android-bridge-guide",
+      "rationale": "Origem e autorização",
+      "source_ids": [
+        "android-webviewcompat"
+      ]
+    },
+    {
+      "topic": "android-webviewcompat",
+      "rationale": "Registro do listener e regras",
+      "source_ids": [
+        "android-webviewcompat"
+      ]
+    },
+    {
+      "topic": "android-message-listener",
+      "rationale": "Caller frame e reply",
+      "source_ids": [
+        "android-webviewcompat"
+      ]
+    },
+    {
+      "topic": "android-reply-proxy",
+      "rationale": "Resposta caller-bound",
+      "source_ids": [
+        "android-reply-proxy"
+      ]
+    },
+    {
+      "topic": "android-feature",
+      "rationale": "Disponibilidade runtime",
+      "source_ids": [
+        "android-feature"
+      ]
+    },
+    {
+      "topic": "android-webkit-release",
+      "rationale": "Versão e source provenance",
+      "source_ids": [
+        "android-webkit-release"
+      ]
+    },
+    {
+      "topic": "android-dep-verify",
+      "rationale": "Verificação Gradle",
+      "source_ids": [
+        "android-dep-verify"
+      ]
+    },
+    {
+      "topic": "msvc-host",
+      "rationale": "Host MSVC/SDK",
+      "source_ids": [
+        "msvc-host"
+      ]
+    },
+    {
+      "topic": "cmake-host",
+      "rationale": "Configuração/build host",
+      "source_ids": [
+        "cmake-host"
+      ]
+    },
+    {
+      "topic": "ffprobe-qa",
+      "rationale": "Packet/frame/hash verificador QA",
+      "source_ids": [
+        "ffprobe-qa"
+      ]
+    },
+    {
+      "topic": "ffmpeg-legal",
+      "rationale": "Direitos QA e distribuição",
+      "source_ids": [
+        "ffmpeg-legal"
+      ]
+    },
+    {
+      "topic": "android-webkit-module",
+      "rationale": "Vincular metadados versionados e dependências declaradas sem resolução ou download binário.",
+      "source_ids": [
+        "android-webkit-module"
+      ]
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "android-bridge-risk",
+      "finding": "addJavascriptInterface não permite app identificar origem de frame chamadora, URL principal não prova caller; minimizar superfície, avaliar riscos de XSS.",
+      "source_ids": [
+        "android-bridge-risk"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-bridge-guide",
+      "finding": "Javadoc recomenda HTTPS e alerta exposição de ponte a atacante de rede em HTTP, documenta regras de origem e risco wildcard; origem/frame não substitui autorização de operação ou proteção contra XSS de mesma origem. Exceção loopback HTTP exige prova contextual separada de identidade do servidor/porta/sessão.",
+      "source_ids": [
+        "android-webviewcompat"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-webviewcompat",
+      "finding": "addWebMessageListener injeta em frames que correspondem à origem e requer feature; exact scheme/host/porta antes de load, sem wildcard; isMainFrame verificado separadamente.",
+      "source_ids": [
+        "android-webviewcompat"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-message-listener",
+      "finding": "Callback sourceOrigin/isMainFrame/replyProxy presentes; file/content pode dar null origin. Validar sessão/epoch/instance/attempt, não confiar URL principal.",
+      "source_ids": [
+        "android-webviewcompat"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-reply-proxy",
+      "finding": "postMessage envia à instância JS emissora do proxy; vincular a request/epoch e revalidar antes de responder, sem executeJavaScript arbitrário.",
+      "source_ids": [
+        "android-reply-proxy"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-feature",
+      "finding": "WEB_MESSAGE_LISTENER e navegação exigem isFeatureSupported por WebView instalado; ausência bloqueia sem fallback, SDK/versão biblioteca não garantem feature.",
+      "source_ids": [
+        "android-feature"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-webkit-release",
+      "finding": "POM oficial confirma coordenada androidx.webkit:webkit:1.18.0, packaging aar, licença declarada Apache 2.0, dependências diretas e preferência por Gradle module metadata. Não atesta data de lançamento ou estabilidade de navegação 1.16, minSDK, compatibilidade compileSDK35/WebView ou licença completa transitiva. Não escolher versão sem verificação AAR/POM/module/source/license/transitivos e runtime.",
+      "source_ids": [
+        "android-webkit-release"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "android-dep-verify",
+      "finding": "Gradle suporta verificação de checksums e assinaturas e verification-metadata.xml, mas sem verificação por padrão e há limites. Exigir pin/lock, revisão de metadados, SBOM e licença como controles propostos; não confiar download automático nem inferir segurança/conformidade.",
+      "source_ids": [
+        "android-dep-verify"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "msvc-host",
+      "finding": "Developer prompt e toolset/SDK por host e target, obter logs/path/version e compile prova. LAB cl não prova CMake ou cliente.",
+      "source_ids": [
+        "msvc-host"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "cmake-host",
+      "finding": "Configure/build distintos, source/build tree, generator/toolset/SDK, compiler env. Versão referência não instalada/selecionada.",
+      "source_ids": [
+        "cmake-host"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "ffprobe-qa",
+      "finding": "Inspeção de packets e frames e hashes; omissão de metadata não autoriza imputação, tabela original physically bound e decoder independente.",
+      "source_ids": [
+        "ffprobe-qa"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "ffmpeg-legal",
+      "finding": "LGPL/GPL/nonfree dependem build e patentes distintas, QA tool não produto. Pin/licença/configuração/proveniência e revisão competente.",
+      "source_ids": [
+        "ffmpeg-legal"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "bridge",
+      "finding": "Avaliar origem/frame/epoch e auth com gesto nativo one-use, sem bridge legado, incluindo todas operações. HTTP loopback exige prova identidade e review, AndroidX candidata sem adoção.",
+      "source_ids": [
+        "android-bridge-risk",
+        "android-webviewcompat",
+        "android-reply-proxy",
+        "android-feature",
+        "android-webkit-release",
+        "android-dep-verify"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "host",
+      "finding": "Separar host build e verificador independente QA do cliente, pin/config/rights reais sem instalar/dependência produto.",
+      "source_ids": [
+        "msvc-host",
+        "cmake-host",
+        "ffprobe-qa",
+        "ffmpeg-legal"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "android-webkit-module",
+      "kind": "external_finding",
+      "finding": "Quatro variantes declaram annotation1.8.1, annotation-experimental1.3.0, core1.1.0 e jspecify1.0.0. SHA256 AAR declarado f15a0bd7d51f4bb8dffdd3a2cf5829f9a7de9ad4ba2682fa85d619032050581f e tamanho295710B coincidem com inspeção Q4 separada. Não prova transitivos resolvidos, licença, integridade de assinatura ou compatibilidade de runtime.",
+      "source_ids": [
+        "android-webkit-module"
+      ]
+    }
+  ]
+}
