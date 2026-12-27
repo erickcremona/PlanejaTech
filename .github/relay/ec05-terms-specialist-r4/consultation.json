@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "feature_id": "termos-android-confirmacao-nativa-r3",
+  "context_sha256": "b7c6d28c53839b2dcbb69918c1574d8925bc5b86d533626d732d0952bd047a1d",
+  "preparation_sha256": "f91079291e229554520a76134d13301d0c6fbc64caf1d357d5eecdbdbcc9ba36",
+  "skill_sha256": "72cc14b40601a8015d740ce489ac814b33b756479ee70fdcfe1eba958576d93c",
+  "findings": [
+    "AN-01: aceite de Termos por versão é regra informada pelo responsável do produto; não equivale por si só a consentimento para todos os tratamentos. A LGPD vigente distingue hipóteses legais e exige informação. O guia ANPD v2, itens 15–17, orienta responsabilidade contextual e prova de consentimento quando aplicável.",
+    "AN-02: o enunciado CD/ANPD nº 1/2023 preserva o melhor interesse de crianças e adolescentes em cada caso. O gesto do professor não autoriza indiscriminadamente processamento de dados de alunos. Não há nesta fase nova base legal nem tratamento externo.",
+    "AN-03: não aceitar não deve extinguir os direitos aplicáveis; a orientação ANPD v2 delimita o exercício perante o controlador e a análise factual do seu papel. Preservar documentos, recusa e vias existentes sem conceder acesso ao planejamento.",
+    "AN-04: o requisito de confirmação nativa é motivado pela evidência do ensaio de acessibilidade, não por exigência tecnológica específica da LGPD. A prova precisa demonstrar decisão explícita, vínculo ao documento e versão e comportamento seguro. Não é parecer jurídico nem homologação."
+  ],
+  "domain_impacts": [
+    "Preservar a decisão explícita, caixa desmarcada e confirmação separada, sem aceite implícito, automático ou por indicação do renderer.",
+    "Manter o recibo local vinculado a versão, documentos e perfil; primeiro perfil e recibo atômicos, reabrir mesma versão sem repetir, atualizar exige nova decisão. Em resultado incerto, consultar recibo existente sem repetir a escrita.",
+    "Preservar acesso aos documentos, recusa e direitos aplicáveis, com responsabilização definida no contexto real antes da divulgação. Canal de privacidade e análise jurídica continuam necessários.",
+    "Proteger crianças e adolescentes: não enviar identificadores, mídia ou dados de alunos na pesquisa, QA ou IA; usar massa fictícia. A confirmação não muda os limites das rotas IA.",
+    "Verificar identidade nativa, controles negativos, teclado/foco, estados semânticos, recuperação e concorrência. Exigir revisão independente de segurança, arquitetura, dados e UX no candidato exato e regressão web/Windows; laboratório não equivale a teste físico ou aprovação jurídica."
+  ]
+}

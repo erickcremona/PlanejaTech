@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "problem": "No Android ensaiado o controle HTML de aceite dos Termos não expõe estado selecionável semântico; confirmação real e acessível ainda não demonstrada.",
+  "current_situation": "R16 é candidato histórico isolado; web e Windows Server passaram ensaios limitados. R5 fixture Android demonstra controle nativo semântico após amostragem de 250ms; não é prova do produto.",
+  "stakeholders": [
+    "Professor, titular dos próprios dados",
+    "Responsável pelo produto e tratamento",
+    "QA, UX, arquitetura, segurança, dados e release"
+  ],
+  "desired_outcomes": [
+    "Confirmação explícita acessível e segura no Android, preservando Termos e Aviso atuais",
+    "Recibo existente e direitos preservados",
+    "Nenhuma regressão web/Windows"
+  ],
+  "success_criteria": [
+    "Android oficial não depurável: caixa nativa OFF→ON→OFF, botão condicionado, confirmação explícita, foco e fonte ampliada",
+    "Primeiro perfil e recibo atômicos; reaceite por versão e reabertura sem repetição",
+    "Negativas de desafio e falsificação não persistem aceite; resposta incerta reconciliada por leitura",
+    "Matriz web/Windows/Android e revisões independentes vinculadas ao candidato final"
+  ],
+  "scope": [
+    "Confirmar Termos e Aviso no Android com diálogo nativo e autoridade exclusiva do backend, independente de IA",
+    "Desafio privado único vinculado a sessão/origem/CSRF, release, hashes, fluxo e revisão; confirmação nativa privada, nunca autoridade do renderer",
+    "Persistência atômica existente, recusa, direitos, perfil inicial, reaceite e retomada da mesma versão",
+    "Regressão web e Windows, QA Android instalado não depurável"
+  ],
+  "out_of_scope": [
+    "Alteração dos documentos legais, schema novo, nova tecnologia geral, provedor de IA ou chamada externa",
+    "Mudança de web/Windows, Estúdio ou Bússola; publicação e dados reais"
+  ],
+  "known_rules": [
+    "Professor aceita explicitamente a cada versão; sem perfil não entra; mesma versão aceita não repete",
+    "Recusa permite documentos e direitos existentes, não abre planejamento nem apaga dados",
+    "Sem custo, sem fallback que dispense confirmação, sem reduzir proteção",
+    "Gate de arquitetura, segurança, dados e UX independente e aceite formal antes de implementar"
+  ],
+  "data": [
+    "Metadados dos documentos e release já existentes",
+    "Desafio e grant privados em memória, sem log ou persistência nova",
+    "Recibo atual e perfil local; somente fixture fictícia no QA"
+  ],
+  "constraints": [
+    "Tecnologia existente; Android-only; nenhum custo ou transmissão externa",
+    "Dados fictícios, nenhum dado de aluno, credencial ou token de provedor",
+    "Não alterar estado SDD ativo, não reservar schema ou implementar antes da aprovação"
+  ],
+  "integrations": [
+    "Android MainActivity / JNI / runtime Node",
+    "React LegalGate e continuador; backend loopback e armazenamento SQLite existente"
+  ],
+  "open_questions": [
+    "Base final Estúdio/LGPD e perfis/recibos do toolkit devem ser revalidados",
+    "Revisões independentes e consulta vinculada ao contexto permanecem pendentes; contato/legal LGPD e prova física separados"
+  ],
+  "assumptions": [
+    "R16 e R5 identificados no manifesto de evidências; nenhuma alegação de causa exata WebView ou conformidade LGPD",
+    "Direção/visual aceitos; plano N4 ainda proposto"
+  ]
+}

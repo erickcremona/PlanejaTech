@@ -1,0 +1,95 @@
+name: Android terms specialist and consultation R4
+on:
+  push:
+    branches: [dot/ec05-terms-research-r1]
+    paths:
+      - '.github/relay/ec05-terms-specialist-r4/**'
+      - '.github/workflows/ec05-terms-specialist-r4.yml'
+permissions:
+  contents: read
+jobs:
+  terms:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Materialize exact specialist in disposable copy
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $out = Join-Path $env:RUNNER_TEMP 'terms-r4-evidence'
+          $work = Join-Path $env:RUNNER_TEMP 'terms-r4-exact'
+          $archive = Join-Path $env:RUNNER_TEMP 'terms-r4-source.zip'
+          New-Item -ItemType Directory -Path $out,$work | Out-Null
+          $head = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'head' }
+          $tree = (git rev-parse 'HEAD^{tree}').Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'tree' }
+          Set-Content -LiteralPath "$out/head.txt" -Value $head -NoNewline -Encoding utf8NoBOM
+          Set-Content -LiteralPath "$out/tree.txt" -Value $tree -NoNewline -Encoding utf8NoBOM
+          git archive --format=zip "--output=$archive" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git archive' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $work
+          Set-Location $work
+          $p = '.github/relay/ec05-terms-specialist-r4'
+          $tool = 'tools/PlanejaTech.IA.Toolkit/scripts/toolkit.mjs'
+          $rows = Get-Content -LiteralPath "$p/SHA256SUMS.txt"
+          if ($rows.Count -ne 3) { throw 'manifest count' }
+          foreach ($row in $rows) {
+            if ($row -notmatch '^([a-f0-9]{64})  (terms-context\.json|terms-preparation-with-receipts\.json|consultation\.json)$') { throw 'invalid manifest' }
+            $expected = $Matches[1]
+            $name = $Matches[2]
+            if ((Get-FileHash -LiteralPath "$p/$name" -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw "input hash $name" }
+          }
+          Copy-Item -LiteralPath "$p/SHA256SUMS.txt" -Destination "$out/input.sha256"
+          function Invoke-Stage([string]$Name, [string[]]$Arguments) {
+            & node $tool @Arguments 1> "$out/$Name.json" 2> "$out/$Name.stderr"
+            $n = $LASTEXITCODE
+            Set-Content -LiteralPath "$out/$Name.exit" -Value $n -NoNewline -Encoding utf8NoBOM
+            if ($n -ne 0) { throw "stage $Name exit $n" }
+            return (Get-Content -LiteralPath "$out/$Name.json" -Raw | ConvertFrom-Json)
+          }
+          try {
+            $state = Get-Content -LiteralPath 'references/project-state.json' -Raw | ConvertFrom-Json
+            if ($state.context_path -ne 'references/business-context.json') { throw 'unexpected original context path' }
+            Copy-Item -LiteralPath "$p/terms-context.json" -Destination 'references/business-context.json' -Force
+            $result = Invoke-Stage 'prepare' @('specialist-prepare','--repo',$work,'--preparation-file',"$p/terms-preparation-with-receipts.json")
+            if ($result.status -ne 'prepared') { throw 'specialist not prepared' }
+            $meta = Get-Content -LiteralPath 'references/domain-specialist.json' -Raw | ConvertFrom-Json
+            $expectedMeta = Get-Content -LiteralPath "$p/consultation.json" -Raw | ConvertFrom-Json
+            foreach ($f in @('context_sha256','preparation_sha256','skill_sha256')) {
+              if ($meta.$f -ne $expectedMeta.$f) { throw "binding differs $f" }
+            }
+            $status = Invoke-Stage 'status' @('specialist-status','--repo',$work)
+            if ($status.status -ne 'ready') { throw 'specialist status not ready' }
+            $check = Invoke-Stage 'consultation-check' @('consultation-check','--repo',$work,'--file',"$p/consultation.json")
+            if ($check.status -ne 'ready') { throw 'consultation blocked' }
+            $record = Invoke-Stage 'consultation-record' @('consultation-record','--repo',$work,'--file',"$p/consultation.json")
+            if ($record.status -ne 'ready' -or $record.path -ne 'references/domain-consultations/termos-android-confirmacao-nativa-r3.json') { throw 'record blocked' }
+            Copy-Item -LiteralPath 'references/business-context.json' -Destination "$out/business-context.json"
+            Copy-Item -LiteralPath 'references/domain-preparation.json' -Destination "$out/domain-preparation.json"
+            Copy-Item -LiteralPath 'references/domain-specialist.json' -Destination "$out/domain-specialist.json"
+            Copy-Item -LiteralPath $meta.skill_path -Destination "$out/SKILL.md"
+            if ($meta.adapter_paths.Count -ne 1) { throw 'unexpected adapter count' }
+            Copy-Item -LiteralPath $meta.adapter_paths[0] -Destination "$out/adapter-SKILL.md"
+            Copy-Item -LiteralPath $record.path -Destination "$out/consultation-recorded.json"
+            Set-Content -LiteralPath "$out/scope.txt" -Value 'Disposable research-only replica. No active product state, plan/N4 approval, formal legal opinion, product modification or release.' -Encoding utf8NoBOM
+          } finally {
+            $files = Get-ChildItem -LiteralPath $out -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name
+            $lines = foreach ($f in $files) { "$((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($f.Name)" }
+            Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Value $lines -Encoding utf8NoBOM
+          }
+      - name: Preserve exact stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terms-specialist-r4
+          path: ${{ runner.temp }}/terms-r4-evidence
+          if-no-files-found: error
+          retention-days: 5
