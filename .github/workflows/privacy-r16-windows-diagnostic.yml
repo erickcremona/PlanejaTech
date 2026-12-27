@@ -19,6 +19,24 @@ jobs:
         GIT_CONFIG_VALUE_0: 'false'
       with:
         persist-credentials: false
+    - name: Materialize exact committed QA source bytes with explicit Git EOL
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        if((git rev-parse HEAD) -ne $env:GITHUB_SHA){throw 'checkout commit differs'}
+        $paths=@()
+        foreach($name in @('web','windows')){
+          $m=Get-Content ".github/relay/privacy-r16/$name-closure.json" -Raw | ConvertFrom-Json
+          $expected=if($name -eq 'web'){181}else{27}
+          if($m.closure.Count -ne $expected){throw 'closure count mismatch'}
+          foreach($e in $m.closure){
+            if($e.path -notmatch '^[A-Za-z0-9._/-]+$' -or $e.path.StartsWith('/') -or $e.path.Split('/') -contains '..'){throw 'invalid closure path'}
+            $paths+= [string]$e.path
+          }
+        }
+        # Disposable runner only; materialize the same tracked index entries, then verify exact archived hashes.
+        git -c core.autocrlf=false -c core.eol=lf checkout-index --force -- @paths
+        if($LASTEXITCODE){throw 'exact checkout materialization failed'}
     - name: Observe checkout newline identity before archived closure
       shell: pwsh
       run: |
