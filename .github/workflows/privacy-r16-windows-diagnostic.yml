@@ -12,12 +12,23 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
-    - name: Keep archived source bytes without newline conversion
-      shell: pwsh
-      run: git config --global core.autocrlf false
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      env:
+        GIT_CONFIG_COUNT: '1'
+        GIT_CONFIG_KEY_0: core.autocrlf
+        GIT_CONFIG_VALUE_0: 'false'
       with:
         persist-credentials: false
+    - name: Observe checkout newline identity before archived closure
+      shell: pwsh
+      run: |
+        $ErrorActionPreference='Stop'
+        git ls-files --eol -- frontend/index.html
+        if($LASTEXITCODE){throw 'git index observation failed'}
+        $p='frontend/index.html'
+        $observed=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+        Write-Host "worktree index.html SHA256=$observed"
+        if($observed -ne '136412c5aa5626b63c566398bef707a2b8a80f26378cbfb626bf4f170ebc592e'){throw 'checkout byte mismatch persists'}
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
       with:
         node-version: 24.24.0
