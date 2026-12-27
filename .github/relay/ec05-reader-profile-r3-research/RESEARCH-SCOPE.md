@@ -1,0 +1,3 @@
+# EC05: renovação de pesquisa para perfil compatível R3
+Pesquisa diagnóstica pública isolada, cinco fontes oficiais idênticas ao R2; não substituir, ampliar ou remover fontes. Contexto atualizado para distinguir áudio integral no aplicativo de omissão explícita da cópia externa. Receber novamente bytes pelo mecanismo oficial, preservar hashes, sem reusar recibos históricos de contexto distinto. Nenhum dado real, custo, chamada de IA, aprovação, implementação, ativação SDD ou publicação.
+O resultado não certifica o leitor, o arquivo do produto, os direitos de MP4, dispositivos físicos ou plano final. Se ocorrer mudança/bloqueio de fonte, registrar e não substituir sem análise.

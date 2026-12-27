@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "problem": "Exportação PPTX externa não qualificou áudio individual por slide; o professor precisa de cópia editável transparente sem perder o Estúdio completo.",
+  "current_situation": "O ensaio calibrado 52184197126 aprovou global, mas não por slide; alternativa 52185282158 aprovou sincronização de áudio por slide, mas não duração e observação da importação. Não há prova de produto. Base EC04/LGPD ainda não reconciliada. Direção e complemento visual opcionais aprovados.",
+  "stakeholders": [
+    "Professor, equipe de QA, usuários das três interfaces"
+  ],
+  "desired_outcomes": [
+    "Apresentação integral no modo aula, incluindo áudio por slide e música geral conforme recursos autorizados.",
+    "Cópia PPTX compatível opcional com faixa geral somente quando qualificada, e consentimento explícito para omitir áudio individual; projeto intacto."
+  ],
+  "success_criteria": [
+    "Cópia preserva texto, imagens, sequência e avanço automático qualificado; usa p:cut, não p:fade; áudio global apenas quando comprovado.",
+    "Omissão individual exige aviso/aceite específico, revogável antes de salvar, e nunca altera projeto ou concede atalho ao standard não qualificado.",
+    "Provas reais nas três superfícies e leitor independente calibrado, PDF estático e verificações de revisão/CI antes da integração."
+  ],
+  "scope": [
+    "Escolha explícita de perfil PPTX em cópia local; aviso e aceite de omissão de áudio individual separado de vídeo; projeto original e modo aula preservados.",
+    "Perfil e consentimento fechado validados pelo backend e vinculados a revisão, mídia autorizada, recibo e cancelamento sem mutação.",
+    "Provas reais de perfil externo qualificado, modo aula integral, PDF e regressão nas três superfícies com dados fictícios; nenhum gate dispensado."
+  ],
+  "out_of_scope": [
+    "Alteração do motor de aula, projeto original e PDF estático; nova tecnologia, dependência paga, licença de MP4 ou publicação.",
+    "Desativação de segurança, dados identificáveis ou reinterpretação de recibos antigos."
+  ],
+  "known_rules": [
+    "Sem escolha implícita: confirmar exportação; omitir áudio individual e vídeo requer aceites separados.",
+    "Perfil/consentimento fechado; combinação não qualificada não vira atalho por ausência de campo ou standard.",
+    "Não gravar projeto nem nova revisão por exportar; vincular payload exato ao recibo; falha não declara sucesso."
+  ],
+  "data": [
+    "Somente artefatos e calibração fictícios autorizados; mídia local imutável; revisão e recibo existentes."
+  ],
+  "constraints": [
+    "Sem custo adicional; base final Estúdio/EC04/LGPD ainda não reconciliada; MP4 direitos separado.",
+    "Complemento visual aprovado em 27/12/2026: PNG SHA ad25b9d7b2d6b3e28ed4e6106370031cdf30792bdc0ff47e264dc41d1c8d33f6.",
+    "Escopo externo individual não qualificado; não relaxar guardas, reescrever timestamps ou compensar duração."
+  ],
+  "integrations": [
+    "React/Vite, API local Node/SQLite, gerador OOXML, Electron e Android bridge de cópia existentes; LibreOffice como leitor externo de QA, nunca dependência do professor."
+  ],
+  "open_questions": [
+    "Reconciliação base final, consulta nova vinculada, versão e perfil de ambiente, decisão arquitetural/nova avaliação aplicável, fechamento formal de plano e revisões."
+  ],
+  "assumptions": [
+    "A prova diagnóstica de faixa global não substitui prova do arquivo final; nenhuma garantia universal de leitor."
+  ]
+}
