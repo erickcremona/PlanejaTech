@@ -7,82 +7,73 @@
 
 Planejamento, acompanhamento da turma e ideias para aulas reunidos em um só lugar, no seu computador ou no celular.
 
-**[Quero experimentar o PlanejaTech](#experimente-no-seu-dispositivo)** · **[Conheça os recursos](#o-que-você-pode-fazer)**
+**[Conheça o que estamos preparando](#o-que-estamos-preparando)** · **[Acompanhe a primeira versão](#como-experimentar)**
 
 </div>
 
-> 🌱 **Versão para experimentar:** o PlanejaTech está em homologação, isto é, em fase de testes. Explore com nomes e situações inventados. Não utilize informações reais de alunos, famílias ou escolas nesta versão.
+> 🌱 **Primeira versão em preparação.** O PlanejaTech está em desenvolvimento e ainda não foi liberado para os testes desta primeira versão. Os recursos abaixo descrevem a experiência que estamos preparando; sua disponibilidade depende das validações. Não use informações reais de alunos, famílias ou escolas durante os ensaios.
 
-## O que você pode fazer
+## O que estamos preparando
 
-| Seu dia a dia | Como o PlanejaTech ajuda |
+Imagine abrir o computador pela manhã e encontrar tudo o que você precisa para planejar a aula, acompanhar a turma e criar uma atividade diferente, sem procurar informações em várias planilhas.
+
+| Seu dia a dia | Como queremos ajudar |
 | --- | --- |
-| 📅 Planejar a semana | Organize aulas, vivências, períodos e próximos passos. Reaproveite planejamentos em vez de começar sempre do zero. |
-| 📚 Cuidar de cada turma | Cadastre turmas, componentes curriculares e alunos fictícios e registre frequência, avaliações e acompanhamento pedagógico. |
-| 🖨️ Preparar seu trabalho | Reúna materiais, consulte a agenda e prepare documentos para conferir ou imprimir, como os relatórios de apoio. |
-| 🎨 Dar vida às ideias | Experimente histórias, artes, cartões, jogos, rotina visual e vídeos animados locais no Estúdio Criativo. |
-| ✨ Receber ajuda quando quiser | Use a IA opcional para sugerir ideias e rascunhos. Você escolhe, modifica ou recusa cada proposta. |
+| 📅 Planejar a semana | Organizar aulas, vivências, períodos e próximos passos. Reaproveitar planejamentos em vez de começar sempre do zero. |
+| 📚 Cuidar de cada turma | Registrar frequência, avaliações e observações pedagógicas, organizar os registros e preparar relatórios para conferência. |
+| 🧭 Acompanhar a aprendizagem | A Bússola da Aprendizagem está sendo preparada para ajudar você a observar a evolução, identificar necessidades de apoio e acompanhar o resultado das intervenções. |
+| 🎨 Dar vida às ideias | O Estúdio Criativo está sendo preparado para criar e editar histórias, atividades, slides e vídeos com áudio, em materiais que possam ser utilizados em sala de aula. |
+| ✨ Receber ajuda quando quiser | A assistência de IA é facultativa. Você poderá revisar, editar, recusar ou pedir uma nova proposta. |
 
-O PlanejaTech foi pensado para a rotina da **Educação Infantil, do Ensino Fundamental e do Ensino Médio**. Cada etapa tem suas particularidades: na Educação Infantil, o acompanhamento é descritivo, por observações, e não uma classificação por notas.
+O PlanejaTech foi pensado para a **Educação Infantil, o Ensino Fundamental e o Ensino Médio**. Na Educação Infantil, o acompanhamento proposto valoriza observações, vivências e o desenvolvimento de cada criança, sem classificação por notas.
 
 ## Imagine sua próxima semana de aula
 
 | 1. Organize | 2. Crie | 3. Acompanhe |
 | :---: | :---: | :---: |
-| 📖 Escolha a turma, o componente e o período. | 📝 Planeje aulas, adapte propostas e separe os materiais. | 📋 Registre o que aconteceu, observe a aprendizagem e prepare os relatórios. |
+| 📖 Escolha a turma, o tema e o período. | 📝 Planeje aulas, adapte ideias e separe os materiais. | 📋 Registre o que aconteceu, observe a aprendizagem e planeje os próximos passos. |
 
-Se o planejamento mudar, você pode adaptar o material e reutilizar suas ideias. A decisão pedagógica continua sendo sua.
+A decisão pedagógica continua sendo sua. O aplicativo deve ajudar você a organizar seu trabalho, nunca substituir sua experiência.
 
 ### 🎨 Um cantinho especial para a Educação Infantil
 
 Que tal preparar uma semana sobre os animais da floresta?
 
-- Elaborar uma história curta e adaptá-la à faixa etária.
-- Criar cartões ilustrados ou uma atividade artística.
+- Adaptar uma história à faixa etária e criar um personagem para a turma.
+- Preparar cartões ilustrados, jogos, brincadeiras e atividades artísticas.
 - Organizar uma rotina visual com os momentos do dia.
-- Planejar brincadeiras, jogos e vivências.
-- Guardar materiais na sua biblioteca para reutilizá-los e imprimir o que precisar.
-- Experimentar a edição de um vídeo animado com os recursos locais já disponíveis.
+- Criar uma apresentação ou um vídeo com imagens, narração e música apropriada.
+- Guardar e revisar materiais para reaproveitá-los em outras aulas.
 
-O Estúdio Criativo ajuda a organizar essas ideias. A evolução para vídeos com áudio, apresentações multimídia e novas possibilidades de assistência criativa ainda está em desenvolvimento e não faz parte da versão de teste disponível hoje.
+Essas são possibilidades do Estúdio Criativo em desenvolvimento, não recursos já liberados. As opções de áudio, exportação e assistência criativa ainda passam por verificações de funcionamento, direitos de uso e compatibilidade.
 
-## Experimente no seu dispositivo
+### 🧭 Uma Bússola para ajudar cada aluno
 
-Para conhecer o aplicativo, você **não precisa instalar ferramentas de programação, criar uma conta de desenvolvedor ou baixar o código-fonte**. Escolha uma das opções abaixo. Abra a página da versão escolhida e toque no link de download. Essas páginas mostram os arquivos mais recentes que passaram pelas verificações conjuntas de homologação.
+A proposta é reunir observações, evidências e metas pedagógicas. Você poderá planejar uma intervenção, escolhê-la ou adaptá-la, registrar o que aconteceu e revisar o progresso com evidências comparáveis. Na Educação Infantil, as observações serão descritivas. A Bússola não deve classificar crianças, fazer diagnósticos ou substituir a avaliação profissional do professor.
 
-| 💻 Windows — no navegador | 🖥️ Windows — aplicativo | 📱 Android — celular |
+## Como experimentar
+
+A primeira versão está sendo preparada para três formas de uso, com a mesma proposta de trabalho:
+
+| 💻 Windows — navegador local | 🖥️ Windows — aplicativo | 📱 Android — celular |
 | --- | --- | --- |
-| [Baixar versão portátil ZIP](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/web/compilado) | [Baixar instalador Windows](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/desktop/compilado) | [Baixar APK Android](https://github.com/erickcremona/PlanejaTech/tree/compilacoes/interfaces/android/compilado) |
-| Extraia todos os arquivos em uma pasta e abra **Abrir-PlanejaTech.cmd**. | Baixe o instalador e siga as instruções na tela. | Baixe no celular e toque no arquivo para instalar. |
+| Abrir um aplicativo local no navegador. | Instalar no computador e abrir pelo atalho. | Instalar a versão do aplicativo para celular. |
 
-Se aparecer um aviso ou bloqueio de segurança, não desative as proteções do Windows nem o Play Protect. Caso não consiga instalar com segurança, entre em contato pelo [repositório do projeto](https://github.com/erickcremona/PlanejaTech/issues).
+A intenção é que você não precise instalar ferramentas de programação nem criar uma conta de desenvolvedor. Os downloads oficiais e o roteiro de teste serão apresentados aqui **após a validação conjunta das três interfaces**. Os arquivos históricos do repositório não são a entrega desta primeira versão.
 
-**Já tem o PlanejaTech instalado?** Feche a versão em uso antes de atualizar. No Android, a versão atualizável mantém a instalação antiga separada; os dados antigos não são transferidos automaticamente. Não desinstale uma versão que contenha informações que deseja preservar. Ao instalar uma versão compatível mais recente, o instalador do Android oferece a opção **Atualizar**, sem precisar remover a atual.
-
-[Ver todas as versões e arquivos oficiais de teste](https://github.com/erickcremona/PlanejaTech/releases)
-
-### Seu primeiro passeio pelo app
-
-1. Ao abrir, cadastre um perfil fictício de professor.
-2. Crie uma turma de exemplo e escolha o período.
-3. Experimente um planejamento de aula ou uma vivência.
-4. Salve, feche e abra novamente para conferir como retomar.
-5. Visite o **Estúdio Criativo** e experimente um dos materiais.
-
-Você pode começar sem configurar IA.
+Ao experimentar uma versão autorizada para testes, use apenas nomes e situações inventados. Se houver um aviso ou bloqueio de segurança, não desative as proteções do Windows nem o Play Protect.
 
 ## Você continua no controle
 
-**Internet ou IA não são necessárias para planejar.** Os recursos essenciais funcionam localmente, inclusive offline. O navegador da versão portátil abre o aplicativo no próprio computador, não em um site hospedado na internet.
+**Planejamento sem IA obrigatória.** A proposta é que as tarefas essenciais funcionem localmente, inclusive offline. As três formas de uso não pressupõem sincronização automática dos dados entre dispositivos.
 
-**A IA é uma ajuda, não uma obrigação.** Se você quiser, poderá conectar um provedor de IA compatível e selecionar um modelo. Quando estiver configurada, a lista de modelos é preparada automaticamente. Você decide quando solicitar ajuda e revisa cada resultado antes de usar. Serviços externos podem exigir uma conta e ter custos próprios: nenhuma geração paga é ativada automaticamente.
+**Você escolhe quando usar IA.** A assistência será opcional, com seleção de modelos e revisão humana. Serviços externos podem exigir conta própria ou cobrança. A proposta não inclui contratação automática ou fallback pago sem autorização.
 
-**Os dados ficam no dispositivo.** A versão de computador e a de celular têm bases locais separadas; não há sincronização automática entre elas. Use somente informações fictícias durante os testes. No Windows, feche uma das versões antes de abrir a outra.
+**Privacidade desde o começo.** Estamos preparando avisos, termos de uso e controles de proteção de dados. Nenhuma informação identificável de alunos deve ser enviada para IA externa. A conformidade legal e os testes de segurança ainda precisam ser concluídos antes de qualquer disponibilidade para uso com dados reais.
 
 ## Quer entender melhor o projeto?
 
-- [Detalhes das três interfaces](interfaces/README.md)
-- [Guia técnico e histórico do desenvolvimento](docs/guia-tecnico-professores.md)
+- [Guia técnico e histórico do desenvolvimento](docs/guia-tecnico-professores.md) (registro histórico, não instrução de instalação da primeira versão)
 - [Avisos de licença e créditos de terceiros](THIRD-PARTY-NOTICES.md)
 
 <div align="center">
