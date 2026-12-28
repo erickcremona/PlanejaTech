@@ -1,0 +1,8 @@
+{
+  "reservation": "ec05-global12-proof-once-20261228",
+  "parent": "4aa0c2d75b2f3a5e6241e9348be88be76617acaf",
+  "relay_manifest_sha256": "2f82a2217890c07295d0d30dd8f1cf46e15f541cd692124aaae6d7483ce5ebb4",
+  "runtime_manifest_sha256": "6a089e046b2a8a1e4c00e641446663966926cf07b10af145bae033f470fc3ce7",
+  "wrapper_manifest_sha256": "2bdaed41b1d380c3fe24921d7d37df97136c27074e4ed4844d316cbd66d9a502",
+  "attempt": 1
+}
