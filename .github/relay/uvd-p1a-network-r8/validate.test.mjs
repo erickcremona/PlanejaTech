@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validate,classify} from './validate.mjs';
+const r={before:'passed',after:'passed',listener:'none',process:'passed',socket:'timed_out',code:0,event:'verified_loopback'};
+test('direct exact filter proof may explain timeout',()=>assert.equal(classify(r,'loopback'),'denied'));
+test('local host interface may itself be classified loopback',()=>assert.equal(classify(r,'local_interface'),'denied'));
+test('verified package default also attributable',()=>assert.equal(classify({...r,event:'verified_package_default'},'local_interface'),'denied'));
+for(const x of ['not_found','unavailable','matched_block','identity_mismatch','filter_unverified','not_checked'])test('never promote '+x,()=>assert.equal(classify({...r,event:x},'loopback'),'inconclusive'));
+test('actual connection prevails',()=>assert.equal(classify({...r,listener:'connection'},'loopback'),'connection_observed'));
+test('socket connected prevails',()=>assert.equal(classify({...r,socket:'connected'},'loopback'),'connection_observed'));
+test('no positive control cannot pass',()=>assert.equal(classify({...r,after:'failed'},'loopback'),'inconclusive'));
+const base={schema:'uvd-p1a-network-r8',commit:'a'.repeat(40),run_id:'123',host:'windows-server-2025-x64-ci',qualification:'not_established',gate_effect:'none',candidate_execution:'not_performed',product_compilation:'not_performed',environment_binding:'profile_and_temp_verified',launch_stage:'timeout_finished',launch_code:0,token:'passed',zero_capabilities:'passed',low_integrity:'passed',no_loopback_exemption:'passed',job_limits:'passed',loopback:{...r,decision:'denied'},local_interface:{...r,event:'verified_package_default',decision:'denied'},timeout:'passed',cleanup:'confirmed',netevents_before:'enabled',netevents_after:'enabled'};
+test('valid bounded report',()=>assert.doesNotThrow(()=>validate(base)));
+test('no timeout if event not found',()=>assert.throws(()=>validate({...base,loopback:{...r,event:'not_found',decision:'inconclusive'}})));
+test('no worker if collection unavailable',()=>assert.throws(()=>validate({...base,netevents_before:'disabled'})));
+test('raw data forbidden',()=>assert.throws(()=>validate({...base,loopback:{...base.loopback,pid:123}})));
+const none={before:'not_observed',after:'not_observed',listener:'not_observed',process:'not_observed',socket:'not_observed',code:0,event:'not_checked',decision:'inconclusive'};
+test('disabled read source stops before probe and reports',()=>assert.doesNotThrow(()=>validate({...base,netevents_before:'disabled',netevents_after:'disabled',loopback:none,local_interface:none,timeout:'not_observed',launch_stage:'not_attempted',environment_binding:'not_checked'})));
