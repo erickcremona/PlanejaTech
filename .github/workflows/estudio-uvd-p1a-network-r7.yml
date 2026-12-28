@@ -1,0 +1,62 @@
+name: Estudio P1A R7 - audited local network evidence
+on:
+  push:
+    branches: [dot/uvd-p1a-network-r7]
+    paths:
+      - '.github/workflows/estudio-uvd-p1a-network-r7.yml'
+      - '.github/relay/uvd-p1a-network-r7/**'
+permissions:
+  contents: read
+concurrency:
+  group: uvd-p1a-network-r7
+  cancel-in-progress: false
+jobs:
+  security-lab:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-p1a-network-r7'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/relay/uvd-p1a-network-r7
+          sparse-checkout-cone-mode: false
+      - name: Validate exact synthetic relay and evidence contract
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-network-r7'
+          $expected=@{'native.cs'='7844579f86bcd2609328fb793e90b41f3419eda8140813a866f38b98a83b9283';'worker.cs'='57d5e7e96d093315776fbd9c5073441b7ca091a2142923ab9328cf028d76c636';'run.ps1'='8fed26df616bbefa8b509134c7acdd8b583b9b344d98042fb94f09a0008f475e';'validate.mjs'='46bd623973c017a7f1a3c0fff513d366cbb9339541d87aeaed5988861f045190';'validate.test.mjs'='4f965f2b3f81bf74b299de82553a98644ce75d815b83edf0108f4c803488421e'}
+          foreach($name in $expected.Keys){if((Get-FileHash -LiteralPath (Join-Path $dir $name) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected[$name]){throw 'Relay mismatch'}}
+          $head=(git -C $env:GITHUB_WORKSPACE rev-parse HEAD).Trim()
+          if($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA){throw 'Commit mismatch'}
+          node --test (Join-Path $dir 'validate.test.mjs')
+          if($LASTEXITCODE -ne 0){throw 'Contract tests failed'}
+      - name: Compile only synthetic verifier and run two audited local network probes
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-network-r7'
+          $out=Join-Path $env:RUNNER_TEMP 'uvd-p1a-network-r7-evidence'
+          & (Join-Path $dir 'run.ps1') -OutputDirectory $out
+      - name: Verify closed report independent of outcome
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-network-r7'
+          $out=Join-Path $env:RUNNER_TEMP 'uvd-p1a-network-r7-evidence'
+          $file=Join-Path $out 'network.json'
+          node (Join-Path $dir 'validate.mjs') $file
+          if($LASTEXITCODE -ne 0){throw 'Evidence rejected'}
+          $h=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if((Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS') -Raw).Trim() -ne "$h  network.json"){throw 'Report digest mismatch'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: uvd-p1a-network-r7-evidence
+          path: |
+            ${{ runner.temp }}/uvd-p1a-network-r7-evidence/network.json
+            ${{ runner.temp }}/uvd-p1a-network-r7-evidence/SHA256SUMS
+          retention-days: 2
+          if-no-files-found: error
