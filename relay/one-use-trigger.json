@@ -1,0 +1,9 @@
+{
+  "reservation": "ec05-apt-config-refined-once-20261228",
+  "parent": "c5f9f8bcddd73b7489bc4e84dbe609993c70ea7d",
+  "relay_manifest_sha256": "2d24d1412c7ad01c0abc5d4d129be07383ddaef2b966f2bfb15ebb2c96128cef",
+  "attempt": 1,
+  "scope": "apt-config-dump-refined-read-only",
+  "historical_r5_run_id": "52399076503",
+  "prior_readonly_run_id": "52400933432"
+}
