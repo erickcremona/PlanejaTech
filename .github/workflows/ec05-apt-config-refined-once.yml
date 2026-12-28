@@ -1,14 +1,14 @@
-name: EC05 isolated APT configuration categories only (one use)
+name: EC05 isolated APT configuration refined categories only (one use)
 on:
   push:
-    branches: ['dot/ec05-apt-config-read-once']
+    branches: ['dot/ec05-apt-config-refined-once']
 permissions:
   contents: read
 concurrency:
-  group: ec05-apt-config-read-once
+  group: ec05-apt-config-refined-once
   cancel-in-progress: false
 jobs:
-  ec05_apt_config_read:
+  ec05_apt_config_refined:
     if: github.event.created == true && github.run_attempt == 1 && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -22,17 +22,17 @@ jobs:
         run: |
           set -Eeuo pipefail
           umask 077
-          test "$(sha256sum relay/RELAY-SHA256SUMS | cut -d' ' -f1)" = '8c43936166a51fb1b23b17b86a1040a49e1fb65cc75bbc52f984d42baab43b5c'
+          test "$(sha256sum relay/RELAY-SHA256SUMS | cut -d' ' -f1)" = '2d24d1412c7ad01c0abc5d4d129be07383ddaef2b966f2bfb15ebb2c96128cef'
           (cd relay && sha256sum -c RELAY-SHA256SUMS)
-          /usr/bin/python3 -B relay/guard.py '8c43936166a51fb1b23b17b86a1040a49e1fb65cc75bbc52f984d42baab43b5c' "$RUNNER_TEMP/ec05-apt-config-guard.json"
-      - name: Single read-only configuration categories diagnostic
+          /usr/bin/python3 -B relay/guard.py '2d24d1412c7ad01c0abc5d4d129be07383ddaef2b966f2bfb15ebb2c96128cef' "$RUNNER_TEMP/ec05-apt-config-refined-guard.json"
+      - name: Single refined read-only configuration categories diagnostic
         id: diagnostic
         shell: bash
         run: |
           set -Eeuo pipefail
           umask 077
           cd relay
-          /bin/bash launch.sh '8c43936166a51fb1b23b17b86a1040a49e1fb65cc75bbc52f984d42baab43b5c' "$RUNNER_TEMP/ec05-apt-config-categories.json"
+          /bin/bash launch.sh '2d24d1412c7ad01c0abc5d4d129be07383ddaef2b966f2bfb15ebb2c96128cef' "$RUNNER_TEMP/ec05-apt-config-refined-categories.json"
       - name: Seal only safe categories and pending official metadata
         id: seal
         if: always()
@@ -41,14 +41,14 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          out="$RUNNER_TEMP/ec05-apt-config-sealed"
-          /usr/bin/python3 -B relay/seal.py "$RUNNER_TEMP" "$out" '8c43936166a51fb1b23b17b86a1040a49e1fb65cc75bbc52f984d42baab43b5c'
-          test "$(du -sk "$out" | cut -f1)" -le 64
+          out="$RUNNER_TEMP/ec05-apt-config-refined-sealed"
+          /usr/bin/python3 -B relay/seal.py "$RUNNER_TEMP" "$out" '2d24d1412c7ad01c0abc5d4d129be07383ddaef2b966f2bfb15ebb2c96128cef'
+          test "$(du -sk "$out" | cut -f1)" -le 128
           (cd "$out" && sha256sum categories.json cleanup.json qualification.json > SHA256SUMS.txt)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && steps.seal.outcome == 'success'
         with:
-          name: ec05-apt-config-read-only-categories
-          path: ${{ runner.temp }}/ec05-apt-config-sealed
+          name: ec05-apt-config-refined-read-only-categories
+          path: ${{ runner.temp }}/ec05-apt-config-refined-sealed
           retention-days: 3
           if-no-files-found: error

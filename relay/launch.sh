@@ -5,8 +5,8 @@ umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C PYTHONDONTWRITEBYTECODE=1
 [[ "$#" == 2 && "$(id -u)" != 0 ]]
 digest="$1"; out="$2"
-[[ "$digest" =~ ^[0-9a-f]{64}$ && "$out" == "$RUNNER_TEMP/ec05-apt-config-categories.json" && ! -e "$out" ]]
-[[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 && "$ImageOS" == ubuntu24 && "$ImageVersion" == 20261129.29.1 && "$GITHUB_REPOSITORY" == erickcremona/PlanejaTech && "$GITHUB_REF" == refs/heads/dot/ec05-apt-config-read-once && "$GITHUB_EVENT_NAME" == push && "$GITHUB_JOB" == ec05_apt_config_read && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+[[ "$digest" =~ ^[0-9a-f]{64}$ && "$out" == "$RUNNER_TEMP/ec05-apt-config-refined-categories.json" && ! -e "$out" ]]
+[[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 && "$ImageOS" == ubuntu24 && "$ImageVersion" == 20261129.29.1 && "$GITHUB_REPOSITORY" == erickcremona/PlanejaTech && "$GITHUB_REF" == refs/heads/dot/ec05-apt-config-refined-once && "$GITHUB_EVENT_NAME" == push && "$GITHUB_JOB" == ec05_apt_config_refined && "$GITHUB_RUN_ATTEMPT" == 1 ]]
 [[ "$(sha256sum RELAY-SHA256SUMS | cut -d' ' -f1)" == "$digest" ]]
 sha256sum -c RELAY-SHA256SUMS >/dev/null
 # No proxy/config policy is stripped before checking. If present, stop.
@@ -20,8 +20,8 @@ if ! sudo -n /usr/bin/python3 -I -B -c 'import os;raise SystemExit(2 if any(k.lo
 fi
 # Fresh root-owned stage contains only the exact diagnostic source. No
 # package cache, APT config edits, source updates, archive or reader.
-stage="$(sudo -n mktemp -d /var/tmp/ec05-apt-read-XXXXXXXX 2>/dev/null)"
-[[ "$stage" == /var/tmp/ec05-apt-read-* ]]
+stage="$(sudo -n mktemp -d /var/tmp/ec05-apt-refined-read-XXXXXXXX 2>/dev/null)"
+[[ "$stage" == /var/tmp/ec05-apt-refined-read-* ]]
 cleanup() {
  rc=$?;trap - EXIT
  if sudo -n test -f "$stage/categories.json" 2>/dev/null;then
@@ -34,7 +34,7 @@ cleanup() {
  sudo -n rm -rf --one-file-system -- "$stage" >/dev/null 2>&1 || rc=2
  [[ ! -e "$stage" ]] || rc=2
  if [[ ! -f "$out" ]]; then printf '{"status":"inconclusive","reason":"diagnostic_not_completed","raw_output_exported":false,"authority":"none","gate_effect":"none","retry_allowed":false}\n' > "$out";rc=2;fi
- printf '{"exit_code":%d,"owned_stage_absent":%s,"authority":"none","gate_effect":"none","retry_allowed":false}\n' "$rc" "$(if [[ ! -e "$stage" ]];then echo true;else echo false;fi)" > "$RUNNER_TEMP/ec05-apt-config-cleanup.json"
+ printf '{"exit_code":%d,"owned_stage_absent":%s,"authority":"none","gate_effect":"none","retry_allowed":false}\n' "$rc" "$(if [[ ! -e "$stage" ]];then echo true;else echo false;fi)" > "$RUNNER_TEMP/ec05-apt-config-refined-cleanup.json"
  exit "$rc"
 }
 trap cleanup EXIT

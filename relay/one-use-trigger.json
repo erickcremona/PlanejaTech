@@ -1,8 +1,0 @@
-{
-  "reservation": "ec05-apt-config-read-once-20261228",
-  "parent": "68f3910b65dec5747c22d86c535c74b29787fe5e",
-  "relay_manifest_sha256": "8c43936166a51fb1b23b17b86a1040a49e1fb65cc75bbc52f984d42baab43b5c",
-  "attempt": 1,
-  "scope": "apt-config-dump-read-only",
-  "historical_r5_run_id": "52399076503"
-}
