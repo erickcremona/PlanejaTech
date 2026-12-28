@@ -1,0 +1,54 @@
+name: LGPD native process restart only
+on:
+  push:
+    branches: [dot/lgpd-native-ui-fixture-r3]
+    paths:
+      - '.github/relay/lgpd-native-ui-fixture-r3/**'
+      - '.github/workflows/lgpd-native-ui-fixture-r3.yml'
+permissions:
+  contents: read
+concurrency:
+  group: lgpd-native-ui-fixture-r3
+  cancel-in-progress: false
+jobs:
+  synthetic-native:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/lgpd-native-ui-fixture-r3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/relay/lgpd-native-ui-fixture-r3
+          sparse-checkout-cone-mode: false
+      - name: Validate exact synthetic inputs and report contract
+        run: |
+          set -euo pipefail
+          cd .github/relay/lgpd-native-ui-fixture-r3
+          printf '%s  %s\n' 73b439cd143b60c45e1ebf6c77a13366f6c6595fbea5ddc7f5e5d8dc0d370630 AndroidManifest.xml | sha256sum -c
+          printf '%s  %s\n' 07cb4a793575f445951cd5ea4465a0eac5ebc7bcc8803284ef8ad447ffb79b01 ProbeActivity.java | sha256sum -c
+          printf '%s  %s\n' cba013c778a72495f84d7f3187c33883c5b45428ac237c09e233b0e3bfe88707 ProbeInstrumentation.java | sha256sum -c
+          printf '%s  %s\n' c9fa6ce24331c66d80aaab780daec62ee4e63f918304d6dfbc280984cbb98c8b run.sh | sha256sum -c
+          printf '%s  %s\n' 295b9f8d90a0512293ae88c263d7ebd7f681008fdbd5d050cd07ca8c900eb477 validate.mjs | sha256sum -c
+          printf '%s  %s\n' 638402349799c783745b75459182b503ce69292d693020bff5c4183a4a8d85db validate.test.mjs | sha256sum -c
+          printf '%s  %s\n' ac7b2bf24c74e42527be411ecc4c57939fba1cedd7c4b7afa2b8a3a54af6916e observe.py | sha256sum -c
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n run.sh
+          node --test validate.test.mjs
+      - name: Run separate fixture, not PlanejaTech product
+        run: bash .github/relay/lgpd-native-ui-fixture-r3/run.sh
+      - name: Verify closed report only
+        run: |
+          set -euo pipefail
+          node .github/relay/lgpd-native-ui-fixture-r3/validate.mjs "$RUNNER_TEMP/lgpd-native-ui-fixture-r3-evidence/result.json"
+          (cd "$RUNNER_TEMP/lgpd-native-ui-fixture-r3-evidence" && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: lgpd-native-ui-fixture-r3-evidence
+          path: |
+            ${{ runner.temp }}/lgpd-native-ui-fixture-r3-evidence/result.json
+            ${{ runner.temp }}/lgpd-native-ui-fixture-r3-evidence/SHA256SUMS
+          retention-days: 2
+          if-no-files-found: error
