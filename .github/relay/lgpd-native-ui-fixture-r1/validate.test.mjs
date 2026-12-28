@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validate} from './validate.mjs';
+const ids=['initial_off','programmatic_autofill','accessibility_click','touch_click','keyboard_click','refuse_and_back','recreate_while_marked','background_reopen','finish_reopen'];
+const complete={schema:'lgpd-native-ui-fixture-v1',commit:'a'.repeat(40),run_id:'1',status:'passed',stage:'complete',scenarios:ids,callback_count:3,process_restart:'passed',image:'user_api35_x86_64',cleanup:'confirmed',product:'not_tested',gate_effect:'none'};
+test('full case list and restart observed',()=>assert.doesNotThrow(()=>validate(complete)));
+test('missing scenario cannot pass',()=>assert.throws(()=>validate({...complete,scenarios:ids.slice(1)})));
+test('unexpected acceptance count cannot pass',()=>assert.throws(()=>validate({...complete,callback_count:4})));
+test('no restart cannot pass',()=>assert.throws(()=>validate({...complete,process_restart:'not_observed'})));
+test('no cleanup cannot pass',()=>assert.throws(()=>validate({...complete,cleanup:'inconclusive'})));
+test('raw data forbidden',()=>assert.throws(()=>validate({...complete,name:'real'})));
+test('blocked infra allowed with no product promotion',()=>assert.doesNotThrow(()=>validate({...complete,status:'not_executed',stage:'sdk',scenarios:[],callback_count:0,process_restart:'not_observed',image:'not_checked'})));
+test('partial failure retained',()=>assert.doesNotThrow(()=>validate({...complete,status:'failed',stage:'keyboard_click',scenarios:ids.slice(0,4),callback_count:2,process_restart:'not_observed'})));
