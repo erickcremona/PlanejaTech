@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.com.planejatech.qatermosr2" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <application android:label="QA Termos" android:allowBackup="false" android:debuggable="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".ProbeActivity" android:exported="true"/>
+  </application>
+  <instrumentation android:name=".ProbeInstrumentation" android:targetPackage="br.com.planejatech.qatermosr2" android:functionalTest="true"/>
+</manifest>

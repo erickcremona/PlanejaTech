@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validate} from './validate.mjs';
+const ids=['touch_click','keyboard_click','refuse_and_back','recreate_while_marked','background_reopen','finish_reopen'];
+const complete={schema:'lgpd-native-ui-fixture-v2',commit:'a'.repeat(40),run_id:'1',status:'passed',stage:'complete',scenarios:ids,callback_count:2,process_restart:'passed',image:'user_api35_x86_64',cleanup:'confirmed',product:'not_tested',gate_effect:'none',baseline_callbacks:0,baseline_finding:'focus_consumed_checkbox',control_tap:true,old_checkbox:[1,1,0,0,1],old_confirm:null,new_checkbox:[1,1,1,0,0],new_confirm:[1,1,1,0,0]};
+test('proved focus cause and corrected once',()=>assert.doesNotThrow(()=>validate(complete)));
+test('reject claimed cause without received down/up',()=>assert.throws(()=>validate({...complete,old_checkbox:[1,0,0,0,1]})));
+test('reject missing single click',()=>assert.throws(()=>validate({...complete,new_checkbox:[1,1,0,0,0]})));
+test('reject double click or repeated touch',()=>assert.throws(()=>validate({...complete,new_confirm:[2,2,1,0,0]})));
+test('original passes both honestly not reproduced',()=>assert.doesNotThrow(()=>validate({...complete,old_checkbox:[1,1,1,0,0],old_confirm:[1,1,1,0,0],baseline_finding:'not_reproduced',baseline_callbacks:1,callback_count:3})));
+test('confirm focus consumes first touch',()=>assert.doesNotThrow(()=>validate({...complete,old_checkbox:[1,1,1,0,0],old_confirm:[1,1,0,0,1],baseline_finding:'focus_consumed_confirm'})));
+test('reject lost scenario and mismatched total',()=>{assert.throws(()=>validate({...complete,scenarios:ids.slice(0,-1)}));assert.throws(()=>validate({...complete,callback_count:3}))});
+test('later case fails retains only prefix',()=>assert.doesNotThrow(()=>validate({...complete,status:'failed',stage:'keyboard_click',scenarios:['touch_click'],callback_count:1,process_restart:'not_observed'})));
+test('blocked stage may have no observation',()=>assert.doesNotThrow(()=>validate({...complete,status:'not_executed',stage:'sdk',scenarios:[],baseline_finding:'not_observed',baseline_callbacks:0,callback_count:0,control_tap:false,old_checkbox:null,old_confirm:null,new_checkbox:null,new_confirm:null,process_restart:'not_observed',image:'not_checked'})));
+test('no raw or product claims',()=>assert.throws(()=>validate({...complete,raw:'private'})));
