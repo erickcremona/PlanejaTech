@@ -1,0 +1,60 @@
+name: Estudio UVD P1A - isolated identity metadata
+on:
+  push:
+    branches: [dot/uvd-p1a-identity-lab-r1]
+    paths:
+      - '.github/workflows/estudio-uvd-p1a-identity-lab-r1.yml'
+      - '.github/relay/uvd-p1a-identity-lab/**'
+permissions:
+  contents: read
+concurrency:
+  group: uvd-p1a-identity-lab-r1
+  cancel-in-progress: false
+jobs:
+  identity:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-p1a-identity-lab-r1'
+    runs-on: windows-2025
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/relay/uvd-p1a-identity-lab
+          sparse-checkout-cone-mode: false
+      - name: Verify pinned files and closed evidence contract
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-identity-lab'
+          $expected=@{'inspect.ps1'='a878385b4c60a18c6e2924c5609c416991af256e8ad194ef3de1f091a717fa2a';'validate.mjs'='87754318f5bf3b34ac9ad29e7211e29dc39212f11cf624086582f0fe340ea084';'validate.test.mjs'='3bcc952b387e2dba84f5c22deaa74b02fb9366761023cb784431a9b29e3c12df'}
+          foreach($name in $expected.Keys) {
+            if((Get-FileHash -LiteralPath (Join-Path $dir $name) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected[$name]) {throw 'Relay hash mismatch'}
+          }
+          $head=(git -C $env:GITHUB_WORKSPACE rev-parse HEAD).Trim()
+          if($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) {throw 'Relay commit mismatch'}
+          node --test (Join-Path $dir 'validate.test.mjs')
+          if($LASTEXITCODE -ne 0) {throw 'Synthetic evidence contract failed'}
+      - name: Identity check only - do not launch candidate tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-identity-lab'
+          $out=Join-Path $env:RUNNER_TEMP 'uvd-p1a-identity-lab-evidence'
+          & (Join-Path $dir 'inspect.ps1') -OutputDirectory $out
+          if($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) {throw 'Inspection failed'}
+          $file=Join-Path $out 'identity.json'
+          if((Get-Item -LiteralPath $file).Length -gt 32768) {throw 'Evidence size'}
+          node (Join-Path $dir 'validate.mjs') $file
+          if($LASTEXITCODE -ne 0) {throw 'Evidence validation failed'}
+          $h=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if((Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS') -Raw).Trim() -ne "$h  identity.json") {throw 'Evidence checksum mismatch'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: uvd-p1a-identity-lab-evidence
+          path: |
+            ${{ runner.temp }}/uvd-p1a-identity-lab-evidence/identity.json
+            ${{ runner.temp }}/uvd-p1a-identity-lab-evidence/SHA256SUMS
+          retention-days: 2
+          if-no-files-found: error
