@@ -1,7 +1,7 @@
 import fs from 'node:fs';import path from 'node:path';import cp from 'node:child_process';import {pathToFileURL,fileURLToPath} from 'node:url';
 import {sha,need,bytes,pin,regular,verifyTree,verifyGitTree,compareCollected,verifyPendingState,safeRel,evidenceAllowlist} from './checks.mjs';
 import {verifyGuard,PARAM_SHA} from './guard.mjs';
-const ID='planeja-bussola-r3-remote',D='references/current-bussola-r3-draft.json',P='references/current-bussola-r3-collected.json',C='references/domain-preparation.json',S='references/project-state.json',R='references/capability-recommendations.md',H='references/domain-specialist.json';
+const ID='planeja-bussola-public-r3-remote',D='references/current-bussola-r3-draft.json',P='references/current-bussola-r3-collected.json',C='references/domain-preparation.json',S='references/project-state.json',R='references/capability-recommendations.md',H='references/domain-specialist.json';
 const SKILL='tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md',ADAPTER='.agents/skills/planejatech-especialista-dominio/SKILL.md';
 
 function native(cmd,args,maxBuffer=2*1024*1024,timeout=120000){return cp.execFileSync(cmd,args,{maxBuffer,timeout,windowsHide:true,stdio:['ignore','pipe','pipe']});}
@@ -24,7 +24,7 @@ function flags(v){need(v.approval===false&&v.business_authorized===false&&v.exec
 function ownDir(parent,name){const d=path.join(parent,name);need(!fs.existsSync(d),'preexisting_directory');fs.mkdirSync(d);need(fs.realpathSync(d)===d,'new_directory_reparse');return d;}
 async function run(){
  const [rootArg,manifest]=process.argv.slice(2);need(rootArg&&manifest&&process.argv.length===4,'usage');
- const root=fs.realpathSync(rootArg),temp=fs.realpathSync(process.env.RUNNER_TEMP);const initial=verifyGuard(root,manifest),out=ownDir(temp,'bussola-r3-evidence'),lab=ownDir(temp,'bussola-r3-current-isolated-20261228');let stage='guard',source,manager,ctl,integrity=false,cleanup=false,total=0,summary={status:'blocked_or_inconclusive',stage,reason_code:'unspecified',approval:false,business_authorized:false,execution_authorized:false,gate_effect:'none',network:'not_attempted',source_files:929,model_files:460,independent_review_required:true};
+ const root=fs.realpathSync(rootArg),temp=fs.realpathSync(process.env.RUNNER_TEMP);const initial=verifyGuard(root,manifest),out=ownDir(temp,'bussola-public-r3-evidence'),lab=ownDir(temp,'bussola-public-r3-isolated-20261228');let stage='guard',source,manager,ctl,integrity=false,cleanup=false,total=0,summary={status:'blocked_or_inconclusive',stage,reason_code:'unspecified',approval:false,business_authorized:false,execution_authorized:false,gate_effect:'none',network:'not_attempted',source_files:724,model_files:460,independent_review_required:true,source_scope:'public_main_only',private_candidate_included:false,transfer_to_private_candidate_authorized:false};
  const written=new Set();
  function evidence(name,data){need(evidenceAllowlist.has(name)&&!written.has(name)&&safeRel(name)&&Buffer.isBuffer(data)&&data.length>0&&data.length<=256*1024&&total+data.length<=2*1024*1024,'evidence_bound');const p=path.join(out,name);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data,{flag:'wx'});total+=data.length;written.add(name);}
  const ev=(n,o)=>evidence(n,bytes(o));
@@ -90,7 +90,7 @@ async function run(){
   try{if(source&&manager){verifyAfter();summary.source_and_model_preserved=true;}else summary.source_and_model_preserved=false;}catch{summary.source_and_model_preserved=false;summary.status='blocked_or_inconclusive';summary.reason_code='source_or_model_drift';}
   if(ctl&&fs.existsSync(path.join(ctl,S))&&!written.has('managed/references/project-state-after.json')){try{saveManagedState('project-state-after.json');}catch{summary.status='blocked_or_inconclusive';summary.reason_code='state_not_preserved';}}
   process.chdir(root);
-  try{need(fs.realpathSync(lab)===lab&&path.dirname(lab)===temp&&path.basename(lab)==='bussola-r3-current-isolated-20261228','cleanup_scope');fs.rmSync(lab,{recursive:true,force:false});cleanup=!fs.existsSync(lab);}catch{cleanup=false;}
+  try{need(fs.realpathSync(lab)===lab&&path.dirname(lab)===temp&&path.basename(lab)==='bussola-public-r3-isolated-20261228','cleanup_scope');fs.rmSync(lab,{recursive:true,force:false});cleanup=!fs.existsSync(lab);}catch{cleanup=false;}
   summary.cleanup_verified=cleanup;if(!cleanup){summary.status='blocked_or_inconclusive';summary.reason_code='cleanup_unverified';}
   summary.approval=false;summary.business_authorized=false;summary.execution_authorized=false;summary.gate_effect='none';summary.product_changed=summary.source_and_model_preserved===true?false:null;summary.consultations_executed=false;summary.retry_allowed=false;
   ev('summary.json',summary);

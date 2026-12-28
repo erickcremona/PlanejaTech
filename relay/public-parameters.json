@@ -4,8 +4,8 @@
   "source": {
     "repo": "erickcremona/PlanejaTech",
     "commit": "f49de17018570a6c99e8df5f32c069424724cde0",
-    "files": 929,
-    "canonical_inventory_sha256": "b9cb608d125dbbcc6d629b85a7890609269390acb88e74d6994842018a5e86e2"
+    "files": 724,
+    "canonical_inventory_sha256": "cebd3ec993f5a5dcdaa521afe9159a8842defdc767c9bb4caa7826e4c52eec28"
   },
   "model": {
     "repo": "erickcremona/IntegraTech",
