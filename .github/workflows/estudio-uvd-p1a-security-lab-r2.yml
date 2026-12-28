@@ -1,0 +1,62 @@
+name: Estudio P1A R2 - synthetic Windows security lab
+on:
+  push:
+    branches: [dot/uvd-p1a-security-lab-r2]
+    paths:
+      - '.github/workflows/estudio-uvd-p1a-security-lab-r2.yml'
+      - '.github/relay/uvd-p1a-security-lab-r2/**'
+permissions:
+  contents: read
+concurrency:
+  group: uvd-p1a-security-lab-r2
+  cancel-in-progress: false
+jobs:
+  security-lab:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.ref == 'refs/heads/dot/uvd-p1a-security-lab-r2'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/relay/uvd-p1a-security-lab-r2
+          sparse-checkout-cone-mode: false
+      - name: Validate exact synthetic relay and evidence contract
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-security-lab-r2'
+          $expected=@{'native.cs'='879f0023eae968314d04f4d87e12fe4d680ea2070eaa5c49bb6ae133b69ed072';'worker.cs'='8141b1fec11c78eee5b28f1ff08d43ab23185a78d203c328a9083d31bee04e72';'run.ps1'='c0d9342683eb853cd9d5293696204d583a8416ef7c1da042b4a8b04b1b8a93a2';'validate.mjs'='6ecef8d0dd13b7a8ca1830d309a98d7bf7c0fc3a615f8d91e11977f68f0d12b8';'validate.test.mjs'='00cb92d22570b3be865df552c323f916ca9ff209f32e23ab8217f101b498e4a2'}
+          foreach($name in $expected.Keys){if((Get-FileHash -LiteralPath (Join-Path $dir $name) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected[$name]){throw 'Relay mismatch'}}
+          $head=(git -C $env:GITHUB_WORKSPACE rev-parse HEAD).Trim()
+          if($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA){throw 'Commit mismatch'}
+          node --test (Join-Path $dir 'validate.test.mjs')
+          if($LASTEXITCODE -ne 0){throw 'Contract tests failed'}
+      - name: Compile only synthetic verifier and run bounded protection probes
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-security-lab-r2'
+          $out=Join-Path $env:RUNNER_TEMP 'uvd-p1a-security-r2-evidence'
+          & (Join-Path $dir 'run.ps1') -OutputDirectory $out
+      - name: Verify closed report independent of outcome
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:GITHUB_WORKSPACE '.github/relay/uvd-p1a-security-lab-r2'
+          $out=Join-Path $env:RUNNER_TEMP 'uvd-p1a-security-r2-evidence'
+          $file=Join-Path $out 'security.json'
+          node (Join-Path $dir 'validate.mjs') $file
+          if($LASTEXITCODE -ne 0){throw 'Evidence rejected'}
+          $h=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if((Get-Content -LiteralPath (Join-Path $out 'SHA256SUMS') -Raw).Trim() -ne "$h  security.json"){throw 'Report digest mismatch'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: uvd-p1a-security-lab-r2-evidence
+          path: |
+            ${{ runner.temp }}/uvd-p1a-security-r2-evidence/security.json
+            ${{ runner.temp }}/uvd-p1a-security-r2-evidence/SHA256SUMS
+          retention-days: 2
+          if-no-files-found: error
