@@ -1,17 +1,18 @@
 import fs from 'node:fs';import path from 'node:path';import cp from 'node:child_process';import {pathToFileURL,fileURLToPath} from 'node:url';
-import {sha,need,bytes,pin,regular,verifyTree,verifyGitTree,compareCollected,verifyPendingState,safeRel,evidenceAllowlist} from './checks.mjs';
+import {sha,need,bytes,pin,regular,verifyTree,parseGitTreeRows,parseGitBatch,compareCollected,verifyPendingState,safeRel,evidenceAllowlist} from './checks.mjs';
 import {verifyGuard,PARAM_SHA} from './guard.mjs';
-const ID='planeja-bussola-public-r3-remote',D='references/current-bussola-r3-draft.json',P='references/current-bussola-r3-collected.json',C='references/domain-preparation.json',S='references/project-state.json',R='references/capability-recommendations.md',H='references/domain-specialist.json';
+const ID='planeja-bussola-public-raw-r3-remote',D='references/current-bussola-r3-draft.json',P='references/current-bussola-r3-collected.json',C='references/domain-preparation.json',S='references/project-state.json',R='references/capability-recommendations.md',H='references/domain-specialist.json';
 const SKILL='tools/PlanejaTech.IA.Toolkit/fabrica/skills/planejatech-especialista-dominio/SKILL.md',ADAPTER='.agents/skills/planejatech-especialista-dominio/SKILL.md';
 
 function native(cmd,args,maxBuffer=2*1024*1024,timeout=120000){return cp.execFileSync(cmd,args,{maxBuffer,timeout,windowsHide:true,stdio:['ignore','pipe','pipe']});}
 function git(dir,...args){return native('git',['-C',dir,...args]).toString('utf8').trim();}
 function archive(checkout,ref,lab,name,pinInfo){
  need(git(checkout,'rev-parse','HEAD')===ref,'checkout_pin');
- verifyGitTree(native('git',['-C',checkout,'ls-tree','-r','-z','--full-tree',ref]),pinInfo.files);
- const target=path.join(lab,name),tar=path.join(lab,name+'.tar');fs.mkdirSync(target);
- native('git',['-C',checkout,'archive','--format=tar','--output='+tar,ref]);const ti=fs.lstatSync(tar);need(ti.isFile()&&ti.size>0&&ti.size<128*1024*1024,'archive_bound');
- native('tar.exe',['-xf',tar,'-C',target]);fs.unlinkSync(tar);
+ const rows=parseGitTreeRows(native('git',['-C',checkout,'ls-tree','-r','-z','--full-tree',ref]),pinInfo.files);
+ // Raw object bytes avoid platform-specific archive/autocrlf conversion.
+ const raw=cp.execFileSync('git',['-C',checkout,'cat-file','--batch'],{input:Buffer.from(rows.map(r=>r.id+'\n').join('')),maxBuffer:100*1024*1024,timeout:120000,windowsHide:true,stdio:['pipe','pipe','pipe']});
+ const material=parseGitBatch(raw,rows),target=path.join(lab,name);fs.mkdirSync(target);
+ for(const f of material){const p=path.join(target,...f.path.split('/'));fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,f.bytes,{flag:'wx'});}
  const real=fs.realpathSync(target);verifyTree(real,pinInfo.files,pinInfo.canonical_inventory_sha256);return real;
 }
 function showBlob(checkout,ref,p,blob,hash){
@@ -24,7 +25,7 @@ function flags(v){need(v.approval===false&&v.business_authorized===false&&v.exec
 function ownDir(parent,name){const d=path.join(parent,name);need(!fs.existsSync(d),'preexisting_directory');fs.mkdirSync(d);need(fs.realpathSync(d)===d,'new_directory_reparse');return d;}
 async function run(){
  const [rootArg,manifest]=process.argv.slice(2);need(rootArg&&manifest&&process.argv.length===4,'usage');
- const root=fs.realpathSync(rootArg),temp=fs.realpathSync(process.env.RUNNER_TEMP);const initial=verifyGuard(root,manifest),out=ownDir(temp,'bussola-public-r3-evidence'),lab=ownDir(temp,'bussola-public-r3-isolated-20261228');let stage='guard',source,manager,ctl,integrity=false,cleanup=false,total=0,summary={status:'blocked_or_inconclusive',stage,reason_code:'unspecified',approval:false,business_authorized:false,execution_authorized:false,gate_effect:'none',network:'not_attempted',source_files:724,model_files:460,independent_review_required:true,source_scope:'public_main_only',private_candidate_included:false,transfer_to_private_candidate_authorized:false};
+ const root=fs.realpathSync(rootArg),temp=fs.realpathSync(process.env.RUNNER_TEMP);const initial=verifyGuard(root,manifest),out=ownDir(temp,'bussola-public-raw-r3-evidence'),lab=ownDir(temp,'bussola-public-raw-r3-isolated-20261228');let stage='guard',source,manager,ctl,integrity=false,cleanup=false,total=0,summary={status:'blocked_or_inconclusive',stage,reason_code:'unspecified',approval:false,business_authorized:false,execution_authorized:false,gate_effect:'none',network:'not_attempted',source_files:724,model_files:460,independent_review_required:true,source_scope:'public_main_only',private_candidate_included:false,transfer_to_private_candidate_authorized:false};
  const written=new Set();
  function evidence(name,data){need(evidenceAllowlist.has(name)&&!written.has(name)&&safeRel(name)&&Buffer.isBuffer(data)&&data.length>0&&data.length<=256*1024&&total+data.length<=2*1024*1024,'evidence_bound');const p=path.join(out,name);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data,{flag:'wx'});total+=data.length;written.add(name);}
  const ev=(n,o)=>evidence(n,bytes(o));
@@ -38,7 +39,7 @@ async function run(){
  function saveManagedState(alias){const st=regular(path.join(ctl,S));verifyPendingState(json(st));evidence('managed/references/'+alias,st);return json(st);}
  ev('guard.json',initial);
  try{
-  mark('public_checkout_archives');source=archive(path.join(root,'.relay-inputs','source'),params.source.commit,lab,'source',params.source);manager=archive(path.join(root,'.relay-inputs','model'),params.model.commit,lab,'manager',params.model);verifyAfter();
+  mark('public_source_raw_blobs');source=archive(path.join(root,'.relay-inputs','source'),params.source.commit,lab,'source',params.source);mark('public_model_raw_blobs');manager=archive(path.join(root,'.relay-inputs','model'),params.model.commit,lab,'manager',params.model);verifyAfter();
   mark('public_input_reconstruction');const old=path.join(root,'.relay-inputs','prior');
   const cx=showBlob(old,params.public_input.commit,params.public_input.context_path,'d4192b406c3cf24272df202d54268df20a935a63',params.public_input.context_sha256);
   const raw=showBlob(old,params.public_input.commit,params.public_input.previous_prep_path,'ea3a6d2d48de6c8dae3100399a02bf4e5dca82b1',params.public_input.previous_prep_sha256);
@@ -90,7 +91,7 @@ async function run(){
   try{if(source&&manager){verifyAfter();summary.source_and_model_preserved=true;}else summary.source_and_model_preserved=false;}catch{summary.source_and_model_preserved=false;summary.status='blocked_or_inconclusive';summary.reason_code='source_or_model_drift';}
   if(ctl&&fs.existsSync(path.join(ctl,S))&&!written.has('managed/references/project-state-after.json')){try{saveManagedState('project-state-after.json');}catch{summary.status='blocked_or_inconclusive';summary.reason_code='state_not_preserved';}}
   process.chdir(root);
-  try{need(fs.realpathSync(lab)===lab&&path.dirname(lab)===temp&&path.basename(lab)==='bussola-public-r3-isolated-20261228','cleanup_scope');fs.rmSync(lab,{recursive:true,force:false});cleanup=!fs.existsSync(lab);}catch{cleanup=false;}
+  try{need(fs.realpathSync(lab)===lab&&path.dirname(lab)===temp&&path.basename(lab)==='bussola-public-raw-r3-isolated-20261228','cleanup_scope');fs.rmSync(lab,{recursive:true,force:false});cleanup=!fs.existsSync(lab);}catch{cleanup=false;}
   summary.cleanup_verified=cleanup;if(!cleanup){summary.status='blocked_or_inconclusive';summary.reason_code='cleanup_unverified';}
   summary.approval=false;summary.business_authorized=false;summary.execution_authorized=false;summary.gate_effect='none';summary.product_changed=summary.source_and_model_preserved===true?false:null;summary.consultations_executed=false;summary.retry_allowed=false;
   ev('summary.json',summary);

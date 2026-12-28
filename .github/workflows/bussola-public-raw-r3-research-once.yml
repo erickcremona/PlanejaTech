@@ -1,19 +1,19 @@
 name: Bussola current official public research (one use)
 on:
   push:
-    branches: [dot/bussola-public-r3-research-once]
+    branches: [dot/bussola-public-raw-r3-research-once]
 permissions:
   contents: read
 concurrency:
-  group: bussola-public-r3-research-once
+  group: bussola-public-raw-r3-research-once
   cancel-in-progress: false
 jobs:
-  bussola_public_r3_research:
+  bussola_public_raw_r3_research:
     if: github.event.created == true && github.run_attempt == 1 && github.event.repository.private == false
     runs-on: windows-2025
     timeout-minutes: 50
     env:
-      RELAY_MANIFEST_PIN: dd136d272c27f682c903038df12dab24939319e49069f2e305693c81976fdc6d
+      RELAY_MANIFEST_PIN: 37354874528369540fdbc91312bb7354a8937541794a255030857868370a3c6f
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -69,13 +69,13 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          node relay/seal.mjs (Join-Path $env:RUNNER_TEMP 'bussola-public-r3-evidence')
+          node relay/seal.mjs (Join-Path $env:RUNNER_TEMP 'bussola-public-raw-r3-evidence')
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && steps.seal.outcome == 'success'
         with:
           name: bussola-r3-official-research-evidence
-          path: ${{ runner.temp }}/bussola-public-r3-evidence
+          path: ${{ runner.temp }}/bussola-public-raw-r3-evidence
           retention-days: 3
           if-no-files-found: error
           include-hidden-files: true

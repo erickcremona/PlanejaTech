@@ -1,13 +1,13 @@
 import fs from 'node:fs';import path from 'node:path';import cp from 'node:child_process';
 import {sha,need,regular,safeRel} from './checks.mjs';
-export const REPO='erickcremona/PlanejaTech',BRANCH='refs/heads/dot/bussola-public-r3-research-once',RESERVATION='bussola-public-r3-research-once-20261228';
-export const WORKFLOW='.github/workflows/bussola-public-r3-research-once.yml';
+export const REPO='erickcremona/PlanejaTech',BRANCH='refs/heads/dot/bussola-public-raw-r3-research-once',RESERVATION='bussola-public-raw-r3-research-once-20261228';
+export const WORKFLOW='.github/workflows/bussola-public-raw-r3-research-once.yml';
 export const PARAM_SHA='b33fcf101c84e5a3bd9e8e3927f73aeaeef716437c0cc645c82a7cdac55e5c1c';
 const issha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s)&&s!=='0'.repeat(40);
 const boundedImage=s=>typeof s==='string'&&/^[A-Za-z0-9_.-]{1,64}$/.test(s);
 export function eventContract(env,e,tr,parent,delta,workflows,manifest,platform,arch,node){
  need(platform==='win32'&&arch==='x64'&&node==='v24.24.0'&&env.GITHUB_ACTIONS==='true'&&env.RUNNER_ENVIRONMENT==='github-hosted'&&env.RUNNER_OS==='Windows'&&env.RUNNER_ARCH==='X64','actual_windows_node');
- need(boundedImage(env.ImageOS)&&boundedImage(env.ImageVersion)&&env.GITHUB_REPOSITORY===REPO&&env.GITHUB_REF===BRANCH&&env.GITHUB_EVENT_NAME==='push'&&env.GITHUB_RUN_ATTEMPT==='1'&&env.GITHUB_JOB==='bussola_public_r3_research','actual_event_env');
+ need(boundedImage(env.ImageOS)&&boundedImage(env.ImageVersion)&&env.GITHUB_REPOSITORY===REPO&&env.GITHUB_REF===BRANCH&&env.GITHUB_EVENT_NAME==='push'&&env.GITHUB_RUN_ATTEMPT==='1'&&env.GITHUB_JOB==='bussola_public_raw_r3_research','actual_event_env');
  need(e.repository?.full_name===REPO&&e.repository?.private===false&&String(e.repository?.id)==='1507899748'&&e.ref===BRANCH&&e.before==='0'.repeat(40)&&e.created===true&&e.deleted===false&&e.forced===false&&issha(parent)&&issha(e.after)&&e.after===env.GITHUB_SHA&&parent!==e.after,'one_use_event');
  need(JSON.stringify(delta)===JSON.stringify(['A\trelay/trigger.json'])&&JSON.stringify(workflows)===JSON.stringify([WORKFLOW]),'single_delta_workflow');
  need(JSON.stringify(tr)===JSON.stringify({reservation:RESERVATION,parent,relay_manifest_sha256:manifest,attempt:1}),'trigger_binding');

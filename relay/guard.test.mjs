@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {eventContract,BRANCH,REPO,WORKFLOW,RESERVATION} from './guard.mjs';
-const parent='b'.repeat(40),head='a'.repeat(40),pin='c'.repeat(64),env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',RUNNER_OS:'Windows',RUNNER_ARCH:'X64',ImageOS:'win25',ImageVersion:'observed-only',GITHUB_REPOSITORY:REPO,GITHUB_REF:BRANCH,GITHUB_EVENT_NAME:'push',GITHUB_RUN_ATTEMPT:'1',GITHUB_JOB:'bussola_public_r3_research',GITHUB_SHA:head,GITHUB_RUN_ID:'123'};
+const parent='b'.repeat(40),head='a'.repeat(40),pin='c'.repeat(64),env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',RUNNER_OS:'Windows',RUNNER_ARCH:'X64',ImageOS:'win25',ImageVersion:'observed-only',GITHUB_REPOSITORY:REPO,GITHUB_REF:BRANCH,GITHUB_EVENT_NAME:'push',GITHUB_RUN_ATTEMPT:'1',GITHUB_JOB:'bussola_public_raw_r3_research',GITHUB_SHA:head,GITHUB_RUN_ID:'123'};
 const e={repository:{id:1507899748,full_name:REPO,private:false},ref:BRANCH,before:'0'.repeat(40),after:head,created:true,deleted:false,forced:false};const t={reservation:RESERVATION,parent,relay_manifest_sha256:pin,attempt:1};
 const run=(ev=env,event=e,tr=t,delta=['A\trelay/trigger.json'])=>eventContract(ev,event,tr,parent,delta,[WORKFLOW],pin,'win32','x64','v24.24.0');
 test('one use, no authority',()=>assert.equal(run().approval,false));
