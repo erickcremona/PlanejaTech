@@ -1,6 +1,0 @@
-{
-  "status": "refreshed",
-  "path": "references/capability-recommendations.md",
-  "context_sha256": "1f386295ca2bbb53e89fdb58751917b45dd472f131fea4ce8fae23ce934b9bb2",
-  "history_preserved": true
-}

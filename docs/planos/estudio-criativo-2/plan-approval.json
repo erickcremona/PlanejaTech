@@ -1,9 +1,0 @@
-{
-  "schema_version": 1,
-  "decision": "approved",
-  "context_sha256": "259219cd624d90779eb224dae4039ff7d93605f11dda0fceb58aa5f4c3d54972",
-  "plan_sha256": "344346b84d97011f6f22b04d72f0f1e511409bf508879142f6cbd7bae9fd03de",
-  "approved_by": "Responsável pelo produto (replanejamento R8 explícito; tradução técnica do escopo aprovado)",
-  "approved_at": "2026-12-25T17:14:19Z",
-  "source_reference": "docs/planos/estudio-criativo-2/aceite-r8.md"
-}

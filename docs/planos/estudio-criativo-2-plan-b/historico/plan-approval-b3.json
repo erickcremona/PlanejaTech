@@ -1,9 +1,0 @@
-{
-  "schema_version": 1,
-  "decision": "approved",
-  "context_sha256": "259219cd624d90779eb224dae4039ff7d93605f11dda0fceb58aa5f4c3d54972",
-  "plan_sha256": "4dd5e931654c3f94b85c884ec5ea11b41a441bd6f1b5edb0d5c04b561417bff6",
-  "approved_by": "Responsável pelo produto (base de testes B3)",
-  "approved_at": "2026-12-25T18:10:07Z",
-  "source_reference": "docs/planos/estudio-criativo-2-plan-b/aceite-baseline-b3.md"
-}
