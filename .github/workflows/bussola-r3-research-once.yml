@@ -1,0 +1,81 @@
+name: Bussola current official public research (one use)
+on:
+  push:
+    branches: [dot/bussola-r3-research-once]
+permissions:
+  contents: read
+concurrency:
+  group: bussola-r3-research-once
+  cancel-in-progress: false
+jobs:
+  bussola_r3_research:
+    if: github.event.created == true && github.run_attempt == 1 && github.event.repository.private == false
+    runs-on: windows-2025
+    timeout-minutes: 50
+    env:
+      RELAY_MANIFEST_PIN: 05212dab717c8a0d5652227e65b12d276616889cef33e0c0af3605a341dcf4d3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Check exact relay files and offline tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Join-Path $PWD 'relay/RELAY-SHA256SUMS'
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $manifest).Hash.ToLowerInvariant() -cne $env:RELAY_MANIFEST_PIN) { throw 'manifest pin mismatch' }
+          $expected = @('checks.mjs','checks.test.mjs','controller.mjs','guard.mjs','guard.test.mjs','public-parameters.json','seal.mjs','seal.test.mjs')
+          $seen = @()
+          foreach ($line in Get-Content -LiteralPath $manifest) {
+            if ($line -cnotmatch '^([a-f0-9]{64})  ([A-Za-z0-9._-]+)$') { throw 'invalid manifest' }
+            $hash = $Matches[1]; $file = $Matches[2]
+            if ($file -cnotin $expected -or $file -cin $seen) { throw 'invalid manifest file' }
+            $seen += $file
+            if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $PWD "relay/$file")).Hash.ToLowerInvariant() -cne $hash) { throw 'relay file pin mismatch' }
+          }
+          if ($seen.Count -ne $expected.Count) { throw 'incomplete manifest' }
+          node --test relay/checks.test.mjs relay/guard.test.mjs relay/seal.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: erickcremona/PlanejaTech
+          ref: f49de17018570a6c99e8df5f32c069424724cde0
+          path: .relay-inputs/source
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: erickcremona/IntegraTech
+          ref: cb965649d5266a99f9491b6642b72471e6ed1ec9
+          path: .relay-inputs/model
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: erickcremona/PlanejaTech
+          ref: 3a1db8197365692de5845cb67af83a491df17f56
+          path: .relay-inputs/prior
+          persist-credentials: false
+      - name: One official isolated research cycle
+        shell: pwsh
+        run: |
+          node relay/controller.mjs "$env:GITHUB_WORKSPACE" "$env:RELAY_MANIFEST_PIN"
+          exit $LASTEXITCODE
+      - name: Seal bounded research evidence
+        id: seal
+        if: always()
+        shell: pwsh
+        run: |
+          node relay/seal.mjs (Join-Path $env:RUNNER_TEMP 'bussola-r3-evidence')
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.seal.outcome == 'success'
+        with:
+          name: bussola-r3-official-research-evidence
+          path: ${{ runner.temp }}/bussola-r3-evidence
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: true

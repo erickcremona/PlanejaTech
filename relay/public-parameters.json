@@ -1,0 +1,538 @@
+{
+  "schema_version": 1,
+  "scope": "current_official_research_public_inputs_only",
+  "source": {
+    "repo": "erickcremona/PlanejaTech",
+    "commit": "f49de17018570a6c99e8df5f32c069424724cde0",
+    "files": 929,
+    "canonical_inventory_sha256": "b9cb608d125dbbcc6d629b85a7890609269390acb88e74d6994842018a5e86e2"
+  },
+  "model": {
+    "repo": "erickcremona/IntegraTech",
+    "commit": "cb965649d5266a99f9491b6642b72471e6ed1ec9",
+    "files": 460,
+    "canonical_inventory_sha256": "b631dedece95a0e58c9e0cc2b884612b86b574cc3be6cd04abd3f8f327cd81d5"
+  },
+  "public_input": {
+    "repo": "erickcremona/PlanejaTech",
+    "commit": "3a1db8197365692de5845cb67af83a491df17f56",
+    "context_path": ".github/diagnostic/bussola-r6-content/context-candidate.json",
+    "context_sha256": "21af4b8cc49c73e048877bb91a1d700194bd201bdc5616ba443ef0065ea5be45",
+    "previous_prep_path": ".github/diagnostic/bussola-r6-content/research-preparation.preflight-draft.json",
+    "previous_prep_sha256": "5766eb8355944911c443f6b787ef302361757b39c60799ffbb7df39e3abe0e20",
+    "draft_sha256": "b1f59039b77d84a54b7e234b113e93a16f02a5a1508fda752b95d3d1cef61c9a",
+    "context_semantic_sha256": "d2a24aae965e6568cb2750a8b380bac6575e8c4d0e0be269645245f0fbd07090",
+    "draft_semantic_sha256": "19944f1994d6da13ba3a05db3cc2288aa10c53172c024a1e23c8ac33d68672b7"
+  },
+  "historical_receipt_artifact": {
+    "run_id": "52013245043",
+    "artifact_id": "17936898654",
+    "sha256": "7cf0bb2e7e99edd137bd45d4ccc7ed209d87be77bf2e383729ce8ba99e19a02e"
+  },
+  "historical_receipts": [
+    {
+      "id": "ldb",
+      "final_url": "https://normas.leg.br/api/public/binario/0c0c977a-58eb-41d9-8160-3d1192cd8a23/texto",
+      "content_sha256": "3c592cf78b839d98b039493a6fbc0622a663619d7899590667dd88182c2b0f37",
+      "bytes": 274526
+    },
+    {
+      "id": "bncc",
+      "final_url": "https://goias.gov.br/educacao/wp-content/uploads/sites/40/2024/08/rcp004_18.pdf",
+      "content_sha256": "c63e3f5a7ebc481a5e8e5eb64e603674c781bbdb05b29e5f56c228399769e27f",
+      "bytes": 140768
+    },
+    {
+      "id": "cne-ei-2024",
+      "final_url": "https://www.criciuma.sc.gov.br/files/legislacao_orientacao/diretrizes/nacional/2024_Resolucao_CNE_CEB_N%C2%BA_1_2024_Diretrizes_Operacionais_para_Educacao_Infantil.pdf",
+      "content_sha256": "eb0fd141cd746e4536e1f645253b2e8d24a12beeb01e5c7626caa3d103a53e9d",
+      "bytes": 246066
+    },
+    {
+      "id": "cast-udl",
+      "final_url": "https://udlguidelines.cast.org/static/udlg3-graphicorganizer-digital-numbers-a11y-portuguese-brazil.pdf",
+      "content_sha256": "6ca37dc8b4f49a84951b98be69053ed2bf53694187002e01617b2eaa4dd37eec",
+      "bytes": 473805
+    },
+    {
+      "id": "ies-reading",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/3",
+      "content_sha256": "ede7a1b1bbf21c57a5dd769c6d1c2bc1625e7068943e08ad759acc5da9b153c2",
+      "bytes": 61767
+    },
+    {
+      "id": "ies-math",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/2",
+      "content_sha256": "92d0ea2099792da5f3780797f68c2e7899f384b66a04a0b757a4ff5f8aa1f9ff",
+      "bytes": 72058
+    },
+    {
+      "id": "ies-spacing",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/1",
+      "content_sha256": "475680c2dfd73b825338426aa68b635f212cc1c42cca915574565135f28a1cab",
+      "bytes": 61507
+    },
+    {
+      "id": "ies-data",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/12",
+      "content_sha256": "a43a0ba96feeccc40f64bb2c676ab4b558a740667ef1102e0770879830d7a347",
+      "bytes": 51433
+    },
+    {
+      "id": "ies-reflection",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/16",
+      "content_sha256": "44e293faf82b2dd801607df4dbd9be12eb127b088a7dccf1f657a9a499072783",
+      "bytes": 70083
+    },
+    {
+      "id": "ies-young-play",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/30",
+      "content_sha256": "654c07820980c73d8b2f0c1d4cb3516abc20776bbf41e1dfd4ba82411ed69c70",
+      "bytes": 75651
+    },
+    {
+      "id": "lgpd",
+      "final_url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
+      "content_sha256": "5ade20f12d206504f3beb13a0595d144efc891229ad0e6badcebfa97a8a83596",
+      "bytes": 223813
+    },
+    {
+      "id": "anpd",
+      "final_url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf",
+      "content_sha256": "126646de09c168eca368631db7d2dfa08f83415dcf0f7c0dbff2814ef05d7d46",
+      "bytes": 433555
+    }
+  ],
+  "current_capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhuma integração externa adicional necessária; dados menores local.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Seis skills diretas e capacidades adicionais cobertas pelos papéis atuais; o item contextual histórico permanece adiado. Nenhum uso ou instalação aprovado.",
+        "item_ids": [
+          "integratech-planejamento",
+          "integratech-arquitetura",
+          "integratech-qa",
+          "integratech-seguranca",
+          "integratech-ux-review",
+          "integratech-rastreabilidade",
+          "planejatech-interface-contextual"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Treze papéis selecionados prospectivamente pela responsabilidade canônica atual; suas skills cobrem nove capacidades distintas, sem alias histórico.",
+        "item_ids": [
+          "business-analyst",
+          "architecture-analyst",
+          "system-design-analyst",
+          "integration-analyst",
+          "application-engineer",
+          "ui-engineer",
+          "qa-engineer",
+          "security-reviewer",
+          "data-migration-reviewer",
+          "code-reviewer",
+          "ux-accessibility-reviewer",
+          "release-engineer",
+          "traceability-maintainer"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "none",
+        "rationale": "Nenhuma nova ferramenta externa recomendada; manter ferramentas existentes, executar validação oficial quando autorizada. Compatibilidade e novo requisito de toolchain a preflight em etapa posterior.",
+        "item_ids": []
+      }
+    ],
+    "items": [
+      {
+        "id": "integratech-planejamento",
+        "category": "skills",
+        "name": "integratech-planejamento",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Conduzir descoberta, delimitar critérios pedagógicos e manter dependências explícitas.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "integratech-arquitetura",
+        "category": "skills",
+        "name": "integratech-arquitetura",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Auditar fronteiras entre domínio, persistência, migração e desenho sem impor stack.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "integratech-qa",
+        "category": "skills",
+        "name": "integratech-qa",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Definir critérios verificáveis e testar com dados fictícios, sem substituir a prova nativa.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "integratech-seguranca",
+        "category": "skills",
+        "name": "integratech-seguranca",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Organizar proteção de dados de menores, autorização da IA e revisão de riscos.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "integratech-ux-review",
+        "category": "skills",
+        "name": "integratech-ux-review",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Revisar clareza, acessibilidade, responsividade e as diferenças entre segmentos de ensino.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "integratech-rastreabilidade",
+        "category": "skills",
+        "name": "integratech-rastreabilidade",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Relacionar requisitos e evidências sem promover registros históricos à nova decisão.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "business-analyst",
+        "category": "agents",
+        "name": "business-analyst",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Reconciliar necessidades pedagógicas, critérios observáveis e limites de interpretação com o professor. Papel atual usa a skill integratech-planejamento.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "architecture-analyst",
+        "category": "agents",
+        "name": "architecture-analyst",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Avaliar impacto arquitetural da evolução local, sem impor tecnologia ou alterar decisões anteriores. Papel atual usa a skill integratech-planejamento.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "system-design-analyst",
+        "category": "agents",
+        "name": "system-design-analyst",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Definir cenários completos de acompanhamento e intervenção, sem inferir resultados educacionais. Papel atual usa a skill integratech-planejamento.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "integration-analyst",
+        "category": "agents",
+        "name": "integration-analyst",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Coordenar dependências e contratos entre Bússola, LGPD e Estúdio, sem escrita concorrente. Papel atual usa a skill integratech-planejamento.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "application-engineer",
+        "category": "agents",
+        "name": "application-engineer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Implementar somente tarefas aprovadas de registro, medição e intervenção depois dos gates. Papel atual usa a skill integratech-aplicacao.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ui-engineer",
+        "category": "agents",
+        "name": "ui-engineer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Construir as três interfaces mantendo o visual aprovado e a acessibilidade; validação nativa exige executor real. Papel atual usa a skill integratech-interface.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "qa-engineer",
+        "category": "agents",
+        "name": "qa-engineer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Definir massas fictícias, medidas comparáveis e oráculos positivos e negativos por superfície. Papel atual usa a skill integratech-qa.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "security-reviewer",
+        "category": "agents",
+        "name": "security-reviewer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Revisar isolamento de dados escolares, proteção de menores, IA opcional e controles de acesso. Papel atual usa a skill integratech-seguranca.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "data-migration-reviewer",
+        "category": "agents",
+        "name": "data-migration-reviewer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Verificar preservação, restauração isolada e evolução de esquema com evidência independente. Papel atual usa a skill integratech-arquitetura.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "code-reviewer",
+        "category": "agents",
+        "name": "code-reviewer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Revisar a implementação e seus efeitos sobre registros anteriores, sem substituir validação. Papel atual usa a skill integratech-arquitetura.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "ux-accessibility-reviewer",
+        "category": "agents",
+        "name": "ux-accessibility-reviewer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Avaliar navegação e acessibilidade reais e evitar classificação indevida de crianças. Papel atual usa a skill integratech-ux-review.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "release-engineer",
+        "category": "agents",
+        "name": "release-engineer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Planejar artefatos e atualização das três interfaces, sem publicação antes das provas. Papel atual usa a skill integratech-publicacao.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "traceability-maintainer",
+        "category": "agents",
+        "name": "traceability-maintainer",
+        "scope": "toolkit_builtin",
+        "decision": "recommend",
+        "rationale": "Vincular requisitos, cenários, consultas, testes e checkpoints sem contar declaração como execução. Papel atual usa a skill integratech-rastreabilidade.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "planejatech-interface-contextual",
+        "category": "skills",
+        "name": "planejatech-interface-contextual",
+        "scope": "project",
+        "decision": "defer",
+        "rationale": "Rótulo histórico de capacidade contextual do produto. Não há identidade canônica demonstrada; aguardar revisão do perfil atual e prova de plataforma.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisar a necessidade e o papel com o especialista atual antes de avançar."
+        ],
+        "risks": [
+          "A recomendação não atesta capacidade do executor, aprovação humana ou revisão independente."
+        ],
+        "source_ids": []
+      }
+    ]
+  }
+}
