@@ -1,0 +1,16 @@
+@echo off
+setlocal
+rem Compile ONLY in already-authorized, already-equipped x64 developer prompt.
+rem Do not run the binary from this build script; no tool installation or network.
+cd /d "%~dp0"
+if not defined VCToolsInstallDir exit /b 1
+if not defined WindowsSdkDir exit /b 1
+where cl.exe >nul 2>&1 || exit /b 1
+where mt.exe >nul 2>&1 || exit /b 1
+if exist EC05-ScopedPreflight.exe exit /b 1
+cl.exe /nologo /std:c++17 /EHsc /W4 /DUNICODE /D_UNICODE /D_WIN32_WINNT=0x0A00 preflight.cpp /Fe:EC05-ScopedPreflight.exe /link /MACHINE:X64 windowsapp.lib ole32.lib user32.lib
+if errorlevel 1 exit /b 1
+mt.exe -nologo -manifest preflight.manifest "-outputresource:EC05-ScopedPreflight.exe;#1"
+if errorlevel 1 exit /b 1
+certutil -hashfile EC05-ScopedPreflight.exe SHA256
+exit /b %errorlevel%

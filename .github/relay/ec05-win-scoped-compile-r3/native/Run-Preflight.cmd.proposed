@@ -1,0 +1,16 @@
+@echo off
+setlocal
+rem OFF until independent native build/review and exact SHA are bound by root.
+set "EXPECTED_SHA=PENDING_REVIEW_PIN"
+if "%EXPECTED_SHA%"=="PENDING_REVIEW_PIN" exit /b 1
+cd /d "%~dp0"
+if not exist EC05-ScopedPreflight.exe exit /b 1
+if exist preflight-result.json exit /b 1
+certutil -hashfile EC05-ScopedPreflight.exe SHA256 | findstr /i /x /c:"%EXPECTED_SHA%" >nul || exit /b 1
+EC05-ScopedPreflight.exe > preflight-result.json
+set "RC=%errorlevel%"
+type preflight-result.json
+echo Metadata-only preflight exit: %RC%
+echo No screen, audio or reader capture was started.
+pause
+exit /b %RC%

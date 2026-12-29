@@ -1,0 +1,37 @@
+name: EC05 native x64 metadata preflight compile only (no execution)
+on:
+  push:
+    branches: ['dot/ec05-win-scoped-compile-r3-20261229']
+permissions:
+  contents: read
+concurrency:
+  group: ec05-win-scoped-compile-r3-20261229
+  cancel-in-progress: false
+jobs:
+  compile-only:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.event.repository.private == false && github.actor == 'erickcremona' && github.run_attempt == 1 && github.event.created == true && github.event.deleted == false
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 7
+    env:
+      QUAL_MANIFEST_SHA: 'f591c07ec18c43e64e459e5a578c0089739e39dd9b263e7f9ad8b9a68cd4b36b'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Exact guard and static mathematical tests
+        working-directory: .github/relay/ec05-win-scoped-compile-r3
+        shell: pwsh
+        run: |
+          python qa/guard.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location qa
+          python -m unittest -v test_guard test_compile_only test_windows_contract test_oracle
+          exit $LASTEXITCODE
+      - name: Compile and link metadata probe, never run or upload
+        working-directory: .github/relay/ec05-win-scoped-compile-r3
+        shell: pwsh
+        run: |
+          python qa/compile_only.py
+          exit $LASTEXITCODE
