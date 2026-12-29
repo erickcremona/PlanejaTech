@@ -1,0 +1,30 @@
+name: EC05 external reader instrument qualification B (no product promotion)
+on:
+  push:
+    branches: ['dot/ec05-gst-reader-qual-r3-20261229']
+permissions:
+  contents: read
+concurrency:
+  group: ec05-gst-reader-qualification-r3-20261229
+  cancel-in-progress: false
+jobs:
+  qualification:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.event.repository.private == false && github.actor == 'erickcremona' && github.run_attempt == 1 && github.event.created == true && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      QUAL_MANIFEST_SHA: '03398a98d20c065ecec5d2eb79b97565df2e15d67f34b672ffe70749f06d07b4'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Exact guard before setup
+        working-directory: .github/relay/ec05-gst-reader-r3
+        run: /usr/bin/python3 qa/guard.py
+      - name: Signed official Ubuntu dependencies only
+        working-directory: .github/relay/ec05-gst-reader-r3
+        run: bash qa/prepare-apt.sh
+      - name: Observe owned virtual screen and sink, no external service
+        working-directory: .github/relay/ec05-gst-reader-r3
+        run: bash qa/run-once.sh
