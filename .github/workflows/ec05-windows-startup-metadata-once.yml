@@ -1,14 +1,14 @@
-name: EC05 Windows synthetic observer runtime (once)
+name: EC05 Windows startup and device metadata (once)
 on:
   push:
-    branches: ['dot/ec05-windows-runtime-observer-once']
+    branches: ['dot/ec05-windows-startup-metadata-once']
 permissions:
   contents: read
 concurrency:
-  group: ec05-windows-runtime-observer-once
+  group: ec05-windows-startup-metadata-once
   cancel-in-progress: false
 jobs:
-  runtime_only:
+  startup_only:
     if: github.event.repository.private == false && github.event.created == true && github.event.deleted == false && github.run_attempt == 1 && github.repository_id == '1507899748' && github.repository_owner_id == '59920435'
     runs-on: windows-2022
     timeout-minutes: 7
@@ -24,8 +24,8 @@ jobs:
         run: |
           python -I -B -c 'import hashlib,os,re,subprocess; head=subprocess.check_output(["git","rev-parse","HEAD"],timeout=10).strip().decode("ascii"); assert head==os.environ["GITHUB_SHA"]; oid=subprocess.check_output(["git","rev-parse","HEAD:relay/guard.py"],timeout=10).strip().decode("ascii"); raw=subprocess.check_output(["git","cat-file","blob",oid],timeout=10); assert 0<len(raw)<=131072 and re.fullmatch("[0-9a-f]{40}",oid) and hashlib.sha1(("blob "+str(len(raw))).encode()+bytes([0])+raw).hexdigest()==oid; exec(compile(raw,"relay/guard.py","exec"),{"__name__":"__main__"})'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Run only owned synthetic observer (no product)
+      - name: Owned blank window and audio metadata only (no capture)
         shell: pwsh
         run: |
-          python -I -B (Join-Path $env:RUNNER_TEMP 'ec05-windows-runtime-observer-once/run_observer.py')
+          python -I -B -c 'import os,sys;sys.path.insert(0,os.path.join(os.environ["RUNNER_TEMP"],"ec05-windows-startup-metadata-once"));from run_startup import main;sys.exit(main())'
           exit $LASTEXITCODE

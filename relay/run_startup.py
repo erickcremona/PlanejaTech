@@ -1,6 +1,7 @@
-"""Synthetic owned-window and own-tone runtime capability only; no product or media."""
+"""Synthetic owned blank window and audio endpoint metadata only; no capture/playback."""
 from pathlib import Path
 import hashlib,json,os,sys,re,struct,subprocess,threading,time,datetime
+from contract import validate
 class Block(Exception):pass
 def require(ok):
  if not ok:raise Block()
@@ -64,19 +65,6 @@ def required_headers():
 def read_small(p,limit=65536):
  with p.open('rb') as f:b=f.read(limit+1)
  require(len(b)<=limit);return b
-KEYS=frozenset(('interactive','qpc','foreground_owned','dxgi_two_colors','present_qpc','process_loopback_activated','audio_qpc','own_tone','dpi_physical','child_clean_exit','capability_only','ready'))
-def closed_observation(code,stdout,stderr):
- require(not stderr and len(stdout)<=4096 and len(stdout)>0 and code in (0,1))
- def strict(pairs):
-  v={}
-  for k,x in pairs:require(k not in v);v[k]=x
-  return v
- try:v=json.loads(stdout,object_pairs_hook=strict,parse_constant=lambda _:(_ for _ in ()).throw(Block()))
- except (TypeError,ValueError,UnicodeError):raise Block() from None
- require(type(v) is dict and set(v)==KEYS and all(type(b) is bool for b in v.values()) and v['capability_only'] and v['dpi_physical'])
- ready=all(v[k] for k in KEYS-{'ready'})
- require(v['ready']==ready and code==(0 if ready else 1))
- return v
 def check_reservation(g,t,budget):
  def utc(z):
   require(type(z) is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z',z) is not None)
@@ -84,13 +72,13 @@ def check_reservation(g,t,budget):
  a,b=utc(g['issued_at']),utc(g['expires_at']);require(a<=t<=b and 0<(b-a).total_seconds()<=1800 and t+datetime.timedelta(seconds=budget)<=b)
 def now():return datetime.datetime.now(datetime.timezone.utc)
 def main():
- base=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)/'ec05-windows-runtime-observer-once';stage='guard';out=None
+ base=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)/'ec05-windows-startup-metadata-once';stage='guard';out=None
  try:
   require(Path(__file__).resolve().parent==base and os.name=='nt')
   g=json.loads(read_small(base/'guard.json'))
-  require(g['schema']=='windows-runtime-observer-guard-v1' and g['scope']=='synthetic_runtime_only' and g['gate_effect']=='none' and g['head']==os.environ['GITHUB_SHA'] and str(g['run_id'])==os.environ['GITHUB_RUN_ID'] and g['attempt']==1 and os.environ['GITHUB_RUN_ATTEMPT']=='1')
-  require(sha(base/'capability.cpp')==g['source_sha256'] and sha(Path(__file__))==g['runner_sha256'])
-  out={"schema":"windows-runtime-observer-result-v1","head":g['head'],"run_id":g['run_id'],"attempt":1,"nonce":g['nonce'],"manifest_sha256":g['manifest_sha256'],"trigger_sha256":g['trigger_sha256'],"source_sha256":g['source_sha256'],"runner_sha256":g['runner_sha256'],"scope":"synthetic_runtime_only","gate_effect":"none","observer_invoked":False,"observer_executed":False,"observations":None,"ready":False,"compiler":None,"sdk":None,"diagnostics":[]}
+  require(g['schema']=='windows-startup-metadata-guard-v1' and g['scope']=='synthetic_startup_metadata_only' and g['gate_effect']=='none' and g['head']==os.environ['GITHUB_SHA'] and str(g['run_id'])==os.environ['GITHUB_RUN_ID'] and g['attempt']==1 and os.environ['GITHUB_RUN_ATTEMPT']=='1')
+  require(sha(base/'startup_metadata.cpp')==g['source_sha256'] and sha(Path(__file__))==g['runner_sha256'] and sha(base/'contract.py')==g['contract_sha256'])
+  out={"schema":"windows-startup-metadata-result-v1","head":g['head'],"run_id":g['run_id'],"attempt":1,"nonce":g['nonce'],"manifest_sha256":g['manifest_sha256'],"trigger_sha256":g['trigger_sha256'],"source_sha256":g['source_sha256'],"runner_sha256":g['runner_sha256'],"contract_sha256":g['contract_sha256'],"scope":"synthetic_startup_metadata_only","gate_effect":"none","startup_invoked":False,"startup_executed":False,"observations":None,"ready":False,"compiler":None,"sdk":None,"diagnostics":[]}
   stage='host_preflight'
   import winreg
   with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,r'SYSTEM\CurrentControlSet\Control\ProductOptions',0,winreg.KEY_READ) as k:product=winreg.QueryValueEx(k,'ProductType')[0]
@@ -110,25 +98,25 @@ def main():
   stage='compile_and_link'
   check_reservation(g,now(),160)
   system=r'C:\Windows';env={'SystemRoot':system,'WINDIR':system,'PATH':str(binpath)+';'+system+r'\System32','INCLUDE':';'.join(map(str,inc)),'LIB':';'.join(map(str,lib)),'TEMP':str(base),'TMP':str(base),'PROCESSOR_ARCHITECTURE':'AMD64'}
-  binary=base/'capability.exe';require(not binary.exists())
-  argv=[str(cl),'/nologo','/std:c++17','/EHsc','/W4','/MT','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/Fe:capability.exe','capability.cpp','/link','/INCREMENTAL:NO','ole32.lib','uuid.lib','mmdevapi.lib','d3d11.lib','dxgi.lib','winmm.lib','user32.lib','gdi32.lib']
+  binary=base/'startup_metadata.exe';require(not binary.exists())
+  argv=[str(cl),'/nologo','/std:c++17','/EHsc','/W4','/MT','/DUNICODE','/D_UNICODE','/D_WIN32_WINNT=0x0A00','/Fe:startup_metadata.exe','startup_metadata.cpp','/link','/INCREMENTAL:NO','ole32.lib','uuid.lib','mmdevapi.lib','d3d11.lib','dxgi.lib','winmm.lib','user32.lib','gdi32.lib']
   code,stdout,stderr=bounded(argv,base,env,120);out['diagnostics']=diagnostics(stdout+stderr)
   require(code==0 and binary.is_file() and 0<binary.stat().st_size<20*1024*1024 and x64_pe(binary))
   out['binary_sha256']=sha(binary);out['binary_size']=binary.stat().st_size
-  stage='native_observation'
+  stage='startup_metadata'
   check_reservation(g,now(),40)
-  out['observer_invoked']=True
+  out['startup_invoked']=True
   runtime_env={'SystemRoot':system,'WINDIR':system,'PATH':system+r'\System32','TEMP':str(base),'TMP':str(base),'PROCESSOR_ARCHITECTURE':'AMD64'}
   rc,stdout,stderr=bounded([str(binary)],base,runtime_env,40,4096)
   check_reservation(g,now(),0)
   require(sha(binary)==out['binary_sha256'])
-  obs=closed_observation(rc,stdout,stderr);out['observations']=obs;out['observer_executed']=True
+  obs=validate(rc,stdout,stderr);out['observations']=obs;out['startup_executed']=True
   stage='completed';out['ready']=obs['ready']
  except BaseException:
-  if out is None:print('windows_runtime_guard_blocked');return 2
+  if out is None:print('windows_startup_guard_blocked');return 2
  finally:
   if out is not None:
    out['stage']=stage
-   print('WINDOWS_RUNTIME_RESULT '+json.dumps(out,sort_keys=True,separators=(',',':')))
+   print('WINDOWS_STARTUP_RESULT '+json.dumps(out,sort_keys=True,separators=(',',':')))
  return 0 if out['ready'] else 2
 if __name__=='__main__':sys.exit(main())
