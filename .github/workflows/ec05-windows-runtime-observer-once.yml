@@ -1,0 +1,31 @@
+name: EC05 Windows synthetic observer runtime (once)
+on:
+  push:
+    branches: ['dot/ec05-windows-runtime-observer-once']
+permissions:
+  contents: read
+concurrency:
+  group: ec05-windows-runtime-observer-once
+  cancel-in-progress: false
+jobs:
+  runtime_only:
+    if: github.event.repository.private == false && github.event.created == true && github.event.deleted == false && github.run_attempt == 1 && github.repository_id == '1507899748' && github.repository_owner_id == '59920435'
+    runs-on: windows-2022
+    timeout-minutes: 7
+    steps:
+      - name: Checkout exact public-only trigger tree
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Authenticate tree and one-use trigger
+        shell: pwsh
+        run: |
+          python -I -B -c 'import hashlib,os,re,subprocess; head=subprocess.check_output(["git","rev-parse","HEAD"],timeout=10).strip().decode("ascii"); assert head==os.environ["GITHUB_SHA"]; oid=subprocess.check_output(["git","rev-parse","HEAD:relay/guard.py"],timeout=10).strip().decode("ascii"); raw=subprocess.check_output(["git","cat-file","blob",oid],timeout=10); assert 0<len(raw)<=131072 and re.fullmatch("[0-9a-f]{40}",oid) and hashlib.sha1(("blob "+str(len(raw))).encode()+bytes([0])+raw).hexdigest()==oid; exec(compile(raw,"relay/guard.py","exec"),{"__name__":"__main__"})'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run only owned synthetic observer (no product)
+        shell: pwsh
+        run: |
+          python -I -B (Join-Path $env:RUNNER_TEMP 'ec05-windows-runtime-observer-once/run_observer.py')
+          exit $LASTEXITCODE
