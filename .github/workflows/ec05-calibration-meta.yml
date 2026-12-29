@@ -1,0 +1,34 @@
+name: EC05 explicit owned-window synthetic AV calibration only
+on:
+  push:
+    branches: ['dot/ec05-calibration-meta-20261229']
+permissions:
+  contents: read
+concurrency:
+  group: ec05-calibration-meta-20261229
+  cancel-in-progress: false
+jobs:
+  calibration-only:
+    if: github.repository == 'erickcremona/PlanejaTech' && github.event.repository.private == false && github.actor == 'erickcremona' && github.run_attempt == 1 && github.event.created == true && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    env:
+      QUAL_MANIFEST_SHA: '5214397afb49541ced6db5c09b6426505281ed0293c85a9eaead3b3e7d7e44ec'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: One-use guard and local closed tests
+        working-directory: .github/relay/ec05-calibration-meta
+        run: |
+          /usr/bin/python3 qa/guard.py
+          cd qa
+          /usr/bin/python3 -m unittest -v test_guard test_owned_groups test_calibration_contract test_oracle test_report
+      - name: Signed Ubuntu dependencies only
+        working-directory: .github/relay/ec05-calibration-meta
+        run: bash qa/prepare-apt.sh
+      - name: Observe actual synthetic AV controls, no reader
+        working-directory: .github/relay/ec05-calibration-meta
+        run: bash qa/run-calibration.sh
