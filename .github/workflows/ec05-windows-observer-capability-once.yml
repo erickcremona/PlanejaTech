@@ -1,0 +1,38 @@
+name: Windows observer capability (one use, synthetic)
+on:
+  push:
+    branches: [dot/ec05-windows-observer-capability-once]
+permissions: {}
+jobs:
+  capability:
+    if: github.event.created == true && github.run_attempt == 1 && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify exact Git blobs and run isolated capability
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'ec05-observer-guard-bootstrap.py'
+          python -I -c 'import sys,subprocess; b=subprocess.run(["git","cat-file","blob","HEAD:relay/guard.py"],check=True,stdout=subprocess.PIPE,timeout=10).stdout; assert 0<len(b)<=65536; open(sys.argv[1],"xb").write(b)' $stage
+          if ($LASTEXITCODE -ne 0) { throw 'bootstrap_blocked' }
+          python -I $stage
+          if ($LASTEXITCODE -ne 0) { throw 'guard_blocked' }
+          & (Join-Path $env:RUNNER_TEMP 'ec05-windows-observer-capability-once\run.ps1')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserve only closed aggregate proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-observer-capability
+          path: |
+            ${{ runner.temp }}/ec05-windows-observer-capability-once/guard.json
+            ${{ runner.temp }}/ec05-windows-observer-capability-once/result.json
+          if-no-files-found: error
+          retention-days: 3
