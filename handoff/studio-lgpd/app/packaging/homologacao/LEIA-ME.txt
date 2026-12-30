@@ -1,0 +1,39 @@
+PLANEJATECH — SUA ROTINA DOCENTE EM UM SÓ LUGAR
+CANDIDATO DE HOMOLOGAÇÃO. Use apenas dados fictícios; não é liberação de produto.
+
+Comece por aqui
+1. Extraia todo o ZIP em uma pasta própria. Abra Abrir-PlanejaTech.cmd.
+2. Leia e aceite os Termos de uso e o Aviso de privacidade. Crie seu perfil.
+   Seu perfil, turmas e planejamentos ficam no dispositivo.
+3. Escolha uma turma e comece seu planejamento. Você pode trabalhar offline.
+
+Atualização
+Feche o aplicativo anterior e extraia toda a nova versão em uma pasta nova.
+Não apague as pastas privadas do aplicativo. Confira a versão em Configurações
+e no rodapé. Ao atualizar, você deve aceitar os Termos de uso novamente, mesmo
+que o texto seja o mesmo. Reabrir a mesma versão aceita não deve pedir novo
+aceite. Se recusar, o aplicativo não libera as funções; os dados não são apagados.
+
+IA opcional, dentro do PlanejaTech
+1. Depois do aceite e do perfil, acesse Assistente de IA / Configurar IA.
+   A disponibilidade dos modelos é preparada automaticamente; você decide
+   se quer usar a IA. Se a proteção local do cofre falhar, continue offline.
+2. Escolha a conexão e o modelo, sem trocar automaticamente de provedor.
+   A chave própria é opção de configuração; não há geração paga automática.
+3. Antes de qualquer consulta externa, confira o conteúdo exato, autorize
+   aquele pedido e confira a franquia/créditos. Não inclua dados de alunos
+   ou pessoas reais. O filtro não representa uma garantia de anonimização.
+4. A IA sugere; você revisa, edita, aceita, recusa ou pede outra proposta.
+   Uma resposta incerta não deve provocar novo envio automático.
+   As possibilidades de IA dependem da capacidade efetivamente validada.
+
+Diagnóstico técnico (opcional)
+Validar-Cofre.cmd executa a prova offline com chaves fictícias, em pasta isolada.
+Não abre catálogo online, não solicita credenciais reais e não usa os dados
+do professor. A configuração de IA é sempre feita dentro do aplicativo.
+Não copie dados privados ou credenciais entre pastas. Não desative proteções
+do Windows. A prova DPAPI/ACL não substitui revisão independente.
+
+Para sair, feche a aba do navegador e pressione Ctrl+C na janela de execução.
+A homologação real nos sistemas de destino e os pareceres obrigatórios
+continuam pendentes.

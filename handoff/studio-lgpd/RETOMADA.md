@@ -1,0 +1,29 @@
+# Transferência técnica: Estúdio Criativo + LGPD
+
+**29/12/2026 — transferência para continuidade, NÃO release**. Base Git pública de PlanejaTech: `f49de17018570a6c99e8df5f32c069424724cde0`. A main não foi alterada. Este ramo contém uma seleção exata de 225 arquivos textuais de código/testes de um candidato de laboratório com 1.046 arquivos inventariados. Os arquivos estão em **app/** e **host/** (irmãos); não são uma atualização da raiz do produto. SHA-256 em SHA256SUMS. O hash do inventário selecionado é `2c9da6e3ccdb829bf3cea8682cce967cbde22360202c9c93aa4cd1c657066a82`.
+
+## Como retomar
+
+1. Em worktree isolada, confirme a base pública acima e crie uma cópia limpa dela em `app/`. Compare por hash antes de sobrepor os arquivos de `handoff/studio-lgpd/app/`. Preserve `host/` irmão para os testes de host C++/SQLite; não o instale como componente de produção.
+2. Leia o SDD, estado, decisões e aceites do produto, o plano aprovado e os registros privados de validação que o responsável entregará à sessão do Codex. Reconcilie o candidato com a base e com a Bússola **antes** de qualquer migração/integração. Não copie estados/gates/pareceres históricos como se fossem aprovações novas.
+3. O candidato mantém rotas e modos de laboratório desligados por padrão. O fixture de apresentação e termos versionados permite somente ensaio fictício; não o ative em produto instalado nem trate confirmação simulada C++/SQLite como Android real. Não use dados reais, serviços ou chaves pagas. Não alterar permissões/proteções, licenciamento ou oráculos para fazer um teste passar.
+4. Os recursos dos testes que dependem de bytes especificamente preservados devem ser recuperados do pacote **privado** de evidências/suporte fornecido pelo responsável; não os regenere como prova histórica. Esta transferência pública omite bancos SQLite, PNG/WAV binários de teste, três drivers direct-audio-evaluation-* que dependem de executor externo à árvore, logs brutos, arquivos de fluxo GitHub, registros internos, dados reais, credenciais e demais documentação não selecionada. Ela não é uma árvore autossuficiente nem um instalador.
+5. Revalidar o exatamente aplicável no início de um ciclo SDD oficial, manter os checks antigos (inclusive REDs/NOT RUN), obter revisões formais atuais, corrigir achados e validar cada alteração. Não publicar antes da evidência necessária.
+
+## Evidências observadas antes da transferência
+
+- Convergência da interface compartilhada e LGPD: 14/14 browser Chromium reais (9 termos/direitos, 5 apresentação silenciosa), 56/56 controles de contexto, 5/5 e 8/8 controles de host C++/SQLite simulados. Três PPTX silenciosos estruturalmente conferidos. Não é prova de destino nativo.
+- Áudio compartilhado e confirmação/reaceite no mesmo DB: 3/3 testes locais C++/SQLite com versão anterior e novo reaceite, revogação, recuperação, preservação de bytes/hashes, direitos durante o bloqueio, sem duplicação. A estrutura ZIP/XML/PCM dos PPTX foi verificada. Não é prova de Android ou de reprodução em leitor externo.
+- Exportação de apresentação com áudio: download real no navegador foi cancelado em 0/2 casos de áudio; os controles próprios de download desse ensaio também falharam. Não substituir os oráculos de bytes/hash/destino por Blob, resposta HTTP ou download simulado. A prova de reprodução do leitor real ainda não ocorreu. Um teste de reprodução estruturado em Linux falhou antes da evidência de sincronização; não contar prova parcial como êxito.
+- Windows: execução de compilação de diagnóstico parou no guard antes de compilar; causa não demonstrada. O ambiente Linux de desenvolvimento não fornece os executáveis necessários para o instalador Windows Electron/Inno. Não testar com ACL/proteções reduzidas.
+- Android: falta SDK/NDK/Gradle/JDK completos, capacidade de armazenamento demonstrada e candidata apta ao empacotamento/assinatura. O APK histórico da main não contém as novas funções. Assinatura de teste temporária não substitui atualização com assinatura permanente.
+- Vídeo MP4: testes anteriores isolados observaram 3 min com áudio em Windows/Android; matriz final e exportação atual nas três interfaces, corte Android e cadência WebM permanecem pendentes.
+
+## Corte de entrega
+
+- **Estúdio**: integrar o novo Estúdio (sem legado ativo) após reconciliar código, plano e evidências; validar vídeo MP4, áudio/música de origem autorizada, narração e PPTX com faixa global/por slide em leitor real, exportação/reabertura nas três interfaces e comparação com requisitos originais. IA sugere, professor edita/recusa/confirma; não enviar identificadores de estudantes. Sem custos novos.
+- **LGPD**: confirmar termo obrigatório por versão/hash na interface nativa Android, cancelamento/commit/recuperação com autoridade do backend e acessibilidade, direitos acessíveis mesmo se termo pendente, segurança e privacidade. Revisão formal e contato do controlador pendentes; não declarar conformidade legal.
+- **Compilados**: gerar candidata assinada e identificada para teste privado em computador/celular após os mínimos gates objetivos de segurança/empacotamento. A avaliação física do Erick é posterior ao pacote, e não substitui CI/outras provas. Gerar o conjunto Web/Windows/Android da mesma origem quando pronto; validar atualização sem desinstalar, assinatura/identidade e integridade. Não publicar em produção/loja.
+- **Git**: não integrar este ramo de transferência diretamente; aplicar somente as mudanças reconciliadas e aprovadas via PR com CI verde e validação pós-merge. O ramo de transferência não é atestado de CI; nenhuma prova formal nova foi executada.
+
+A preparação do ZIP Web isolado de avaliação foi interrompida a pedido do responsável. Não há pacote portátil validado. Os dois PPTX fictícios de conferência foram entregues separadamente ao responsável. Use os registros, não reinicie a missão do zero.

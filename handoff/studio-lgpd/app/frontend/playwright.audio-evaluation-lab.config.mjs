@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./tests',testMatch:['ec05-audio-evaluation-ui-lab.spec.mjs'],timeout:45000,workers:1,retries:0,forbidOnly:true,outputDir:process.env.PLANEJA_BROWSER_RESULTS,use:{headless:true,acceptDownloads:true,launchOptions:{executablePath:process.env.PLANEJA_BROWSER_EXEC,chromiumSandbox:true,downloadsPath:process.env.PLANEJA_DOWNLOADS},screenshot:'only-on-failure'}});
