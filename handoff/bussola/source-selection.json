@@ -1,0 +1,803 @@
+{
+  "schema": "bussola-off-handoff-v1",
+  "public_base": "f49de17018570a6c99e8df5f32c069424724cde0",
+  "public_base_blob_count": 724,
+  "historical_common_base_files": 979,
+  "exact_candidate_files_verified": 1048,
+  "exact_candidate_delta_sha256": "93261365dfe789e650fdc7e0c50caf07e6c375d809593918fa22f89aa8fe2d89",
+  "exact_candidate_manifest_sha256": "10d15cb2a47a40cd789f74c4552ab8d1776829dfb01ebff393b088fb96bdad60",
+  "changed_count": 73,
+  "new_detached_source_files": 69,
+  "shared_wiring_count": 4,
+  "changes": [
+    {
+      "path": "frontend/playwright.bussola-intervention-workshop-lab.config.mjs",
+      "sha256": "4897cae8a6b2d41491b108d71d14d904b92ca2f1e7e6d80b8b836550f51c47ff",
+      "git_blob_oid": "6c8e33194f01d00ecccab27aa98633aa46786b4d",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/playwright.bussola-intervention-workshop-lab.config.mjs"
+    },
+    {
+      "path": "frontend/playwright.bussola-lab.config.mjs",
+      "sha256": "e49d58ea0ccdc2e9c432cebd9ea0e706c828292abf8ceebe17532341bec52fa3",
+      "git_blob_oid": "4e43c45ebb731e6121e6879d8dbe3c3a3bbe74ef",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/playwright.bussola-lab.config.mjs"
+    },
+    {
+      "path": "frontend/playwright.bussola-memory-discovery-lab.config.mjs",
+      "sha256": "83d4513779e9bf5a7f5a6e918859579b348266768a1fd1308e4a71f6caaf62ff",
+      "git_blob_oid": "c8adb9ebc1cc4c4dc90f3479e3b56b111c26a088",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/playwright.bussola-memory-discovery-lab.config.mjs"
+    },
+    {
+      "path": "frontend/playwright.bussola-memory-discovery-r2-lab.config.mjs",
+      "sha256": "4e0c278c8df402efb2af01ea2fd0776afb2e17ea5b94096eeec2a9e0c63dd228",
+      "git_blob_oid": "7dd9b24f5d50e86967b16d50aa6c4c8e14cc60d2",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/playwright.bussola-memory-discovery-r2-lab.config.mjs"
+    },
+    {
+      "path": "frontend/playwright.bussola-memory-discovery-r3-lab.config.mjs",
+      "sha256": "7da937418a522a16f50eadef3b5748c67d0abab1ebe9f221d2a1823dfd6069ba",
+      "git_blob_oid": "57bbe73301c9a24f3528a640c6da1c5b11118cc0",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/playwright.bussola-memory-discovery-r3-lab.config.mjs"
+    },
+    {
+      "path": "frontend/playwright.bussola-report-preview-lab.config.mjs",
+      "sha256": "dd0aa3822977e04ef3d9b2a1c12b1c1e098b107fb6610160d5aae7f9050875d1",
+      "git_blob_oid": "3614067dddaf463946def47956ff0222c4b36b87",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/playwright.bussola-report-preview-lab.config.mjs"
+    },
+    {
+      "path": "frontend/src/acomp-reports.jsx",
+      "sha256": "d4c34a30ad3c01e6550cca2f4acbb1b501fd061fb12f760425a1c911ded6ac07",
+      "git_blob_oid": "a171905c498c735475230c6fff331d911177898d",
+      "public_base_oid": "a51528853c24e513001bb478f71ec229413a86c9",
+      "common_base_sha256": "aae33671d972bdaede6c6273a506bd69a21ec165e4e0ba04852cd50347af05be",
+      "kind": "shared_wiring_patch",
+      "common_base_equals_public": true,
+      "common_base_git_blob_oid": "a51528853c24e513001bb478f71ec229413a86c9"
+    },
+    {
+      "path": "frontend/src/bussola/InterventionWorkshopLab.jsx",
+      "sha256": "9e266bb1ec7dbf54bb3848e867f118db1ff22d9eb008b86c7688100277f85ec2",
+      "git_blob_oid": "317521af430b1856e3359de0cc111202bc4fffa2",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/InterventionWorkshopLab.jsx"
+    },
+    {
+      "path": "frontend/src/bussola/MemoryDiscoveryLab.jsx",
+      "sha256": "e798bc48e7983f32076c026596c49857a84f01bec84aad5dbf8ba6786659aa4d",
+      "git_blob_oid": "1f10b7b22d4b3f3ce13edf9f97d4b4d73aec0bdb",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/MemoryDiscoveryLab.jsx"
+    },
+    {
+      "path": "frontend/src/bussola/RadarCriteriaPanel.jsx",
+      "sha256": "b94071c74d1214fd4326f64ed71d3eedbe63afaac3bf3c42a8330490dc5fb3e2",
+      "git_blob_oid": "ad034d6042ce396ec32e1f7abc4d81bd020817d7",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/RadarCriteriaPanel.jsx"
+    },
+    {
+      "path": "frontend/src/bussola/RadarPage.jsx",
+      "sha256": "9fdda6432da176b508123f9ea803afdd2fbcd3bba044f858e393ec5b3955b901",
+      "git_blob_oid": "4f861377d8bacfc9b5f4894feaa04707140176e5",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/RadarPage.jsx"
+    },
+    {
+      "path": "frontend/src/bussola/RadarPreviewPane.jsx",
+      "sha256": "1f2ef8da4cd3c89928fa19a5365350e2bad0c48999ea46ee76481155c7be5cdf",
+      "git_blob_oid": "d93e0f53dd3d31035ca8e6fb1e739f27476bbbf5",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/RadarPreviewPane.jsx"
+    },
+    {
+      "path": "frontend/src/bussola/ReportPreviewLab.jsx",
+      "sha256": "0de303ca9fffc6d06642e6ec49efce796172dfdcc757cb64d9d845855aac76e1",
+      "git_blob_oid": "ca18ae24154096d68c051985917dd30e209c40b4",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/ReportPreviewLab.jsx"
+    },
+    {
+      "path": "frontend/src/bussola/intervention-workshop-lab.css",
+      "sha256": "70a587205e4d24ef6025827d331d9caac1dad1fd3bad86b551722786617f470e",
+      "git_blob_oid": "61baccef6f7747903b4e7f21655e2361304cf4fd",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/intervention-workshop-lab.css"
+    },
+    {
+      "path": "frontend/src/bussola/memory-discovery-lab.css",
+      "sha256": "bd66e6e976d7e46fa65ed832b3bfdf6bb1197bbffd46afe0db45ce9470d955a7",
+      "git_blob_oid": "fdca7149411bc81fad2462c7b6853115694f371d",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/memory-discovery-lab.css"
+    },
+    {
+      "path": "frontend/src/bussola/radar-model.mjs",
+      "sha256": "0b9262f30666236fe77c3f039234805f334ebdc3a9981f5682e2e763a33beded",
+      "git_blob_oid": "f0e2c32961bc570fda5d47f40b5cae0a6a79ed6f",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/radar-model.mjs"
+    },
+    {
+      "path": "frontend/src/bussola/radar-preview-view.mjs",
+      "sha256": "ee8b39212dab2eeff4a667986cd45092dfda2810ce4bc31a868bec0ef5046fa9",
+      "git_blob_oid": "05e28bfa7c8e7f792217701d7a68471a3625924b",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/radar-preview-view.mjs"
+    },
+    {
+      "path": "frontend/src/bussola/radar.css",
+      "sha256": "3a2b952c5763ee853d48e8a1bead78b6bafd257c2a61b1c9bd2006fdca445085",
+      "git_blob_oid": "a6a104cbd709fa660c7ddccc6e38d4dfff561781",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/radar.css"
+    },
+    {
+      "path": "frontend/src/bussola/report-preview-lab.css",
+      "sha256": "6c8bbb0e560ddb0caa08ca445335fd66ed02d0592e0d78b0b52ed1cd16b18fc5",
+      "git_blob_oid": "fdd46e2ebd31f4eb67289af4eb8970efb8a14aa2",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/src/bussola/report-preview-lab.css"
+    },
+    {
+      "path": "frontend/src/main.jsx",
+      "sha256": "47c13f033b2c032ef96ba8c9b5c359c2d656fe6662cd5a8a3ab9d6040f3ece9b",
+      "git_blob_oid": "944908d81ff67efe079fa9e6e5bed3f022b1bd98",
+      "public_base_oid": "3d6ba44b81045a1bfbaae0edc34296486053dc4d",
+      "common_base_sha256": "698c04f58f5191245abb2a88231ff82f736c5dd32e1f7c25f92a8da3035d8fe8",
+      "kind": "shared_wiring_patch",
+      "common_base_equals_public": false,
+      "common_base_git_blob_oid": "d07628a52da848e2b153ba71e3c5a769008053ff"
+    },
+    {
+      "path": "frontend/tests/bussola-all-ui-isolation.spec.mjs",
+      "sha256": "0f044ad1a8313304deaa0df6c0d1c8f87a1e37584febad6674d931b3169d2da5",
+      "git_blob_oid": "3eec96c1ed0097644bf09e2f89bfa452b75310c8",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-all-ui-isolation.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-criteria-active-r2.spec.mjs",
+      "sha256": "52b63e1a632d4a108445d51e72e45039a309346643f5481ab54af57036c4fd9c",
+      "git_blob_oid": "ecee4848ebb3477939b08993129ecae0dfd3c2c4",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-criteria-active-r2.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-criteria-discovery-lab.spec.mjs",
+      "sha256": "0cf62cc36b451b6d25eec71e723d2ea92253456b0939a11d7647f28ef52560d9",
+      "git_blob_oid": "350978bb9717c46fdf7740be21e8e7a3e5f82783",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-criteria-discovery-lab.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-intervention-workshop-ui-lab.spec.mjs",
+      "sha256": "71c54fb3c62235b5fbf4e4af49b9c6291652e8ab65440b6ac86b038b3bba92a4",
+      "git_blob_oid": "bc98d9009e6134b35a9372f3d92333c239a83ce7",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-intervention-workshop-ui-lab.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-memory-discovery-r2-ui-lab.spec.mjs",
+      "sha256": "440a2c4bc9e707898a41fd3c5dfac864de185b84607c5b11e23d4c0c165df068",
+      "git_blob_oid": "7f9cf3f8927a011022964d598ad89cd21e73e014",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-memory-discovery-r2-ui-lab.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-memory-discovery-r3-ui-lab.spec.mjs",
+      "sha256": "52c3082fea263f4d5e5572b69b392a4a275f10beac1ed04b798ea098943b7079",
+      "git_blob_oid": "c6a247af6b1edc08bd2298e29e5a82a8ccfdaaca",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-memory-discovery-r3-ui-lab.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-memory-discovery-ui-lab.spec.mjs",
+      "sha256": "b78940b9ea4bb9ec28a46eb2b9585214d93ce94c83858ca9bfda8bd9ef2f3bf6",
+      "git_blob_oid": "cd04cef1d96560c6142b161634ba162b13418bd1",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-memory-discovery-ui-lab.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-memory-r3-cross-guard.spec.mjs",
+      "sha256": "96374a553b73277d835114bf4d5a1a288dab048b926ec7ee0eedc1efe1d61db7",
+      "git_blob_oid": "5c9beb4ddd8e0f4ce233352e224d3ab4097afcc9",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-memory-r3-cross-guard.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-preview-fixture-ddl.mjs",
+      "sha256": "5b0f8eed606c91b87e6795cb097736056bd152e6ca4607c9e2ee03e6a0f1ec33",
+      "git_blob_oid": "2ff4b656a13b884a97b7f00842ab400ce8a3f674",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-preview-fixture-ddl.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-radar-lab.spec.mjs",
+      "sha256": "59b3ed40a461822c376ef63390ac0c6e8a31335438705a7c70ce98ce245c86f7",
+      "git_blob_oid": "5710d31105dcdadb12f978dd8aa56a0b1322fda4",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-radar-lab.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-radar-preview-r3.spec.mjs",
+      "sha256": "a1148ed8741bb581cb3b400afb5b8b59737d51c7a0a0f514919cb9627e8f4af1",
+      "git_blob_oid": "12756fb8ba38d9484ac8c0c25953c11ea11e7b2c",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-radar-preview-r3.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-radar-r3-errors.spec.mjs",
+      "sha256": "aed5bbff1d9ee633e16e6fc16360fcca6748e47305cee5ef01b0e203efaaf221",
+      "git_blob_oid": "6abc95d5f4eb495d352d66a32f64def05491323f",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-radar-r3-errors.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-reopen-ui-lab.spec.mjs",
+      "sha256": "ab05a34641c9e76438b1dd008db2b401e343336fe4c43214fdf3799fba792360",
+      "git_blob_oid": "ddf36735f41db27cc7b34c011995f2d22a5bcdb0",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-reopen-ui-lab.spec.mjs"
+    },
+    {
+      "path": "frontend/tests/bussola-report-preview-ui-lab.spec.mjs",
+      "sha256": "4cabe679616af13c62f2347269ffc03115d94a28cbe4e12e1e8ea86779d3e652",
+      "git_blob_oid": "3e374b14c5f3039b052243f5fcef2f8d246d1aeb",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/frontend/tests/bussola-report-preview-ui-lab.spec.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/assessment.mjs",
+      "sha256": "18d69c534fd9ede87abd65a77323677fb3e1efddd0f9a38b68fe53aa1643eca2",
+      "git_blob_oid": "a3ba6a2d5df8578681419bc25e631800231484e6",
+      "public_base_oid": "01bb0dbcc71c9fa708b2aebb78ac025381623359",
+      "common_base_sha256": "495dfd8eb2809aa16d90107788e8b9320e164bc0a9929b71843f23f55c8ab985",
+      "kind": "shared_wiring_patch",
+      "common_base_equals_public": true,
+      "common_base_git_blob_oid": "01bb0dbcc71c9fa708b2aebb78ac025381623359"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-discovery-lab.mjs",
+      "sha256": "1fc0c7093cbf2f2a96ed9f08d4b725c2823b3904dd36c2441851b0f95f688252",
+      "git_blob_oid": "b052b71bb2c0b8fbe7d8ee3321409e8baa2491e2",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-discovery-lab.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-evidence-audit-lab.mjs",
+      "sha256": "298068287c431ee928b027d858b3098b978b0aed0d5e93ea8c437faa3898c290",
+      "git_blob_oid": "5f0825b23ac5db7872ffe49a4acb8fd66fdf01ae",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-evidence-audit-lab.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-intervention-lab.mjs",
+      "sha256": "c2cc2fcda5574a693da4d02d61b84fc17d16491b9be73bb2c221baa46acef3f6",
+      "git_blob_oid": "e8a4e04a3b480cd892aa74d593f83fd9b8b00640",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-intervention-lab.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-linkage-lab.mjs",
+      "sha256": "6be9618e37b5349a2017c21283ef7bf121eb606d81114791cc68d746521757e3",
+      "git_blob_oid": "705a592755782868faa868eaff2302dbb331d892",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-linkage-lab.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-memory-voice-lab.mjs",
+      "sha256": "67c3ce0ffb0ec50ac5285572d3f1de50e69e752b4894803908e399ffd1a92c44",
+      "git_blob_oid": "26431d11cbf56407bb3642544cc659c999973f49",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-memory-voice-lab.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-radar-preview-lab.mjs",
+      "sha256": "4b6ade0bb0ba22c55cdf1398d737cc5f3283b406503dca8fdb5b94f79eb6f083",
+      "git_blob_oid": "be479bead59c410c57229ff65c4d68a18f428025",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-radar-preview-lab.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-report-preview-lab.mjs",
+      "sha256": "da22c0509ef034fe4a72b91851fb514ffc0682cb0aedc3b1f68af41b6a8114b1",
+      "git_blob_oid": "5a9a0de9ddef52dffb899047fb40ae0f0ab70256",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-report-preview-lab.mjs"
+    },
+    {
+      "path": "src/modules/acompanhamento/bussola-workshop-lab.mjs",
+      "sha256": "d3791a3decc5b6c91581a7da0951488d01a03bd1a79a451e31c686cca872aa7c",
+      "git_blob_oid": "66bde98490de12151582dec1427c55f221822f81",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/src/modules/acompanhamento/bussola-workshop-lab.mjs"
+    },
+    {
+      "path": "src/runtime/local-app.mjs",
+      "sha256": "6c3e9d11c83ab6a6c8b9ffeff3867829197381c4b45003b1d4703c567b922b5e",
+      "git_blob_oid": "39697d0941dc1e28342a919e8ad5af1e2f25fb5a",
+      "public_base_oid": "1a92897f6a14b959ff78b6b65b2ff7b50a1097bd",
+      "common_base_sha256": "63e6fcfb0b7d1b4b6bd19b45af4164cac9ad704c1d71f6880cfca67534d32ef7",
+      "kind": "shared_wiring_patch",
+      "common_base_equals_public": false,
+      "common_base_git_blob_oid": "1192083108301ea7107fe30224f7aee954140105"
+    },
+    {
+      "path": "tests/bussola-cer01-audit-lab.test.mjs",
+      "sha256": "b746d6f390b8a8883044d93f0c488852ffb41611cf759d8870250e11b1b8466d",
+      "git_blob_oid": "f401c3ad58f77528f247258dcb0c0a5f0f7c0e16",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer01-audit-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-cer01-link-lab.test.mjs",
+      "sha256": "10743bbe655b9bf6e88783cf8f2244a6d9d3ab506d84fb0da914255590edbb04",
+      "git_blob_oid": "c637c234d3a004e6cd2c24fd2f3cedb7e25fcdca",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer01-link-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-cer01-link-r2-integrity.test.mjs",
+      "sha256": "a7eb3a63796e6d2f363afad2d321eb5394ea7b38b78721e36f58f14089d31701",
+      "git_blob_oid": "2bd9a550667bb035bf87c3cc7cb244c1dc15af97",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer01-link-r2-integrity.test.mjs"
+    },
+    {
+      "path": "tests/bussola-cer01-link-r2-successor.test.mjs",
+      "sha256": "74397ea31cc19b02e19fa7f2cc2139fb8cf77dc578df3cd3d52bee5db46a0618",
+      "git_blob_oid": "b720ce853a4576e3e580bd2180f58cdf09c62d99",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer01-link-r2-successor.test.mjs"
+    },
+    {
+      "path": "tests/bussola-cer01-r3-integrity.test.mjs",
+      "sha256": "db12c363f1d039a6035eb64a0a5fa9d7d108399850b5fba7ce88db8d761709c5",
+      "git_blob_oid": "290aaec671280b152cfb832ab4e0f7d958719602",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer01-r3-integrity.test.mjs"
+    },
+    {
+      "path": "tests/bussola-cer02-radar-identity-r3.test.mjs",
+      "sha256": "0953d6a1d60f0d4005bf6d15d39d12cca89b54c053fb3e3e21203fbe39ae78d2",
+      "git_blob_oid": "d8259d382b3b3802d082faa30d7f2d7f999f1141",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer02-radar-identity-r3.test.mjs"
+    },
+    {
+      "path": "tests/bussola-cer02-radar-lab.test.mjs",
+      "sha256": "d68787bdab335c2cac88039149de5964dff427ae0e81b22792a9328bb5ac6f0f",
+      "git_blob_oid": "3cc87251ff9222aaf1e3a8838194e53b2a26843e",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer02-radar-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-cer02-radar-r3-successor.test.mjs",
+      "sha256": "eeee37b5a644f72299c69616040a81437ccbcc1345a7ba7d22dbf571907aab8c",
+      "git_blob_oid": "a1982cfe9acdaa06b856e6a4efe36027cec919ab",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-cer02-radar-r3-successor.test.mjs"
+    },
+    {
+      "path": "tests/bussola-criteria-active-r2.test.mjs",
+      "sha256": "475eed276eaefdd987da79a4853a45e2dc8cf726bd3fb2b547cc39c6dfe79e36",
+      "git_blob_oid": "f9d9635810a34a51721026bf4ca97b47d7b387af",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-criteria-active-r2.test.mjs"
+    },
+    {
+      "path": "tests/bussola-criteria-active-r3.test.mjs",
+      "sha256": "da14c312aa28698b9773ca8f2021e2deafc7b7119aa19c6b1002efe3b8061659",
+      "git_blob_oid": "907571d55a6f4eb947021c62ff41c895321be1b1",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-criteria-active-r3.test.mjs"
+    },
+    {
+      "path": "tests/bussola-criteria-discovery-lab.test.mjs",
+      "sha256": "ca8f732dfcddd66c61cc2679a1987280b983fc505e612ed02a71b436f1a3eb0d",
+      "git_blob_oid": "5891dc64ce43db870e34aefe2d2c75b31ba707fe",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-criteria-discovery-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-discovery-bap12-r2.test.mjs",
+      "sha256": "30ddd2943eee75e76da0febfbec051a38d3bf49f90281630175528dda0fd48b1",
+      "git_blob_oid": "87113b5dbcdecd896b0d84be37c008b760c463ab",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-discovery-bap12-r2.test.mjs"
+    },
+    {
+      "path": "tests/bussola-discovery-bap12.test.mjs",
+      "sha256": "acc42f5a1b9fb0a61402f8ccaaca10179144e03bc33b264255f8477cffe400a0",
+      "git_blob_oid": "76b5674d867454b35c8ce249022f32c2fa424ab0",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-discovery-bap12.test.mjs"
+    },
+    {
+      "path": "tests/bussola-full-convergence.test.mjs",
+      "sha256": "025347e45272929d46fc075b48f687a0c6ecfe5bfc4f3824e6d2d1015c8b4f8b",
+      "git_blob_oid": "cb120bfdf415d97c1677fdf6b3a52ca56e8a2285",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-full-convergence.test.mjs"
+    },
+    {
+      "path": "tests/bussola-identity-missions-convergence-r2.test.mjs",
+      "sha256": "91a0cf9e71af2888388e3c0ac96f6000e468fe420af91689f7fffa108e4e850e",
+      "git_blob_oid": "ffecf948c248a23d2c13489c470a809996f33c8a",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-identity-missions-convergence-r2.test.mjs"
+    },
+    {
+      "path": "tests/bussola-identity-missions-convergence.test.mjs",
+      "sha256": "86e1e5f3a76baa31a245d7f4cb480e15d9d96c5bc8e55db79cae0404c6f79871",
+      "git_blob_oid": "821931ac6d8b6b688410d2cb16f3564cb7c44e7f",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-identity-missions-convergence.test.mjs"
+    },
+    {
+      "path": "tests/bussola-intervention-ui-choices.test.mjs",
+      "sha256": "d83d57c213ebfa4f77c5e7f14d70bbe0abe12d488e5715c1555556727e3d98f4",
+      "git_blob_oid": "bedbce81870910a9e9e74affa7fe74084310a26c",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-intervention-ui-choices.test.mjs"
+    },
+    {
+      "path": "tests/bussola-memory-voice-lab.test.mjs",
+      "sha256": "c5238a97a93d5e4034efcf30047aef7d9d4516bb2ad06be9fb835ab30ebf2059",
+      "git_blob_oid": "48ecc1fd3196395261278a7ef543ab634652ad94",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-memory-voice-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-memory-voice-peer.test.mjs",
+      "sha256": "57d69f9c12f2e371dfbc9a4e91b3d4f4e465ba56c90ab0f30ef243a62f39be7c",
+      "git_blob_oid": "07369464d7a76a32527ec328c7b355b7dd369931",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-memory-voice-peer.test.mjs"
+    },
+    {
+      "path": "tests/bussola-memory-voice-r2-authority.test.mjs",
+      "sha256": "014256285fa8ccd1ce7688e13e828a95ade04c3ad1d11bd60e63671e380c8fb9",
+      "git_blob_oid": "7ba03070c500baf381936ca49acd6dc32ae7f14a",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-memory-voice-r2-authority.test.mjs"
+    },
+    {
+      "path": "tests/bussola-missions-lab.test.mjs",
+      "sha256": "49a1ba8225a107e2ef80740aae4246e84d05dddbbb09baec3bc2807499022afd",
+      "git_blob_oid": "5ac6f199ec4fd8873ed31726e511985463cbd5d7",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-missions-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-missions-r2-lab.test.mjs",
+      "sha256": "9752b52af82a8e69a34fbced2ed8af5970ee41c108e5ae4da7f2b374f6e0dfd3",
+      "git_blob_oid": "e93c5c11742f5a05ce16b48f5fa324a6f1c2efc1",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-missions-r2-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-radar-preview-view-r3.test.mjs",
+      "sha256": "4c1fe503a5af0636a1c9ed43f475b822ebb91e624f3f851c7cf4d0d36651c8b2",
+      "git_blob_oid": "7d95730bf6800528d87a3ed558ef4b53746f803b",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-radar-preview-view-r3.test.mjs"
+    },
+    {
+      "path": "tests/bussola-radar-view-lab.test.mjs",
+      "sha256": "8458765f5cdcfb8c1d5e668729f9c0c0167097560bb56c7986cb46e5f6756b6c",
+      "git_blob_oid": "623f0461c2b786b0f91841005127f7b88e904dd1",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-radar-view-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-report-convergence.test.mjs",
+      "sha256": "382ddfad51fd616aed6aff23a45c3304460eb40d0139bbcb8a84043f235c4f5d",
+      "git_blob_oid": "84b24f1d0bd6940b37b43b3f06949e4f8c672628",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-report-convergence.test.mjs"
+    },
+    {
+      "path": "tests/bussola-report-preview-lab.test.mjs",
+      "sha256": "686bbe77b3eed47ea8ecbb6a321d261e38964919ae21988014163a660ee3388a",
+      "git_blob_oid": "661292b683cd3da16a7d2e79acee4c6c43919b44",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-report-preview-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-workshop-convergence.test.mjs",
+      "sha256": "0f363ffa28b54576142fecd9ff083844c8c081e15f2e867b7bd96cbcfd07cd6c",
+      "git_blob_oid": "577dd19dc11f739749bcf08f58abee14247b379c",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-workshop-convergence.test.mjs"
+    },
+    {
+      "path": "tests/bussola-workshop-lab.test.mjs",
+      "sha256": "c6a2d42f958fcc3fa97e6dd6ac3405abad98fba95c50bc8a9fccd1d828b9209b",
+      "git_blob_oid": "253675e45b14b52befb23d8d175e24ed407e6fd6",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-workshop-lab.test.mjs"
+    },
+    {
+      "path": "tests/bussola-workshop-r2-lab.test.mjs",
+      "sha256": "2cd6e1fcd137f5ff7c8a8d75ceb753c3a7d68f8b0e182554517ee5644270c1ac",
+      "git_blob_oid": "c291350be4da63522ae15978d6c93a7aaf72a3c4",
+      "public_base_oid": null,
+      "common_base_sha256": null,
+      "kind": "new_detached_file",
+      "transfer_path": "new-files/tests/bussola-workshop-r2-lab.test.mjs"
+    }
+  ],
+  "dependency_reference_only": [
+    {
+      "path": "frontend/package-lock.json",
+      "sha256": "2a553c1398c46dcfcc50356e793ca9c0304b099cccc29b6a226bfb826315352e",
+      "git_blob_oid": "a5999590405bf00d4ebda86e7a4d7b8dcacfb04d",
+      "public_base_oid": "a5999590405bf00d4ebda86e7a4d7b8dcacfb04d",
+      "equals_public": true
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "f0a518ea112445a490363ba06879270ac92cc5619f60004f177ecae50ad0eb78",
+      "git_blob_oid": "4af95133a85a11543afd5d4c0b7420d98e71e266",
+      "public_base_oid": "4af95133a85a11543afd5d4c0b7420d98e71e266",
+      "equals_public": true
+    },
+    {
+      "path": "frontend/src/acomp-common.jsx",
+      "sha256": "3a074aca8fad7fdd0f1c58e9d39baec02aa94ff5c2190cd59fa30f451219f1cd",
+      "git_blob_oid": "55461c34f3d84eb10517692427c620e085be46b2",
+      "public_base_oid": "55461c34f3d84eb10517692427c620e085be46b2",
+      "equals_public": true
+    },
+    {
+      "path": "frontend/tests/acomp-fixture.mjs",
+      "sha256": "b584f4f64d0817d4d56ea104bb52327d4f2889851b7bef1e584c2352672485ff",
+      "git_blob_oid": "029afd9cfb48fab964718e70b9ad3ac47631847e",
+      "public_base_oid": "029afd9cfb48fab964718e70b9ad3ac47631847e",
+      "equals_public": true
+    },
+    {
+      "path": "frontend/tests/profile-fixture.mjs",
+      "sha256": "45366774d7864bb2709358dac91feaf5bbeaa1d8b046ed5e01de1c114137c9c5",
+      "git_blob_oid": "7a4d14ef69b5103c0e08422c4096377a28786220",
+      "public_base_oid": "7dfcf2519a8a1700d9f2170d587183e680bb51eb",
+      "equals_public": false
+    },
+    {
+      "path": "package.json",
+      "sha256": "34200aade03c34ab2e1210629972e10314774864c3383f3ab319f98855f8f85c",
+      "git_blob_oid": "039c2e05e69f9a490f0ec5d898ad1104e046accb",
+      "public_base_oid": "039c2e05e69f9a490f0ec5d898ad1104e046accb",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/agenda.mjs",
+      "sha256": "b63a5af12797aac9b2dd702ebe57d8a221a6b5bb78cc5b4149bca0514290b7b0",
+      "git_blob_oid": "29ac271b92e03b7e00b710d91d2438c905159a6d",
+      "public_base_oid": "29ac271b92e03b7e00b710d91d2438c905159a6d",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/common.mjs",
+      "sha256": "e71422f7ac23bf8392b8296e4fae218fdc0ed7812a430c397f7508f6ef686ea4",
+      "git_blob_oid": "ee0ab92e74d5170f33f8f01eacce04e60861b7d0",
+      "public_base_oid": "ee0ab92e74d5170f33f8f01eacce04e60861b7d0",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/dashboard.mjs",
+      "sha256": "b50141db4b5afa27f925d0714c588233077fe96523af65146abcb1294ec06718",
+      "git_blob_oid": "78794da6ac4b6c9c5428178abce1dfb681b432a8",
+      "public_base_oid": "78794da6ac4b6c9c5428178abce1dfb681b432a8",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/diary.mjs",
+      "sha256": "15695e97ca05e495f8993737dc49ad26408346fb6096fa3dc41f5647eba0e50d",
+      "git_blob_oid": "1dc3d7fec19d584bd134d20130c226ead1e9f6db",
+      "public_base_oid": "1dc3d7fec19d584bd134d20130c226ead1e9f6db",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/followup.mjs",
+      "sha256": "7fde385b147988ae8a0e7551ba00c33f17f4acd2a51ecd6045653cbb5f89e487",
+      "git_blob_oid": "16257be2c3e0896f4b28806913556c437eb8361f",
+      "public_base_oid": "16257be2c3e0896f4b28806913556c437eb8361f",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/materials.mjs",
+      "sha256": "84c6e445dd9d52c2af1d6bbe085a4e3746a6963dbc72f2c6a469d6b747ebac31",
+      "git_blob_oid": "cdeafd0ba53a603c8fc4a6d817300bd5e519f203",
+      "public_base_oid": "cdeafd0ba53a603c8fc4a6d817300bd5e519f203",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/migrations.mjs",
+      "sha256": "691ec5e84928c82a4ecab4705f5a10bc53d3b1089e96fdfa804cb646a46f65da",
+      "git_blob_oid": "9748506263fd5dcca0ebc82ae4ee21b80653f0d7",
+      "public_base_oid": "9748506263fd5dcca0ebc82ae4ee21b80653f0d7",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/portfolio-catalog.mjs",
+      "sha256": "e3256e47dab1ee7791bbbba39b5bde79341f7fa7db89249d0f5f5c86f06c537e",
+      "git_blob_oid": "69f3e6eba9a0c1bf3c459389188478ee8ec81fbf",
+      "public_base_oid": "69f3e6eba9a0c1bf3c459389188478ee8ec81fbf",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/student-record.mjs",
+      "sha256": "db9745cea13a9208adc6a43bd019c540ad25bf561e04da592124750a5907a71b",
+      "git_blob_oid": "d0d7910b42b9107586c8efdaebf4d7ba5bf7e9bf",
+      "public_base_oid": "d0d7910b42b9107586c8efdaebf4d7ba5bf7e9bf",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/acompanhamento/students.mjs",
+      "sha256": "b841bf79eb5bae2e60bf08e2cf6610b3fd766a34ff80bae490e9ceeb6753d05b",
+      "git_blob_oid": "8fba5a3fb76c2c8fdc321fd6e2e4601d74bd265c",
+      "public_base_oid": "8fba5a3fb76c2c8fdc321fd6e2e4601d74bd265c",
+      "equals_public": true
+    },
+    {
+      "path": "src/modules/privacidade/rights.mjs",
+      "sha256": "f4e56f6c384cab83045a58825ec33e23d9e34847fae47203dee2990d915b9a3b",
+      "git_blob_oid": "514067881348d28afe8b485c1683a4e6d3e90dd5",
+      "public_base_oid": null,
+      "equals_public": false
+    },
+    {
+      "path": "src/runtime/database.mjs",
+      "sha256": "35257572ad5146f6e9b998e4e7c485fc45703e1b5b5f5a1181bc354b1f016a54",
+      "git_blob_oid": "6241fa67e0887abc9ecca4b0f6861c924aa03671",
+      "public_base_oid": "f520c40035d267a41789a2e47229ad884dbed5f4",
+      "equals_public": false
+    }
+  ]
+}

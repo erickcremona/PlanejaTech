@@ -1,0 +1,59 @@
+--- a/frontend/src/acomp-reports.jsx
++++ b/frontend/src/acomp-reports.jsx
+@@ -1 +1,2 @@
++import {ReportPreviewLab} from './bussola/ReportPreviewLab.jsx';
+ import {AiHelp} from './ai-contextual.jsx';
+@@ -15,2 +16,3 @@
+  return <><PageTitle heading={heading} title="Relatórios e documentos" description="Escolha um documento, confira os registros e imprima ou baixe uma cópia local."/>
++ <ReportPreviewLab records={records} post={post}/>
+  <section className="panel"><h2>Preparar documento</h2><p className="muted">Os filtros consultam somente os registros locais do recorte escolhido.</p><div className="grid two"><Field id="report-type" label="Tipo de relatório" value={type} disabled={dirty} onChange={v=>updateFilter(setType,v)}>{reportTypes.filter(([id])=>s?.segment!=='infantil'||id!=='grades').map(([id,label])=><option key={id} value={id}>{label}</option>)}</Field><ScopeField items={sc.items} selected={sc.key} onChange={sc.setKey} disabled={dirty}/><Field id="report-from" label="Data inicial" type="date" value={range.from} disabled={dirty} onChange={v=>updateFilter(setRange,r=>({...r,from:v}))}/><Field id="report-to" label="Data final" type="date" value={range.to} disabled={dirty} onChange={v=>updateFilter(setRange,r=>({...r,to:v}))}/>{individual(type)&&<Field id="report-student" label="Aluno" value={student?.enrollmentId??''} disabled={dirty} onChange={v=>updateFilter(setEnrollment,v)}>{eligible.length?eligible.map(e=><option key={e.enrollmentId} value={e.enrollmentId}>{e.name}</option>):<option value="">Nenhum aluno no recorte</option>}</Field>}</div>
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1 +1,3 @@
++// DISPOSABLE LAB ONLY: previewFixture injected by actual browser fixture, never production authority.
++import {RadarPage} from './bussola/RadarPage.jsx';
+ import {catalogEntryState} from './privacidade/catalog-entry.mjs';
+@@ -68,3 +70,3 @@
+ async function getJson(path,options={}){
+- if(path!=='/api/privacy/rights'&&path!=='/api/privacy/accept'&&path!=='/api/assistant-external'&&path!=='/api/studio2'&&path!=='/api/studio2/assets'&&path!=='/api/studio2/ai'&&!/^\/(?:session|api\/[a-z]+)$/.test(path))throw {error:'invalid_path'};
++ if(path!=='/api/privacy/rights'&&path!=='/api/privacy/accept'&&path!=='/api/assistant-external'&&path!=='/api/studio2'&&path!=='/api/studio2/assets'&&path!=='/api/studio2/ai'&&path!=='/api/bussola/intervention'&&path!=='/api/bussola/workshop'&&path!=='/api/bussola/memory-voice'&&path!=='/api/bussola/discovery'&&path!=='/api/bussola/report-preview-lab'&&path!=='/api/bussola/criteria'&&path!=='/api/bussola/evidence'&&path!=='/api/bussola/radar-preview'&&!/^\/(?:session|api\/[a-z]+)$/.test(path))throw {error:'invalid_path'};
+  const headers=new Headers(options.headers);
+@@ -216,3 +218,3 @@
+  if(catalogScreen==='open')return <main className="catalog-exclusive"><header className="catalog-exclusive-brand"><img src="/planejatech-icon.svg" alt="" width="34" height="34"/><strong>PlanejaTech</strong><span>Estúdio · integração de IA</span></header><section className="panel"><div className="page-heading"><div><span className="eyebrow">Ensaio técnico isolado</span><h1 tabIndex={-1} ref={heading}>Catálogo de IA — ensaio exclusivo</h1><p>Consulte os modelos disponíveis e, se autorizado, experimente uma ajuda pedagógica neutra. Sem acesso a cadastros ou planejamento.</p></div></div><p className="info">Escolha entrar com ChatGPT ou usar uma chave de API própria. Nenhum dado de professor, aluno ou turma será enviado.</p><IntegrationChoice post={post} onBusy={setBusy} disabled={busy}/><p className="help">O planejamento continua disponível offline. Nesta tela, o teste de geração é opcional e separado dos cadastros.</p></section></main>;
+- return <AiContext.Provider value={{...aiSettings,post,onBusy:setBusy,activeHelp,setActiveHelp,enabled:aiEnabled&&profileReady,segment:activeSegment||selected?.segment||'fundamental',busy:busy||!!leave}}><div className={profileReady?'studio-app':'studio-app onboarding'}><header className="studio-sidebar" data-menu={mobileMenu?"open":"closed"} inert={!!leave} onKeyDown={closeMobileMenu}><div className="sidebar-brand-line"><div className="brand"><img src="/planejatech-icon.svg" alt="" width="34" height="34"/>PlanejaTech</div>{profileReady&&<button type="button" className="menu-toggle" ref={menuToggle} aria-label="Menu de navegação" aria-expanded={mobileMenu} aria-controls="studio-nav" onClick={()=>setMobileMenu(v=>!v)}>☰</button>}</div>{profileReady&&<><nav id="studio-nav" aria-label="Menu principal">{[['home','Início','⌂'],['plans','Meus planos','▤'],['agenda','Agenda','□'],['classes','Turmas','▦'],['students','Alunos','♙'],['diary','Diário de classe','▤'],['materials','Materiais','▤'],['creative','Estúdio Criativo','✦'],['reports','Relatórios','▤'],['assistant','Assistente de IA','✦'],['catalogs','Cadastros','☷'],['settings','Configurações','⚙']].map(([id,label,icon])=><button key={id} disabled={connecting||!csrf||busy} aria-current={section===id||id==='home'&&['class','period','period-saved','lesson','lesson-saved'].includes(section)?'page':undefined} onClick={()=>navigate(id)}><Icon name={id}/>{label}</button>)}</nav><div className="sidebar-bottom"><small><span aria-hidden="true" className="offline-dot"/> {planInterfaceSession?'Dados neste dispositivo':'Dados neste computador'}</small></div></>}{!profileReady&&privacy?.status==='acceptance_required'&&<div className="legal-steps" aria-label="Etapas de entrada"><span className="legal-step-caption">SEU PRIMEIRO ACESSO</span><span aria-current={!pendingAcceptance?'step':undefined}>1  Antes de começar</span><span aria-current={pendingAcceptance?'step':undefined}>2  Meu perfil</span></div>}</header>
++ return <AiContext.Provider value={{...aiSettings,post,onBusy:setBusy,activeHelp,setActiveHelp,enabled:aiEnabled&&profileReady,segment:activeSegment||selected?.segment||'fundamental',busy:busy||!!leave}}><div className={profileReady?'studio-app':'studio-app onboarding'}><header className="studio-sidebar" data-menu={mobileMenu?"open":"closed"} inert={!!leave} onKeyDown={closeMobileMenu}><div className="sidebar-brand-line"><div className="brand"><img src="/planejatech-icon.svg" alt="" width="34" height="34"/>PlanejaTech</div>{profileReady&&<button type="button" className="menu-toggle" ref={menuToggle} aria-label="Menu de navegação" aria-expanded={mobileMenu} aria-controls="studio-nav" onClick={()=>setMobileMenu(v=>!v)}>☰</button>}</div>{profileReady&&<><nav id="studio-nav" aria-label="Menu principal">{[['home','Início','⌂'],['plans','Meus planos','▤'],['bussola','Bússola','✦'],['agenda','Agenda','□'],['classes','Turmas','▦'],['students','Alunos','♙'],['diary','Diário de classe','▤'],['materials','Materiais','▤'],['creative','Estúdio Criativo','✦'],['reports','Relatórios','▤'],['assistant','Assistente de IA','✦'],['catalogs','Cadastros','☷'],['settings','Configurações','⚙']].map(([id,label,icon])=><button key={id} disabled={connecting||!csrf||busy} aria-current={section===id||id==='home'&&['class','period','period-saved','lesson','lesson-saved'].includes(section)?'page':undefined} onClick={()=>navigate(id)}><Icon name={id}/>{label}</button>)}</nav><div className="sidebar-bottom"><small><span aria-hidden="true" className="offline-dot"/> {planInterfaceSession?'Dados neste dispositivo':'Dados neste computador'}</small></div></>}{!profileReady&&privacy?.status==='acceptance_required'&&<div className="legal-steps" aria-label="Etapas de entrada"><span className="legal-step-caption">SEU PRIMEIRO ACESSO</span><span aria-current={!pendingAcceptance?'step':undefined}>1  Antes de começar</span><span aria-current={pendingAcceptance?'step':undefined}>2  Meu perfil</span></div>}</header>
+  {leave&&<div className="modal-overlay"><div ref={dialog} className="discard" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onKeyDown={dialogKey}><h2 id="leave-title">Sair sem salvar?</h2><p>Você tem alterações não salvas. Cancelar mantém o que você digitou.</p><button className="secondary" onClick={cancelLeave}>Cancelar</button><button className="primary" onClick={()=>{const action=leave;setLeave(null);action();requestAnimationFrame(()=>heading.current?.focus())}}>Confirmar saída</button></div></div>}
+@@ -222,2 +224,3 @@
+  section==='home'?<Dashboard profile={profileState.profile} records={records} plans={plans} begin={begin} navigate={navigate} openPeriod={openPeriod} openLesson={openLesson} heading={heading} historic={historic} post={post}/>:
++ section==='bussola'?<RadarPage records={records} options={options} post={post} heading={heading} navigate={navigate}/>: 
+  section==='students'?<StudentsPage key={'students-'+(acompScope??'')} records={records} options={options} post={post} heading={heading} onBusy={setBusy} onDirty={setDirty} dirty={dirty} navigate={navigate} initialScope={acompScope}/>:
+--- a/src/modules/acompanhamento/assessment.mjs
++++ b/src/modules/acompanhamento/assessment.mjs
+@@ -1 +1,8 @@
++import {reportPreviewLab} from './bussola-report-preview-lab.mjs';
++import {memoryVoiceLab} from './bussola-memory-voice-lab.mjs';
++import {discoveryLab} from './bussola-discovery-lab.mjs';
++import {workshopLab} from './bussola-workshop-lab.mjs';
++import {interventionLab} from './bussola-intervention-lab.mjs';
++import {linkageLab,radarPreviewLab} from './bussola-linkage-lab.mjs';
++import {evidenceAuditLab} from './bussola-evidence-audit-lab.mjs';
+ import {openDatabase,appMigrations} from '../../runtime/database.mjs';
+@@ -13,3 +20,3 @@
+  function replay(r){const value=detail(db,r,r.id);if(value.revision!==r.revision)conflict();return value}
+- return {handle(input){
++ return {reportPreviewLab(input){return reportPreviewLab(db,input)},memoryVoiceLab(input){return memoryVoiceLab(db,input)},discoveryLab(input){return discoveryLab(db,input)},criteriaCatalogLab(input){shape(input,['classId','subjectId','schoolYear']);return linkageLab(db,{...input,action:'listCriteria'})},workshopLab(input){return workshopLab(db,input)},interventionLab(input){return interventionLab(db,input)},radarPreviewLab(input){return radarPreviewLab(db,input)},linkageLab(input){return linkageLab(db,input)},auditEvidenceLab(input){return evidenceAuditLab(db,input)},handle(input){
+   if(input?.action==='list'||input?.action==='detail'){
+--- a/src/runtime/local-app.mjs
++++ b/src/runtime/local-app.mjs
+@@ -216,2 +216,11 @@
+     if(path==='/api/assessments'&&req.method==='POST'){send(res,200,assessments.handle(await input(req)));return;}
++    if(path==='/api/bussola/evidence'&&req.method==='POST'){send(res,200,assessments.auditEvidenceLab(await input(req)));return;}
++    if(path==='/api/bussola/criteria'&&req.method==='POST'){send(res,200,assessments.criteriaCatalogLab(await input(req)));return;}
++    if(path==='/api/bussola/linkage'&&req.method==='POST'){send(res,200,assessments.linkageLab(await input(req)));return;}
++    if(path==='/api/bussola/memory-voice'&&req.method==='POST'){send(res,200,assessments.memoryVoiceLab(await input(req)));return;}
++    if(path==='/api/bussola/discovery'&&req.method==='POST'){send(res,200,assessments.discoveryLab(await input(req)));return;}
++    if(path==='/api/bussola/workshop'&&req.method==='POST'){send(res,200,assessments.workshopLab(await input(req)));return;}
++    if(path==='/api/bussola/report-preview-lab'&&req.method==='POST'){send(res,200,assessments.reportPreviewLab(await input(req)));return;}
++    if(path==='/api/bussola/intervention'&&req.method==='POST'){send(res,200,assessments.interventionLab(await input(req)));return;}
++    if(path==='/api/bussola/radar-preview'&&req.method==='POST'){send(res,200,assessments.radarPreviewLab(await input(req)));return;}
+     if(path==='/api/followup'&&req.method==='POST'){send(res,200,followup.handle(await input(req)));return;}
