@@ -69,3 +69,13 @@ handoff-extracted/ contém cópias integrais dos branches antigos e suporte; nã
 ## Complemento privado e hashes
 
 O complemento privado sanitizado está em D:\workspace\qa-planejatech-20261229-7f4b\handoff-private-dot-20261230.zip; SHA-256 D528817F686F986E57B1E3598C4265715F4EF6CCF2B26CD56DA5DD97C2078B30. Ele contém somente os ZIP/APK pedidos, manifests, smoke, roteiro, manifesto de inputs e SHA256SUMS; nenhum keystore, dado real ou credencial. SHA-256 do manifesto de inputs versionado em docs/validacao/manifests/candidate-build-inputs-20261230.json: 8efb27a31da5a542d697135cd9eeedbb4f0a855eeb302b7c6e61d36ebfe883c7.
+
+## Resultados históricos preservados dos handoffs de 29/12
+
+Os recibos abaixo pertencem a candidatos anteriores e não foram repetidos nem promovidos a resultado do candidato desta branch:
+
+- Estúdio/LGPD: handoff original registra 14/14 provas Chromium focadas, 56/56 controles de contexto, 5/5 e 8/8 provas C++/SQLite de host, três PPTX silenciosos conferidos e 3/3 provas adicionais de áudio/termo no host simulado. Não são prova de Android nativo, leitor externo, release ou aprovação legal.
+- REDs de exportação/apresentação: download real do browser cancelou 0/2 tentativas de áudio; controles próprios de download também falharam; reprodução estruturada em Linux falhou antes de evidência de sincronização. Prova em leitor real continua pendente. Não substituir oráculos de bytes/hash/destino por simulação.
+- Estúdio multiplataforma: compilação de diagnóstico Windows parou no guard, causa não demonstrada. Vídeo MP4 histórico de três minutos foi observado em Windows/Android em candidato anterior; matriz final, corte Android e cadência WebM permaneceram pendentes.
+- Bússola: no candidato OFF histórico foram anotados 112/112 Node e 16/16 Chromium real, mais dois casos de reabertura. São evidências de outro candidato, e não mudam o atual resultado de 25/25 falhas 404.
+- Os handoffs originais com esses recibos permanecem preservados nos refs públicos de transferência listados no início deste documento.
