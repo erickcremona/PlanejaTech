@@ -1,3 +1,4 @@
+import {ensureTerms} from '../../frontend/tests/profile-fixture.mjs';
 // Test actual published legacy Windows package, then current candidate with
 // identical simulated user storage. No real profile, AI request or destructive operation.
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ const location=resolve(locationArg),local=resolve(localArg),out=resolve(outArg);
 assert.ok(local.startsWith(resolve(process.env.RUNNER_TEMP)+ '\\'),'only runner fixture data');
 await mkdir(local,{recursive:true});await mkdir(out,{recursive:true});
 let desktop,browser,app,page,outside=0;
-try{
+async function openApplication(){
  if(kind==='desktop'){
   // Like the established installed desktop E2E, explicitly prepare the
   // disposable teacher storage through the installed package's own helper.
@@ -36,7 +37,15 @@ try{
   await page.goto(app.launchUrl);
  }
  page.setDefaultTimeout(30000);
+}
+async function closeApplication(){
+ try{await desktop?.close()}finally{desktop=null;try{await browser?.close()}finally{browser=null;try{await app?.close()}finally{app=null;page=null}}}
+}
+try{
+ await openApplication();
+ let sameVersionReopened=false;
  const heading=page.getByRole('heading',{name:'Cadastre seu perfil'}),ready=page.getByRole('button',{name:'Começar planejamento'});
+ const termsReaccepted=await ensureTerms(page,{required:action==='verify',versionName:action==='verify'?releaseVersion(process.env.GITHUB_RUN_NUMBER).name:null,exerciseRefusal:action==='verify',timeout:90000});
  await expect(heading.or(ready)).toBeVisible({timeout:90000});
  const click=name=>page.getByRole('button',{name,exact:true}).click();
  if(action==='seed'){
@@ -50,8 +59,15 @@ try{
   await expect(page.getByTestId('app-version')).toHaveText('Versão '+releaseVersion(process.env.GITHUB_RUN_NUMBER).name);
   await click('Configurações');await expect(page.getByText('Versão do aplicativo:',{exact:false})).toContainText(releaseVersion(process.env.GITHUB_RUN_NUMBER).name);await expect(page.getByLabel('Reduzir animações')).toBeChecked();await expect(page.getByLabel('Componentes confortáveis')).toBeChecked();
   await click('Meus planos');await expect(page.getByText('Aula anterior QA',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Ver aula',exact:true}).last().click();await expect(page.getByText('Comparar frações QA',{exact:true})).toBeVisible();await expect(page.getByText('Discussão',{exact:true})).toBeVisible();await expect(page.getByText('Exercícios',{exact:true})).toBeVisible();
+  await page.screenshot({path:join(out,'windows-upgrade-before-reopen.png')});
+  await closeApplication();
+  await openApplication();
+  await ensureTerms(page,{forbid:true,timeout:90000});
+  await expect(page.getByRole('heading',{name:'Olá, Atualizacao QA!'})).toBeVisible();
+  await expect(page.getByTestId('app-version')).toHaveText('Versão '+releaseVersion(process.env.GITHUB_RUN_NUMBER).name);
+  sameVersionReopened=true;
  }
  assert.equal(outside,0,'external browser request attempted');
  await page.screenshot({path:join(out,'windows-upgrade-'+action+'.png')});
- await writeFile(join(out,'windows-upgrade-'+action+'.json'),JSON.stringify({status:'passed',action,kind,profile:'preserved',plan:'preserved',preferences:'preserved',version:action==='verify'?releaseVersion(process.env.GITHUB_RUN_NUMBER).name:null},null,2));
-}finally{await desktop?.close();await browser?.close();await app?.close();}
+ await writeFile(join(out,'windows-upgrade-'+action+'.json'),JSON.stringify({status:'passed',action,kind,profile:'preserved',plan:'preserved',preferences:'preserved',termsReaccepted:action==='verify'?termsReaccepted:null,sameVersionReopened:action==='verify'?sameVersionReopened:null,version:action==='verify'?releaseVersion(process.env.GITHUB_RUN_NUMBER).name:null},null,2));
+}finally{await closeApplication();}

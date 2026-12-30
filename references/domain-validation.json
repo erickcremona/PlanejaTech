@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "snapshot_sha256": "714f80e27cf8dc895c3159f85fcdac08fc4965d467582cae7ea389cd21c71431",
+  "commands": [
+    {
+      "argv": [
+        "npm",
+        "test"
+      ],
+      "exit_code": null,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false
+    }
+  ],
+  "status": "blocked"
+}

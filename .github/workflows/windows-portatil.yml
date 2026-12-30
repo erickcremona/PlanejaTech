@@ -50,7 +50,7 @@ jobs:
           Copy-Item src (Join-Path $stage 'src') -Recurse
           Copy-Item frontend/dist (Join-Path $stage 'frontend/dist') -Recurse
           Copy-Item packaging/homologacao/launcher.mjs,packaging/homologacao/catalog-native-proof.mjs,packaging/homologacao/catalog-online-launcher.mjs,packaging/homologacao/private-storage.mjs,packaging/homologacao/session-lock.mjs (Join-Path $stage 'packaging/homologacao')
-          Copy-Item packaging/homologacao/Abrir-PlanejaTech.cmd,packaging/homologacao/Abrir-Catalogo-Online.cmd,packaging/homologacao/Validar-Cofre.cmd,packaging/homologacao/LEIA-ME.txt,THIRD-PARTY-NOTICES.md,LICENSE $stage
+          Copy-Item packaging/homologacao/Abrir-PlanejaTech.cmd,packaging/homologacao/Validar-Cofre.cmd,packaging/homologacao/LEIA-ME.txt,THIRD-PARTY-NOTICES.md,LICENSE $stage
           Copy-Item frontend/node_modules/react/LICENSE (Join-Path $stage 'react-LICENSE.txt')
           Copy-Item frontend/node_modules/react-dom/LICENSE (Join-Path $stage 'react-dom-LICENSE.txt')
           node packaging/homologacao/write-manifest.mjs $stage
@@ -111,7 +111,9 @@ jobs:
           if($LASTEXITCODE){throw 'previous web profile and lesson setup failed'}
           & (Join-Path $newApp 'runtime/node.exe') packaging/releases/qa-windows-upgrade.mjs web verify $newApp $local $out
           if($LASTEXITCODE){throw 'web upgrade did not preserve teacher data'}
-          [ordered]@{status='passed';kind='web';baselineSource=$previous.source;source=$env:GITHUB_SHA;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'upgrade-result.json')
+          $verifiedUpgrade=Get-Content (Join-Path $out 'windows-upgrade-verify.json') -Raw | ConvertFrom-Json
+          if($verifiedUpgrade.status -ne 'passed' -or $verifiedUpgrade.action -ne 'verify' -or $verifiedUpgrade.termsReaccepted -ne $true -or $verifiedUpgrade.sameVersionReopened -ne $true){throw 'Windows web upgrade proof incomplete'}
+          [ordered]@{status='passed';kind='web';baselineSource=$previous.source;source=$env:GITHUB_SHA;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true;terms_reaccepted=$verifiedUpgrade.termsReaccepted;same_version_reopened=$verifiedUpgrade.sameVersionReopened} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'upgrade-result.json')
       - name: Save portable homologation artifacts only when tests passed
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

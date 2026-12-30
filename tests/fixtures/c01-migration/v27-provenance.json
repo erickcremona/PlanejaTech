@@ -1,0 +1,17 @@
+{
+  "version": 27,
+  "scope": "actual historical R16 versioned fixture in loopback, only fictional profile and preserved old silent PPTX, no native or AI/media reader claim",
+  "fixtureSha256": "7b7d5874d4eef46107aa8feaab14a71e854a9fb178fbe0afb179d47a8952d1b5",
+  "sourceV24Sha256": "45371326cf0c3de1882c22e7a5dc105dbb462c410330beb699950bce7340c891",
+  "releaseVersion": 100027,
+  "originalExport": {
+    "id": "f8481a7d-915e-4388-a8c9-db8fc77746c4",
+    "format": "pptx",
+    "bytes": 7473,
+    "sha256": "825e482ca896ddad0feff36c9b4c645f297b49085e8a39bb89e9f7477bab1234",
+    "status": "ready"
+  },
+  "receiptCount": 2,
+  "producerDatabaseSha256": "126d661666beedd4207eff66cc60c05959dd3e55026236be5172778aa1761fc0",
+  "producerRuntimeSha256": "49d56fa462d631285143e03870ef95ece4ebb9888ef6da0e47f7febeedc4f27a"
+}

@@ -147,7 +147,9 @@ jobs:
           if((Get-FileHash (Join-Path $oldProgram 'SHA256SUMS.json') -Algorithm SHA256).Hash -eq $oldManifest.Hash){throw 'candidate did not replace program manifest'}
           & $node packaging/releases/qa-windows-upgrade.mjs desktop verify $exe $local $out
           if($LASTEXITCODE){throw 'desktop upgrade did not preserve teacher data'}
-          [ordered]@{status='passed';kind='desktop';baselineSource=$previous.source;source=$env:GITHUB_SHA;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'upgrade-result.json')
+          $verifiedUpgrade=Get-Content (Join-Path $out 'windows-upgrade-verify.json') -Raw | ConvertFrom-Json
+          if($verifiedUpgrade.status -ne 'passed' -or $verifiedUpgrade.action -ne 'verify' -or $verifiedUpgrade.termsReaccepted -ne $true -or $verifiedUpgrade.sameVersionReopened -ne $true){throw 'Windows desktop upgrade proof incomplete'}
+          [ordered]@{status='passed';kind='desktop';baselineSource=$previous.source;source=$env:GITHUB_SHA;without_uninstall=$true;profile_preserved=$true;plan_preserved=$true;preferences_preserved=$true;terms_reaccepted=$verifiedUpgrade.termsReaccepted;same_version_reopened=$verifiedUpgrade.sameVersionReopened} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'upgrade-result.json')
       - name: Save installable rehearsal and evidence
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

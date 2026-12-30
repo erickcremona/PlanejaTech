@@ -17,6 +17,24 @@ async function poll(fn,timeout=90000){const end=Date.now()+timeout;let lastError
 function dump(){adb('shell','rm','-f','/sdcard/planeja-upgrade.xml');adb('shell','uiautomator','dump','/sdcard/planeja-upgrade.xml');return adb('shell','cat','/sdcard/planeja-upgrade.xml')}
 function bounds(node){const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);if(!b||+b[3]<=+b[1]||+b[4]<=+b[2])return null;return [Math.round((+b[1]+ +b[3])/2),Math.round((+b[2]+ +b[4])/2)]}
 async function tapNode(predicate){const p=await poll(()=>dump().match(/<node\b[^>]*>/g)?.filter(predicate).map(bounds).find(Boolean));adb('shell','input','tap',...p.map(String));}
+// Use only actual accessible controls, never edit app storage to accept Terms.
+async function acceptVersionTerms({required=false,version=null,existing=false}={}){
+ const isGate=x=>x.includes('Antes de começar')||x.includes('Antes de continuar');
+ const xml=await poll(()=>{const x=dump();return isGate(x)||(!required&&x.includes('Cadastre seu perfil'))?x:false});
+ if(!isGate(xml))return false;
+ if(version)assert.ok(xml.includes(version),'versioned acceptance does not show the installed version');
+ if(required){
+  await tapNode(n=>n.includes('text="Não aceito — sair"')&&n.includes('enabled="true"'));
+  await poll(()=>{const x=dump();return x.includes('Você escolheu não aceitar')&&!x.includes('Começar planejamento')?x:false});
+  await tapNode(n=>n.includes('text="Voltar aos Termos de uso"')&&n.includes('enabled="true"'));
+  await poll(()=>isGate(dump()));
+ }
+ await tapNode(n=>/Li e aceito os Termos/u.test(n)&&n.includes('checkable="true"')&&n.includes('checked="false"')&&n.includes('enabled="true"'));
+ await poll(()=>dump().match(/<node\b[^>]*>/g)?.some(n=>/Li e aceito os Termos/u.test(n)&&n.includes('checkable="true"')&&n.includes('checked="true"')));
+ const target=existing?'Aceitar e voltar ao meu Estúdio':'Aceitar e cadastrar meu perfil';
+ await tapNode(n=>n.includes('text="'+target+'"')&&n.includes('enabled="true"'));
+ return true;
+}
 function screenshot(name){writeFileSync(join(out,name),execFileSync('adb',['exec-out','screencap','-p'],{timeout:30000,maxBuffer:12*1024*1024}))}
 function packageState(){const text=adb('shell','dumpsys','package',pkg);const v=text.match(/\bversionCode=(\d+)/),first=text.match(/\bfirstInstallTime=([^\r\n]+)/);assert.ok(v&&first,'package state missing');return {versionCode:Number(v[1]),firstInstallTime:first[1].trim()};}
 function install(path,replace){const output=adb('install',...(replace?['-r']:[]),path);assert.match(output,/Success/);}
@@ -50,7 +68,8 @@ try{
  adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');
  adb('shell','wm','size','900x2400');adb('shell','wm','density','320');
  install(baseline.path,false);const first=packageState();assert.equal(first.versionCode,baseline.before.versionCode);
- await openAndObserve('baseline-profile',xml=>xml.includes('Cadastre seu perfil'));
+ await openAndObserve('baseline-profile',xml=>xml.includes('Cadastre seu perfil')||xml.includes('Antes de começar'));
+ await acceptVersionTerms();
  stage='enter-profile';
  // The actual WebView exposes the first two EditText nodes on the new-profile screen.
  await tapNode(n=>n.includes('class="android.widget.EditText"')&&n.includes('enabled="true"'));
@@ -65,10 +84,18 @@ try{
  stage='replace-apk';
  adb('shell','am','force-stop',pkg);await sleep(1500);install(file,true);
  const after=packageState();assert.equal(after.versionCode,manifest.androidIdentity.versionCode);assert.equal(after.firstInstallTime,first.firstInstallTime,'device did not retain installation');
- const restored=await openAndObserve('updated-profile',x=>x.includes(profile)&&!x.includes('Cadastre seu perfil')&&x.includes('Começar planejamento'));
+ await openAndObserve('updated-terms',x=>x.includes('Antes de continuar'));
+ const termsReaccepted=await acceptVersionTerms({required:true,version:manifest.version,existing:true});assert.equal(termsReaccepted,true);
+ const restored=await poll(()=>{const x=dump();return x.includes(profile)&&!x.includes('Cadastre seu perfil')&&x.includes('Começar planejamento')?x:false});
  assert.ok(restored.includes('Versão '+manifest.version),'candidate version not shown in app UI');
  writeFileSync(join(out,'upgrade-after.xml'),restored);screenshot('upgrade-after.png');
- const r={status:'passed',mode:baseline.mode,baselineSource:baseline.baselineSource,before:baseline.before,after:manifest.androidIdentity,installedWithoutUninstall:true,firstInstallTimePreserved:true,profilePreserved:true,versionVisible:true};
+ adb('shell','am','force-stop',pkg);await sleep(1500);
+ const reopened=await openAndObserve('same-version-reopen',x=>x.includes('Antes de continuar')||x.includes('Antes de começar')||(x.includes(profile)&&x.includes('Começar planejamento')));
+ assert.doesNotMatch(reopened,/Antes de (começar|continuar)/,'same installed version requested new acceptance');
+ assert.ok(reopened.includes(profile)&&reopened.includes('Começar planejamento')&&reopened.includes('Versão '+manifest.version));
+ assert.deepEqual(packageState(),after,'reopen changed installed package identity');
+ writeFileSync(join(out,'upgrade-same-version-reopened.xml'),reopened);screenshot('upgrade-same-version-reopened.png');
+ const r={status:'passed',mode:baseline.mode,baselineSource:baseline.baselineSource,before:baseline.before,after:manifest.androidIdentity,installedWithoutUninstall:true,firstInstallTimePreserved:true,profilePreserved:true,versionVisible:true,termsReaccepted,sameVersionReopened:true};
  validateUpgradeReceipt(r,manifest.androidIdentity,{permanent:manifest.signingMode==='permanent'});writeFileSync(join(out,'upgrade-result.json'),JSON.stringify(r,null,2));
 }catch(e){
  console.error('Android upgrade failed in stage:',stage);failureEvidence('upgrade-failure-'+stage);throw e;

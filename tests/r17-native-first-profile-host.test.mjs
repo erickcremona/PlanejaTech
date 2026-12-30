@@ -1,0 +1,193 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {randomUUID} from 'node:crypto';
+import {startLocalApplication} from '../src/runtime/local-app.mjs';
+import {openDatabase,studioMigrations} from '../src/runtime/database.mjs';
+import {createHostBoundary} from '../../host/host-boundary.mjs';
+const release={schema:1,kind:'fixture',versionCode:100042,versionName:'6.5.100042-fixture',source:'1'.repeat(40)};
+async function fixture(t,wrapPort=null){
+ const dir=await mkdtemp(join(tmpdir(),'lgpd-a-'));let app,host;
+ t.after(async()=>{await app?.close();await host?.close();await rm(dir,{recursive:true,force:true});});
+ async function start(){
+  await app?.close();await host?.close();host=await createHostBoundary();
+  app=await startLocalApplication({dataDirectory:dir,versionedTermsFixture:release,nativeLegalHost:wrapPort?wrapPort(host):host.node});
+  const h={Origin:app.address,'Content-Type':'application/json'};
+  const {sessionToken,csrfToken}=await (await fetch(app.address+'/session',{method:'POST',headers:h,body:JSON.stringify({token:new URL(app.launchUrl).hash.slice(1)})})).json();
+  const auth={Authorization:'Bearer '+sessionToken},headers={...auth,...h,'X-CSRF-Token':csrfToken};
+  const get=path=>fetch(app.address+path,{headers:auth});
+  const post=(path,body)=>fetch(app.address+path,{method:'POST',headers,body:JSON.stringify(body)});
+  const legal=await (await get('/api/privacy')).json();
+  const payload={operationId:randomUUID(),expectedRevision:0,fullName:'Docente Fictícia QA',displayName:'QA',role:'Docente',registration:'',includeRegistration:false,acceptance:{accepted:true,version:legal.terms.version,sha256:legal.terms.sha256,scopeSha256:legal.release.scopeSha256}};
+  return {payload,get,post,ui:host.ui,sessionToken,csrfToken};
+ }
+ const snapshot=()=>{const db=openDatabase(dir,{migrations:studioMigrations});try{return Object.fromEntries(['teacher_profile','terms_acceptances','release_terms_acceptances','operations'].map(s=>[s,db.prepare('SELECT * FROM '+s+' ORDER BY 1').all()]))}finally{db.close()}};
+ return {start,snapshot};
+}
+test('first native profile: HTTP forged acceptance denied; private challenge binds normalized full payload; real commit and restart readback',async t=>{
+ const f=await fixture(t),s=await f.start(),initial=f.snapshot();
+ assert.equal((await s.post('/api/profile',s.payload)).status,403);
+ assert.deepEqual(f.snapshot(),initial);
+ assert.equal((await s.post('/api/privacy/rights',{action:'inspect'})).status,200);
+ const challenge=await (await s.post('/api/privacy/native-prepare',s.payload)).json();
+ assert.match(challenge.challenge,/^[a-f0-9]{64}$/);
+ assert.equal((await s.post('/api/profile',{...s.payload,nativeApproved:true})).status,403);
+ assert.equal((await s.post('/api/profile',s.payload)).status,403);
+ assert.deepEqual(f.snapshot(),initial);
+ assert.equal(s.ui.confirm(challenge.challenge),false);
+ assert.equal(s.ui.mark(challenge.challenge,true),true);
+ assert.equal(s.ui.confirm(challenge.challenge),true);
+ const response=await s.post('/api/profile',s.payload);
+ assert.equal(response.status,200);
+ const saved=f.snapshot();assert.equal(saved.teacher_profile.length,1);
+ assert.equal(saved.terms_acceptances.length,1);assert.equal(saved.release_terms_acceptances.length,1);
+ assert.equal(saved.terms_acceptances[0].accepted_at,saved.release_terms_acceptances[0].accepted_at);
+ const marker=saved.operations.find(r=>r.action==='nativeLegalAcceptance');
+ assert.ok(marker);assert.equal(marker.operation_id,s.payload.operationId);
+ assert.equal((await s.post('/api/profile',s.payload)).status,403);
+ assert.deepEqual(f.snapshot(),saved);
+ const restarted=await f.start();
+ const recovered=await restarted.get('/api/privacy/native-recovery/'+s.payload.operationId);
+ assert.equal(recovered.status,200);
+ assert.deepEqual(await recovered.json(),{state:'committed',acceptedAt:saved.terms_acceptances[0].accepted_at});
+ assert.deepEqual(f.snapshot(),saved);
+ const noEvidence=await restarted.get('/api/privacy/native-recovery/'+randomUUID());
+ assert.deepEqual(await noEvidence.json(),{state:'unknown'});
+ assert.equal((await restarted.post('/api/privacy/rights',{action:'inspect'})).status,200);
+ assert.deepEqual(f.snapshot(),saved);
+});
+test('private native grant binds the exact normalized profile, and mismatch revokes without writing',async t=>{
+ const f=await fixture(t),s=await f.start(),initial=f.snapshot();
+ const prep=async p=>(await (await s.post('/api/privacy/native-prepare',p)).json()).challenge;
+ const a=await prep(s.payload);assert.equal(s.ui.mark(a,true),true);assert.equal(s.ui.confirm(a),true);
+ assert.equal((await s.post('/api/profile',{...s.payload,fullName:'Outro Nome Fictício'})).status,403);
+ assert.equal((await s.post('/api/profile',s.payload)).status,403);
+ assert.deepEqual(f.snapshot(),initial);
+ const next={...s.payload,operationId:randomUUID()};
+ const b=await prep(next);assert.equal(s.ui.mark(b,true),true);assert.equal(s.ui.cancel(a),false);
+ assert.equal(s.ui.cancel(b),true);assert.equal(s.ui.confirm(b),false);
+ assert.equal((await s.post('/api/profile',next)).status,403);
+ assert.deepEqual(f.snapshot(),initial);
+ assert.equal((await s.post('/api/privacy/rights',{action:'inspect'})).status,200);
+});
+test('historical v26 terms row and versioned v27 release receipts have different scopes; same-document upgrade preserves original timestamp',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'lgpd-history-'));let app;
+ t.after(async()=>{await app?.close();await rm(dir,{recursive:true,force:true})});
+ async function start(options={}){
+  await app?.close();app=await startLocalApplication({dataDirectory:dir,...options});
+  const h={Origin:app.address,'Content-Type':'application/json'};
+  const {sessionToken,csrfToken}=await(await fetch(app.address+'/session',{method:'POST',headers:h,body:JSON.stringify({token:new URL(app.launchUrl).hash.slice(1)})})).json();
+  const headers={...h,Authorization:'Bearer '+sessionToken,'X-CSRF-Token':csrfToken};
+  const legal=await(await fetch(app.address+'/api/privacy',{headers})).json();
+  const acceptance={accepted:true,version:legal.terms.version,sha256:legal.terms.sha256,...(legal.release?{scopeSha256:legal.release.scopeSha256}:{})};
+  return {acceptance,post:(path,body)=>fetch(app.address+path,{method:'POST',headers,body:JSON.stringify(body)})};
+ }
+ const legacy=await start();
+ assert.equal((await legacy.post('/api/profile',{operationId:randomUUID(),expectedRevision:0,fullName:'Histórico Fictício',displayName:'QA',role:'Docente',registration:'',includeRegistration:false,acceptance:legacy.acceptance})).status,200);
+ const tables=()=>{const db=openDatabase(dir,{migrations:studioMigrations});try{return {legacy:db.prepare('SELECT * FROM terms_acceptances').all(),releases:db.prepare('SELECT * FROM release_terms_acceptances ORDER BY seq').all()}}finally{db.close()}};
+ const first=tables();assert.equal(first.legacy.length,1);assert.equal(first.releases.length,0);
+ const r1=await start({versionedTermsFixture:release});
+ assert.equal((await r1.post('/api/privacy/accept',r1.acceptance)).status,200);
+ const one=tables();
+ const r2=await start({versionedTermsFixture:{...release,versionCode:100043,versionName:'6.5.100043-fixture'}});
+ assert.equal(r2.acceptance.sha256,r1.acceptance.sha256);assert.notEqual(r2.acceptance.scopeSha256,r1.acceptance.scopeSha256);
+ assert.equal((await r2.post('/api/privacy/accept',r2.acceptance)).status,200);
+ const two=tables();assert.deepEqual(two.legacy,first.legacy);assert.equal(two.releases.length,2);
+ assert.deepEqual(two.releases[0],one.releases[0]);assert.notEqual(two.releases[1].scope_sha256,two.releases[0].scope_sha256);
+ assert.notEqual(two.releases[1].accepted_at,two.legacy[0].accepted_at);
+ const db=openDatabase(dir,{migrations:studioMigrations});
+ try{assert.throws(()=>db.prepare('INSERT INTO terms_acceptances(profile_singleton,document_version,document_sha256,accepted_at) VALUES(1,?,?,?)').run(two.legacy[0].document_version,two.legacy[0].document_sha256,two.releases[1].accepted_at),/UNIQUE constraint failed/)}finally{db.close()}
+ assert.deepEqual(tables(),two);
+});
+test('real SQLite guard cancellation: recognized after reservation, before guard rolls all four tables back',async t=>{
+ let id,cancelResult;
+ const f=await fixture(t,host=>({...host.node,guard:b=>{cancelResult=host.ui.cancelResult(id);return host.node.guard(b)}}));
+ const s=await f.start(),before=f.snapshot();
+ id=(await(await s.post('/api/privacy/native-prepare',s.payload)).json()).challenge;
+ assert.equal(s.ui.mark(id,true),true);assert.equal(s.ui.confirm(id),true);
+ assert.equal((await s.post('/api/profile',s.payload)).status,403);
+ assert.equal(cancelResult,'pending');
+ assert.deepEqual(f.snapshot(),before);
+ assert.equal((await s.post('/api/profile',s.payload)).status,403);
+ assert.deepEqual(f.snapshot(),before);
+});
+test('real SQLite guard cancellation: after guard is pending, same authoritative commit/readback wins',async t=>{
+ let id,cancelResult;
+ const f=await fixture(t,host=>({...host.node,guard:b=>{const guarded=host.node.guard(b);cancelResult=host.ui.cancelResult(id);return guarded}}));
+ const s=await f.start();
+ id=(await(await s.post('/api/privacy/native-prepare',s.payload)).json()).challenge;
+ assert.equal(s.ui.mark(id,true),true);assert.equal(s.ui.confirm(id),true);
+ assert.equal((await s.post('/api/profile',s.payload)).status,200);
+ assert.equal(cancelResult,'pending');
+ const saved=f.snapshot();assert.equal(saved.teacher_profile.length,1);assert.equal(saved.terms_acceptances.length,1);assert.equal(saved.release_terms_acceptances.length,1);assert.equal(saved.operations.length,1);
+ const lost=await f.start();assert.deepEqual(await(await lost.get('/api/privacy/native-recovery/'+s.payload.operationId)).json(),{state:'committed',acceptedAt:saved.release_terms_acceptances[0].accepted_at});
+ assert.deepEqual(f.snapshot(),saved);
+});
+test('host channel exception after actual commit blocks normal app until authenticated exact GET, without repost',async t=>{
+ const f=await fixture(t,host=>({...host.node,readback:()=>{throw Error('fictional_host_channel_closed')}}));
+ const s=await f.start();
+ const id=(await(await s.post('/api/privacy/native-prepare',s.payload)).json()).challenge;
+ assert.equal(s.ui.mark(id,true),true);assert.equal(s.ui.confirm(id),true);
+ assert.equal((await s.post('/api/profile',s.payload)).status,503);
+ const saved=f.snapshot();assert.equal(saved.teacher_profile.length,1);assert.equal(saved.operations.length,1);
+ assert.equal((await s.get('/api/profile')).status,428);
+ assert.equal((await s.post('/api/privacy/rights',{action:'readOwnProfile',authority:'local_profile_owner',confirmed:true})).status,200);
+ assert.deepEqual(await(await s.get('/api/privacy/native-recovery/'+s.payload.operationId)).json(),{state:'committed',acceptedAt:saved.release_terms_acceptances[0].accepted_at});
+ assert.equal((await s.get('/api/profile')).status,200);
+ assert.deepEqual(f.snapshot(),saved);
+});
+test('separate Node process restart recovers committed actual receipt via authenticated GET only',async t=>{
+ const {fork}=await import('node:child_process'),{once}=await import('node:events');
+ const dir=await mkdtemp(join(tmpdir(),'lgpd-process-'));let proc;
+ t.after(async()=>{if(proc&&!proc.killed)proc.kill();await rm(dir,{recursive:true,force:true})});
+ async function start(){
+  proc=fork(new URL('../../host/host-process.mjs',import.meta.url),[dir],{stdio:['ignore','ignore','ignore','ipc']});
+  const [ready]=await once(proc,'message');assert.equal(ready.ready,true);
+  const h={Origin:ready.address,'Content-Type':'application/json'};
+  const {sessionToken,csrfToken}=await(await fetch(ready.address+'/session',{method:'POST',headers:h,body:JSON.stringify({token:new URL(ready.launchUrl).hash.slice(1)})})).json();
+  const headers={...h,Authorization:'Bearer '+sessionToken,'X-CSRF-Token':csrfToken};
+  const get=path=>fetch(ready.address+path,{headers}),post=(path,body)=>fetch(ready.address+path,{method:'POST',headers,body:JSON.stringify(body)});
+  const message=async m=>{const wait=once(proc,'message');proc.send(m);return (await wait)[0]};
+  const stop=async()=>{const done=once(proc,'exit');assert.deepEqual(await message({action:'stop'}),{closed:true});assert.deepEqual(await done,[0,null]);proc=null};
+  return {pid:ready.pid,get,post,message,stop};
+ }
+ const a=await start(),legal=await(await a.get('/api/privacy')).json();
+ const payload={operationId:randomUUID(),expectedRevision:0,fullName:'Docente Processo Fictício',displayName:'QA',role:'Docente',registration:'',includeRegistration:false,acceptance:{accepted:true,version:legal.terms.version,sha256:legal.terms.sha256,scopeSha256:legal.release.scopeSha256}};
+ const id=(await(await a.post('/api/privacy/native-prepare',payload)).json()).challenge;
+ assert.deepEqual(await a.message({action:'mark',id}),{ok:true});assert.deepEqual(await a.message({action:'confirm',id}),{ok:true});
+ assert.equal((await a.post('/api/profile',payload)).status,200);
+ const before=await(await a.get('/api/privacy/native-recovery/'+payload.operationId)).json();assert.equal(before.state,'committed');
+ await a.stop();
+ const b=await start();assert.notEqual(b.pid,a.pid);
+ assert.deepEqual(await(await b.get('/api/privacy/native-recovery/'+payload.operationId)).json(),before);
+ assert.equal((await b.get('/api/profile')).status,200);
+ await b.stop();
+ const db=openDatabase(dir,{migrations:studioMigrations});
+ try{for(const table of ['teacher_profile','operations','terms_acceptances','release_terms_acceptances'])assert.equal(db.prepare('SELECT count(*) n FROM '+table).get().n,1)}finally{db.close()}
+});
+test('independent correction can proceed after unknown without reviving old receipt or repeating POST',async t=>{
+ const f=await fixture(t,host=>({...host.node,readback:()=>{throw Error('fictional_host_channel_closed')}}));
+ const s=await f.start();
+ const id=(await(await s.post('/api/privacy/native-prepare',s.payload)).json()).challenge;
+ assert.equal(s.ui.mark(id,true),true);assert.equal(s.ui.confirm(id),true);
+ assert.equal((await s.post('/api/profile',s.payload)).status,503);
+ const prior=f.snapshot();
+ const corrected=await s.post('/api/privacy/rights',{action:'correctOwnProfile',authority:'local_profile_owner',confirmed:true,operationId:randomUUID(),expectedRevision:1,fullName:'Docente Fictícia Corrigida',displayName:'QA',role:'Docente',registration:'',includeRegistration:false});
+ assert.equal(corrected.status,200);
+ const observed=await(await s.get('/api/privacy/native-recovery/'+s.payload.operationId)).json();
+ assert.deepEqual(observed,{state:'unknown'});
+ assert.equal((await s.get('/api/profile')).status,428);
+ assert.equal((await s.post('/api/profile',s.payload)).status,403);
+ const after=f.snapshot();
+ assert.equal(after.teacher_profile[0].revision,2);
+ assert.deepEqual(after.release_terms_acceptances,prior.release_terms_acceptances);
+ assert.deepEqual(after.terms_acceptances,prior.terms_acceptances);
+ assert.deepEqual(after.operations.find(r=>r.action==='nativeLegalAcceptance'),prior.operations[0]);
+ assert.equal((await s.post('/api/privacy/rights',{action:'exportOwnProfile',authority:'local_profile_owner',confirmed:true})).status,200);
+ const reopened=await f.start();
+ assert.deepEqual(await(await reopened.get('/api/privacy/native-recovery/'+s.payload.operationId)).json(),{state:'unknown'});
+ assert.equal((await reopened.get('/api/profile')).status,428);
+ assert.deepEqual(f.snapshot(),after);
+});

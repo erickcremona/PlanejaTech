@@ -1,0 +1,63 @@
+import React,{useRef,useState,useEffect} from 'react';
+import './legal.css';
+const endpoint='/api/privacy/rights';
+const own={authority:'local_profile_owner',confirmed:true},school={authority:'institution_authorized',confirmed:true};
+const labels={fullName:'Nome completo',displayName:'Nome de exibição',registration:'Identificação funcional'};
+const copyDate=value=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));
+async function saveCsv(result){
+ if(result.fileName!=='planejatech-privacidade-perfil.csv'||result.mime!=='text/csv;charset=utf-8')throw Error('invalid_export');
+ if(window.PlanejaAndroid){
+  const id=crypto.randomUUID();return await new Promise(resolve=>{
+   let timer;const finish=saved=>{clearTimeout(timer);window.removeEventListener('planeja-android-export',receive);resolve(saved?'Arquivo salvo no dispositivo.':'Nenhum arquivo foi confirmado como salvo.')};
+   const receive=e=>{if(e.detail?.id===id)finish(e.detail.saved===true)};
+   window.addEventListener('planeja-android-export',receive);timer=setTimeout(()=>finish(false),300000);
+   try{window.PlanejaAndroid.save(id,result.fileName,result.mime,result.base64)}catch{finish(false)}
+  });
+ }
+ const bytes=Uint8Array.from(atob(result.base64),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:result.mime}));
+ const a=document.createElement('a');a.href=url;a.download=result.fileName;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ return 'Cópia preparada. Confira a gravação e mantenha o arquivo em local privado.';
+}
+export function RightsPanel({post,existingProfile,catalogOnly=false,onCorrected,onBusy,showPreservation=true}){
+ const [owner,setOwner]=useState(false),[data,setData]=useState(null),[form,setForm]=useState(null),[edit,setEdit]=useState(false),[correction,setCorrection]=useState(false),[authorized,setAuthorized]=useState(false),[copies,setCopies]=useState([]),[restoreConsent,setRestoreConsent]=useState(false),[restoreId,setRestoreId]=useState(''),[status,setStatus]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const running=useRef(false);
+ async function work(payload,after){
+  if(running.current)return;running.current=true;setBusy(true);onBusy?.(true);setStatus('Aguarde…');setError('');
+  try{const r=await post(endpoint,payload);setStatus('');await after(r)}catch{setStatus('');setError('Não foi possível confirmar a operação. Não houve liberação automática de dados. Confira a autorização e o estado do dispositivo.');}
+  finally{running.current=false;setBusy(false);onBusy?.(false)}
+ }
+ function changeOwner(value){setOwner(value);if(!value){setData(null);setForm(null);setEdit(false);setCorrection(false)}}
+ function read(){if(!owner)return;work({action:'readOwnProfile',...own},r=>{setData(r);setForm(r.profile);setStatus('Dados do perfil local carregados. Nenhum registro escolar foi incluído.');})}
+ function correct(){if(!owner||!correction||!form)return;const {revision,...fields}=form;
+  work({action:'correctOwnProfile',...own,operationId:crypto.randomUUID(),expectedRevision:revision,...fields},r=>{setData(prev=>({...prev,profile:r.profile}));setForm(r.profile);setEdit(false);setCorrection(false);onCorrected?.(r.profile);setStatus('Perfil corrigido. O aceite dos Termos e os registros escolares não foram alterados.');})
+ }
+ function download(){if(owner&&data)work({action:'exportOwnProfile',...own},async r=>setStatus(await saveCsv(r)))}
+ function list(){if(authorized)work({action:'listPreservation',...school},r=>{setCopies(r);setStatus('Referências carregadas. A integridade atual precisa ser verificada.');})}
+ function create(){if(authorized)work({action:'createPreservation',...school,operationId:crypto.randomUUID()},r=>{setCopies(all=>[r,...all.filter(c=>c.backupId!==r.backupId)]);setStatus('Cópia privada verificada neste dispositivo. A base ativa não foi substituída.');})}
+ function verify(c){work({action:'verifyPreservation',...school,backupId:c.backupId,sha256:c.sha256},r=>{setCopies(all=>all.map(a=>a.backupId===r.backupId?r:a));setStatus('Cópia e integridade verificadas com o recibo local.');})}
+ function restored(c){if(!authorized||!restoreConsent||restoreId!==c.backupId)return;work({action:'restorePreservationCopy',...school,backupId:c.backupId,sha256:c.sha256,operationId:crypto.randomUUID()},r=>{setRestoreConsent(false);setRestoreId('');setStatus(r.activeReplaced===false?'Cópia de restauração isolada verificada. Sua base ativa permanece intacta.':'Resultado não confirmado. Reabra o aplicativo para conferir.');})}
+ if(catalogOnly)return <p>Os documentos estão disponíveis. Para consultar direitos e preservar dados, abra o aplicativo completo; este modo exclusivo não acessa cadastros.</p>;
+ return <section className="privacy-rights">
+  <p>Mesmo que você não aceite os Termos atuais, pode consultar os dados do seu perfil local. Este ensaio não verifica identidade de titular ou representante. Use somente dados fictícios.</p>
+  <p>Para dados escolares, o responsável da instituição precisa avaliar o pedido, inclusive prazos, históricos, compartilhamentos e direitos dos alunos. O canal privado de atendimento será confirmado antes de publicação.</p>
+  {existingProfile?<><h3>Meu perfil local</h3><label className="check-row"><input type="checkbox" checked={owner} disabled={busy} onChange={e=>changeOwner(e.target.checked)}/> Sou o titular deste perfil local e autorizo consultar somente meus dados neste dispositivo.</label>
+  <button type="button" className="secondary" disabled={!owner||busy} onClick={read}>Consultar meus dados</button>
+  {data&&<><div className="privacy-profile">{edit?<form onSubmit={e=>{e.preventDefault();correct()}}><div className="grid two">{Object.entries(labels).map(([key,label])=><label className="field" key={key}><span>{label}</span><input value={form[key]} maxLength={key==='registration'?60:120} disabled={busy} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/></label>)}<label className="field"><span>Tratamento</span><select value={form.role} disabled={busy} onChange={e=>setForm(f=>({...f,role:e.target.value}))}>{['Docente','Professor','Professora'].map(v=><option key={v}>{v}</option>)}</select></label></div><label className="check-row"><input type="checkbox" checked={form.includeRegistration} disabled={busy} onChange={e=>setForm(f=>({...f,includeRegistration:e.target.checked}))}/> Incluir identificação funcional nos documentos futuros</label><label className="check-row"><input type="checkbox" checked={correction} disabled={busy} onChange={e=>setCorrection(e.target.checked)}/> Revisei os dados e confirmo a correção do meu perfil.</label><div className="actions"><button type="button" className="secondary" disabled={busy} onClick={()=>{setEdit(false);setForm(data.profile);setCorrection(false)}}>Cancelar correção</button><button type="submit" className="primary" disabled={!correction||busy}>Confirmar correção</button></div></form>:<dl>{Object.entries(labels).map(([key,label])=><React.Fragment key={key}><dt>{label}</dt><dd>{data.profile[key]||'Não informado'}</dd></React.Fragment>)}<dt>Tratamento</dt><dd>{data.profile.role}</dd></dl>}
+  <h4>Termos aceitos anteriormente</h4>{data.acceptances.length?<ul>{data.acceptances.map((a,i)=><li key={i}>Versão {a.version} · {copyDate(a.acceptedAt)}</li>)}</ul>:!data.releaseAcceptances?.length?<p>Nenhum aceite anterior registrado.</p>:null}
+  {data.releaseAcceptances?.length>0&&<><h4>Aceites por versão do aplicativo</h4><ul>{data.releaseAcceptances.map((a,i)=><li key={i}>Aplicativo {a.versionName} · Termos {a.termsVersion} · {copyDate(a.acceptedAt)}</li>)}</ul></>}
+  {!edit&&<div className="actions"><button className="secondary" type="button" disabled={busy} onClick={()=>{setEdit(true);setCorrection(false)}}>Corrigir meus dados</button><button className="secondary" type="button" disabled={busy} onClick={download}>Baixar meus dados (CSV)</button></div>}<p className="help">O CSV não contém registros de alunos, planos ou credenciais. Valores que parecem fórmulas são protegidos para abertura em planilhas; os valores originais estão acima. Guarde o arquivo de forma segura.</p></div></>}
+  {showPreservation&&<><h3>Preservar dados do dispositivo</h3><p>Cópias ficam na área privada do próprio aplicativo. Incluem os registros locais e podem conter dados de terceiros: não são exportação pessoal nem proteção contra perda do dispositivo. Não são removidas automaticamente.</p>
+  <label className="check-row"><input type="checkbox" checked={authorized} disabled={busy} onChange={e=>{setAuthorized(e.target.checked);if(!e.target.checked){setCopies([]);setRestoreConsent(false);setRestoreId('')}}}/> Sou autorizado pelo responsável dos registros a preservar os dados locais deste dispositivo.</label>
+  <div className="actions"><button className="secondary" type="button" disabled={!authorized||busy} onClick={list}>Consultar cópias registradas</button><button className="secondary" type="button" disabled={!authorized||busy} onClick={create}>Criar cópia privada</button></div>
+  {copies.map(c=><article className="privacy-profile" key={c.backupId}><strong>Cópia de {copyDate(c.createdAt)}</strong><p>{c.status==='verified_private_copy'?'Verificada nesta sessão':'Registrada, ainda não reverificada'} · {Math.ceil(c.bytes/1024)} KB</p><div className="actions"><button className="secondary" type="button" disabled={!authorized||busy} onClick={()=>verify(c)}>Verificar integridade</button><button className="secondary" type="button" disabled={!authorized||busy} onClick={()=>{setRestoreId(c.backupId);setRestoreConsent(false)}}>Preparar restauração isolada</button></div>{restoreId===c.backupId&&<><p>A restauração deste ensaio cria outra cópia privada, sem substituir os dados atuais. Não ativa uma versão anterior.</p><label className="check-row"><input type="checkbox" checked={restoreConsent} disabled={busy} onChange={e=>setRestoreConsent(e.target.checked)}/> Confirmo criar uma cópia de restauração separada.</label><button className="secondary" type="button" disabled={!restoreConsent||busy} onClick={()=>restored(c)}>Criar restauração isolada</button></>}</article>)}</>}
+  </>:<p>Nenhum perfil local cadastrado. Não é possível criar um perfil ou uma cópia através deste fluxo de direitos.</p>}
+  <h3>Retenção e eliminação</h3><p>Nenhum prazo ou apagamento automático foi definido. Para dados de alunos, históricos e documentos já exportados, procure o responsável pelos registros. Nenhuma operação de exclusão de dados escolares está habilitada nesta proposta.</p>
+  {status&&<p role="status" className="info">{status}</p>}{error&&<p role="alert" className="error">{error}</p>}
+ </section>;
+}
+export function StudentPrivacyInventory({post,scope,enrollmentId,onBusy}){
+ const [confirmed,setConfirmed]=useState(false),[result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const running=useRef(false);useEffect(()=>{setConfirmed(false);setResult(null);setError('')},[scope.classId,scope.subjectId,enrollmentId]);
+ async function inspect(){if(running.current||!confirmed)return;running.current=true;setBusy(true);onBusy?.(true);setError('');try{setResult(await post(endpoint,{action:'studentInventory',...school,classId:scope.classId,subjectId:scope.subjectId,enrollmentId}))}catch{setError('Não foi possível conferir essa matrícula no componente selecionado.')}finally{running.current=false;setBusy(false);onBusy?.(false)}}
+ return <section className="panel privacy-rights"><h2>Inventário de privacidade</h2><p>Somente contagem de registros desta matrícula e deste componente. Não inclui conteúdo, outras matrículas, históricos completos, anexos ou cópias externas. Não é uma entrega de dados ao titular.</p><label className="check-row"><input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);if(!e.target.checked)setResult(null)}}/> Tenho autorização institucional para conferir os registros desta matrícula.</label><button className="secondary" type="button" disabled={!confirmed||busy} onClick={inspect}>Conferir inventário</button>{result&&<><dl>{[['Vínculo','enrollments'],['Frequência','attendance'],['Avaliações','assessments'],['Observações','observations'],['Relatórios específicos','targetedReports']].map(([label,key])=><React.Fragment key={key}><dt>{label}</dt><dd>{result.counts[key]}</dd></React.Fragment>)}</dl><p>Retenção e correção de históricos dependem de orientação da instituição. Não há exclusão automática.</p></>}{error&&<p role="alert" className="error">{error}</p>}</section>;
+}

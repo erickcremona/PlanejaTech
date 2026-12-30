@@ -8,3 +8,4 @@
 *.ps1 text eol=lf
 *.toml text eol=lf
 *.props text eol=lf
+* -text -filter -diff

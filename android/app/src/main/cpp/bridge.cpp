@@ -20,8 +20,8 @@ static void secureEnv(const std::string& home) {
  umask(0077);setenv("HOME",home.c_str(),1);setenv("TMPDIR",home.c_str(),1);unsetenv("NODE_OPTIONS");unsetenv("NODE_TLS_REJECT_UNAUTHORIZED");unsetenv("NODE_USE_ENV_PROXY");
 }
 static std::string str(JNIEnv* env,jstring val){const char* p=env->GetStringUTFChars(val,nullptr);if(!p)return {};std::string s(p);env->ReleaseStringUTFChars(val,p);return s;}
-extern "C" JNIEXPORT jint JNICALL Java_br_com_planejatech_homologacao_MainActivity_startNode(JNIEnv* env,jclass,jstring script,jstring data,jstring handoff,jstring mode,jstring lib,jstring home){
- secureEnv(str(env,home));std::vector<std::string> strings={"node",str(env,script),str(env,data),str(env,handoff),str(env,mode),str(env,lib)};
+extern "C" JNIEXPORT jint JNICALL Java_br_com_planejatech_homologacao_MainActivity_startNode(JNIEnv* env,jclass,jstring script,jstring data,jstring handoff,jstring mode,jstring lib,jstring home,jint versionCode,jstring versionName,jstring releaseSource){
+ secureEnv(str(env,home));std::vector<std::string> strings={"node",str(env,script),str(env,data),str(env,handoff),str(env,mode),str(env,lib),std::to_string(versionCode),str(env,versionName),str(env,releaseSource)};
  std::vector<char> bytes;size_t size=0;for(auto& s:strings)size+=s.size()+1;bytes.reserve(size);std::vector<char*> args;for(auto& s:strings){auto offset=bytes.size();bytes.insert(bytes.end(),s.begin(),s.end());bytes.push_back('\0');args.push_back(bytes.data()+offset);}args.push_back(nullptr);return node::Start(static_cast<int>(strings.size()),args.data());
 }
 static napi_value crypt(napi_env env,napi_callback_info info,const char* method){

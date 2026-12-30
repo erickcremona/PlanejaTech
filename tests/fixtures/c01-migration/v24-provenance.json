@@ -1,0 +1,15 @@
+{
+  "version": 24,
+  "scope": "fictional silent historical storage only, actual old prepare/read API; no reader/audio proof",
+  "projectId": "d7c34064-e21f-475c-a06c-aaeddf347b3d",
+  "operationId": "222b9116-c028-4707-b6a3-6c4bdef424c1",
+  "manifest": {
+    "id": "f8481a7d-915e-4388-a8c9-db8fc77746c4",
+    "format": "pptx",
+    "bytes": 7473,
+    "sha256": "825e482ca896ddad0feff36c9b4c645f297b49085e8a39bb89e9f7477bab1234",
+    "status": "ready"
+  },
+  "fixtureSha256": "45371326cf0c3de1882c22e7a5dc105dbb462c410330beb699950bce7340c891",
+  "producerSha256": "d7cc1c967dcb753c821da2bb7b0059c864736a4ffb7839680277d0b3163abfc4"
+}

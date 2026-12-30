@@ -4,7 +4,7 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {createInterface} from 'node:readline/promises';
 import {verifyNativeVault,verifyLiveCatalogEnvironment} from './catalog-native-proof.mjs';
-import {verifyPackageManifest} from './catalog-online-launcher.mjs';
+import {readVerifiedPackageRelease} from './catalog-online-launcher.mjs';
 import {prepareHomologationBase,describeLaunchFailure} from './private-storage.mjs';
 import {acquireFrontendLease} from './session-lock.mjs';
 
@@ -15,14 +15,20 @@ export function homologationDirectory(base) {
 export function homologationVaultDirectory(base){return path.join(path.dirname(homologationDirectory(base)),'vault');}
 export async function runIntegratedGate({confirm,prove,start}){let online=false;if(await confirm()===true){try{online=(await prove())?.status==='verified'}catch{online=false}}return start(online)}
 export async function runAutomaticIntegratedGate({available,prove,start}){let online=false;try{if(await available()===true)online=(await prove())?.status==='verified'}catch{}return start(online)}
-export async function startHomologation(base=process.env.LOCALAPPDATA,liveAuthorization=null){
+export async function startHomologation(base=process.env.LOCALAPPDATA,liveAuthorization=null,{interfaceKind='web',expectedVersionName}={}){
  if(process.platform!=='win32')throw Error('windows_required');
+ if(!['web','desktop'].includes(interfaceKind))throw Error('invalid_package_release');
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+ const required=interfaceKind==='desktop'?(await import('../../desktop/policy.mjs')).desktopRequired:undefined;
+ if(interfaceKind==='desktop'&&typeof expectedVersionName!=='string')throw Error('invalid_package_release');
+ const applicationRelease=readVerifiedPackageRelease(root,required,{expectedVersionName});
  const {startLocalApplication}=await import('../../src/runtime/local-app.mjs');
- return startLocalApplication({dataDirectory:homologationDirectory(base),requireAssets:true,...(liveAuthorization?{planIntegrationAuthorization:liveAuthorization,integrationDirectory:homologationVaultDirectory(base)}:{})});
+ return startLocalApplication({dataDirectory:homologationDirectory(base),requireAssets:true,applicationRelease,...(liveAuthorization?{planIntegrationAuthorization:liveAuthorization,integrationDirectory:homologationVaultDirectory(base)}:{})});
 }
 async function main(){
  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
- if(!verifyPackageManifest(root)||!['runtime/node.exe','src/runtime/local-app.mjs','frontend/dist/index.html','frontend/dist/.vite/manifest.json','packaging/homologacao/session-lock.mjs'].every(name=>existsSync(path.join(root,name)))){console.error(describeLaunchFailure('package'));process.exitCode=1;return;}
+ try{readVerifiedPackageRelease(root)}catch{console.error(describeLaunchFailure('package'));process.exitCode=1;return;}
+ if(!['runtime/node.exe','src/runtime/local-app.mjs','frontend/dist/index.html','frontend/dist/.vite/manifest.json','packaging/homologacao/session-lock.mjs'].every(name=>existsSync(path.join(root,name)))){console.error(describeLaunchFailure('package'));process.exitCode=1;return;}
  let privateBase;
  try{
   privateBase=await prepareHomologationBase(process.env.LOCALAPPDATA,async()=>{

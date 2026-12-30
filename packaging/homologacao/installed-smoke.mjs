@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {readFileSync,existsSync,cpSync,mkdirSync} from 'node:fs';
 import {chromium} from '../../frontend/node_modules/playwright/index.mjs';
-import {ensureProfile} from '../../frontend/tests/profile-fixture.mjs';
+import {ensureProfile,ensureTerms} from '../../frontend/tests/profile-fixture.mjs';
 const [install,localBase,baseline]=process.argv.slice(2);
 assert.equal(process.platform,'win32');
 assert.equal(process.version,'v24.24.0');
@@ -39,7 +39,8 @@ await page.route('**/*',route=>{
  const u=new URL(route.request().url());
  return (app&&u.origin===app.address)||u.protocol==='data:'?route.continue():(outside++,route.abort());
 });
-async function launch(){app=await startHomologation(base);await page.goto(app.launchUrl);await ensureProfile(page)}
+let opened=false;
+async function launch(){app=await startHomologation(base);await page.goto(app.launchUrl);await ensureTerms(page,{forbid:opened,timeout:90000});await ensureProfile(page);opened=true}
 async function role(name){await page.getByRole('button',{name,exact:true}).click()}
 try{
  await launch();

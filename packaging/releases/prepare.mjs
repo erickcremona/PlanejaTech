@@ -23,7 +23,7 @@ function validatePackage(dir,kind,source,repository){
   const sha256=digest(path);assert.equal(sha256,manifest[spec.digest],kind+' hash mismatch');assert.equal(st.size,manifest[spec.size],kind+' size mismatch');assert.ok(st.size>0);
   if(kind==='android'){
     assert.equal(manifest.release,'homologation-only');assert.equal(manifest.physicalDevice,'not_run');
-    assert.equal(receipt.status,'passed');assert.equal(receipt.platform,'Android emulator');assert.equal(receipt.provider,'fixture-only');assert.equal(receipt.modelReal,'not_run');assert.equal(receipt.production,'blocked');assert.equal(receipt.nativeVault?.vaultVerified,true);assert.equal(receipt.nativeVault?.live,false);assert.equal(receipt.massUpgrade?.status,'passed');for(const key of ['plansPreserved','studentsPreserved','preferencesPreserved','creativePreserved'])assert.equal(receipt.massUpgrade[key],true);assert.ok(receipt.massUpgrade.version>receipt.massUpgrade.previousVersion);
+    assert.equal(receipt.status,'passed');assert.equal(receipt.platform,'Android emulator');assert.equal(receipt.provider,'fixture-only');assert.equal(receipt.modelReal,'not_run');assert.equal(receipt.production,'blocked');assert.equal(receipt.nativeVault?.vaultVerified,true);assert.equal(receipt.nativeVault?.live,false);assert.equal(receipt.massUpgrade?.status,'passed');for(const key of ['plansPreserved','studentsPreserved','preferencesPreserved','creativePreserved'])assert.equal(receipt.massUpgrade[key],true);assert.ok(receipt.massUpgrade.version>receipt.massUpgrade.previousVersion);assert.equal(receipt.massUpgrade.termsReaccepted,true,'Android mass update did not attest new Terms acceptance');assert.equal(receipt.massUpgrade.sameVersionReopened,true,'Android mass update did not attest same-version reopen');
     assert.ok(Array.isArray(receipt.scenarios)&&receipt.scenarios.length>=15);
     assert.ok(receipt.scenarios.some(x=>x.name==='estudio criativo offline, revisão e impressão'&&x.status==='passed'));
     assert.ok(receipt.scenarios.some(x=>x.name==='portfólio infantil e comunicado revisável'&&x.status==='passed'));
@@ -37,15 +37,17 @@ function validatePackage(dir,kind,source,repository){
     assert.equal(manifest.version,'6.5.'+androidIdentity.versionCode);assert.equal(receipt.massUpgrade.version,androidIdentity.versionCode);
     validateIdentity(androidIdentity,{permanent:manifest.signingMode==='permanent'});
     validateUpgradeReceipt(upgrade,androidIdentity,{permanent:manifest.signingMode==='permanent'});
+    assert.equal(upgrade.termsReaccepted,true,'Android native update did not attest new Terms acceptance');assert.equal(upgrade.sameVersionReopened,true,'Android native update did not attest same-version reopen');
     assert.match(upgrade.baselineSource,/^[a-f0-9]{40}$/);
     identityFields={androidIdentity,signingMode:manifest.signingMode,upgradeMode:upgrade.mode};
   }else {
+    assert.equal(upgrade.terms_reaccepted,true,kind+' update did not attest new Terms acceptance');assert.equal(upgrade.same_version_reopened,true,kind+' update did not attest same-version reopen');
     assert.equal(upgrade.status,'passed');assert.equal(upgrade.kind,kind);assert.equal(upgrade.source,source);assert.match(upgrade.baselineSource,/^[a-f0-9]{40}$/);
     for(const key of ['without_uninstall','profile_preserved','plan_preserved','preferences_preserved'])assert.equal(upgrade[key],true,kind+' '+key);
     assert.equal(receipt.release,'blocked');for(const field of spec.receipt)assert.equal(receipt[field],'passed',kind+' '+field);
     if(kind==='web'){assert.equal(manifest.scope,'technical rehearsal only');assert.equal(manifest.product_installer,false)}else assert.equal(manifest.release,'blocked');
   }
-  return {interface:kind,file:spec.file,sha256,bytes:st.size,version:manifest.version,upgradeBaseline:upgrade.baselineSource,...identityFields,url:`https://github.com/${repository}/releases/download/homologacao-${source}/${spec.file}`};
+  return {interface:kind,file:spec.file,sha256,bytes:st.size,version:manifest.version,termsReaccepted:true,sameVersionReopened:true,upgradeBaseline:upgrade.baselineSource,...identityFields,url:`https://github.com/${repository}/releases/download/homologacao-${source}/${spec.file}`};
 }
 export function prepareRelease({input,out,source,repository}){
   validateCoordinates(source,repository);assert.ok(!existsSync(out),'output must be new');
@@ -65,7 +67,7 @@ export function verifyBundle(out,source,repository){
   assert.equal(r.schema,1);assert.equal(r.status,'homologation-only');assert.equal(r.source,source);assert.equal(r.repository,repository);assert.equal(r.tag,'homologacao-'+source);assert.equal(r.production,'blocked');assert.equal(r.physicalDevice,'not_run');assert.equal(r.realAI,'not_run');assert.equal(r.files.length,3);assert.match(r.version,/^6\.5\.[1-9][0-9]+$/);
   const android=r.files.find(x=>x.interface==='android');assert.ok(android);assert.ok(['fixture','permanent'].includes(android.signingMode));validateIdentity(android.androidIdentity,{permanent:android.signingMode==='permanent'});assert.equal(android.version,'6.5.'+android.androidIdentity.versionCode);
   assert.deepEqual(r.files.map(x=>x.interface),Object.keys(packages));
-  for(const x of r.files){assert.equal(x.version,r.version);assert.match(x.upgradeBaseline,/^[a-f0-9]{40}$/);assert.equal(x.file,packages[x.interface].file);assert.equal(x.url,`https://github.com/${repository}/releases/download/${r.tag}/${x.file}`);assert.equal(file(join(out,x.file)).size,x.bytes);assert.equal(digest(join(out,x.file)),x.sha256)}
+  for(const x of r.files){assert.equal(x.termsReaccepted,true,'versioned update evidence missing');assert.equal(x.sameVersionReopened,true,'same-version reopen evidence missing');assert.equal(x.version,r.version);assert.match(x.upgradeBaseline,/^[a-f0-9]{40}$/);assert.equal(x.file,packages[x.interface].file);assert.equal(x.url,`https://github.com/${repository}/releases/download/${r.tag}/${x.file}`);assert.equal(file(join(out,x.file)).size,x.bytes);assert.equal(digest(join(out,x.file)),x.sha256)}
   assert.equal(plain(join(out,'SHA256SUMS.txt')).replaceAll('\r',''),r.files.map(x=>x.sha256+'  '+x.file).join('\n'));
   return r;
 }

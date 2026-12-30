@@ -1,43 +1,39 @@
-PLANEJATECH — IA INTEGRADA AO APLICATIVO V6.5 — FIDELIDADE AO ESTÚDIO
-CANDIDATO ISOLADO DE HOMOLOGAÇÃO. NÃO É LIBERAÇÃO DE PRODUTO.
+PLANEJATECH — SUA ROTINA DOCENTE EM UM SÓ LUGAR
+CANDIDATO DE HOMOLOGAÇÃO. Use apenas dados fictícios; não é liberação de produto.
 
-1. Feche o PlanejaTech anterior (aba e janela de execução). Extraia TODO o ZIP V6.5 em uma pasta NOVA. As pastas de dados e cofre V6 permanecem as mesmas; não precisa recadastrar o perfil. A versão está em Configurações e no rodapé.
-2. Abra Abrir-PlanejaTech.cmd. Na preparação inicial, confirme a pasta privada.
-   A disponibilidade de IA é preparada automaticamente, sem pergunta de abertura.
-   Se a prova DPAPI/ACL falhar, o app abre offline. A conexão e cada uso de IA continuam opcionais.
-3. Cadastre o perfil fictício e entre em Assistente de IA e clique Configurar IA (ou use Configurações).
-   Escolha Plano ChatGPT, entre pela página oficial, selecione o modelo e
-   clique Ativar plano nos campos. O cofre V6 existente é reutilizado, se conectado.
-4. Em uma aula/período, utilize ✦ junto ao campo. Escolha tema neutro, confira
-   a mensagem exata, confirme o pedido e a desativação dos créditos adicionais
-   na própria conta (https://chatgpt.com/settings/usage).
-5. Gere a ajuda, revise e clique Acrescentar sugestão revisada. O texto anterior
-   fica intacto; a sugestão só entra no rascunho, sem salvar automaticamente.
-   Nova ajuda exige nova prévia e aceite. Se o retorno for incerto, novas
-   gerações ficam bloqueadas até conferir o consumo e liberar manualmente no
-   painel de integrações após o intervalo de segurança de 5 minutos.
-6. A chave de API própria continua como opção de configuração e catálogo.
-   A geração paga por chave permanece bloqueada. Não há troca automática.
-   O limite do plano e créditos adicionais são controlados pelo ChatGPT.
-   Não envie dados reais, nomes, senhas, tokens, chaves ou URLs de login no chat.
-7. Para fechar, feche a aba e pressione Ctrl+C no launcher.
-   Abrir-Catalogo-Online.cmd permanece como ensaio separado e opcional.
+Comece por aqui
+1. Extraia todo o ZIP em uma pasta própria. Abra Abrir-PlanejaTech.cmd.
+2. Leia e aceite os Termos de uso e o Aviso de privacidade. Crie seu perfil.
+   Seu perfil, turmas e planejamentos ficam no dispositivo.
+3. Escolha uma turma e comece seu planejamento. Você pode trabalhar offline.
 
-Pastas V6:
-%LOCALAPPDATA%\PlanejaTech-Ensaio-Catalogo-v6\PlanejaTech-Catalogo-v6\data
-%LOCALAPPDATA%\PlanejaTech-Ensaio-Catalogo-v6\PlanejaTech-Catalogo-v6\vault
-%LOCALAPPDATA%\PlanejaTech-Catalogo-Online-Privado-v6\catalogo-real\data
+Atualização
+Feche o aplicativo anterior e extraia toda a nova versão em uma pasta nova.
+Não apague as pastas privadas do aplicativo. Confira a versão em Configurações
+e no rodapé. Ao atualizar, você deve aceitar os Termos de uso novamente, mesmo
+que o texto seja o mesmo. Reabrir a mesma versão aceita não deve pedir novo
+aceite. Se recusar, o aplicativo não libera as funções; os dados não são apagados.
 
-A IA externa recebe apenas etapa, tipo e tema de listas fixas, não o texto
-do campo nem dados de alunos ou turmas. O candidato deve usar dados fictícios.
-DPAPI não protege contra malware na mesma conta Windows. Não desative
-proteções. Pareceres formais e validação real dentro do app seguem pendentes.
+IA opcional, dentro do PlanejaTech
+1. Depois do aceite e do perfil, acesse Assistente de IA / Configurar IA.
+   A disponibilidade dos modelos é preparada automaticamente; você decide
+   se quer usar a IA. Se a proteção local do cofre falhar, continue offline.
+2. Escolha a conexão e o modelo, sem trocar automaticamente de provedor.
+   A chave própria é opção de configuração; não há geração paga automática.
+3. Antes de qualquer consulta externa, confira o conteúdo exato, autorize
+   aquele pedido e confira a franquia/créditos. Não inclua dados de alunos
+   ou pessoas reais. O filtro não representa uma garantia de anonimização.
+4. A IA sugere; você revisa, edita, aceita, recusa ou pede outra proposta.
+   Uma resposta incerta não deve provocar novo envio automático.
+   As possibilidades de IA dependem da capacidade efetivamente validada.
 
-Na V6.5, ao abrir Configurar IA e ao concluir a autorização, o catálogo
-de modelos carrega automaticamente. Se a conexão e o modelo forem os mesmos,
-a ativação anterior continua guardada. Não troque o modelo automaticamente
-se o provedor não o retornar; confira a lista.
+Diagnóstico técnico (opcional)
+Validar-Cofre.cmd executa a prova offline com chaves fictícias, em pasta isolada.
+Não abre catálogo online, não solicita credenciais reais e não usa os dados
+do professor. A configuração de IA é sempre feita dentro do aplicativo.
+Não copie dados privados ou credenciais entre pastas. Não desative proteções
+do Windows. A prova DPAPI/ACL não substitui revisão independente.
 
-Cadastro contextual: ao lado de Disciplina / Campo de experiências / Componente curricular, Periodicidade e Recursos, clique Buscar / adicionar. Pesquise e selecione ou informe um novo nome e clique Adicionar e selecionar. A opção fica guardada em Cadastros; o rascunho atual não é salvo automaticamente.
-
-Novidade: Escola e Turno opcionais na turma, edição sem trocar vínculos e preferências visuais persistentes. Na primeira abertura, a base anterior recebe backup privado consistente antes da migração v15. O Estúdio Criativo acrescenta migração v16 com backup privado e consistente. Não abra a base migrada com versões anteriores; o backup não inclui o cofre nem deve ser enviado.
+Para sair, feche a aba do navegador e pressione Ctrl+C na janela de execução.
+A homologação real nos sistemas de destino e os pareceres obrigatórios
+continuam pendentes.

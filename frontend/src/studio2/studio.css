@@ -1,0 +1,88 @@
+.studio2-page{display:grid;gap:14px;min-width:0;color:var(--ink,#301047)}
+.studio2-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.studio2-head h1{margin:.2rem 0}.studio2-head p{margin:0;color:#5c5372}
+.studio2-tabs,.studio2-actions,.studio2-status,.studio2-review{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.studio2-status{justify-content:space-between}
+.studio2-page button,.studio2-page input,.studio2-page select{min-height:44px;max-width:100%}
+.studio2-page button{white-space:normal;overflow-wrap:anywhere}
+.studio2-page textarea{min-height:76px;resize:vertical;width:100%;box-sizing:border-box}
+.studio2-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:14px;align-items:start}
+.studio2-grid>*{min-width:0;overflow-wrap:anywhere}
+.studio2-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studio2-field{display:grid;gap:4px;margin:8px 0;min-width:0}.studio2-field>span{font-weight:650}
+.studio2-field input,.studio2-field select,.studio2-field textarea{width:100%;min-width:0;box-sizing:border-box}
+.studio2-proposal,.studio2-card{background:#f0ebfb;border:1px solid #d9cff0;border-radius:10px;padding:12px;margin:10px 0;color:#301047}
+.studio2-proposal p,.studio2-card p{overflow-wrap:anywhere;white-space:pre-wrap}
+.studio2-hero{padding:24px;background:#f7f3ff}.studio2-preview{display:block;width:min(100%,240px);max-height:230px;object-fit:contain;border:1px solid #d9cff0;background:white;border-radius:8px}
+.studio2-review{margin-top:18px;border-top:1px solid #d9cff0;padding-top:12px}
+@media(max-width:850px){.studio2-grid,.studio2-form{grid-template-columns:minmax(0,1fr)}.studio2-page .studio2-head button{width:100%}}
+@media(prefers-reduced-motion:reduce){.studio2-page *{animation:none!important;transition:none!important}}
+.studio2-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin-top:12px}
+.studio2-gallery .studio2-card{margin:0;display:flex;flex-direction:column;gap:4px}
+.studio2-gallery .studio2-card p{margin:3px 0;font-size:.9rem}
+.studio2-jump{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.studio2-jump button{flex:1 1 auto}
+.studio2-page h2[tabindex],.studio2-page h3[tabindex]{scroll-margin-top:96px}
+.studio2-page h2[tabindex]:focus,.studio2-page h3[tabindex]:focus{outline:2px solid #593a93;outline-offset:3px}
+.studio2-file{position:relative;display:grid;place-items:center;min-height:44px;background:#f0ebfb;border:1px solid #8d76b3;border-radius:8px;color:#301047;overflow:hidden}
+.studio2-file input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;width:100%}
+.studio2-file:has(input:focus-visible){outline:2px solid #593a93;outline-offset:3px}
+.studio2-file:has(input:disabled){opacity:.6;cursor:not-allowed}
+.studio2-review h3{flex-basis:100%;margin:0}
+@media(max-width:850px){
+ .studio2-status{position:sticky;top:var(--studio2-header-height,0px);z-index:2;background:#faf8ff;border:1px solid #d9cff0;border-radius:8px;padding:6px}
+ .studio2-page[data-sticky-status="off"] .studio2-status{position:static}
+ .studio2-page :is(button,input,select,textarea,summary,[tabindex]){scroll-margin-block-start:calc(var(--studio2-header-height,0px) + var(--studio2-sticky-height,0px) + 8px)}
+ .studio2-jump{gap:4px}.studio2-jump button{font-size:.86rem;padding:.35rem .5rem}
+}
+/* The shared mobile shell already reserves 84px scroll padding. Reserve
+   just the additional measured obstruction, not both values twice. */
+@media(max-width:780px){
+ .studio2-page :is(button,input,select,textarea,summary,[tabindex]){scroll-margin-block-start:max(0px,calc(var(--studio2-header-height,0px) + var(--studio2-sticky-height,0px) + 8px - 84px))}
+}
+
+.studio2-page summary{min-height:44px;box-sizing:border-box;padding:10px 6px;cursor:pointer;overflow-wrap:anywhere}
+.studio2-page summary:focus-visible{outline:2px solid #593a93;outline-offset:2px}
+.studio2-audio{border-top:1px solid #d9cff0;margin-top:18px;padding-top:12px;min-width:0}
+.studio2-audio audio{width:100%;max-width:100%;min-width:0}
+.studio2-audio-consent{box-sizing:border-box;width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:16px;border:1px solid #8d76b3;border-radius:12px;background:#faf8ff;color:#301047}
+.studio2-audio-consent::backdrop{background:#30104799}
+.studio2-audio-consent .studio2-actions button{flex:1 1 auto}
+.studio2-video{border-top:1px solid #d9cff0;margin-top:18px;padding-top:12px;min-width:0}
+.studio2-video video{display:block;width:100%;max-width:100%;background:#301047;border-radius:8px;aspect-ratio:16/9}
+.studio2-video progress{display:block;width:100%;max-width:100%;margin:10px 0}
+.studio2-clip{min-width:0;border-top:1px solid #d9cff0;padding-top:6px;margin-top:8px}
+.studio2-clip video{display:block;max-width:100%;width:100%;aspect-ratio:16/9;background:#301047}
+.studio2-presentation fieldset{border:1px solid currentColor;padding:.75rem;border-radius:.5rem}.studio2-presentation fieldset label{display:inline-flex;align-items:center;gap:.5rem;margin:.3rem .65rem}.studio2-classroom{background:#fff;color:#172c40;padding:clamp(.5rem,2vw,1.5rem);border:1px solid #567;border-radius:.8rem;max-width:100%;overflow:auto;overflow-wrap:anywhere}.studio2-classroom img,.studio2-classroom video{max-width:100%;height:auto;display:block;margin:0 auto;max-height:45vh}.studio2-classroom .studio2-actions{display:flex;flex-wrap:wrap;gap:.5rem}.studio2-classroom button{min-height:44px;max-width:100%;white-space:normal}.studio2-classroom:fullscreen{width:100%;height:100%;overflow:auto;display:flex;flex-direction:column;justify-content:flex-start}.studio2-slide-print article{aspect-ratio:16/9;padding:1rem;overflow-wrap:anywhere;border:1px solid #8ba8bf;margin:.5rem 0;background:white;color:#172c40}
+@media print{body:has(.studio2-slide-print) *{visibility:hidden!important}body:has(.studio2-slide-print) .studio2-slide-print,body:has(.studio2-slide-print) .studio2-slide-print *{visibility:visible!important}body:has(.studio2-slide-print) .studio2-slide-print{position:absolute;top:0;left:0;width:100%;margin:0}body:has(.studio2-slide-print) .studio2-slide-print>p{display:none}body:has(.studio2-slide-print) .studio2-slide-print article{break-after:page;page-break-after:always;margin:0;border:none;min-height:0;height:100%;aspect-ratio:16/9}body:has(.studio2-slide-print) .studio2-slide-print article:last-child{break-after:auto;page-break-after:auto}}
+.studio2-slide-print img{display:block;max-width:40%;max-height:34vh;object-fit:contain}
+@page studioPresentation{size:12.8in 7.2in;margin:0}
+@media print{.studio2-slide-print article{page:studioPresentation;box-sizing:border-box;padding:.4in;min-height:7.2in;break-inside:avoid}}
+/* C01 prospective profile choice, isolated prototype. */
+.studio2-export-choice{box-sizing:border-box;width:min(430px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:16px;border:1px solid #8d76b3;border-radius:12px;background:#faf8ff;color:#301047;overflow-wrap:anywhere}
+.studio2-export-choice::backdrop{background:#30104799}
+.studio2-export-choice h3{margin-top:0}
+.studio2-presentation .studio2-export-options{border:0;padding:0;margin:0 0 .75rem}
+.studio2-export-options legend{font-size:.88rem;margin-bottom:.3rem}
+.studio2-presentation .studio2-export-card{box-sizing:border-box;display:flex;align-items:flex-start;gap:.6rem;width:100%;min-height:44px;padding:10px;border:1px solid #8d76b3;border-radius:9px;background:#fff;margin:.5rem 0;color:#301047}
+.studio2-export-card:has(input:checked){border:2px solid #593a93;background:#f0ebfb}
+.studio2-export-card:has(input:disabled){background:#f4f1f7;color:#746487}
+.studio2-export-card input{flex:none;width:20px;height:20px;min-height:20px;accent-color:#593a93}
+.studio2-export-card span{min-width:0;flex:1}
+.studio2-export-card small{display:block;margin-top:.35rem;line-height:1.4}
+.studio2-export-note{background:#f0ebfb;padding:10px;border-radius:9px}
+.studio2-export-note p{margin:.3rem 0}
+.studio2-export-buttons{display:grid;gap:.5rem;margin-top:.8rem}
+.studio2-export-buttons button{min-height:44px;max-width:100%;white-space:normal}
+.studio2-export-buttons button:disabled{background:#d9cde9;color:#746487}
+
+/* EC06 consultive proposal panel: layout scoped to this panel. */
+.studio2-ai{min-width:0;overflow-wrap:anywhere;display:grid;gap:.7rem}
+.studio2-ai .field,.studio2-ai select,.studio2-ai input,.studio2-ai textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.studio2-ai button,.studio2-ai-consent button{min-height:44px;min-width:44px;max-width:100%;white-space:normal}
+.studio2-ai-consent{max-width:min(34rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);width:100%;box-sizing:border-box;overflow:auto;padding:1rem;border:1px solid currentColor;border-radius:.8rem;background:var(--surface,#fff);color:var(--text,#202124);overflow-wrap:anywhere}
+.studio2-ai-consent::backdrop{background:#0008}
+.studio2-ai-consent .studio2-actions{flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.studio2-ai *,.studio2-ai-consent *{animation:none!important;transition:none!important}}
+
+.studio2-ai-prompt{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}

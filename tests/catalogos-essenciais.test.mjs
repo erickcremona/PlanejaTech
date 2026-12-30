@@ -13,7 +13,7 @@ async function setup(t,old=false){
   const res=await fetch(base+'/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({token:new URL(app.launchUrl).hash.slice(1)})});
   const {sessionToken,csrfToken}=await res.json();
   const r=(path,data)=>fetch(base+path,{method:data===undefined?'GET':'POST',headers:{Authorization:'Bearer '+sessionToken,...(data===undefined?{}:{Origin:base,'X-CSRF-Token':csrfToken,'Content-Type':'application/json'})},...(data===undefined?{}:{body:JSON.stringify(data)})});
-  const profile=await (await r('/api/profile')).json();if(profile.status!=='ready'){const rr=await r('/api/profile',{operationId:randomUUID(),expectedRevision:0,fullName:'Docente Fictício',displayName:'QA',role:'Docente',registration:'',includeRegistration:false});assert.equal(rr.status,200);}
+  const legalResponse=await r('/api/privacy');assert.equal(legalResponse.status,200);const legal=await legalResponse.json();if(legal.status==='acceptance_required'){assert.equal(legal.existingProfile,false);const rr=await r('/api/profile',{operationId:randomUUID(),expectedRevision:0,fullName:'Docente Fictício',displayName:'QA',role:'Docente',registration:'',includeRegistration:false,acceptance:{accepted:true,version:legal.terms.version,sha256:legal.terms.sha256}});assert.equal(rr.status,200);}else{assert.equal(legal.status,'accepted');const profile=await (await r('/api/profile')).json();assert.equal(profile.status,'ready');}
   return r;
  }
  return {r:await start(),async restart(){await app.close();return start()}};
@@ -107,7 +107,7 @@ test('associação legada não catalogada é reaproveitada quando cadastrar o me
  app=await startLocalApplication({dataDirectory:dir});
  const base=app.address,{sessionToken,csrfToken}=await (await fetch(base+'/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({token:new URL(app.launchUrl).hash.slice(1)})})).json();
  const post=(path,data)=>fetch(base+path,{method:'POST',headers:{Authorization:'Bearer '+sessionToken,Origin:base,'X-CSRF-Token':csrfToken,'Content-Type':'application/json'},body:JSON.stringify(data)});
- assert.equal((await post('/api/profile',{operationId:randomUUID(),expectedRevision:0,fullName:'Docente QA',displayName:'QA',role:'Docente',registration:'',includeRegistration:false})).status,200);
+ const legalResponse=await fetch(base+'/api/privacy',{headers:{Authorization:'Bearer '+sessionToken}});assert.equal(legalResponse.status,200);const legal=await legalResponse.json();assert.equal(legal.status,'acceptance_required');assert.equal(legal.existingProfile,false);assert.equal((await post('/api/profile',{operationId:randomUUID(),expectedRevision:0,fullName:'Docente QA',displayName:'QA',role:'Docente',registration:'',includeRegistration:false,acceptance:{accepted:true,version:legal.terms.version,sha256:legal.terms.sha256}})).status,200);
  const id=randomUUID();assert.equal((await post('/api/options',{operationId:randomUUID(),id,group:'fundamental',expectedRevision:0,label:'Disciplina especial QA',active:true,area:''})).status,200);
  const response=await post('/api/classes',{operationId:randomUUID(),schoolYear:2027,segment:'fundamental',grade:5,className:'Turma legado QA',subjectName:'Disciplina especial QA',catalogId:id});assert.equal(response.status,201);assert.deepEqual(await response.json(),legacy);
 });
