@@ -79,3 +79,7 @@ Os recibos abaixo pertencem a candidatos anteriores e não foram repetidos nem p
 - Estúdio multiplataforma: compilação de diagnóstico Windows parou no guard, causa não demonstrada. Vídeo MP4 histórico de três minutos foi observado em Windows/Android em candidato anterior; matriz final, corte Android e cadência WebM permaneceram pendentes.
 - Bússola: no candidato OFF histórico foram anotados 112/112 Node e 16/16 Chromium real, mais dois casos de reabertura. São evidências de outro candidato, e não mudam o atual resultado de 25/25 falhas 404.
 - Os handoffs originais com esses recibos permanecem preservados nos refs públicos de transferência listados no início deste documento.
+
+## Observação de revisão do diff
+
+O candidato preserva uma regra final wildcard em .gitattributes que desativa text/diff/filter para todos os caminhos, inclusive arquivos .mjs e .md. git check-attr confirma text/diff unset nesses arquivos; por isso GitHub pode exibir alterações textuais como binárias. A regra já existia na árvore do candidato antes desta transferência e não foi alterada aqui. Dot deve inspecionar o conteúdo dos blobs e avaliar separadamente se essa regra global é intencional antes de qualquer PR/merge; não tratar a aparência de diff como revisão realizada.
