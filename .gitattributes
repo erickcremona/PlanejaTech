@@ -9,3 +9,6 @@
 *.toml text eol=lf
 *.props text eol=lf
 * -text -filter -diff
+
+# Keep Android shell entrypoints portable after byte-preserving transfers.
+android/*.sh text eol=lf
