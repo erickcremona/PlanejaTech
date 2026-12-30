@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {identity,validateUpgradeReceipt} from './release-identity.mjs';
 import {shouldRetryLaunch} from './qa-upgrade-launch.mjs';
+import {termsControlAction} from './qa-terms-scroll.mjs';
 const root=resolve(process.argv[2]),out=join(root,'planeja-android-evidence');
 const baseline=JSON.parse(readFileSync(join(out,'upgrade-base.json'),'utf8'));
 const file=join(out,'PlanejaTech-Android-v6.5-Homologacao.apk');
@@ -17,6 +18,19 @@ async function poll(fn,timeout=90000){const end=Date.now()+timeout;let lastError
 function dump(){adb('shell','rm','-f','/sdcard/planeja-upgrade.xml');adb('shell','uiautomator','dump','/sdcard/planeja-upgrade.xml');return adb('shell','cat','/sdcard/planeja-upgrade.xml')}
 function bounds(node){const b=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);if(!b||+b[3]<=+b[1]||+b[4]<=+b[2])return null;return [Math.round((+b[1]+ +b[3])/2),Math.round((+b[2]+ +b[4])/2)]}
 async function tapNode(predicate){const p=await poll(()=>dump().match(/<node\b[^>]*>/g)?.filter(predicate).map(bounds).find(Boolean));adb('shell','input','tap',...p.map(String));}
+// Reveal known offscreen terms controls with at most six ordinary swipes.
+async function tapTermsControl(identify,ready){
+ let swipes=0;
+ const action=await poll(()=>{
+  const a=termsControlAction(dump(),identify,ready);
+  if(a?.kind==='tap')return a;
+  if(a?.kind==='scroll'&&swipes<6){
+   adb('shell','input','swipe',...a.points.map(String));swipes++;
+  }
+  return false;
+ });
+ adb('shell','input','tap',...action.points.map(String));
+}
 // Use only actual accessible controls, never edit app storage to accept Terms.
 async function acceptVersionTerms({required=false,version=null,existing=false}={}){
  const isGate=x=>x.includes('Antes de começar')||x.includes('Antes de continuar');
@@ -24,15 +38,15 @@ async function acceptVersionTerms({required=false,version=null,existing=false}={
  if(!isGate(xml))return false;
  if(version)assert.ok(xml.includes(version),'versioned acceptance does not show the installed version');
  if(required){
-  await tapNode(n=>n.includes('text="Não aceito — sair"')&&n.includes('enabled="true"'));
+  await tapTermsControl(n=>n.includes('text="Não aceito — sair"'),n=>n.includes('enabled="true"'));
   await poll(()=>{const x=dump();return x.includes('Você escolheu não aceitar')&&!x.includes('Começar planejamento')?x:false});
-  await tapNode(n=>n.includes('text="Voltar aos Termos de uso"')&&n.includes('enabled="true"'));
+  await tapTermsControl(n=>n.includes('text="Voltar aos Termos de uso"'),n=>n.includes('enabled="true"'));
   await poll(()=>isGate(dump()));
  }
- await tapNode(n=>/Li e aceito os Termos/u.test(n)&&n.includes('checkable="true"')&&n.includes('checked="false"')&&n.includes('enabled="true"'));
+ await tapTermsControl(n=>/Li e aceito os Termos/u.test(n)&&n.includes('class="android.widget.CheckBox"'),n=>n.includes('checkable="true"')&&n.includes('checked="false"')&&n.includes('enabled="true"'));
  await poll(()=>dump().match(/<node\b[^>]*>/g)?.some(n=>/Li e aceito os Termos/u.test(n)&&n.includes('checkable="true"')&&n.includes('checked="true"')));
  const target=existing?'Aceitar e voltar ao meu Estúdio':'Aceitar e cadastrar meu perfil';
- await tapNode(n=>n.includes('text="'+target+'"')&&n.includes('enabled="true"'));
+ await tapTermsControl(n=>n.includes('text="'+target+'"'),n=>n.includes('enabled="true"'));
  return true;
 }
 function screenshot(name){writeFileSync(join(out,name),execFileSync('adb',['exec-out','screencap','-p'],{timeout:30000,maxBuffer:12*1024*1024}))}
