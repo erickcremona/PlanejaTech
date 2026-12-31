@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "scope": "new_public_curriculum_collection_only",
+  "source": {
+    "repo": "erickcremona/PlanejaTech",
+    "commit": "e967d5e41fb96376bee31be66db8138f9d387473",
+    "files": 982,
+    "canonical_inventory_sha256": "add2389868eb36102de8b95bd0370441f3fc1fb837a466c2d5685048ffe9f19c"
+  },
+  "model": {
+    "repo": "erickcremona/IntegraTech",
+    "commit": "c1b89c2f054292326973fd395c1da2d4e7c81876",
+    "files": 470,
+    "canonical_inventory_sha256": "312ac6a7d66829096025b0a3d85c1ee51e7e3dc0e669383c37ecaeb19c1625c6"
+  },
+  "public_input": {
+    "context_sha256": "cae7cbb97a0fc476debfb6cb1a9f5290a8f0cb5055a9d2f704e046a2545e8fe5",
+    "context_semantic_sha256": "8df9acaa0305e4d20346a098a320080620a65060b1ee41cc977efbb584fe10df",
+    "preparation_sha256": "8c25407752dce3cf4681711898ab02a4cbefc1d7ec5c31839bb05f39d0eb88b0",
+    "preparation_semantic_sha256": "61b373d38908b6f2238e414d7239e7a9ee25271e7af232b4cc88109c37d8b6fc"
+  },
+  "allowlisted_final_urls": [
+    {
+      "id": "ldb",
+      "final_url": "https://normas.leg.br/api/public/binario/0c0c977a-58eb-41d9-8160-3d1192cd8a23/texto"
+    },
+    {
+      "id": "bncc",
+      "final_url": "https://goias.gov.br/educacao/wp-content/uploads/sites/40/2024/08/rcp004_18.pdf"
+    },
+    {
+      "id": "cne-ei-2024",
+      "final_url": "https://www.in.gov.br/en/web/dou/-/resolucao-cne/ceb-n-1-de-17-de-outubro-de-2024-591687293"
+    },
+    {
+      "id": "cast-udl",
+      "final_url": "https://udlguidelines.cast.org/static/udlg3-graphicorganizer-digital-numbers-a11y-portuguese-brazil.pdf"
+    },
+    {
+      "id": "ies-reading",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/3"
+    },
+    {
+      "id": "ies-math",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/2"
+    },
+    {
+      "id": "ies-spacing",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/1"
+    },
+    {
+      "id": "ies-data",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/12"
+    },
+    {
+      "id": "bncc-ei-ef-2017",
+      "final_url": "https://www.ensinosuperior.sed.sc.gov.br/index.php/graduacao/proesde/midiateca/legislacao-1/417-resolucao-cne-cp-n-2-de-22-de-dezembro-de-2017/file"
+    },
+    {
+      "id": "ies-young-play",
+      "final_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/30"
+    },
+    {
+      "id": "lgpd",
+      "final_url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html"
+    },
+    {
+      "id": "anpd",
+      "final_url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf"
+    }
+  ],
+  "reservation": "bussola-public-raw-r5-research-once-20261231",
+  "historical_receipt_reuse": false
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "problem": "Reduzir o trabalho manual do professor no planejamento e acompanhamento de aprendizagem, ampliando sua criatividade sem substituir decisões pedagógicas.",
+  "current_situation": "Aplicativo local de planejamento pedagógico com três interfaces e módulos de multimídia, acompanhamento formativo e privacidade. A pesquisa avaliará referências oficiais de currículo, intervenções e direitos, sem declarar homologação ou conformidade.",
+  "stakeholders": [
+    "Professor individual de Educação Infantil, Ensino Fundamental e Ensino Médio, decisor pedagógico",
+    "Estudantes, titulares de dados protegidos, sem conta online obrigatória",
+    "Coordenação/escola, destinatária de relatórios selecionados pelo professor, sem integração obrigatória",
+    "Responsável pelo produto e operação, responsável por publicação e suporte"
+  ],
+  "desired_outcomes": [
+    "Planejar, organizar e reaproveitar materiais e informações da prática docente.",
+    "Criar materiais de sala de aula atrativos no Estúdio, com edição fácil, áudio e apresentações.",
+    "Acompanhar evidências de aprendizagem e apoiar intervenções e reavaliações, com critérios compreensíveis e humano no controle.",
+    "Facilitar relatórios para a instituição, com conferência e exportação local.",
+    "Oferecer Web, desktop Windows e Android com dados locais, versões sincronizadas, responsividade e acesso inclusivo.",
+    "Proteger dados, controlar IA e gastos e manter uso essencial sem conexão."
+  ],
+  "success_criteria": [
+    "Professor fictício cadastra perfil e turma nos três segmentos, planeja atividade, registra realização, fecha e reabre sem perda e exporta relatório conferível.",
+    "Projeto de Estúdio fictício preserva revisões e mídias; vídeo e slides com áudio original ou autorizado são reproduzidos em destino real, não apenas gerados.",
+    "Termos obrigatórios por versão; reaceite após atualização, direitos acessíveis e dados preservados sem misturar aceite com consentimentos específicos.",
+    "Evidência comparável distingue zero de ausência, Radar explica lacunas sem ranking, docente revisa antes de decidir intervenção, Oficina propõe e permite edição/rejeição, reavaliação e relatório conservam histórico.",
+    "Infantil registra vivências narrativas e próximo brincar, sem notas/classificação de aprendizagem; outras modalidades mantêm critério comparável definido.",
+    "Cada versão candidata tem Web, Windows e Android homologados separadamente com dados fictícios; atualização, offline, exportação e acessibilidade demonstrados; CI verde não substitui prova em destino."
+  ],
+  "scope": [
+    "Planejamento integrado, cadastros editáveis, diário, presença, avaliações e relatórios locais nos três segmentos; variações curriculares por escola/rede.",
+    "Estúdio Criativo unificado para criar e editar materiais, vídeos completos e apresentações com narração, música e mídia original ou autorizada; IA opcional permite sugerir roteiro/personagem e novas propostas.",
+    "LGPD: dados de alunos e perfil armazenados localmente, termos e aceite por versão, inventário, acesso e correção, exportação, retenção, eliminação aplicável, backup/restauração e revisão jurídica independente.",
+    "Bússola completa: CER-01 a CER-06 e BAP-07 a BAP-13; evidências, Radar, Oficina, intervenções, missões, Memória, Voz, Mapa Infantil e relatório revisado.",
+    "Três interfaces coexistentes: Web, desktop Windows 10/11 e Android; manter versão visível, atualização com preservação de dados e experiência acessível responsiva.",
+    "IA facultativa: modelos carregados quando conexão configurada, chave opcional, catálogo e aviso de descontinuação, assistência no aplicativo, conteúdo editável, sem cobrança involuntária."
+  ],
+  "out_of_scope": [
+    "Gestão institucional obrigatória, ranking de alunos, diagnóstico automatizado, promoção/reprovação automática ou classificação de aprendizagem infantil.",
+    "Servidor obrigatório, sincronização automática de dados pessoais, envio de dado identificável de aluno a IA, contato automático com família/escola, gravação de imagem ou voz de criança por padrão.",
+    "Publicação sem autorização, assinatura não comprovada, custo adicional sem autorização, promessa de adequação LGPD ou de licenciamento sem parecer.",
+    "Ativação de protótipos/laboratórios no runtime normal para obter evidência; alterar critérios para tornar falha histórica verde."
+  ],
+  "known_rules": [
+    "Professor decide e revisa conteúdo, análise, estratégia e relatórios; IA sugere e não determina; pedir nova proposta não sobrescreve a aceita.",
+    "Zero é nota registrada; ausência, pendência, dispensa e escala incomparável não são zero. A classificação de evidência é explicável e nunca ranking.",
+    "Educação Infantil usa observações, brincadeira, interações e narrativa, sem nota/percentual de aprendizagem ou diagnóstico; frequência administrativa é separada.",
+    "Controle de acesso e escopo de dados local, minimização, proteção, recuperação e revisão de privacidade. Aceitar termos não é consentimento geral para tratar dados.",
+    "No Estúdio preservar autoria e revisões; mídia original ou com autorização. Exportação distingue prévia, pedido de gravação, arquivo validado e reprodução real.",
+    "Versões instaladas devem ser atualizáveis por identidade/assinatura compatível e migração verificada; cada nova versão pede reaceite sem ocultar acesso a direitos.",
+    "Fontes curriculares oficiais e rede/escola orientam o ensino; não inventar códigos, limiares universais ou causalidade."
+  ],
+  "data": [
+    "Perfil docente, turmas, cadastros configuráveis, matrículas, presença, avaliação e histórico local com minimização.",
+    "Catálogo curricular público versionado; objetivo, rubrica e evidências por revisão, datas e proveniência.",
+    "Projetos de mídia, materiais e exportações com revisões e referências estáveis; nenhuma credencial no material.",
+    "Aceites por versão e hashes, solicitações de direitos, backups e políticas de retenção devidamente aprovadas.",
+    "Propostas formativas, intervenções e sessões realizadas, missão e reavaliação, observações e reflexões selecionadas pelo professor.",
+    "Configuração opcional de IA protegida separadamente, sem credenciais nos logs, exportações, testes ou repositório."
+  ],
+  "constraints": [
+    "Sem cobrança nova; bibliotecas e rotas de distribuição devem ter condições verificadas.",
+    "Operação local/offline, sem dependência de IA para funções essenciais.",
+    "Três interfaces com QA próprio e versão comum; browser local não substitui desktop instalado nem Android nativo.",
+    "Usar somente dados fictícios em QA e fontes públicas na pesquisa; nenhum dado identificável de aluno em prompts externos.",
+    "Preservar histórico comprovado e gates; novo ciclo não herda recibos; não liberar execução de negócio antes da aprovação formal do contexto, desenho, especialistas e plano.",
+    "Acessibilidade, controles compactos, redução de animações, responsividade, foco e teclado/toque/leitor de tela."
+  ],
+  "integrations": [
+    "Fontes oficiais de currículo consultadas/verificadas; uso offline de catálogo versionado.",
+    "Serviços de IA opcionais via APIs oficiais, autorização específica e confirmação de ausência de cobrança não prevista.",
+    "Contratos internos versionados entre planejamento, Estúdio, privacidade, Bússola, agenda e relatórios; exportação local.",
+    "Adaptação de host para Web, Windows e Android, leitura/armazenamento e mídias por APIs da plataforma com licenças verificadas."
+  ],
+  "open_questions": [
+    "Especialista deve validar representação de evidências, mínimos e intervalo/limiar de progresso, categorias de Radar e grupos temporários, critérios curriculares e Infantil.",
+    "Concluir recibos oficiais de consulta no novo contexto; os índices de referências são prospectivos, não aprovação.",
+    "Definir política de retenção, contato de privacidade, direitos e revisão jurídica; prova nativa dos termos Android.",
+    "Confirmar licenciamento MP4/áudio/Electron e dependências antes de distribuir; validar direitos de uso e distribuição.",
+    "Qualificar ambientes de pesquisa e validação, assinaturas de atualização, matriz de teste nativo e prova de leitor PPTX."
+  ],
+  "assumptions": [
+    "Contexto de pesquisa pública de produto educacional, sem dados de professores, alunos ou instituições. Não altera estado de desenvolvimento nem concede autorização.",
+    "Direções de produto não equivalem a parecer de domínio, jurídico, arquitetura ou aprovação do plano.",
+    "Tecnologia existente sujeita a revisão arquitetural. Não atribuir eficácia pedagógica causal à IA ou ao aplicativo."
+  ]
+}

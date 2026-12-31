@@ -1,0 +1,691 @@
+{
+  "schema_version": 1,
+  "context_sha256": "8df9acaa0305e4d20346a098a320080620a65060b1ee41cc977efbb584fe10df",
+  "assessment": {
+    "domain": "Planejamento pedagógico individual, criação multimídia e acompanhamento formativo com privacidade",
+    "main_flow": "Perfil e termos; planejamento; realização; evidência revisada; intervenção; reavaliação; exportação e retomada local. Estúdio é ferramenta criativa opcional.",
+    "critical_questions": [],
+    "dimensions": [
+      {
+        "topic": "rules",
+        "conclusion": "Planejamento e documentação por segmento; Infantil sem classificação. Recuperação orientada por critérios revisados da escola.",
+        "origin": "research",
+        "open_questions": [
+          "Especialista deve validar comparabilidade, categorias, temporalidade e mínimo de observações; se não definido, não inferir tendência.",
+          "Confirmar critérios e catálogos da rede e instituição, incluindo Médio após mudanças legislativas.",
+          "Definir autoridade e expiração dos grupos temporários e o vínculo persistido da agenda/realização; validar antes de implementar Radar e Missões.",
+          "Texto primário CNE/CP 2/2017 identificado e lido por busca pública; candidato de substituição para cap 12. Especialista deve decidir a seleção ativa, revisar suas implicações e obter recibos pelo transporte oficial. Sem aceite, não substituir a seleção R3."
+        ]
+      },
+      {
+        "topic": "data",
+        "conclusion": "Dados essenciais locais, testes com ficção; minimizar conteúdo de estudantes e respeitar a finalidade e o melhor interesse. Não enviar identificáveis à IA.",
+        "origin": "user",
+        "open_questions": [
+          "Revisão jurídica confirma papéis controlador/operador, bases, contato, retenção e exercício dos direitos. Real data e distribuição bloqueados até isso."
+        ]
+      },
+      {
+        "topic": "integrations",
+        "conclusion": "IA opcional configurada pelo professor; nenhum envio automático, nenhuma cobrança e nenhuma integração obrigatória com escola.",
+        "origin": "user",
+        "open_questions": [
+          "Revisar direitos de mídia, provedores IA, consentimentos e licenciamento antes de release."
+        ]
+      },
+      {
+        "topic": "constraints",
+        "conclusion": "Web, Windows e Android coexistem; uso essencial offline; revisão, atualização e execução nativa são evidências separadas.",
+        "origin": "user",
+        "open_questions": [
+          "Qualificar executor e dispatcher; validar leitores e formatos em destino, sem declarar licença por fonte técnica."
+        ]
+      },
+      {
+        "topic": "out_of_scope",
+        "conclusion": "Sem ranking, diagnóstico ou classificação Infantil, envio automático de dados pessoais, imposição de limiar universal, assinatura paga ou publicação sem validação.",
+        "origin": "user",
+        "open_questions": [
+          "Confirmar escopo formal por hash após consulta/revisão."
+        ]
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "ldb",
+      "url": "https://normas.leg.br/api/public/binario/0c0c977a-58eb-41d9-8160-3d1192cd8a23/texto",
+      "title": "Lei 9.394/1996 — texto consolidado atualizado, Portal Normas da Legislação Federal",
+      "publisher": "Portal Normas da Legislação Federal (Congresso Nacional, Câmara dos Deputados e Senado Federal); texto CEDI Câmara",
+      "authority": "Lei federal consolidada; arts. 24 e 31",
+      "relevance": "Possíveis implicações nos requisitos BASE-N01, CER-01, CER-02, CER-03, CER-04, CER-05, BAP-13; não substitui a revisão especializada.",
+      "findings": [
+        "Fundamental e Médio: a avaliação acompanha o período e a recuperação integra as regras da escola.",
+        "Infantil: acompanha e documenta o desenvolvimento sem promoção."
+      ],
+      "required": true
+    },
+    {
+      "id": "bncc",
+      "url": "https://goias.gov.br/educacao/wp-content/uploads/sites/40/2024/08/rcp004_18.pdf",
+      "title": "Resolução CNE/CP 4/2018 que completa a BNCC — reprodução institucional do ato",
+      "publisher": "Conselho Nacional de Educação/MEC; cópia publicada pela Secretaria de Educação de Goiás",
+      "authority": "Resolução do CNE reproduzida institucionalmente, 2018",
+      "relevance": "Referência histórica do Ensino Médio; examinar currículo versionado, complementação por rede e dados comparáveis quando cabíveis. Não comprova campos/objetivos específicos de EI/EF.",
+      "findings": [
+        "O documento completa a BNCC para o Médio e reconhece a complementação curricular por rede e localidade. O texto de 2018 deve ser lido junto da LDB consolidada atual."
+      ],
+      "required": true
+    },
+    {
+      "id": "cne-ei-2024",
+      "url": "https://www.in.gov.br/en/web/dou/-/resolucao-cne/ceb-n-1-de-17-de-outubro-de-2024-591687293",
+      "title": "Resolução CNE/CEB 1/2024 — Diretrizes Operacionais de Qualidade e Equidade para a Educação Infantil",
+      "publisher": "CNE/MEC, DOU 22/10/2024, edição 205, seção 1, página 40",
+      "authority": "Ato oficial DOU, arts. 21 a 24",
+      "relevance": "Possíveis implicações nos requisitos CER-03, CER-05, BAP-12, BAP-13; não substitui a revisão especializada.",
+      "findings": [
+        "A proposta pedagógica define instrumentos e frequência de acompanhamento individual. Os registros sustentam comunicação e avaliação sem classificar ou selecionar crianças.",
+        "Ambientes e materiais devem favorecer experiências, interações, brincadeira e inclusão."
+      ],
+      "required": true
+    },
+    {
+      "id": "cast-udl",
+      "url": "https://udlguidelines.cast.org/static/udlg3-graphicorganizer-digital-numbers-a11y-portuguese-brazil.pdf",
+      "title": "CAST UDL Guidelines v3.0, organizador PT-BR (2024)",
+      "publisher": "CAST",
+      "authority": "Guia de design universal 3.0, referência técnica-pedagógica",
+      "relevance": "Possíveis implicações nos requisitos EST-N01, EST-N03, BAP-08, BAP-09, BAP-11, BAP-12, BAP-13, PLAT-N01; não substitui a revisão especializada.",
+      "findings": [
+        "Prevê alternativas de percepção, participação, comunicação e recursos acessíveis, respeitando autonomia. É diretriz de design, não norma brasileira."
+      ],
+      "required": true
+    },
+    {
+      "id": "ies-reading",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/3",
+      "title": "Assisting Students Struggling with Reading: RtI Primary Grades (2009)",
+      "publisher": "Institute of Education Sciences / WWC",
+      "authority": "Guia IES/WWC 2009 para anos iniciais dos EUA; recomendações com diferentes níveis de evidência",
+      "relevance": "Possíveis implicações nos requisitos CER-01, CER-02, CER-04, BAP-07, BAP-08, BAP-09; não substitui a revisão especializada.",
+      "findings": [
+        "Sugere identificar dificuldades de leitura, diferenciar apoio e acompanhar progresso após intervenção. Não define critérios universais brasileiros."
+      ],
+      "required": true
+    },
+    {
+      "id": "ies-math",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/2",
+      "title": "Assisting Students Struggling with Mathematics: RtI (2009)",
+      "publisher": "Institute of Education Sciences / WWC",
+      "authority": "Guia IES/WWC 2009 para Fundamental nos EUA; recomendações com diferentes níveis de evidência",
+      "relevance": "Possíveis implicações nos requisitos CER-01, CER-02, CER-04, BAP-07, BAP-08, BAP-09; não substitui a revisão especializada.",
+      "findings": [
+        "Propõe apoio matemático estruturado, representações visuais e acompanhamento dos alunos atendidos. O guia não determina regra de classificação ou nota no Brasil."
+      ],
+      "required": true
+    },
+    {
+      "id": "ies-spacing",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/1",
+      "title": "Organizing Instruction and Study to Improve Student Learning (2007)",
+      "publisher": "Institute of Education Sciences / WWC",
+      "authority": "Guia IES/WWC 2007 sobre aprendizagem e memória",
+      "relevance": "Possíveis implicações nos requisitos BAP-09, BAP-10, BAP-11; não substitui a revisão especializada.",
+      "findings": [
+        "Sugere distribuir a prática no tempo, combinar representação gráfica e verbal e alternar exemplos e exercícios."
+      ],
+      "required": true
+    },
+    {
+      "id": "ies-data",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/12",
+      "title": "Using Student Achievement Data to Support Instructional Decision Making (2009)",
+      "publisher": "Institute of Education Sciences / What Works Clearinghouse",
+      "authority": "Guia IES/WWC 2009; recomendações com evidência mínima declarada na página",
+      "relevance": "Possíveis implicações nos requisitos CER-01, CER-02, CER-04, CER-05, BAP-07, BAP-08, BAP-09, BAP-10, BAP-13; não substitui a revisão especializada.",
+      "findings": [
+        "Orienta usar dados num processo recorrente de melhoria pedagógica e envolver estudantes na formulação de metas."
+      ],
+      "required": true
+    },
+    {
+      "id": "bncc-ei-ef-2017",
+      "url": "https://www.ensinosuperior.sed.sc.gov.br/index.php/graduacao/proesde/midiateca/legislacao-1/417-resolucao-cne-cp-n-2-de-22-de-dezembro-de-2017/file",
+      "title": "Resolução CNE/CP 2/2017 — implantação da BNCC da Educação Infantil e Ensino Fundamental",
+      "publisher": "Ministério da Educação / Conselho Nacional de Educação",
+      "authority": "Ato normativo federal de 22/12/2017, publicado no DOU, seção 1, pp. 41–44; texto do MEC/CNE reproduzido integralmente em PDF pela Secretaria de Estado da Educação de Santa Catarina. O domínio MEC anterior estava inacessível no executor R4.",
+      "relevance": "BASE-N01, CER-01, CER-02, CER-03, CER-04, CER-05, BAP-12, BAP-13. Delimita a base comum e autonomia pedagógica; não fornece limiar estatístico de comparabilidade, não autoriza diagnóstico, ranking ou grupos automáticos.",
+      "findings": [
+        "Arts. 1–3: aprendizagens essenciais e organização das propostas pedagógicas têm enquadramento curricular, preservada a autonomia das instituições para organização e progressão.",
+        "Capítulos próprios de EI e EF distinguem direitos de aprendizagem, etapas e habilidades. A política do professor/rede e a análise contextual do estudante continuam necessárias. O ato não substitui a revisão de critérios locais nem a consulta formal posterior."
+      ],
+      "required": true
+    },
+    {
+      "id": "ies-young-play",
+      "url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/30",
+      "title": "Preparing Young Children for School (2022)",
+      "publisher": "Institute of Education Sciences / What Works Clearinghouse",
+      "authority": "Guia IES/WWC 2022 para pré-escola nos EUA",
+      "relevance": "Possíveis implicações nos requisitos CER-03, BAP-08, BAP-12; não substitui a revisão especializada.",
+      "findings": [
+        "Oferece sugestões de jogos, atividades de autorregulação, linguagem e leitura compartilhada. A aplicação no Infantil brasileiro deve respeitar o currículo e o brincar."
+      ],
+      "required": true
+    },
+    {
+      "id": "lgpd",
+      "url": "https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html",
+      "title": "Lei 13.709/2018 — texto atualizado",
+      "publisher": "Câmara dos Deputados, Legislação Informatizada",
+      "authority": "Lei federal consolidada, arts. 6, 8, 9, 14 a 18",
+      "relevance": "Possíveis implicações nos requisitos LGPD-N01, LGPD-N02, LGPD-N03, CER-06, BAP-11, BAP-13, EST-N03; não substitui a revisão especializada.",
+      "findings": [
+        "Exige tratamento com finalidade e transparência; o titular possui direitos de informação, acesso e correção, e exclusão nas hipóteses legais.",
+        "O melhor interesse de crianças e adolescentes e as regras de retenção e bases legais precisam ser considerados. Termo geral de uso não equivale a consentimento específico."
+      ],
+      "required": true
+    },
+    {
+      "id": "anpd",
+      "url": "https://bibliotecadigital.mj.gov.br/bitstream/1/10215/1/Enunciado_ANPD_2023_1.pdf",
+      "title": "Enunciado CD/ANPD nº 1, 22/05/2023 — página DOU arquivada em PDF",
+      "publisher": "Imprensa Nacional, Diário Oficial da União 24/05/2023 edição 98 seção 1 p.129; cópia da Biblioteca Digital do Ministério da Justiça e Segurança Pública",
+      "authority": "Enunciado CD/ANPD 1/2023 publicado no DOU",
+      "relevance": "Possíveis implicações nos requisitos LGPD-N01, LGPD-N02, CER-06, BAP-11, EST-N03; não substitui a revisão especializada.",
+      "findings": [
+        "O tratamento de dados de crianças e adolescentes pode utilizar bases legais dos arts. 7 ou 11 quando o melhor interesse prevalecer no caso concreto. Requer avaliação jurídica da situação."
+      ],
+      "required": true
+    }
+  ],
+  "synthesis": [
+    {
+      "topic": "Planejamento e recuperação",
+      "finding": "Registrar avaliação ao longo do período, ações e nova observação; distinguir o enquadramento curricular EI/EF (2017) e EM (2018), deixando os critérios e organização de recuperação ao responsável escolar mediante revisão.",
+      "source_ids": [
+        "ldb",
+        "bncc",
+        "bncc-ei-ef-2017"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "Educação Infantil",
+      "finding": "Acompanhamento individualizado, narrativas de vivências, atividades e registros, sem usar resultados para promoção ou classificação.",
+      "source_ids": [
+        "ldb",
+        "cne-ei-2024"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "Apoio formativo",
+      "finding": "Guias IES de intervenção e uso de resultados sugerem acompanhamento e ajustes docentes, incluindo metas e autoavaliação como recomendações contextualizadas. A evidência varia por faixa e contexto e não autoriza inferir resultados para todas as etapas.",
+      "source_ids": [
+        "ies-reading",
+        "ies-math",
+        "ies-data"
+      ],
+      "kind": "external_finding"
+    },
+    {
+      "topic": "Oficina e Estúdio",
+      "finding": "Propor mediações variadas, materiais acessíveis e atividades com escolha, brincadeira e prática distribuída; o professor adapta ou rejeita a proposta.",
+      "source_ids": [
+        "cast-udl",
+        "ies-spacing",
+        "ies-young-play",
+        "cne-ei-2024"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "Radar: segurança pedagógica",
+      "finding": "Hipótese conservadora: só apresentar tendência quando houver critério docente explícito, conjunto comparável, intervalo e mínimo de observações definidos e revisados. Sem isso, apresentar evidência insuficiente; sem ranking, diagnóstico ou atribuição causal.",
+      "source_ids": [
+        "ies-data",
+        "ies-reading",
+        "ies-math",
+        "ldb"
+      ],
+      "kind": "hypothesis"
+    },
+    {
+      "topic": "Voz e Memória",
+      "finding": "Como proposta pedagógica e não regra externa, permitir reflexão voluntária e mediada pelo professor e reuso de estratégias sem identificação. Guias IES de dados e estudo tratam revisão de metas e monitoramento da aprendizagem, com escopo e força de evidência delimitados; não gravar voz/imagem automaticamente.",
+      "source_ids": [
+        "ies-data",
+        "ies-spacing",
+        "cast-udl",
+        "lgpd",
+        "anpd"
+      ],
+      "kind": "recommendation"
+    },
+    {
+      "topic": "Proteção de dados",
+      "finding": "LGPD e enunciado ANPD exigem avaliar a base adequada e o melhor interesse concreto; direitos, retenção e responsabilidades devem ser tratados separadamente do aceite de termos.",
+      "source_ids": [
+        "lgpd",
+        "anpd"
+      ],
+      "kind": "external_finding"
+    }
+  ],
+  "coverage": [
+    {
+      "topic": "ldb",
+      "rationale": "Referência pública escolhida para examinar BASE-N01, CER-01, CER-02, CER-03, CER-04, CER-05, BAP-13; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "ldb"
+      ]
+    },
+    {
+      "topic": "bncc",
+      "rationale": "Referência CNE/CP 4/2018 do Médio para enquadramento e variação curricular; EI/EF exigem fonte normativa específica e revisão. Não retirar a referência histórica.",
+      "source_ids": [
+        "bncc"
+      ]
+    },
+    {
+      "topic": "cne-ei-2024",
+      "rationale": "Referência pública escolhida para examinar CER-03, CER-05, BAP-12, BAP-13; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "cne-ei-2024"
+      ]
+    },
+    {
+      "topic": "cast-udl",
+      "rationale": "Referência pública escolhida para examinar EST-N01, EST-N03, BAP-08, BAP-09, BAP-11, BAP-12, BAP-13, PLAT-N01; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "cast-udl"
+      ]
+    },
+    {
+      "topic": "ies-reading",
+      "rationale": "Referência pública escolhida para examinar CER-01, CER-02, CER-04, BAP-07, BAP-08, BAP-09; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "ies-reading"
+      ]
+    },
+    {
+      "topic": "ies-math",
+      "rationale": "Referência pública escolhida para examinar CER-01, CER-02, CER-04, BAP-07, BAP-08, BAP-09; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "ies-math"
+      ]
+    },
+    {
+      "topic": "ies-spacing",
+      "rationale": "Referência pública escolhida para examinar BAP-09, BAP-10, BAP-11; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "ies-spacing"
+      ]
+    },
+    {
+      "topic": "ies-data",
+      "rationale": "Referência pública escolhida para examinar CER-01, CER-02, CER-04, CER-05, BAP-07, BAP-08, BAP-09, BAP-10, BAP-13; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "ies-data"
+      ]
+    },
+    {
+      "topic": "bncc-ei-ef-2017",
+      "rationale": "Inserir fonte normativa primária EI/EF da BNCC (CNE/CP 2/2017) em complemento à CNE/CP 4/2018, sem atribuir ao texto normativo critérios universais de comparação, recuperação, diagnóstico ou classificação. Revisão formal pendente.",
+      "source_ids": [
+        "bncc-ei-ef-2017"
+      ]
+    },
+    {
+      "topic": "ies-young-play",
+      "rationale": "Referência pública escolhida para examinar CER-03, BAP-08, BAP-12; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "ies-young-play"
+      ]
+    },
+    {
+      "topic": "lgpd",
+      "rationale": "Referência pública escolhida para examinar LGPD-N01, LGPD-N02, LGPD-N03, CER-06, BAP-11, BAP-13, EST-N03; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "lgpd"
+      ]
+    },
+    {
+      "topic": "anpd",
+      "rationale": "Referência pública escolhida para examinar LGPD-N01, LGPD-N02, CER-06, BAP-11, EST-N03; relação prospectiva, não é prova de implementação nem validação de critérios.",
+      "source_ids": [
+        "anpd"
+      ]
+    }
+  ],
+  "risks": [
+    "Consulta textual pública não é recibo do transporte protegido.",
+    "Não extrapolar evidência estrangeira para regra curricular brasileira.",
+    "Revisão jurídica, licenciamento e evidência de destino impedem publicação até conclusão.",
+    "Não validar métricas de estagnação sem especialista e critério revisado.",
+    "Lacuna normativa específica BNCC EI/EF; não usar resolução 4/2018 do Médio como substituta.",
+    "A seleção alternativa de 12 fontes troca apenas ies-reflection (IES/WWC 16, 2012/revisão 2018) por BNCC EI/EF 2017. A fonte removida permanece integralmente na preparação histórica R3, sem retirar obrigações de teste; se a reflexão matemática específica for indispensável, rejeitar esta alternativa e rever capacidade de coleta formal, não dividir artificialmente a pesquisa."
+  ],
+  "assumptions": [
+    "O escopo para localizar e ler as fontes públicas já foi escolhido. As perguntas abaixo são bloqueios de revisão de desenho, implantação e dados reais; não autorize a materialização antes de respondê-las.",
+    "Proposta de coleta sem dados pessoais ou externos; nenhum parecer formal ou aprovação de produto."
+  ],
+  "action_plan": [
+    {
+      "id": "context",
+      "objective": "Concluir a descoberta e consulta formal pública no novo contexto.",
+      "depends_on": [],
+      "deliverables": [
+        "Recibos oficiais e revisão das sínteses por especialista"
+      ],
+      "acceptance_criteria": [
+        "Fontes vinculadas e revalidadas, incógnitas tratadas sem autorizar produto"
+      ],
+      "validation": [
+        "research-diagnose offline, coleta real autorizada, specialist-check"
+      ],
+      "risks": [
+        "A fase é proposta até revisão e aceite; não reaproveitar aprovações antigas."
+      ]
+    },
+    {
+      "id": "design",
+      "objective": "Reconciliar requisitos, desenho N4, persistência e plano novo.",
+      "depends_on": [
+        "context"
+      ],
+      "deliverables": [
+        "Especificação, desenho e plano com responsáveis e oráculos"
+      ],
+      "acceptance_criteria": [
+        "Revisão independente e aceites exatos; histórica permanece intacta"
+      ],
+      "validation": [
+        "Validação estrutural e precheck sem autorização prematura"
+      ],
+      "risks": [
+        "A fase é proposta até revisão e aceite; não reaproveitar aprovações antigas."
+      ]
+    },
+    {
+      "id": "privacy",
+      "objective": "Implementar e verificar perfil, termos, direitos e migração local.",
+      "depends_on": [
+        "design"
+      ],
+      "deliverables": [
+        "Contrato autoritativo de privacidade e gates nativos"
+      ],
+      "acceptance_criteria": [
+        "Recusa, reaceite, direitos, preservação, auditoria; LGPD legal pendente até revisão"
+      ],
+      "validation": [
+        "QA sintético backend/nativo e revisão jurídica e dados"
+      ],
+      "risks": [
+        "A fase é proposta até revisão e aceite; não reaproveitar aprovações antigas."
+      ]
+    },
+    {
+      "id": "studio",
+      "objective": "Entregar Estúdio criativo unificado com mídia original ou autorizada.",
+      "depends_on": [
+        "design",
+        "privacy"
+      ],
+      "deliverables": [
+        "Vídeos, slides e áudio com edição e exportação compatível"
+      ],
+      "acceptance_criteria": [
+        "Prova de conteúdo em destino nas três interfaces, nada de licença presumida"
+      ],
+      "validation": [
+        "E2E mídia e leitor real, inspeção temporal e de integridade"
+      ],
+      "risks": [
+        "A fase é proposta até revisão e aceite; não reaproveitar aprovações antigas."
+      ]
+    },
+    {
+      "id": "bussola",
+      "objective": "Implementar as capacidades CER e BAP com intervenção e revisão docente.",
+      "depends_on": [
+        "design",
+        "privacy"
+      ],
+      "deliverables": [
+        "Evidências, Radar, Oficina, Missões, Memória, Voz, Mapa Infantil e relatórios"
+      ],
+      "acceptance_criteria": [
+        "Sem classificação Infantil nem inferência sem comparabilidade; ações revisáveis"
+      ],
+      "validation": [
+        "E2E fictício, revisão pedagógica e rastreabilidade"
+      ],
+      "risks": [
+        "A fase é proposta até revisão e aceite; não reaproveitar aprovações antigas."
+      ]
+    },
+    {
+      "id": "coherence",
+      "objective": "Revisar integração e otimizar com critérios verificáveis.",
+      "depends_on": [
+        "studio",
+        "bussola"
+      ],
+      "deliverables": [
+        "Matriz de três interfaces, revisão e relatório de release"
+      ],
+      "acceptance_criteria": [
+        "Nenhuma falha ou prova pendente escondida; publicação e homologação separadas"
+      ],
+      "validation": [
+        "CI, E2E, revisão independente e homologação em destino"
+      ],
+      "risks": [
+        "A fase é proposta até revisão e aceite; não reaproveitar aprovações antigas."
+      ]
+    }
+  ],
+  "capability_recommendations": {
+    "categories": [
+      {
+        "category": "plugins",
+        "outcome": "none",
+        "rationale": "Nenhum plugin adicional selecionado, evitar custos e dados externos.",
+        "item_ids": []
+      },
+      {
+        "category": "skills",
+        "outcome": "recommend",
+        "rationale": "Utilizar capacidades internas já presentes e novo especialista após consulta formal.",
+        "item_ids": [
+          "planning",
+          "privacy",
+          "qa",
+          "architecture"
+        ]
+      },
+      {
+        "category": "agents",
+        "outcome": "recommend",
+        "rationale": "Revisões por papéis definidos no catálogo, sem confundir proposta com aceite.",
+        "item_ids": [
+          "domain-role",
+          "qa-role",
+          "review-role",
+          "traceability-role"
+        ]
+      },
+      {
+        "category": "tools",
+        "outcome": "none",
+        "rationale": "Manter ferramentas já selecionadas; qualificar na pesquisa técnica sem instalação automática.",
+        "item_ids": []
+      }
+    ],
+    "items": [
+      {
+        "id": "planning",
+        "category": "skills",
+        "name": "integratech-planejamento",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Planejamento comum e validação dos requisitos.",
+        "context_refs": [
+          "scope",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "privacy",
+        "category": "skills",
+        "name": "integratech-privacidade",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Privacy by design e direitos.",
+        "context_refs": [
+          "data",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": [
+          "lgpd",
+          "anpd"
+        ]
+      },
+      {
+        "id": "qa",
+        "category": "skills",
+        "name": "integratech-qa",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Separar provas nativas, Web e testes simulados.",
+        "context_refs": [
+          "success_criteria",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "architecture",
+        "category": "skills",
+        "name": "integratech-arquitetura",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Integrar módulos e definir owner de persistência.",
+        "context_refs": [
+          "scope",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "domain-role",
+        "category": "agents",
+        "name": "business-analyst",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Consultar especialistas e resolver hipóteses de domínio.",
+        "context_refs": [
+          "problem",
+          "scope"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "qa-role",
+        "category": "agents",
+        "name": "qa-engineer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Garantir provas específicas, sem contar skips como aprovação.",
+        "context_refs": [
+          "success_criteria",
+          "scope"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": []
+      },
+      {
+        "id": "review-role",
+        "category": "agents",
+        "name": "security-reviewer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Revisão independente antes de dados reais ou distribuição.",
+        "context_refs": [
+          "data",
+          "constraints"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": [
+          "lgpd",
+          "anpd"
+        ]
+      },
+      {
+        "id": "traceability-role",
+        "category": "agents",
+        "name": "traceability-maintainer",
+        "decision": "recommend",
+        "scope": "toolkit_builtin",
+        "rationale": "Conciliar grafo do novo ciclo sem reaproveitar aprovação histórica.",
+        "context_refs": [
+          "scope",
+          "success_criteria"
+        ],
+        "alternatives": [
+          "Revisão manual local documentada, sem conexão externa."
+        ],
+        "risks": [
+          "Indicação consultiva não autoriza execução."
+        ],
+        "source_ids": []
+      }
+    ]
+  }
+}
